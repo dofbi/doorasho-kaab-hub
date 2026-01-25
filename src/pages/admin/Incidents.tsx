@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   Search,
   Filter,
   ChevronRight,
+  ChevronLeft,
   MapPin,
   Calendar,
   Loader2,
@@ -11,6 +12,8 @@ import {
   CalendarIcon,
   X,
   UserCheck,
+  ChevronsLeft,
+  ChevronsRight,
 } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Input } from "@/components/ui/input";
@@ -67,6 +70,8 @@ const escapeCSVField = (field: string | null | undefined): string => {
   return str;
 };
 
+const ITEMS_PER_PAGE_OPTIONS = [10, 25, 50, 100];
+
 export default function AdminIncidents() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [incidents, setIncidents] = useState<Incident[]>([]);
@@ -81,6 +86,12 @@ export default function AdminIncidents() {
   );
   const [dateTo, setDateTo] = useState<Date | undefined>(
     searchParams.get("to") ? new Date(searchParams.get("to")!) : undefined
+  );
+  const [currentPage, setCurrentPage] = useState(
+    parseInt(searchParams.get("page") || "1", 10)
+  );
+  const [itemsPerPage, setItemsPerPage] = useState(
+    parseInt(searchParams.get("perPage") || "25", 10)
   );
   const { toast } = useToast();
   const { user } = useAuth();
@@ -132,6 +143,7 @@ export default function AdminIncidents() {
         }
 
         setIncidents(filtered);
+        // Reset to page 1 if filters change (but not on initial load)
       } catch (err) {
         console.error("Error fetching incidents:", err);
       } finally {
@@ -141,6 +153,47 @@ export default function AdminIncidents() {
 
     fetchIncidents();
   }, [statusFilter, typeFilter, searchQuery, dateFrom, dateTo, myAssignedOnly, user]);
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+    const params = new URLSearchParams(searchParams);
+    params.delete("page");
+    setSearchParams(params, { replace: true });
+  }, [statusFilter, typeFilter, searchQuery, dateFrom, dateTo, myAssignedOnly]);
+
+  // Pagination calculations
+  const totalItems = incidents.length;
+  const totalPages = Math.ceil(totalItems / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = Math.min(startIndex + itemsPerPage, totalItems);
+
+  const paginatedIncidents = useMemo(() => {
+    return incidents.slice(startIndex, endIndex);
+  }, [incidents, startIndex, endIndex]);
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    const params = new URLSearchParams(searchParams);
+    if (page > 1) {
+      params.set("page", page.toString());
+    } else {
+      params.delete("page");
+    }
+    setSearchParams(params);
+    // Scroll to top of list
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleItemsPerPageChange = (value: string) => {
+    const newItemsPerPage = parseInt(value, 10);
+    setItemsPerPage(newItemsPerPage);
+    setCurrentPage(1);
+    const params = new URLSearchParams(searchParams);
+    params.set("perPage", value);
+    params.delete("page");
+    setSearchParams(params);
+  };
 
   const handleSearch = (value: string) => {
     setSearchQuery(value);
@@ -455,7 +508,7 @@ export default function AdminIncidents() {
             </div>
           ) : (
             <div className="divide-y divide-border">
-              {incidents.map((incident) => (
+              {paginatedIncidents.map((incident) => (
                 <Link
                   key={incident.id}
                   to={`/admin/incidents/${incident.id}`}
@@ -500,11 +553,143 @@ export default function AdminIncidents() {
           )}
         </div>
 
-        {/* Results count */}
+        {/* Pagination Controls */}
         {!isLoading && incidents.length > 0 && (
-          <p className="text-sm text-muted-foreground mt-4">
-            Showing {incidents.length} incident{incidents.length !== 1 ? "s" : ""}
-          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <span>
+                Showing {startIndex + 1}-{endIndex} of {totalItems} incident{totalItems !== 1 ? "s" : ""}
+              </span>
+              <span className="mx-2">|</span>
+              <span>Items per page:</span>
+              <Select value={itemsPerPage.toString()} onValueChange={handleItemsPerPageChange}>
+                <SelectTrigger className="w-[70px] h-8 bg-background">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-background z-50">
+                  {ITEMS_PER_PAGE_OPTIONS.map((option) => (
+                    <SelectItem key={option} value={option.toString()}>
+                      {option}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => handlePageChange(1)}
+                disabled={currentPage === 1}
+              >
+                <ChevronsLeft className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => handlePageChange(currentPage - 1)}
+                disabled={currentPage === 1}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+
+              <div className="flex items-center gap-1 px-2">
+                {/* Show page numbers */}
+                {(() => {
+                  const pages = [];
+                  const maxVisiblePages = 5;
+                  let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+                  let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+
+                  if (endPage - startPage + 1 < maxVisiblePages) {
+                    startPage = Math.max(1, endPage - maxVisiblePages + 1);
+                  }
+
+                  if (startPage > 1) {
+                    pages.push(
+                      <Button
+                        key={1}
+                        variant={currentPage === 1 ? "default" : "outline"}
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => handlePageChange(1)}
+                      >
+                        1
+                      </Button>
+                    );
+                    if (startPage > 2) {
+                      pages.push(
+                        <span key="dots-start" className="px-1 text-muted-foreground">
+                          ...
+                        </span>
+                      );
+                    }
+                  }
+
+                  for (let i = startPage; i <= endPage; i++) {
+                    if (i === 1 && startPage > 1) continue;
+                    if (i === totalPages && endPage < totalPages) continue;
+                    pages.push(
+                      <Button
+                        key={i}
+                        variant={currentPage === i ? "default" : "outline"}
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => handlePageChange(i)}
+                      >
+                        {i}
+                      </Button>
+                    );
+                  }
+
+                  if (endPage < totalPages) {
+                    if (endPage < totalPages - 1) {
+                      pages.push(
+                        <span key="dots-end" className="px-1 text-muted-foreground">
+                          ...
+                        </span>
+                      );
+                    }
+                    pages.push(
+                      <Button
+                        key={totalPages}
+                        variant={currentPage === totalPages ? "default" : "outline"}
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => handlePageChange(totalPages)}
+                      >
+                        {totalPages}
+                      </Button>
+                    );
+                  }
+
+                  return pages;
+                })()}
+              </div>
+
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => handlePageChange(currentPage + 1)}
+                disabled={currentPage === totalPages}
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => handlePageChange(totalPages)}
+                disabled={currentPage === totalPages}
+              >
+                <ChevronsRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
         )}
       </div>
     </AdminLayout>
