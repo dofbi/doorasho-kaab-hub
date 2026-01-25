@@ -1,0 +1,530 @@
+import { useEffect, useState } from "react";
+import { useParams, useNavigate, Link } from "react-router-dom";
+import {
+  ArrowLeft,
+  MapPin,
+  Calendar,
+  Clock,
+  User,
+  Mail,
+  Phone,
+  FileText,
+  Send,
+  Loader2,
+  ImageIcon,
+  Film,
+  ExternalLink,
+  MessageSquare,
+} from "lucide-react";
+import { AdminLayout } from "@/components/admin/AdminLayout";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
+import { format } from "date-fns";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { Database } from "@/integrations/supabase/types";
+
+type Incident = Database["public"]["Tables"]["incidents"]["Row"];
+type IncidentNote = Database["public"]["Tables"]["incident_notes"]["Row"];
+type IncidentStatus = Database["public"]["Enums"]["incident_status"];
+
+const statusConfig: Record<IncidentStatus, { label: string; color: string }> = {
+  submitted: { label: "Submitted", color: "bg-slate-100 text-slate-700" },
+  verified: { label: "Verified", color: "bg-blue-100 text-blue-700" },
+  assigned: { label: "Assigned", color: "bg-purple-100 text-purple-700" },
+  investigating: { label: "Investigating", color: "bg-amber-100 text-amber-700" },
+  resolved: { label: "Resolved", color: "bg-green-100 text-green-700" },
+  closed: { label: "Closed", color: "bg-gray-100 text-gray-600" },
+};
+
+const incidentTypeLabels: Record<string, string> = {
+  voter_intimidation: "Voter Intimidation",
+  ballot_tampering: "Ballot Tampering",
+  polling_station_issues: "Polling Station Issues",
+  registration_problems: "Registration Problems",
+  campaign_violations: "Campaign Violations",
+  accessibility_issues: "Accessibility Issues",
+  other: "Other",
+};
+
+interface EvidenceFile {
+  path: string;
+  url: string;
+  isImage: boolean;
+}
+
+export default function AdminIncidentDetail() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const { user, isAdmin, isModerator } = useAuth();
+
+  const [incident, setIncident] = useState<Incident | null>(null);
+  const [notes, setNotes] = useState<IncidentNote[]>([]);
+  const [evidenceFiles, setEvidenceFiles] = useState<EvidenceFile[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [newNote, setNewNote] = useState("");
+  const [isAddingNote, setIsAddingNote] = useState(false);
+  const [selectedStatus, setSelectedStatus] = useState<IncidentStatus | "">("");
+  const [resolution, setResolution] = useState("");
+
+  useEffect(() => {
+    const fetchIncident = async () => {
+      if (!id) return;
+
+      try {
+        // Fetch incident
+        const { data: incidentData, error: incidentError } = await supabase
+          .from("incidents")
+          .select("*")
+          .eq("id", id)
+          .maybeSingle();
+
+        if (incidentError) throw incidentError;
+        if (!incidentData) {
+          navigate("/admin/incidents");
+          return;
+        }
+
+        setIncident(incidentData);
+        setSelectedStatus(incidentData.status);
+        setResolution(incidentData.resolution || "");
+
+        // Fetch notes
+        const { data: notesData, error: notesError } = await supabase
+          .from("incident_notes")
+          .select("*")
+          .eq("incident_id", id)
+          .order("created_at", { ascending: false });
+
+        if (!notesError && notesData) {
+          setNotes(notesData);
+        }
+
+        // Fetch evidence files
+        if (incidentData.evidence_files && incidentData.evidence_files.length > 0) {
+          const files: EvidenceFile[] = [];
+          for (const filePath of incidentData.evidence_files) {
+            const { data } = await supabase.storage
+              .from("evidence")
+              .createSignedUrl(filePath, 3600);
+
+            if (data?.signedUrl) {
+              const ext = filePath.split(".").pop()?.toLowerCase() || "";
+              const isImage = ["jpg", "jpeg", "png", "gif", "webp", "bmp"].includes(ext);
+              files.push({ path: filePath, url: data.signedUrl, isImage });
+            }
+          }
+          setEvidenceFiles(files);
+        }
+      } catch (err) {
+        console.error("Error fetching incident:", err);
+        toast({
+          title: "Error",
+          description: "Failed to load incident details",
+          variant: "destructive",
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchIncident();
+  }, [id, navigate, toast]);
+
+  const handleUpdateStatus = async () => {
+    if (!incident || !selectedStatus || selectedStatus === incident.status) return;
+
+    setIsSaving(true);
+    try {
+      const updateData: Partial<Incident> = {
+        status: selectedStatus,
+      };
+
+      if (["resolved", "closed"].includes(selectedStatus) && resolution) {
+        updateData.resolution = resolution;
+      }
+
+      const { error } = await supabase
+        .from("incidents")
+        .update(updateData)
+        .eq("id", incident.id);
+
+      if (error) throw error;
+
+      setIncident({ ...incident, ...updateData });
+      toast({
+        title: "Status Updated",
+        description: `Incident status changed to ${statusConfig[selectedStatus].label}`,
+      });
+    } catch (err) {
+      console.error("Error updating status:", err);
+      toast({
+        title: "Update Failed",
+        description: "Could not update incident status",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleAddNote = async () => {
+    if (!incident || !newNote.trim() || !user) return;
+
+    setIsAddingNote(true);
+    try {
+      const { data, error } = await supabase
+        .from("incident_notes")
+        .insert({
+          incident_id: incident.id,
+          user_id: user.id,
+          content: newNote.trim(),
+          is_internal: true,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      setNotes([data, ...notes]);
+      setNewNote("");
+      toast({
+        title: "Note Added",
+        description: "Internal note has been added to this incident",
+      });
+    } catch (err) {
+      console.error("Error adding note:", err);
+      toast({
+        title: "Failed to Add Note",
+        description: "Could not add the note. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsAddingNote(false);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <AdminLayout>
+        <div className="p-6 lg:p-8">
+          <Skeleton className="h-8 w-48 mb-6" />
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2 space-y-6">
+              <Skeleton className="h-64 w-full" />
+              <Skeleton className="h-48 w-full" />
+            </div>
+            <Skeleton className="h-96 w-full" />
+          </div>
+        </div>
+      </AdminLayout>
+    );
+  }
+
+  if (!incident) {
+    return (
+      <AdminLayout>
+        <div className="p-6 lg:p-8 text-center">
+          <p className="text-muted-foreground">Incident not found</p>
+        </div>
+      </AdminLayout>
+    );
+  }
+
+  const canEdit = isAdmin || isModerator;
+
+  return (
+    <AdminLayout>
+      <div className="p-6 lg:p-8">
+        {/* Header */}
+        <div className="flex items-center gap-4 mb-6">
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <div className="flex-1">
+            <div className="flex items-center gap-3">
+              <h1 className="text-xl font-bold text-foreground font-mono">
+                {incident.tracking_code}
+              </h1>
+              <span
+                className={`px-3 py-1 rounded-full text-sm font-medium ${
+                  statusConfig[incident.status].color
+                }`}
+              >
+                {statusConfig[incident.status].label}
+              </span>
+            </div>
+            <p className="text-muted-foreground text-sm mt-1">{incident.title}</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Main Content */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Incident Details */}
+            <div className="card-elevated p-6">
+              <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
+                <FileText className="h-5 w-5 text-primary" />
+                Incident Details
+              </h2>
+
+              <div className="grid grid-cols-2 gap-4 mb-6">
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">Type</p>
+                  <p className="text-sm font-medium text-foreground">
+                    {incidentTypeLabels[incident.incident_type]}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">Region</p>
+                  <p className="text-sm font-medium text-foreground capitalize">
+                    {incident.region?.replace("_", " ") || "Not specified"}
+                  </p>
+                </div>
+                <div className="flex items-start gap-2">
+                  <MapPin className="h-4 w-4 text-muted-foreground mt-0.5" />
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1">Location</p>
+                    <p className="text-sm font-medium text-foreground">{incident.location}</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2">
+                  <Calendar className="h-4 w-4 text-muted-foreground mt-0.5" />
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1">Incident Date</p>
+                    <p className="text-sm font-medium text-foreground">
+                      {incident.incident_date
+                        ? format(new Date(incident.incident_date), "MMMM d, yyyy")
+                        : "Not specified"}
+                      {incident.incident_time && ` at ${incident.incident_time}`}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <p className="text-xs text-muted-foreground mb-2">Description</p>
+                <p className="text-sm text-foreground whitespace-pre-wrap">
+                  {incident.description}
+                </p>
+              </div>
+            </div>
+
+            {/* Reporter Info */}
+            {!incident.is_anonymous && (
+              <div className="card-elevated p-6">
+                <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
+                  <User className="h-5 w-5 text-primary" />
+                  Reporter Information
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  {incident.reporter_name && (
+                    <div className="flex items-center gap-2">
+                      <User className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-sm">{incident.reporter_name}</span>
+                    </div>
+                  )}
+                  {incident.reporter_phone && (
+                    <div className="flex items-center gap-2">
+                      <Phone className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-sm">{incident.reporter_phone}</span>
+                    </div>
+                  )}
+                  {incident.reporter_email && (
+                    <div className="flex items-center gap-2">
+                      <Mail className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-sm">{incident.reporter_email}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Evidence Files */}
+            {evidenceFiles.length > 0 && (
+              <div className="card-elevated p-6">
+                <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
+                  <ImageIcon className="h-5 w-5 text-primary" />
+                  Evidence Files ({evidenceFiles.length})
+                </h2>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                  {evidenceFiles.map((file, index) => (
+                    <a
+                      key={index}
+                      href={file.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group relative rounded-lg border border-border bg-muted/50 overflow-hidden hover:border-primary/50 transition-colors"
+                    >
+                      {file.isImage ? (
+                        <img
+                          src={file.url}
+                          alt={`Evidence ${index + 1}`}
+                          className="w-full h-24 object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-24 flex items-center justify-center bg-muted">
+                          <Film className="h-8 w-8 text-muted-foreground" />
+                        </div>
+                      )}
+                      <div className="p-2">
+                        <p className="text-xs text-muted-foreground truncate">
+                          {file.path.split("/").pop()}
+                        </p>
+                      </div>
+                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <ExternalLink className="h-5 w-5 text-white" />
+                      </div>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Internal Notes */}
+            <div className="card-elevated p-6">
+              <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
+                <MessageSquare className="h-5 w-5 text-primary" />
+                Internal Notes
+              </h2>
+
+              {/* Add Note */}
+              {canEdit && (
+                <div className="mb-4">
+                  <Textarea
+                    placeholder="Add an internal note..."
+                    value={newNote}
+                    onChange={(e) => setNewNote(e.target.value)}
+                    rows={3}
+                    className="mb-2"
+                  />
+                  <Button
+                    size="sm"
+                    onClick={handleAddNote}
+                    disabled={!newNote.trim() || isAddingNote}
+                  >
+                    {isAddingNote ? (
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    ) : (
+                      <Send className="h-4 w-4 mr-2" />
+                    )}
+                    Add Note
+                  </Button>
+                </div>
+              )}
+
+              {/* Notes List */}
+              {notes.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-4">
+                  No internal notes yet
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {notes.map((note) => (
+                    <div
+                      key={note.id}
+                      className="p-3 rounded-lg bg-muted/50 border border-border"
+                    >
+                      <p className="text-sm text-foreground whitespace-pre-wrap">
+                        {note.content}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-2">
+                        {format(new Date(note.created_at), "MMM d, yyyy 'at' h:mm a")}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Sidebar - Status Update */}
+          <div className="space-y-6">
+            <div className="card-elevated p-6 sticky top-6">
+              <h2 className="font-semibold text-foreground mb-4">Update Status</h2>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="text-sm text-muted-foreground mb-2 block">
+                    Status
+                  </label>
+                  <Select
+                    value={selectedStatus}
+                    onValueChange={(v) => setSelectedStatus(v as IncidentStatus)}
+                    disabled={!canEdit}
+                  >
+                    <SelectTrigger className="w-full bg-background">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-background z-50">
+                      {Object.entries(statusConfig).map(([value, { label }]) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {["resolved", "closed"].includes(selectedStatus) && (
+                  <div>
+                    <label className="text-sm text-muted-foreground mb-2 block">
+                      Resolution Summary
+                    </label>
+                    <Textarea
+                      placeholder="Describe how this case was resolved..."
+                      value={resolution}
+                      onChange={(e) => setResolution(e.target.value)}
+                      rows={4}
+                      disabled={!canEdit}
+                    />
+                  </div>
+                )}
+
+                {canEdit && (
+                  <Button
+                    className="w-full"
+                    onClick={handleUpdateStatus}
+                    disabled={isSaving || selectedStatus === incident.status}
+                  >
+                    {isSaving ? (
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    ) : null}
+                    Save Changes
+                  </Button>
+                )}
+              </div>
+
+              {/* Timestamps */}
+              <div className="mt-6 pt-6 border-t border-border space-y-2">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">Created</span>
+                  <span className="text-foreground">
+                    {format(new Date(incident.created_at), "MMM d, yyyy")}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">Last Updated</span>
+                  <span className="text-foreground">
+                    {format(new Date(incident.updated_at), "MMM d, yyyy")}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </AdminLayout>
+  );
+}

@@ -1,0 +1,255 @@
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import {
+  Search,
+  Filter,
+  ChevronRight,
+  MapPin,
+  Calendar,
+  Loader2,
+} from "lucide-react";
+import { AdminLayout } from "@/components/admin/AdminLayout";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { supabase } from "@/integrations/supabase/client";
+import { format } from "date-fns";
+import type { Database } from "@/integrations/supabase/types";
+
+type Incident = Database["public"]["Tables"]["incidents"]["Row"];
+type IncidentStatus = Database["public"]["Enums"]["incident_status"];
+type IncidentType = Database["public"]["Enums"]["incident_type"];
+
+const statusConfig: Record<IncidentStatus, { label: string; color: string }> = {
+  submitted: { label: "Submitted", color: "bg-slate-100 text-slate-700" },
+  verified: { label: "Verified", color: "bg-blue-100 text-blue-700" },
+  assigned: { label: "Assigned", color: "bg-purple-100 text-purple-700" },
+  investigating: { label: "Investigating", color: "bg-amber-100 text-amber-700" },
+  resolved: { label: "Resolved", color: "bg-green-100 text-green-700" },
+  closed: { label: "Closed", color: "bg-gray-100 text-gray-600" },
+};
+
+const incidentTypeLabels: Record<IncidentType, string> = {
+  voter_intimidation: "Voter Intimidation",
+  ballot_tampering: "Ballot Tampering",
+  polling_station_issues: "Polling Station Issues",
+  registration_problems: "Registration Problems",
+  campaign_violations: "Campaign Violations",
+  accessibility_issues: "Accessibility Issues",
+  other: "Other",
+};
+
+export default function AdminIncidents() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [incidents, setIncidents] = useState<Incident[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState(searchParams.get("search") || "");
+  const [statusFilter, setStatusFilter] = useState(searchParams.get("status") || "all");
+  const [typeFilter, setTypeFilter] = useState(searchParams.get("type") || "all");
+
+  useEffect(() => {
+    const fetchIncidents = async () => {
+      setIsLoading(true);
+      try {
+        let query = supabase
+          .from("incidents")
+          .select("*")
+          .order("created_at", { ascending: false });
+
+        if (statusFilter !== "all") {
+          query = query.eq("status", statusFilter as IncidentStatus);
+        }
+
+        if (typeFilter !== "all") {
+          query = query.eq("incident_type", typeFilter as IncidentType);
+        }
+
+        const { data, error } = await query;
+
+        if (error) throw error;
+
+        // Client-side search filter
+        let filtered = data || [];
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase();
+          filtered = filtered.filter(
+            (inc) =>
+              inc.tracking_code.toLowerCase().includes(q) ||
+              inc.title.toLowerCase().includes(q) ||
+              inc.location.toLowerCase().includes(q) ||
+              inc.description.toLowerCase().includes(q)
+          );
+        }
+
+        setIncidents(filtered);
+      } catch (err) {
+        console.error("Error fetching incidents:", err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchIncidents();
+  }, [statusFilter, typeFilter, searchQuery]);
+
+  const handleSearch = (value: string) => {
+    setSearchQuery(value);
+    const params = new URLSearchParams(searchParams);
+    if (value) {
+      params.set("search", value);
+    } else {
+      params.delete("search");
+    }
+    setSearchParams(params);
+  };
+
+  const handleStatusFilter = (value: string) => {
+    setStatusFilter(value);
+    const params = new URLSearchParams(searchParams);
+    if (value !== "all") {
+      params.set("status", value);
+    } else {
+      params.delete("status");
+    }
+    setSearchParams(params);
+  };
+
+  const handleTypeFilter = (value: string) => {
+    setTypeFilter(value);
+    const params = new URLSearchParams(searchParams);
+    if (value !== "all") {
+      params.set("type", value);
+    } else {
+      params.delete("type");
+    }
+    setSearchParams(params);
+  };
+
+  return (
+    <AdminLayout>
+      <div className="p-6 lg:p-8">
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold text-foreground">Incidents</h1>
+          <p className="text-muted-foreground mt-1">
+            Manage and review all reported incidents
+          </p>
+        </div>
+
+        {/* Filters */}
+        <div className="card-elevated p-4 mb-6">
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex-1 relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search by tracking code, title, location..."
+                value={searchQuery}
+                onChange={(e) => handleSearch(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+            <div className="flex gap-3">
+              <Select value={statusFilter} onValueChange={handleStatusFilter}>
+                <SelectTrigger className="w-40 bg-background">
+                  <Filter className="h-4 w-4 mr-2" />
+                  <SelectValue placeholder="Status" />
+                </SelectTrigger>
+                <SelectContent className="bg-background z-50">
+                  <SelectItem value="all">All Status</SelectItem>
+                  {Object.entries(statusConfig).map(([value, { label }]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select value={typeFilter} onValueChange={handleTypeFilter}>
+                <SelectTrigger className="w-48 bg-background">
+                  <SelectValue placeholder="Type" />
+                </SelectTrigger>
+                <SelectContent className="bg-background z-50">
+                  <SelectItem value="all">All Types</SelectItem>
+                  {Object.entries(incidentTypeLabels).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </div>
+
+        {/* Incidents List */}
+        <div className="card-elevated overflow-hidden">
+          {isLoading ? (
+            <div className="flex items-center justify-center py-16">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : incidents.length === 0 ? (
+            <div className="text-center py-16">
+              <p className="text-muted-foreground">No incidents found</p>
+            </div>
+          ) : (
+            <div className="divide-y divide-border">
+              {incidents.map((incident) => (
+                <Link
+                  key={incident.id}
+                  to={`/admin/incidents/${incident.id}`}
+                  className="block p-4 hover:bg-muted/50 transition-colors"
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-3 mb-2">
+                        <span className="font-mono text-sm text-primary font-medium">
+                          {incident.tracking_code}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded text-xs font-medium ${
+                            statusConfig[incident.status].color
+                          }`}
+                        >
+                          {statusConfig[incident.status].label}
+                        </span>
+                      </div>
+                      <h3 className="font-medium text-foreground truncate">
+                        {incident.title}
+                      </h3>
+                      <div className="flex flex-wrap items-center gap-4 mt-2 text-sm text-muted-foreground">
+                        <span className="flex items-center gap-1">
+                          <MapPin className="h-3.5 w-3.5" />
+                          {incident.location}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <Calendar className="h-3.5 w-3.5" />
+                          {format(new Date(incident.created_at), "MMM d, yyyy")}
+                        </span>
+                        <span className="px-2 py-0.5 bg-muted rounded text-xs">
+                          {incidentTypeLabels[incident.incident_type]}
+                        </span>
+                      </div>
+                    </div>
+                    <ChevronRight className="h-5 w-5 text-muted-foreground shrink-0" />
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Results count */}
+        {!isLoading && incidents.length > 0 && (
+          <p className="text-sm text-muted-foreground mt-4">
+            Showing {incidents.length} incident{incidents.length !== 1 ? "s" : ""}
+          </p>
+        )}
+      </div>
+    </AdminLayout>
+  );
+}
