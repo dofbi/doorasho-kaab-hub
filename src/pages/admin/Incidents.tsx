@@ -68,6 +68,16 @@ const priorityConfig: Record<string, { label: string; color: string }> = {
   critical: { label: "Critical", color: "bg-red-100 text-red-700" },
 };
 
+const somaliRegions: Record<string, string> = {
+  banadir: "Banadir (Mogadishu)",
+  puntland: "Puntland",
+  jubaland: "Jubaland",
+  south_west: "South West State",
+  galmudug: "Galmudug",
+  hirshabelle: "Hirshabelle",
+  somaliland: "Somaliland",
+};
+
 const escapeCSVField = (field: string | null | undefined): string => {
   if (field === null || field === undefined) return "";
   const str = String(field);
@@ -88,6 +98,7 @@ export default function AdminIncidents() {
   const [statusFilter, setStatusFilter] = useState(searchParams.get("status") || "all");
   const [typeFilter, setTypeFilter] = useState(searchParams.get("type") || "all");
   const [priorityFilter, setPriorityFilter] = useState(searchParams.get("priority") || "all");
+  const [regionFilter, setRegionFilter] = useState(searchParams.get("region") || "all");
   const [myAssignedOnly, setMyAssignedOnly] = useState(searchParams.get("assigned") === "me");
   const [dateFrom, setDateFrom] = useState<Date | undefined>(
     searchParams.get("from") ? new Date(searchParams.get("from")!) : undefined
@@ -123,6 +134,10 @@ export default function AdminIncidents() {
 
         if (priorityFilter !== "all") {
           query = query.eq("priority", priorityFilter);
+        }
+
+        if (regionFilter !== "all") {
+          query = query.eq("region", regionFilter);
         }
 
         if (dateFrom) {
@@ -164,7 +179,7 @@ export default function AdminIncidents() {
     };
 
     fetchIncidents();
-  }, [statusFilter, typeFilter, priorityFilter, searchQuery, dateFrom, dateTo, myAssignedOnly, user]);
+  }, [statusFilter, typeFilter, priorityFilter, regionFilter, searchQuery, dateFrom, dateTo, myAssignedOnly, user]);
 
   // Reset to page 1 when filters change
   useEffect(() => {
@@ -172,7 +187,7 @@ export default function AdminIncidents() {
     const params = new URLSearchParams(searchParams);
     params.delete("page");
     setSearchParams(params, { replace: true });
-  }, [statusFilter, typeFilter, priorityFilter, searchQuery, dateFrom, dateTo, myAssignedOnly]);
+  }, [statusFilter, typeFilter, priorityFilter, regionFilter, searchQuery, dateFrom, dateTo, myAssignedOnly]);
 
   // Pagination calculations
   const totalItems = incidents.length;
@@ -247,6 +262,17 @@ export default function AdminIncidents() {
       params.set("priority", value);
     } else {
       params.delete("priority");
+    }
+    setSearchParams(params);
+  };
+
+  const handleRegionFilter = (value: string) => {
+    setRegionFilter(value);
+    const params = new URLSearchParams(searchParams);
+    if (value !== "all") {
+      params.set("region", value);
+    } else {
+      params.delete("region");
     }
     setSearchParams(params);
   };
@@ -446,6 +472,21 @@ export default function AdminIncidents() {
                 <SelectContent className="bg-background z-50">
                   <SelectItem value="all">All Priority</SelectItem>
                   {Object.entries(priorityConfig).map(([value, { label }]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select value={regionFilter} onValueChange={handleRegionFilter}>
+                <SelectTrigger className="w-48 bg-background">
+                  <MapPin className="h-4 w-4 mr-2" />
+                  <SelectValue placeholder="Region" />
+                </SelectTrigger>
+                <SelectContent className="bg-background z-50">
+                  <SelectItem value="all">All Regions</SelectItem>
+                  {Object.entries(somaliRegions).map(([value, label]) => (
                     <SelectItem key={value} value={value}>
                       {label}
                     </SelectItem>
