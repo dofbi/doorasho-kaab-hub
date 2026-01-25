@@ -7,6 +7,7 @@ import {
   MapPin,
   Calendar,
   Loader2,
+  Download,
 } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Input } from "@/components/ui/input";
@@ -20,6 +21,7 @@ import {
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
+import { useToast } from "@/hooks/use-toast";
 import type { Database } from "@/integrations/supabase/types";
 
 type Incident = Database["public"]["Tables"]["incidents"]["Row"];
@@ -45,13 +47,24 @@ const incidentTypeLabels: Record<IncidentType, string> = {
   other: "Other",
 };
 
+const escapeCSVField = (field: string | null | undefined): string => {
+  if (field === null || field === undefined) return "";
+  const str = String(field);
+  if (str.includes(",") || str.includes('"') || str.includes("\n")) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+};
+
 export default function AdminIncidents() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isExporting, setIsExporting] = useState(false);
   const [searchQuery, setSearchQuery] = useState(searchParams.get("search") || "");
   const [statusFilter, setStatusFilter] = useState(searchParams.get("status") || "all");
   const [typeFilter, setTypeFilter] = useState(searchParams.get("type") || "all");
+  const { toast } = useToast();
 
   useEffect(() => {
     const fetchIncidents = async () => {
@@ -131,14 +144,107 @@ export default function AdminIncidents() {
     setSearchParams(params);
   };
 
+  const handleExportCSV = async () => {
+    if (incidents.length === 0) {
+      toast({
+        title: "No data to export",
+        description: "Apply filters or wait for incidents to load",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsExporting(true);
+    try {
+      const headers = [
+        "Tracking Code",
+        "Title",
+        "Status",
+        "Type",
+        "Priority",
+        "Region",
+        "Location",
+        "Description",
+        "Incident Date",
+        "Incident Time",
+        "Reporter Name",
+        "Reporter Email",
+        "Reporter Phone",
+        "Anonymous",
+        "Resolution",
+        "Created At",
+        "Updated At",
+      ];
+
+      const rows = incidents.map((inc) => [
+        escapeCSVField(inc.tracking_code),
+        escapeCSVField(inc.title),
+        escapeCSVField(statusConfig[inc.status]?.label || inc.status),
+        escapeCSVField(incidentTypeLabels[inc.incident_type] || inc.incident_type),
+        escapeCSVField(inc.priority),
+        escapeCSVField(inc.region?.replace("_", " ")),
+        escapeCSVField(inc.location),
+        escapeCSVField(inc.description),
+        escapeCSVField(inc.incident_date),
+        escapeCSVField(inc.incident_time),
+        escapeCSVField(inc.is_anonymous ? "Anonymous" : inc.reporter_name),
+        escapeCSVField(inc.is_anonymous ? "" : inc.reporter_email),
+        escapeCSVField(inc.is_anonymous ? "" : inc.reporter_phone),
+        escapeCSVField(inc.is_anonymous ? "Yes" : "No"),
+        escapeCSVField(inc.resolution),
+        escapeCSVField(format(new Date(inc.created_at), "yyyy-MM-dd HH:mm:ss")),
+        escapeCSVField(format(new Date(inc.updated_at), "yyyy-MM-dd HH:mm:ss")),
+      ]);
+
+      const csvContent = [headers.join(","), ...rows.map((row) => row.join(","))].join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `incidents-export-${format(new Date(), "yyyy-MM-dd")}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      toast({
+        title: "Export successful",
+        description: `Exported ${incidents.length} incident${incidents.length !== 1 ? "s" : ""} to CSV`,
+      });
+    } catch (err) {
+      console.error("Export error:", err);
+      toast({
+        title: "Export failed",
+        description: "Could not export incidents to CSV",
+        variant: "destructive",
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   return (
     <AdminLayout>
       <div className="p-6 lg:p-8">
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-foreground">Incidents</h1>
-          <p className="text-muted-foreground mt-1">
-            Manage and review all reported incidents
-          </p>
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h1 className="text-2xl font-bold text-foreground">Incidents</h1>
+            <p className="text-muted-foreground mt-1">
+              Manage and review all reported incidents
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            onClick={handleExportCSV}
+            disabled={isExporting || isLoading || incidents.length === 0}
+          >
+            {isExporting ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4 mr-2" />
+            )}
+            Export CSV
+          </Button>
         </div>
 
         {/* Filters */}
