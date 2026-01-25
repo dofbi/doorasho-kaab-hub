@@ -15,6 +15,8 @@ import {
   ExternalLink,
   MessageSquare,
   UserCheck,
+  History,
+  ArrowRight,
 } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/button";
@@ -71,6 +73,19 @@ interface TeamMember {
   } | null;
 }
 
+interface StatusHistoryEntry {
+  id: string;
+  old_status: IncidentStatus;
+  new_status: IncidentStatus;
+  changed_by: string;
+  notes: string | null;
+  created_at: string;
+  changedByProfile?: {
+    email: string;
+    full_name: string | null;
+  } | null;
+}
+
 export default function AdminIncidentDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -81,6 +96,7 @@ export default function AdminIncidentDetail() {
   const [notes, setNotes] = useState<IncidentNote[]>([]);
   const [evidenceFiles, setEvidenceFiles] = useState<EvidenceFile[]>([]);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
+  const [statusHistory, setStatusHistory] = useState<StatusHistoryEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isAssigning, setIsAssigning] = useState(false);
@@ -143,6 +159,27 @@ export default function AdminIncidentDetail() {
 
         if (!notesError && notesData) {
           setNotes(notesData);
+        }
+
+        // Fetch status history
+        const { data: historyData } = await supabase
+          .from("status_history")
+          .select("*")
+          .eq("incident_id", id)
+          .order("created_at", { ascending: false });
+
+        if (historyData && historyData.length > 0) {
+          const changedByIds = [...new Set(historyData.map((h) => h.changed_by))];
+          const { data: historyProfiles } = await supabase
+            .from("profiles")
+            .select("id, email, full_name")
+            .in("id", changedByIds);
+
+          const historyWithProfiles: StatusHistoryEntry[] = historyData.map((h) => ({
+            ...h,
+            changedByProfile: historyProfiles?.find((p) => p.id === h.changed_by) || null,
+          }));
+          setStatusHistory(historyWithProfiles);
         }
 
         // Fetch evidence files
@@ -210,7 +247,7 @@ export default function AdminIncidentDetail() {
   };
 
   const handleUpdateStatus = async () => {
-    if (!incident || !selectedStatus || selectedStatus === incident.status) return;
+    if (!incident || !selectedStatus || selectedStatus === incident.status || !user) return;
 
     setIsSaving(true);
     const oldStatus = incident.status;
@@ -230,6 +267,33 @@ export default function AdminIncidentDetail() {
         .eq("id", incident.id);
 
       if (error) throw error;
+
+      // Log the status change in history
+      const { data: historyEntry, error: historyError } = await supabase
+        .from("status_history")
+        .insert({
+          incident_id: incident.id,
+          old_status: oldStatus,
+          new_status: selectedStatus,
+          changed_by: user.id,
+          notes: updateData.resolution || null,
+        })
+        .select()
+        .single();
+
+      if (historyError) {
+        console.error("Error logging status change:", historyError);
+      } else if (historyEntry) {
+        // Add to local state with profile info
+        const newHistoryEntry: StatusHistoryEntry = {
+          ...historyEntry,
+          changedByProfile: {
+            email: user.email || "",
+            full_name: null,
+          },
+        };
+        setStatusHistory([newHistoryEntry, ...statusHistory]);
+      }
 
       setIncident({ ...incident, ...updateData });
       
@@ -690,6 +754,52 @@ export default function AdminIncidentDetail() {
                 </div>
               </div>
             </div>
+
+            {/* Status History */}
+            {statusHistory.length > 0 && (
+              <div className="card-elevated p-6">
+                <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
+                  <History className="h-5 w-5 text-primary" />
+                  Status History
+                </h2>
+                <div className="space-y-3">
+                  {statusHistory.map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="relative pl-4 border-l-2 border-border pb-3 last:pb-0"
+                    >
+                      <div className="absolute -left-[5px] top-1.5 w-2 h-2 rounded-full bg-primary" />
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span
+                          className={`px-2 py-0.5 rounded text-xs font-medium ${
+                            statusConfig[entry.old_status].color
+                          }`}
+                        >
+                          {statusConfig[entry.old_status].label}
+                        </span>
+                        <ArrowRight className="h-3 w-3 text-muted-foreground" />
+                        <span
+                          className={`px-2 py-0.5 rounded text-xs font-medium ${
+                            statusConfig[entry.new_status].color
+                          }`}
+                        >
+                          {statusConfig[entry.new_status].label}
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        by {entry.changedByProfile?.full_name || entry.changedByProfile?.email || "Unknown"} •{" "}
+                        {format(new Date(entry.created_at), "MMM d, yyyy 'at' h:mm a")}
+                      </p>
+                      {entry.notes && (
+                        <p className="text-xs text-foreground mt-1 italic">
+                          "{entry.notes}"
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
