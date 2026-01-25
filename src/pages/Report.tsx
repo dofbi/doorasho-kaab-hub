@@ -7,28 +7,60 @@ import {
   CheckCircle2,
   Info,
   Phone,
-  Mail
+  Mail,
+  Loader2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Layout } from "@/components/layout/Layout";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { z } from "zod";
 
 const incidentTypes = [
-  "Voter Intimidation",
-  "Ballot Tampering",
-  "Polling Station Issues",
-  "Registration Problems",
-  "Campaign Violations",
-  "Accessibility Issues",
-  "Other",
-];
+  { label: "Voter Intimidation", value: "voter_intimidation" },
+  { label: "Ballot Tampering", value: "ballot_tampering" },
+  { label: "Polling Station Issues", value: "polling_station_issues" },
+  { label: "Registration Problems", value: "registration_problems" },
+  { label: "Campaign Violations", value: "campaign_violations" },
+  { label: "Accessibility Issues", value: "accessibility_issues" },
+  { label: "Other", value: "other" },
+] as const;
+
+// Validation schema
+const reportSchema = z.object({
+  incidentType: z.enum([
+    "voter_intimidation",
+    "ballot_tampering",
+    "polling_station_issues",
+    "registration_problems",
+    "campaign_violations",
+    "accessibility_issues",
+    "other"
+  ], { required_error: "Please select an incident type" }),
+  location: z.string().min(3, "Location must be at least 3 characters").max(500, "Location too long"),
+  description: z.string().min(10, "Please provide more details (at least 10 characters)").max(5000, "Description too long"),
+  date: z.string().optional(),
+  time: z.string().optional(),
+  contactName: z.string().max(100, "Name too long").optional(),
+  contactPhone: z.string().max(20, "Phone number too long").optional(),
+  contactEmail: z.string().email("Invalid email address").max(255, "Email too long").optional().or(z.literal("")),
+  anonymous: z.boolean(),
+});
+
+type ReportFormData = z.infer<typeof reportSchema>;
+
+function generateTrackingCode(): string {
+  const timestamp = Date.now().toString(36).toUpperCase();
+  const random = Math.random().toString(36).substring(2, 6).toUpperCase();
+  return `DK-${timestamp.slice(-4)}-${random}`;
+}
 
 export default function Report() {
   const { toast } = useToast();
   const [formData, setFormData] = useState({
-    incidentType: "",
+    incidentType: "" as ReportFormData["incidentType"] | "",
     location: "",
     description: "",
     date: "",
@@ -41,14 +73,38 @@ export default function Report() {
   const [files, setFiles] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [trackingCode, setTrackingCode] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const validateForm = (): boolean => {
+    try {
+      reportSchema.parse({
+        ...formData,
+        incidentType: formData.incidentType || undefined,
+        contactEmail: formData.contactEmail || undefined,
+      });
+      setErrors({});
+      return true;
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        const newErrors: Record<string, string> = {};
+        error.errors.forEach((err) => {
+          if (err.path[0]) {
+            newErrors[err.path[0] as string] = err.message;
+          }
+        });
+        setErrors(newErrors);
+      }
+      return false;
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.incidentType || !formData.location || !formData.description) {
+    if (!validateForm()) {
       toast({
-        title: "Missing Information",
-        description: "Please fill in all required fields.",
+        title: "Validation Error",
+        description: "Please fix the errors in the form.",
         variant: "destructive",
       });
       return;
@@ -56,19 +112,87 @@ export default function Report() {
 
     setIsSubmitting(true);
     
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    
-    // Generate tracking code
-    const code = `DK-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
-    setTrackingCode(code);
-    setIsSubmitting(false);
+    try {
+      // Generate tracking code
+      const code = generateTrackingCode();
+      
+      // Create title from incident type
+      const incidentTypeLabel = incidentTypes.find(t => t.value === formData.incidentType)?.label || "Incident";
+      const title = `${incidentTypeLabel} - ${formData.location.substring(0, 50)}`;
+      
+      // Insert incident into database
+      const { error } = await supabase
+        .from("incidents")
+        .insert({
+          tracking_code: code,
+          incident_type: formData.incidentType as ReportFormData["incidentType"],
+          title: title,
+          description: formData.description,
+          location: formData.location,
+          incident_date: formData.date || null,
+          incident_time: formData.time || null,
+          reporter_name: formData.anonymous ? null : formData.contactName || null,
+          reporter_phone: formData.anonymous ? null : formData.contactPhone || null,
+          reporter_email: formData.anonymous ? null : formData.contactEmail || null,
+          is_anonymous: formData.anonymous,
+          status: "submitted",
+        });
+
+      if (error) {
+        throw error;
+      }
+
+      // TODO: Handle file uploads to storage bucket
+      // Files would be uploaded to the 'evidence' bucket
+
+      setTrackingCode(code);
+      toast({
+        title: "Report Submitted",
+        description: "Your incident report has been submitted successfully.",
+      });
+    } catch (error) {
+      console.error("Error submitting report:", error);
+      toast({
+        title: "Submission Failed",
+        description: "There was an error submitting your report. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
-      setFiles(Array.from(e.target.files));
+      const selectedFiles = Array.from(e.target.files);
+      // Validate file size (10MB max per file)
+      const validFiles = selectedFiles.filter(file => file.size <= 10 * 1024 * 1024);
+      if (validFiles.length !== selectedFiles.length) {
+        toast({
+          title: "File Too Large",
+          description: "Some files exceed the 10MB limit and were not added.",
+          variant: "destructive",
+        });
+      }
+      setFiles(validFiles);
     }
+  };
+
+  const resetForm = () => {
+    setTrackingCode(null);
+    setFormData({
+      incidentType: "",
+      location: "",
+      description: "",
+      date: "",
+      time: "",
+      contactName: "",
+      contactPhone: "",
+      contactEmail: "",
+      anonymous: false,
+    });
+    setFiles([]);
+    setErrors({});
   };
 
   if (trackingCode) {
@@ -94,21 +218,7 @@ export default function Report() {
               <Button onClick={() => window.location.href = "/track"}>
                 Track Your Case
               </Button>
-              <Button variant="outline" onClick={() => {
-                setTrackingCode(null);
-                setFormData({
-                  incidentType: "",
-                  location: "",
-                  description: "",
-                  date: "",
-                  time: "",
-                  contactName: "",
-                  contactPhone: "",
-                  contactEmail: "",
-                  anonymous: false,
-                });
-                setFiles([]);
-              }}>
+              <Button variant="outline" onClick={resetForm}>
                 Submit Another Report
               </Button>
             </div>
@@ -153,19 +263,22 @@ export default function Report() {
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {incidentTypes.map((type) => (
                   <button
-                    key={type}
+                    key={type.value}
                     type="button"
-                    onClick={() => setFormData({ ...formData, incidentType: type })}
+                    onClick={() => setFormData({ ...formData, incidentType: type.value })}
                     className={`p-3 rounded-lg border text-sm font-medium transition-all ${
-                      formData.incidentType === type
+                      formData.incidentType === type.value
                         ? "border-primary bg-primary/10 text-primary"
                         : "border-border bg-card text-foreground hover:border-primary/50"
                     }`}
                   >
-                    {type}
+                    {type.label}
                   </button>
                 ))}
               </div>
+              {errors.incidentType && (
+                <p className="text-sm text-destructive mt-1">{errors.incidentType}</p>
+              )}
             </div>
 
             {/* Location */}
@@ -183,6 +296,9 @@ export default function Report() {
                   className="pl-10"
                 />
               </div>
+              {errors.location && (
+                <p className="text-sm text-destructive mt-1">{errors.location}</p>
+              )}
             </div>
 
             {/* Date & Time */}
@@ -193,6 +309,7 @@ export default function Report() {
                   type="date"
                   value={formData.date}
                   onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                  max={new Date().toISOString().split('T')[0]}
                 />
               </div>
               <div>
@@ -216,6 +333,9 @@ export default function Report() {
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               />
+              {errors.description && (
+                <p className="text-sm text-destructive mt-1">{errors.description}</p>
+              )}
             </div>
 
             {/* Media Upload */}
@@ -281,6 +401,7 @@ export default function Report() {
                       placeholder="Your full name"
                       value={formData.contactName}
                       onChange={(e) => setFormData({ ...formData, contactName: e.target.value })}
+                      maxLength={100}
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-4">
@@ -294,6 +415,7 @@ export default function Report() {
                           value={formData.contactPhone}
                           onChange={(e) => setFormData({ ...formData, contactPhone: e.target.value })}
                           className="pl-10"
+                          maxLength={20}
                         />
                       </div>
                     </div>
@@ -307,8 +429,12 @@ export default function Report() {
                           value={formData.contactEmail}
                           onChange={(e) => setFormData({ ...formData, contactEmail: e.target.value })}
                           className="pl-10"
+                          maxLength={255}
                         />
                       </div>
+                      {errors.contactEmail && (
+                        <p className="text-sm text-destructive mt-1">{errors.contactEmail}</p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -316,10 +442,10 @@ export default function Report() {
             </div>
 
             {/* Submit */}
-            <Button type="submit" size="xl" className="w-full" disabled={isSubmitting}>
+            <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
               {isSubmitting ? (
                 <>
-                  <span className="animate-spin mr-2">⏳</span>
+                  <Loader2 className="h-5 w-5 mr-2 animate-spin" />
                   Submitting Report...
                 </>
               ) : (
