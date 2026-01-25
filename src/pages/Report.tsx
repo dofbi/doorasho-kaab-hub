@@ -8,7 +8,9 @@ import {
   Info,
   Phone,
   Mail,
-  Loader2
+  Loader2,
+  X,
+  Film
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -219,8 +221,23 @@ export default function Report() {
           variant: "destructive",
         });
       }
-      setFiles(validFiles);
+      // Append to existing files instead of replacing
+      setFiles(prev => [...prev, ...validFiles]);
     }
+  };
+
+  const removeFile = (index: number) => {
+    setFiles(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const isImageFile = (file: File) => {
+    return file.type.startsWith('image/');
+  };
+
+  const formatFileSize = (bytes: number) => {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
   };
 
   const resetForm = () => {
@@ -436,13 +453,46 @@ export default function Report() {
                   <p className="text-xs text-muted-foreground mt-1">PNG, JPG, MP4 up to 10MB each</p>
                 </label>
                 {files.length > 0 && (
-                  <div className="mt-4 text-left">
-                    <p className="text-sm font-medium text-foreground">{files.length} file(s) selected:</p>
-                    <ul className="text-xs text-muted-foreground mt-1">
+                  <div className="mt-4">
+                    <p className="text-sm font-medium text-foreground text-left mb-3">
+                      {files.length} file(s) selected:
+                    </p>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                       {files.map((file, index) => (
-                        <li key={index}>{file.name}</li>
+                        <div 
+                          key={index} 
+                          className="relative group rounded-lg border border-border bg-muted/50 overflow-hidden"
+                        >
+                          {isImageFile(file) ? (
+                            <img
+                              src={URL.createObjectURL(file)}
+                              alt={file.name}
+                              className="w-full h-24 object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-24 flex items-center justify-center bg-muted">
+                              <Film className="h-8 w-8 text-muted-foreground" />
+                            </div>
+                          )}
+                          <div className="p-2">
+                            <p className="text-xs font-medium text-foreground truncate" title={file.name}>
+                              {file.name}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {formatFileSize(file.size)}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => removeFile(index)}
+                            className="absolute top-1 right-1 h-6 w-6 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                            aria-label={`Remove ${file.name}`}
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
                       ))}
-                    </ul>
+                    </div>
                   </div>
                 )}
               </div>
