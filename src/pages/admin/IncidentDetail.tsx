@@ -217,8 +217,15 @@ export default function AdminIncidentDetail() {
     oldStatus: IncidentStatus,
     newStatus: IncidentStatus,
     resolutionText?: string
-  ) => {
-    if (!incident?.reporter_email) return;
+  ): Promise<{ sent: boolean; reason?: string }> => {
+    // Don't send if anonymous or no email
+    if (incident?.is_anonymous) {
+      return { sent: false, reason: "Reporter is anonymous" };
+    }
+    
+    if (!incident?.reporter_email) {
+      return { sent: false, reason: "No reporter email provided" };
+    }
 
     try {
       const response = await fetch(
@@ -239,10 +246,15 @@ export default function AdminIncidentDetail() {
       );
 
       if (!response.ok) {
-        console.error("Failed to send notification:", await response.text());
+        const errorText = await response.text();
+        console.error("Failed to send notification:", errorText);
+        return { sent: false, reason: "Email service error" };
       }
+
+      return { sent: true };
     } catch (err) {
       console.error("Error sending notification:", err);
+      return { sent: false, reason: "Network error" };
     }
   };
 
@@ -298,12 +310,19 @@ export default function AdminIncidentDetail() {
       setIncident({ ...incident, ...updateData });
       
       // Send email notification to reporter
-      await sendStatusNotification(oldStatus, selectedStatus, updateData.resolution);
+      const notificationResult = await sendStatusNotification(oldStatus, selectedStatus, updateData.resolution);
       
-      toast({
-        title: "Status Updated",
-        description: `Incident status changed to ${statusConfig[selectedStatus].label}`,
-      });
+      if (notificationResult.sent) {
+        toast({
+          title: "Status Updated",
+          description: `Status changed to ${statusConfig[selectedStatus].label}. Email notification sent to reporter.`,
+        });
+      } else {
+        toast({
+          title: "Status Updated",
+          description: `Status changed to ${statusConfig[selectedStatus].label}. ${notificationResult.reason ? `(No email sent: ${notificationResult.reason})` : ""}`,
+        });
+      }
     } catch (err) {
       console.error("Error updating status:", err);
       toast({
