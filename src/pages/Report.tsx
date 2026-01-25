@@ -15,6 +15,13 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Layout } from "@/components/layout/Layout";
 import { useToast } from "@/hooks/use-toast";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { z } from "zod";
 
@@ -28,6 +35,18 @@ const incidentTypes = [
   { label: "Other", value: "other" },
 ] as const;
 
+// Somali regions/states
+const regions = [
+  { label: "Banadir (Mogadishu)", value: "banadir" },
+  { label: "Hirshabelle", value: "hirshabelle" },
+  { label: "Galmudug", value: "galmudug" },
+  { label: "South West", value: "south_west" },
+  { label: "Jubaland", value: "jubaland" },
+  { label: "Puntland", value: "puntland" },
+  { label: "Somaliland", value: "somaliland" },
+  { label: "Other / Unknown", value: "other" },
+] as const;
+
 // Validation schema
 const reportSchema = z.object({
   incidentType: z.enum([
@@ -39,6 +58,7 @@ const reportSchema = z.object({
     "accessibility_issues",
     "other"
   ], { required_error: "Please select an incident type" }),
+  region: z.string().min(1, "Please select a region"),
   location: z.string().min(3, "Location must be at least 3 characters").max(500, "Location too long"),
   description: z.string().min(10, "Please provide more details (at least 10 characters)").max(5000, "Description too long"),
   date: z.string().optional(),
@@ -61,6 +81,7 @@ export default function Report() {
   const { toast } = useToast();
   const [formData, setFormData] = useState({
     incidentType: "" as ReportFormData["incidentType"] | "",
+    region: "",
     location: "",
     description: "",
     date: "",
@@ -129,6 +150,7 @@ export default function Report() {
           title: title,
           description: formData.description,
           location: formData.location,
+          region: formData.region || null,
           incident_date: formData.date || null,
           incident_time: formData.time || null,
           reporter_name: formData.anonymous ? null : formData.contactName || null,
@@ -182,6 +204,7 @@ export default function Report() {
     setTrackingCode(null);
     setFormData({
       incidentType: "",
+      region: "",
       location: "",
       description: "",
       date: "",
@@ -281,16 +304,41 @@ export default function Report() {
               )}
             </div>
 
+            {/* Region */}
+            <div>
+              <label className="block text-sm font-medium text-foreground mb-2">
+                Region/State <span className="text-destructive">*</span>
+              </label>
+              <Select
+                value={formData.region}
+                onValueChange={(value) => setFormData({ ...formData, region: value })}
+              >
+                <SelectTrigger className="w-full bg-background">
+                  <SelectValue placeholder="Select a region" />
+                </SelectTrigger>
+                <SelectContent className="bg-background z-50">
+                  {regions.map((region) => (
+                    <SelectItem key={region.value} value={region.value}>
+                      {region.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {errors.region && (
+                <p className="text-sm text-destructive mt-1">{errors.region}</p>
+              )}
+            </div>
+
             {/* Location */}
             <div>
               <label className="block text-sm font-medium text-foreground mb-2">
-                Location <span className="text-destructive">*</span>
+                Specific Location <span className="text-destructive">*</span>
               </label>
               <div className="relative">
                 <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                 <Input
                   type="text"
-                  placeholder="Enter location or polling station name"
+                  placeholder="Enter polling station, district, or address"
                   value={formData.location}
                   onChange={(e) => setFormData({ ...formData, location: e.target.value })}
                   className="pl-10"
