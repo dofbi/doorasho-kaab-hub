@@ -267,6 +267,44 @@ export type Database = {
         }
         Relationships: []
       }
+      status_history: {
+        Row: {
+          changed_by: string
+          created_at: string
+          id: string
+          incident_id: string
+          new_status: Database["public"]["Enums"]["incident_status"]
+          notes: string | null
+          old_status: Database["public"]["Enums"]["incident_status"]
+        }
+        Insert: {
+          changed_by: string
+          created_at?: string
+          id?: string
+          incident_id: string
+          new_status: Database["public"]["Enums"]["incident_status"]
+          notes?: string | null
+          old_status: Database["public"]["Enums"]["incident_status"]
+        }
+        Update: {
+          changed_by?: string
+          created_at?: string
+          id?: string
+          incident_id?: string
+          new_status?: Database["public"]["Enums"]["incident_status"]
+          notes?: string | null
+          old_status?: Database["public"]["Enums"]["incident_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "status_history_incident_id_fkey"
+            columns: ["incident_id"]
+            isOneToOne: false
+            referencedRelation: "incidents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
