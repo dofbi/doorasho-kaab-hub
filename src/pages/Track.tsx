@@ -5,103 +5,116 @@ import {
   CheckCircle2,
   AlertCircle,
   User,
-  Calendar,
   FileText,
-  MessageSquare
+  Loader2,
+  MapPin,
+  Calendar as CalendarIcon
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Layout } from "@/components/layout/Layout";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
+import { format } from "date-fns";
+import type { Tables } from "@/integrations/supabase/types";
 
-interface CaseData {
-  trackingCode: string;
-  status: "submitted" | "verified" | "assigned" | "investigating" | "resolved" | "closed";
-  incidentType: string;
-  location: string;
-  submittedDate: string;
-  lastUpdate: string;
-  assignedOfficer: string;
-  resolution?: string;
-  timeline: {
-    status: string;
-    date: string;
-    description: string;
-  }[];
-}
+type Incident = Tables<"incidents">;
+type IncidentStatus = Incident["status"];
 
-const statusConfig = {
-  submitted: { label: "Submitted", color: "status-submitted", icon: FileText },
-  verified: { label: "Verified", color: "status-verified", icon: CheckCircle2 },
-  assigned: { label: "Assigned", color: "status-verified", icon: User },
-  investigating: { label: "Investigating", color: "status-investigating", icon: Search },
-  resolved: { label: "Resolved", color: "status-resolved", icon: CheckCircle2 },
-  closed: { label: "Closed", color: "status-closed", icon: CheckCircle2 },
+const statusConfig: Record<IncidentStatus, { label: string; color: string; icon: typeof FileText; step: number }> = {
+  submitted: { label: "Submitted", color: "bg-slate-100 text-slate-700", icon: FileText, step: 1 },
+  verified: { label: "Verified", color: "bg-blue-100 text-blue-700", icon: CheckCircle2, step: 2 },
+  assigned: { label: "Assigned", color: "bg-purple-100 text-purple-700", icon: User, step: 3 },
+  investigating: { label: "Investigating", color: "bg-amber-100 text-amber-700", icon: Search, step: 4 },
+  resolved: { label: "Resolved", color: "bg-green-100 text-green-700", icon: CheckCircle2, step: 5 },
+  closed: { label: "Closed", color: "bg-gray-100 text-gray-600", icon: CheckCircle2, step: 6 },
 };
 
-// Mock data for demo
-const mockCase: CaseData = {
-  trackingCode: "DK-LX7F8K-9B2C",
-  status: "investigating",
-  incidentType: "Voter Intimidation",
-  location: "Central Community Center, District 1",
-  submittedDate: "January 20, 2026",
-  lastUpdate: "January 23, 2026",
-  assignedOfficer: "Officer Ahmed Mohamed",
-  timeline: [
-    {
-      status: "submitted",
-      date: "January 20, 2026 - 10:30 AM",
-      description: "Report submitted successfully. Tracking code generated.",
-    },
-    {
-      status: "verified",
-      date: "January 20, 2026 - 2:45 PM",
-      description: "Report verified by intake team. Evidence reviewed.",
-    },
-    {
-      status: "assigned",
-      date: "January 21, 2026 - 9:00 AM",
-      description: "Case assigned to Officer Ahmed Mohamed for investigation.",
-    },
-    {
-      status: "investigating",
-      date: "January 23, 2026 - 11:15 AM",
-      description: "Investigation in progress. Witness interviews being conducted.",
-    },
-  ],
+const incidentTypeLabels: Record<string, string> = {
+  voter_intimidation: "Voter Intimidation",
+  ballot_tampering: "Ballot Tampering",
+  polling_station_issues: "Polling Station Issues",
+  registration_problems: "Registration Problems",
+  campaign_violations: "Campaign Violations",
+  accessibility_issues: "Accessibility Issues",
+  other: "Other",
 };
+
+const statusSteps: IncidentStatus[] = ["submitted", "verified", "assigned", "investigating", "resolved", "closed"];
 
 export default function Track() {
   const [trackingCode, setTrackingCode] = useState("");
-  const [caseData, setCaseData] = useState<CaseData | null>(null);
+  const [incident, setIncident] = useState<Incident | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [hasSearched, setHasSearched] = useState(false);
 
   const handleSearch = async () => {
-    if (!trackingCode.trim()) {
+    const code = trackingCode.trim().toUpperCase();
+    
+    if (!code) {
       setError("Please enter a tracking code");
+      return;
+    }
+
+    if (!code.startsWith("DK-")) {
+      setError("Invalid tracking code format. Codes start with 'DK-'");
       return;
     }
 
     setIsSearching(true);
     setError(null);
+    setHasSearched(true);
 
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    try {
+      const { data, error: queryError } = await supabase
+        .from("incidents")
+        .select("*")
+        .eq("tracking_code", code)
+        .maybeSingle();
 
-    // For demo, accept any code that starts with "DK-"
-    if (trackingCode.toUpperCase().startsWith("DK-")) {
-      setCaseData({ ...mockCase, trackingCode: trackingCode.toUpperCase() });
-    } else {
-      setError("No case found with this tracking code. Please check and try again.");
-      setCaseData(null);
+      if (queryError) {
+        throw queryError;
+      }
+
+      if (data) {
+        setIncident(data);
+      } else {
+        setError("No case found with this tracking code. Please check and try again.");
+        setIncident(null);
+      }
+    } catch (err) {
+      console.error("Error fetching incident:", err);
+      setError("An error occurred while searching. Please try again.");
+      setIncident(null);
+    } finally {
+      setIsSearching(false);
     }
-
-    setIsSearching(false);
   };
 
-  const StatusIcon = caseData ? statusConfig[caseData.status].icon : null;
+  const formatDate = (dateString: string | null) => {
+    if (!dateString) return "N/A";
+    try {
+      return format(new Date(dateString), "MMMM d, yyyy");
+    } catch {
+      return dateString;
+    }
+  };
+
+  const formatDateTime = (dateString: string | null) => {
+    if (!dateString) return "N/A";
+    try {
+      return format(new Date(dateString), "MMMM d, yyyy 'at' h:mm a");
+    } catch {
+      return dateString;
+    }
+  };
+
+  const getCurrentStepIndex = (status: IncidentStatus) => {
+    return statusSteps.indexOf(status);
+  };
+
+  const StatusIcon = incident ? statusConfig[incident.status].icon : null;
 
   return (
     <Layout>
@@ -125,7 +138,7 @@ export default function Track() {
             <div className="flex gap-3">
               <Input
                 type="text"
-                placeholder="e.g., DK-LX7F8K-9B2C"
+                placeholder="e.g., DK-A1B2-C3D4"
                 value={trackingCode}
                 onChange={(e) => setTrackingCode(e.target.value.toUpperCase())}
                 className="font-mono uppercase"
@@ -133,7 +146,7 @@ export default function Track() {
               />
               <Button onClick={handleSearch} disabled={isSearching}>
                 {isSearching ? (
-                  <span className="animate-spin">⏳</span>
+                  <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
                   <Search className="h-4 w-4" />
                 )}
@@ -146,93 +159,198 @@ export default function Track() {
               </p>
             )}
             <p className="mt-3 text-xs text-muted-foreground">
-              Tip: Try entering "DK-TEST-1234" to see a demo case
+              Enter the tracking code you received when you submitted your report
             </p>
           </div>
         </div>
 
         {/* Case Details */}
-        {caseData && (
+        {incident && (
           <div className="max-w-3xl mx-auto mt-8 animate-fade-in">
             {/* Status Header */}
             <div className="card-elevated p-6 mb-6">
               <div className="flex items-start justify-between flex-wrap gap-4">
                 <div>
                   <p className="text-sm text-muted-foreground">Tracking Code</p>
-                  <p className="text-xl font-mono font-bold text-foreground">{caseData.trackingCode}</p>
+                  <p className="text-xl font-mono font-bold text-foreground">{incident.tracking_code}</p>
                 </div>
-                <div className={cn("status-chip text-base px-4 py-2", statusConfig[caseData.status].color)}>
+                <div className={cn(
+                  "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium",
+                  statusConfig[incident.status].color
+                )}>
                   {StatusIcon && <StatusIcon className="h-4 w-4" />}
-                  {statusConfig[caseData.status].label}
+                  {statusConfig[incident.status].label}
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6 pt-6 border-t border-border">
-                <div>
-                  <p className="text-xs text-muted-foreground">Incident Type</p>
-                  <p className="text-sm font-medium text-foreground mt-1">{caseData.incidentType}</p>
+              {/* Progress Bar */}
+              <div className="mt-6 pt-6 border-t border-border">
+                <div className="flex justify-between items-center mb-2">
+                  {statusSteps.slice(0, -1).map((step, index) => {
+                    const currentIndex = getCurrentStepIndex(incident.status);
+                    const isCompleted = index < currentIndex;
+                    const isCurrent = index === currentIndex;
+                    const StepIcon = statusConfig[step].icon;
+                    
+                    return (
+                      <div key={step} className="flex flex-col items-center flex-1">
+                        <div className={cn(
+                          "h-8 w-8 rounded-full flex items-center justify-center text-xs font-medium transition-colors",
+                          isCompleted ? "bg-primary text-primary-foreground" :
+                          isCurrent ? "bg-primary text-primary-foreground ring-4 ring-primary/20" :
+                          "bg-muted text-muted-foreground"
+                        )}>
+                          {isCompleted ? (
+                            <CheckCircle2 className="h-4 w-4" />
+                          ) : (
+                            <StepIcon className="h-4 w-4" />
+                          )}
+                        </div>
+                        <span className={cn(
+                          "text-xs mt-2 text-center hidden sm:block",
+                          isCurrent ? "font-medium text-foreground" : "text-muted-foreground"
+                        )}>
+                          {statusConfig[step].label}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Location</p>
-                  <p className="text-sm font-medium text-foreground mt-1">{caseData.location}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Submitted</p>
-                  <p className="text-sm font-medium text-foreground mt-1">{caseData.submittedDate}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Assigned Officer</p>
-                  <p className="text-sm font-medium text-foreground mt-1">{caseData.assignedOfficer}</p>
+                <div className="relative h-2 bg-muted rounded-full mt-4 sm:mt-0">
+                  <div 
+                    className="absolute h-2 bg-primary rounded-full transition-all duration-500"
+                    style={{ 
+                      width: `${(getCurrentStepIndex(incident.status) / (statusSteps.length - 2)) * 100}%` 
+                    }}
+                  />
                 </div>
               </div>
+
+              {/* Case Details Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-6 pt-6 border-t border-border">
+                <div className="flex items-start gap-3">
+                  <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                    <FileText className="h-4 w-4 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Incident Type</p>
+                    <p className="text-sm font-medium text-foreground mt-0.5">
+                      {incidentTypeLabels[incident.incident_type] || incident.incident_type}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                    <MapPin className="h-4 w-4 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Location</p>
+                    <p className="text-sm font-medium text-foreground mt-0.5">{incident.location}</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                    <CalendarIcon className="h-4 w-4 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Submitted</p>
+                    <p className="text-sm font-medium text-foreground mt-0.5">{formatDate(incident.created_at)}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Description */}
+              <div className="mt-6 pt-6 border-t border-border">
+                <h4 className="text-sm font-medium text-foreground mb-2">Description</h4>
+                <p className="text-sm text-muted-foreground">{incident.description}</p>
+              </div>
+
+              {/* Resolution (if resolved/closed) */}
+              {incident.resolution && (
+                <div className="mt-6 pt-6 border-t border-border">
+                  <h4 className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
+                    <CheckCircle2 className="h-4 w-4 text-green-600" />
+                    Resolution
+                  </h4>
+                  <p className="text-sm text-muted-foreground bg-green-50 border border-green-100 rounded-lg p-4">
+                    {incident.resolution}
+                  </p>
+                </div>
+              )}
             </div>
 
-            {/* Timeline */}
+            {/* Timeline Card */}
             <div className="card-elevated p-6">
               <h3 className="font-semibold text-foreground mb-6 flex items-center gap-2">
                 <Clock className="h-5 w-5 text-primary" />
-                Case Timeline
+                Case Updates
               </h3>
-              <div className="space-y-0">
-                {caseData.timeline.map((event, index) => {
-                  const EventIcon = statusConfig[event.status as keyof typeof statusConfig]?.icon || FileText;
-                  const isLast = index === caseData.timeline.length - 1;
-                  
-                  return (
-                    <div key={index} className="flex gap-4">
-                      <div className="flex flex-col items-center">
-                        <div className={cn(
-                          "h-10 w-10 rounded-full flex items-center justify-center shrink-0",
-                          isLast ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-                        )}>
-                          <EventIcon className="h-5 w-5" />
-                        </div>
-                        {!isLast && (
-                          <div className="w-0.5 h-full bg-border my-2" />
-                        )}
-                      </div>
-                      <div className={cn("pb-6", isLast && "pb-0")}>
-                        <p className="text-xs text-muted-foreground">{event.date}</p>
-                        <p className="font-medium text-foreground mt-1">{statusConfig[event.status as keyof typeof statusConfig]?.label}</p>
-                        <p className="text-sm text-muted-foreground mt-1">{event.description}</p>
+              
+              <div className="space-y-4">
+                {/* Last update */}
+                <div className="flex gap-4">
+                  <div className="flex flex-col items-center">
+                    <div className="h-10 w-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0">
+                      {StatusIcon && <StatusIcon className="h-5 w-5" />}
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">{formatDateTime(incident.updated_at)}</p>
+                    <p className="font-medium text-foreground mt-1">
+                      Status: {statusConfig[incident.status].label}
+                    </p>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      {incident.status === "submitted" && "Your report has been received and is awaiting review."}
+                      {incident.status === "verified" && "Your report has been verified by our intake team."}
+                      {incident.status === "assigned" && "Your case has been assigned to an investigator."}
+                      {incident.status === "investigating" && "Investigation is currently in progress."}
+                      {incident.status === "resolved" && "Your case has been resolved."}
+                      {incident.status === "closed" && "This case has been closed."}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Initial submission */}
+                {incident.created_at !== incident.updated_at && (
+                  <div className="flex gap-4">
+                    <div className="flex flex-col items-center">
+                      <div className="h-10 w-10 rounded-full bg-muted text-muted-foreground flex items-center justify-center shrink-0">
+                        <FileText className="h-5 w-5" />
                       </div>
                     </div>
-                  );
-                })}
+                    <div>
+                      <p className="text-xs text-muted-foreground">{formatDateTime(incident.created_at)}</p>
+                      <p className="font-medium text-foreground mt-1">Report Submitted</p>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Initial report received and tracking code generated.
+                      </p>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
-            {/* Actions */}
-            <div className="mt-6 flex flex-wrap gap-4">
-              <Button variant="outline">
-                <MessageSquare className="h-4 w-4 mr-2" />
-                Add Comment
-              </Button>
-              <Button variant="outline">
-                <FileText className="h-4 w-4 mr-2" />
-                Download Report
-              </Button>
+            {/* Help Section */}
+            <div className="mt-6 p-4 rounded-xl bg-muted/50 border border-border">
+              <p className="text-sm text-muted-foreground">
+                <strong className="text-foreground">Need help?</strong> If you have questions about your case or need to provide additional information, 
+                please contact our support team at <span className="font-medium text-primary">support@doorashokaab.so</span> or 
+                call <span className="font-medium text-primary">+252 123 456 789</span>
+              </p>
             </div>
+          </div>
+        )}
+
+        {/* No results state */}
+        {hasSearched && !incident && !error && !isSearching && (
+          <div className="max-w-xl mx-auto mt-8 text-center">
+            <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
+              <Search className="h-8 w-8 text-muted-foreground" />
+            </div>
+            <h3 className="text-lg font-medium text-foreground">No Case Found</h3>
+            <p className="text-muted-foreground mt-2">
+              We couldn't find a case with that tracking code. Please verify your code and try again.
+            </p>
           </div>
         )}
       </section>
