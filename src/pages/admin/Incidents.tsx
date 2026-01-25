@@ -10,6 +10,7 @@ import {
   Download,
   CalendarIcon,
   X,
+  UserCheck,
 } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Input } from "@/components/ui/input";
@@ -30,6 +31,7 @@ import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { supabase } from "@/integrations/supabase/client";
 import { format, startOfDay, endOfDay } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -73,6 +75,7 @@ export default function AdminIncidents() {
   const [searchQuery, setSearchQuery] = useState(searchParams.get("search") || "");
   const [statusFilter, setStatusFilter] = useState(searchParams.get("status") || "all");
   const [typeFilter, setTypeFilter] = useState(searchParams.get("type") || "all");
+  const [myAssignedOnly, setMyAssignedOnly] = useState(searchParams.get("assigned") === "me");
   const [dateFrom, setDateFrom] = useState<Date | undefined>(
     searchParams.get("from") ? new Date(searchParams.get("from")!) : undefined
   );
@@ -80,6 +83,7 @@ export default function AdminIncidents() {
     searchParams.get("to") ? new Date(searchParams.get("to")!) : undefined
   );
   const { toast } = useToast();
+  const { user } = useAuth();
 
   useEffect(() => {
     const fetchIncidents = async () => {
@@ -106,8 +110,8 @@ export default function AdminIncidents() {
           query = query.lte("created_at", endOfDay(dateTo).toISOString());
         }
 
-        if (typeFilter !== "all") {
-          query = query.eq("incident_type", typeFilter as IncidentType);
+        if (myAssignedOnly && user) {
+          query = query.eq("assigned_to", user.id);
         }
 
         const { data, error } = await query;
@@ -136,7 +140,7 @@ export default function AdminIncidents() {
     };
 
     fetchIncidents();
-  }, [statusFilter, typeFilter, searchQuery, dateFrom, dateTo]);
+  }, [statusFilter, typeFilter, searchQuery, dateFrom, dateTo, myAssignedOnly, user]);
 
   const handleSearch = (value: string) => {
     setSearchQuery(value);
@@ -199,6 +203,18 @@ export default function AdminIncidents() {
     const params = new URLSearchParams(searchParams);
     params.delete("from");
     params.delete("to");
+    setSearchParams(params);
+  };
+
+  const handleMyAssignedToggle = () => {
+    const newValue = !myAssignedOnly;
+    setMyAssignedOnly(newValue);
+    const params = new URLSearchParams(searchParams);
+    if (newValue) {
+      params.set("assigned", "me");
+    } else {
+      params.delete("assigned");
+    }
     setSearchParams(params);
   };
 
@@ -346,6 +362,15 @@ export default function AdminIncidents() {
                   ))}
                 </SelectContent>
               </Select>
+
+              <Button
+                variant={myAssignedOnly ? "default" : "outline"}
+                onClick={handleMyAssignedToggle}
+                className="gap-2"
+              >
+                <UserCheck className="h-4 w-4" />
+                My Assigned
+              </Button>
             </div>
           </div>
 
