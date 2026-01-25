@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { 
   Search, 
   Clock,
@@ -8,7 +8,10 @@ import {
   FileText,
   Loader2,
   MapPin,
-  Calendar as CalendarIcon
+  Calendar as CalendarIcon,
+  ImageIcon,
+  Film,
+  ExternalLink
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +23,12 @@ import type { Tables } from "@/integrations/supabase/types";
 
 type Incident = Tables<"incidents">;
 type IncidentStatus = Incident["status"];
+
+type EvidenceFile = {
+  path: string;
+  url: string;
+  isImage: boolean;
+};
 
 const statusConfig: Record<IncidentStatus, { label: string; color: string; icon: typeof FileText; step: number }> = {
   submitted: { label: "Submitted", color: "bg-slate-100 text-slate-700", icon: FileText, step: 1 },
@@ -48,6 +57,48 @@ export default function Track() {
   const [isSearching, setIsSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
+  const [evidenceFiles, setEvidenceFiles] = useState<EvidenceFile[]>([]);
+  const [loadingEvidence, setLoadingEvidence] = useState(false);
+
+  // Load evidence files when incident is found
+  useEffect(() => {
+    const loadEvidenceFiles = async () => {
+      if (!incident?.evidence_files || incident.evidence_files.length === 0) {
+        setEvidenceFiles([]);
+        return;
+      }
+
+      setLoadingEvidence(true);
+      try {
+        const files: EvidenceFile[] = [];
+        
+        for (const filePath of incident.evidence_files) {
+          const { data } = await supabase.storage
+            .from('evidence')
+            .createSignedUrl(filePath, 3600); // 1 hour expiry
+          
+          if (data?.signedUrl) {
+            const ext = filePath.split('.').pop()?.toLowerCase() || '';
+            const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(ext);
+            
+            files.push({
+              path: filePath,
+              url: data.signedUrl,
+              isImage,
+            });
+          }
+        }
+        
+        setEvidenceFiles(files);
+      } catch (err) {
+        console.error('Error loading evidence files:', err);
+      } finally {
+        setLoadingEvidence(false);
+      }
+    };
+
+    loadEvidenceFiles();
+  }, [incident]);
 
   const handleSearch = async () => {
     const code = trackingCode.trim().toUpperCase();
@@ -275,6 +326,54 @@ export default function Track() {
                   <p className="text-sm text-muted-foreground bg-green-50 border border-green-100 rounded-lg p-4">
                     {incident.resolution}
                   </p>
+                </div>
+              )}
+
+              {/* Evidence Files */}
+              {incident.evidence_files && incident.evidence_files.length > 0 && (
+                <div className="mt-6 pt-6 border-t border-border">
+                  <h4 className="text-sm font-medium text-foreground mb-4 flex items-center gap-2">
+                    <ImageIcon className="h-4 w-4 text-primary" />
+                    Submitted Evidence ({incident.evidence_files.length} file{incident.evidence_files.length !== 1 ? 's' : ''})
+                  </h4>
+                  
+                  {loadingEvidence ? (
+                    <div className="flex items-center justify-center py-8">
+                      <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                      {evidenceFiles.map((file, index) => (
+                        <a
+                          key={index}
+                          href={file.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="group relative rounded-lg border border-border bg-muted/50 overflow-hidden hover:border-primary/50 transition-colors"
+                        >
+                          {file.isImage ? (
+                            <img
+                              src={file.url}
+                              alt={`Evidence ${index + 1}`}
+                              className="w-full h-24 object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-24 flex items-center justify-center bg-muted">
+                              <Film className="h-8 w-8 text-muted-foreground" />
+                            </div>
+                          )}
+                          <div className="p-2">
+                            <p className="text-xs text-muted-foreground truncate" title={file.path.split('/').pop()}>
+                              {file.path.split('/').pop()}
+                            </p>
+                          </div>
+                          <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <ExternalLink className="h-5 w-5 text-white" />
+                          </div>
+                        </a>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
