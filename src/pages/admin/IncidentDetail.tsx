@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   MapPin,
   Calendar,
-  Clock,
   User,
   Mail,
   Phone,
@@ -15,6 +14,7 @@ import {
   Film,
   ExternalLink,
   MessageSquare,
+  UserCheck,
 } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/button";
@@ -62,6 +62,15 @@ interface EvidenceFile {
   isImage: boolean;
 }
 
+interface TeamMember {
+  user_id: string;
+  role: string;
+  profile: {
+    email: string;
+    full_name: string | null;
+  } | null;
+}
+
 export default function AdminIncidentDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -71,11 +80,14 @@ export default function AdminIncidentDetail() {
   const [incident, setIncident] = useState<Incident | null>(null);
   const [notes, setNotes] = useState<IncidentNote[]>([]);
   const [evidenceFiles, setEvidenceFiles] = useState<EvidenceFile[]>([]);
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isAssigning, setIsAssigning] = useState(false);
   const [newNote, setNewNote] = useState("");
   const [isAddingNote, setIsAddingNote] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState<IncidentStatus | "">("");
+  const [selectedAssignee, setSelectedAssignee] = useState<string>("");
   const [resolution, setResolution] = useState("");
 
   useEffect(() => {
@@ -98,7 +110,29 @@ export default function AdminIncidentDetail() {
 
         setIncident(incidentData);
         setSelectedStatus(incidentData.status);
+        setSelectedAssignee(incidentData.assigned_to || "");
         setResolution(incidentData.resolution || "");
+
+        // Fetch team members (admins and moderators)
+        const { data: rolesData, error: rolesError } = await supabase
+          .from("user_roles")
+          .select("user_id, role")
+          .in("role", ["admin", "moderator"]);
+
+        if (!rolesError && rolesData) {
+          const userIds = rolesData.map((r) => r.user_id);
+          const { data: profilesData } = await supabase
+            .from("profiles")
+            .select("id, email, full_name")
+            .in("id", userIds);
+
+          const members: TeamMember[] = rolesData.map((role) => ({
+            user_id: role.user_id,
+            role: role.role,
+            profile: profilesData?.find((p) => p.id === role.user_id) || null,
+          }));
+          setTeamMembers(members);
+        }
 
         // Fetch notes
         const { data: notesData, error: notesError } = await supabase
@@ -176,6 +210,47 @@ export default function AdminIncidentDetail() {
       });
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleAssign = async (assigneeId: string) => {
+    if (!incident) return;
+
+    setIsAssigning(true);
+    try {
+      const newAssignee = assigneeId === "unassigned" ? null : assigneeId;
+      
+      const { error } = await supabase
+        .from("incidents")
+        .update({ assigned_to: newAssignee })
+        .eq("id", incident.id);
+
+      if (error) throw error;
+
+      setIncident({ ...incident, assigned_to: newAssignee });
+      setSelectedAssignee(newAssignee || "");
+      
+      const assigneeName = newAssignee 
+        ? teamMembers.find(m => m.user_id === newAssignee)?.profile?.full_name || 
+          teamMembers.find(m => m.user_id === newAssignee)?.profile?.email || 
+          "team member"
+        : null;
+
+      toast({
+        title: newAssignee ? "Incident Assigned" : "Assignment Removed",
+        description: newAssignee 
+          ? `Incident assigned to ${assigneeName}`
+          : "Incident is now unassigned",
+      });
+    } catch (err) {
+      console.error("Error assigning incident:", err);
+      toast({
+        title: "Assignment Failed",
+        description: "Could not assign incident",
+        variant: "destructive",
+      });
+    } finally {
+      setIsAssigning(false);
     }
   };
 
@@ -449,8 +524,62 @@ export default function AdminIncidentDetail() {
             </div>
           </div>
 
-          {/* Sidebar - Status Update */}
+          {/* Sidebar - Status & Assignment */}
           <div className="space-y-6">
+            {/* Assignment Card */}
+            <div className="card-elevated p-6">
+              <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
+                <UserCheck className="h-5 w-5 text-primary" />
+                Assignment
+              </h2>
+
+              <div className="space-y-3">
+                <Select
+                  value={selectedAssignee || "unassigned"}
+                  onValueChange={handleAssign}
+                  disabled={!canEdit || isAssigning}
+                >
+                  <SelectTrigger className="w-full bg-background">
+                    {isAssigning ? (
+                      <div className="flex items-center gap-2">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span>Assigning...</span>
+                      </div>
+                    ) : (
+                      <SelectValue placeholder="Unassigned" />
+                    )}
+                  </SelectTrigger>
+                  <SelectContent className="bg-background z-50">
+                    <SelectItem value="unassigned">
+                      <span className="text-muted-foreground">Unassigned</span>
+                    </SelectItem>
+                    {teamMembers.map((member) => (
+                      <SelectItem key={member.user_id} value={member.user_id}>
+                        <div className="flex items-center gap-2">
+                          <span>
+                            {member.profile?.full_name || member.profile?.email || "Unknown"}
+                          </span>
+                          <span className="text-xs text-muted-foreground capitalize">
+                            ({member.role})
+                          </span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                {incident.assigned_to && (
+                  <p className="text-xs text-muted-foreground">
+                    Assigned to{" "}
+                    {teamMembers.find((m) => m.user_id === incident.assigned_to)?.profile?.full_name ||
+                      teamMembers.find((m) => m.user_id === incident.assigned_to)?.profile?.email ||
+                      "team member"}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Status Card */}
             <div className="card-elevated p-6 sticky top-6">
               <h2 className="font-semibold text-foreground mb-4">Update Status</h2>
 
