@@ -176,10 +176,45 @@ export default function AdminIncidentDetail() {
     fetchIncident();
   }, [id, navigate, toast]);
 
+  const sendStatusNotification = async (
+    oldStatus: IncidentStatus,
+    newStatus: IncidentStatus,
+    resolutionText?: string
+  ) => {
+    if (!incident?.reporter_email) return;
+
+    try {
+      const response = await fetch(
+        "https://xclymrsgvnenmdndratd.supabase.co/functions/v1/send-status-notification",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            reporterEmail: incident.reporter_email,
+            reporterName: incident.reporter_name,
+            trackingCode: incident.tracking_code,
+            incidentTitle: incident.title,
+            oldStatus,
+            newStatus,
+            resolution: resolutionText,
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        console.error("Failed to send notification:", await response.text());
+      }
+    } catch (err) {
+      console.error("Error sending notification:", err);
+    }
+  };
+
   const handleUpdateStatus = async () => {
     if (!incident || !selectedStatus || selectedStatus === incident.status) return;
 
     setIsSaving(true);
+    const oldStatus = incident.status;
+    
     try {
       const updateData: Partial<Incident> = {
         status: selectedStatus,
@@ -197,6 +232,10 @@ export default function AdminIncidentDetail() {
       if (error) throw error;
 
       setIncident({ ...incident, ...updateData });
+      
+      // Send email notification to reporter
+      await sendStatusNotification(oldStatus, selectedStatus, updateData.resolution);
+      
       toast({
         title: "Status Updated",
         description: `Incident status changed to ${statusConfig[selectedStatus].label}`,
