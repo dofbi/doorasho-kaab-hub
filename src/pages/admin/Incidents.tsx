@@ -8,6 +8,8 @@ import {
   Calendar,
   Loader2,
   Download,
+  CalendarIcon,
+  X,
 } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Input } from "@/components/ui/input";
@@ -19,9 +21,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { supabase } from "@/integrations/supabase/client";
-import { format } from "date-fns";
+import { format, startOfDay, endOfDay } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 import type { Database } from "@/integrations/supabase/types";
 
 type Incident = Database["public"]["Tables"]["incidents"]["Row"];
@@ -64,6 +73,12 @@ export default function AdminIncidents() {
   const [searchQuery, setSearchQuery] = useState(searchParams.get("search") || "");
   const [statusFilter, setStatusFilter] = useState(searchParams.get("status") || "all");
   const [typeFilter, setTypeFilter] = useState(searchParams.get("type") || "all");
+  const [dateFrom, setDateFrom] = useState<Date | undefined>(
+    searchParams.get("from") ? new Date(searchParams.get("from")!) : undefined
+  );
+  const [dateTo, setDateTo] = useState<Date | undefined>(
+    searchParams.get("to") ? new Date(searchParams.get("to")!) : undefined
+  );
   const { toast } = useToast();
 
   useEffect(() => {
@@ -77,6 +92,18 @@ export default function AdminIncidents() {
 
         if (statusFilter !== "all") {
           query = query.eq("status", statusFilter as IncidentStatus);
+        }
+
+        if (typeFilter !== "all") {
+          query = query.eq("incident_type", typeFilter as IncidentType);
+        }
+
+        if (dateFrom) {
+          query = query.gte("created_at", startOfDay(dateFrom).toISOString());
+        }
+
+        if (dateTo) {
+          query = query.lte("created_at", endOfDay(dateTo).toISOString());
         }
 
         if (typeFilter !== "all") {
@@ -109,7 +136,7 @@ export default function AdminIncidents() {
     };
 
     fetchIncidents();
-  }, [statusFilter, typeFilter, searchQuery]);
+  }, [statusFilter, typeFilter, searchQuery, dateFrom, dateTo]);
 
   const handleSearch = (value: string) => {
     setSearchQuery(value);
@@ -141,6 +168,37 @@ export default function AdminIncidents() {
     } else {
       params.delete("type");
     }
+    setSearchParams(params);
+  };
+
+  const handleDateFromChange = (date: Date | undefined) => {
+    setDateFrom(date);
+    const params = new URLSearchParams(searchParams);
+    if (date) {
+      params.set("from", format(date, "yyyy-MM-dd"));
+    } else {
+      params.delete("from");
+    }
+    setSearchParams(params);
+  };
+
+  const handleDateToChange = (date: Date | undefined) => {
+    setDateTo(date);
+    const params = new URLSearchParams(searchParams);
+    if (date) {
+      params.set("to", format(date, "yyyy-MM-dd"));
+    } else {
+      params.delete("to");
+    }
+    setSearchParams(params);
+  };
+
+  const clearDateFilters = () => {
+    setDateFrom(undefined);
+    setDateTo(undefined);
+    const params = new URLSearchParams(searchParams);
+    params.delete("from");
+    params.delete("to");
     setSearchParams(params);
   };
 
@@ -248,7 +306,7 @@ export default function AdminIncidents() {
         </div>
 
         {/* Filters */}
-        <div className="card-elevated p-4 mb-6">
+        <div className="card-elevated p-4 mb-6 space-y-4">
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="flex-1 relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -259,7 +317,7 @@ export default function AdminIncidents() {
                 className="pl-10"
               />
             </div>
-            <div className="flex gap-3">
+            <div className="flex gap-3 flex-wrap">
               <Select value={statusFilter} onValueChange={handleStatusFilter}>
                 <SelectTrigger className="w-40 bg-background">
                   <Filter className="h-4 w-4 mr-2" />
@@ -289,6 +347,74 @@ export default function AdminIncidents() {
                 </SelectContent>
               </Select>
             </div>
+          </div>
+
+          {/* Date Range Filters */}
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-sm text-muted-foreground">Date range:</span>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className={cn(
+                    "w-[150px] justify-start text-left font-normal",
+                    !dateFrom && "text-muted-foreground"
+                  )}
+                >
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {dateFrom ? format(dateFrom, "MMM d, yyyy") : "From"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0 bg-background z-50" align="start">
+                <CalendarComponent
+                  mode="single"
+                  selected={dateFrom}
+                  onSelect={handleDateFromChange}
+                  disabled={(date) => (dateTo ? date > dateTo : false)}
+                  initialFocus
+                  className={cn("p-3 pointer-events-auto")}
+                />
+              </PopoverContent>
+            </Popover>
+
+            <span className="text-muted-foreground">to</span>
+
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className={cn(
+                    "w-[150px] justify-start text-left font-normal",
+                    !dateTo && "text-muted-foreground"
+                  )}
+                >
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {dateTo ? format(dateTo, "MMM d, yyyy") : "To"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0 bg-background z-50" align="start">
+                <CalendarComponent
+                  mode="single"
+                  selected={dateTo}
+                  onSelect={handleDateToChange}
+                  disabled={(date) => (dateFrom ? date < dateFrom : false)}
+                  initialFocus
+                  className={cn("p-3 pointer-events-auto")}
+                />
+              </PopoverContent>
+            </Popover>
+
+            {(dateFrom || dateTo) && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={clearDateFilters}
+                className="h-8 px-2"
+              >
+                <X className="h-4 w-4 mr-1" />
+                Clear dates
+              </Button>
+            )}
           </div>
         </div>
 
