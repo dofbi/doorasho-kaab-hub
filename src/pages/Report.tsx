@@ -97,6 +97,7 @@ export default function Report() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [trackingCode, setTrackingCode] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [isDragging, setIsDragging] = useState(false);
 
   const validateForm = (): boolean => {
     try {
@@ -238,6 +239,55 @@ export default function Report() {
     if (bytes < 1024) return bytes + ' B';
     if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
     return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  };
+
+  const processFiles = (fileList: File[]) => {
+    const validFiles = fileList.filter(file => {
+      const isValidType = file.type.startsWith('image/') || file.type.startsWith('video/');
+      const isValidSize = file.size <= 10 * 1024 * 1024;
+      return isValidType && isValidSize;
+    });
+
+    if (validFiles.length !== fileList.length) {
+      const invalidCount = fileList.length - validFiles.length;
+      toast({
+        title: "Some Files Skipped",
+        description: `${invalidCount} file(s) were skipped (invalid type or exceeds 10MB limit).`,
+        variant: "destructive",
+      });
+    }
+
+    if (validFiles.length > 0) {
+      setFiles(prev => [...prev, ...validFiles]);
+    }
+  };
+
+  const handleDragEnter = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    // Only set dragging to false if we're leaving the drop zone entirely
+    if (e.currentTarget.contains(e.relatedTarget as Node)) return;
+    setIsDragging(false);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+
+    const droppedFiles = Array.from(e.dataTransfer.files);
+    processFiles(droppedFiles);
   };
 
   const resetForm = () => {
@@ -431,7 +481,17 @@ export default function Report() {
               <label className="block text-sm font-medium text-foreground mb-2">
                 Evidence (Photos/Videos)
               </label>
-              <div className="border-2 border-dashed border-border rounded-xl p-6 text-center hover:border-primary/50 transition-colors">
+              <div 
+                className={`border-2 border-dashed rounded-xl p-6 text-center transition-all ${
+                  isDragging 
+                    ? "border-primary bg-primary/5 scale-[1.02]" 
+                    : "border-border hover:border-primary/50"
+                }`}
+                onDragEnter={handleDragEnter}
+                onDragLeave={handleDragLeave}
+                onDragOver={handleDragOver}
+                onDrop={handleDrop}
+              >
                 <input
                   type="file"
                   multiple
@@ -442,14 +502,20 @@ export default function Report() {
                 />
                 <label htmlFor="file-upload" className="cursor-pointer">
                   <div className="flex justify-center gap-4 mb-3">
-                    <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center">
-                      <Upload className="h-5 w-5 text-muted-foreground" />
+                    <div className={`h-10 w-10 rounded-full flex items-center justify-center transition-colors ${
+                      isDragging ? "bg-primary/20" : "bg-muted"
+                    }`}>
+                      <Upload className={`h-5 w-5 ${isDragging ? "text-primary" : "text-muted-foreground"}`} />
                     </div>
-                    <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center">
-                      <Camera className="h-5 w-5 text-muted-foreground" />
+                    <div className={`h-10 w-10 rounded-full flex items-center justify-center transition-colors ${
+                      isDragging ? "bg-primary/20" : "bg-muted"
+                    }`}>
+                      <Camera className={`h-5 w-5 ${isDragging ? "text-primary" : "text-muted-foreground"}`} />
                     </div>
                   </div>
-                  <p className="text-sm text-foreground font-medium">Click to upload files</p>
+                  <p className={`text-sm font-medium transition-colors ${isDragging ? "text-primary" : "text-foreground"}`}>
+                    {isDragging ? "Drop files here" : "Drag & drop or click to upload"}
+                  </p>
                   <p className="text-xs text-muted-foreground mt-1">PNG, JPG, MP4 up to 10MB each</p>
                 </label>
                 {files.length > 0 && (
