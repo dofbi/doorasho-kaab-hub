@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, forwardRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Menu, X, Vote, Bell, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,12 +14,12 @@ const navigation = [
   { name: "Resources", href: "/resources" },
 ];
 
-export function Header() {
+export const Header = forwardRef<HTMLElement>(function Header(_, ref) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header ref={ref} className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <nav className="container-app flex h-16 items-center justify-between" aria-label="Global">
         <div className="flex items-center gap-2">
           <Link to="/" className="flex items-center gap-2">
@@ -100,4 +100,4 @@ export function Header() {
       )}
     </header>
   );
-}
+});
