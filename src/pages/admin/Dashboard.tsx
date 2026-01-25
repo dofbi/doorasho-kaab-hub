@@ -7,16 +7,34 @@ import {
   AlertTriangle,
   TrendingUp,
   ArrowRight,
+  MapPin,
+  BarChart3,
 } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StatusChart } from "@/components/admin/charts/StatusChart";
+import { TypeChart } from "@/components/admin/charts/TypeChart";
+import { RegionChart } from "@/components/admin/charts/RegionChart";
+import { TrendChart } from "@/components/admin/charts/TrendChart";
 import type { Database } from "@/integrations/supabase/types";
+
+type IncidentType = Database["public"]["Enums"]["incident_type"];
 
 type IncidentStatus = Database["public"]["Enums"]["incident_status"];
 
 interface StatusCount {
   status: IncidentStatus;
+  count: number;
+}
+
+interface TypeCount {
+  type: IncidentType;
+  count: number;
+}
+
+interface RegionCount {
+  region: string;
   count: number;
 }
 
@@ -33,6 +51,9 @@ export default function AdminDashboard() {
   const [isLoading, setIsLoading] = useState(true);
   const [totalIncidents, setTotalIncidents] = useState(0);
   const [statusCounts, setStatusCounts] = useState<StatusCount[]>([]);
+  const [typeCounts, setTypeCounts] = useState<TypeCount[]>([]);
+  const [regionCounts, setRegionCounts] = useState<RegionCount[]>([]);
+  const [allIncidents, setAllIncidents] = useState<{ created_at: string }[]>([]);
   const [recentIncidents, setRecentIncidents] = useState<any[]>([]);
 
   useEffect(() => {
@@ -49,9 +70,10 @@ export default function AdminDashboard() {
         if (incidents) {
           setTotalIncidents(incidents.length);
           setRecentIncidents(incidents.slice(0, 5));
+          setAllIncidents(incidents.map((i) => ({ created_at: i.created_at })));
 
           // Count by status
-          const counts: Record<IncidentStatus, number> = {
+          const statusCountsMap: Record<IncidentStatus, number> = {
             submitted: 0,
             verified: 0,
             assigned: 0,
@@ -60,13 +82,46 @@ export default function AdminDashboard() {
             closed: 0,
           };
 
+          // Count by type
+          const typeCountsMap: Record<IncidentType, number> = {
+            voter_intimidation: 0,
+            ballot_tampering: 0,
+            polling_station_issues: 0,
+            registration_problems: 0,
+            campaign_violations: 0,
+            accessibility_issues: 0,
+            other: 0,
+          };
+
+          // Count by region
+          const regionCountsMap: Record<string, number> = {};
+
           incidents.forEach((incident) => {
-            counts[incident.status]++;
+            statusCountsMap[incident.status]++;
+            typeCountsMap[incident.incident_type]++;
+            
+            if (incident.region) {
+              regionCountsMap[incident.region] = (regionCountsMap[incident.region] || 0) + 1;
+            }
           });
 
           setStatusCounts(
-            Object.entries(counts).map(([status, count]) => ({
+            Object.entries(statusCountsMap).map(([status, count]) => ({
               status: status as IncidentStatus,
+              count,
+            }))
+          );
+
+          setTypeCounts(
+            Object.entries(typeCountsMap).map(([type, count]) => ({
+              type: type as IncidentType,
+              count,
+            }))
+          );
+
+          setRegionCounts(
+            Object.entries(regionCountsMap).map(([region, count]) => ({
+              region,
               count,
             }))
           );
@@ -163,7 +218,64 @@ export default function AdminDashboard() {
           )}
         </div>
 
-        {/* Status Breakdown */}
+        {/* Analytics Charts */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          {/* Incident Trend Chart */}
+          <div className="card-elevated p-6">
+            <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
+              <TrendingUp className="h-5 w-5 text-primary" />
+              Incident Trend (Last 30 Days)
+            </h2>
+            {isLoading ? (
+              <Skeleton className="h-[300px] w-full" />
+            ) : (
+              <TrendChart incidents={allIncidents} days={30} />
+            )}
+          </div>
+
+          {/* Status Distribution Pie Chart */}
+          <div className="card-elevated p-6">
+            <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
+              <BarChart3 className="h-5 w-5 text-primary" />
+              Status Distribution
+            </h2>
+            {isLoading ? (
+              <Skeleton className="h-[300px] w-full" />
+            ) : (
+              <StatusChart data={statusCounts} />
+            )}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          {/* Incidents by Type */}
+          <div className="card-elevated p-6">
+            <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-primary" />
+              Incidents by Type
+            </h2>
+            {isLoading ? (
+              <Skeleton className="h-[300px] w-full" />
+            ) : (
+              <TypeChart data={typeCounts} />
+            )}
+          </div>
+
+          {/* Incidents by Region */}
+          <div className="card-elevated p-6">
+            <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
+              <MapPin className="h-5 w-5 text-primary" />
+              Incidents by Region
+            </h2>
+            {isLoading ? (
+              <Skeleton className="h-[300px] w-full" />
+            ) : (
+              <RegionChart data={regionCounts} />
+            )}
+          </div>
+        </div>
+
+        {/* Status Breakdown & Recent Incidents */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="card-elevated p-6">
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
