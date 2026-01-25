@@ -137,6 +137,31 @@ export default function Report() {
       // Generate tracking code
       const code = generateTrackingCode();
       
+      // Upload evidence files to storage
+      const uploadedFilePaths: string[] = [];
+      
+      if (files.length > 0) {
+        for (const file of files) {
+          const fileExt = file.name.split('.').pop();
+          const fileName = `${code}/${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
+          
+          const { error: uploadError } = await supabase.storage
+            .from('evidence')
+            .upload(fileName, file);
+          
+          if (uploadError) {
+            console.error('File upload error:', uploadError);
+            toast({
+              title: "File Upload Warning",
+              description: `Could not upload ${file.name}. Your report will still be submitted.`,
+              variant: "destructive",
+            });
+          } else {
+            uploadedFilePaths.push(fileName);
+          }
+        }
+      }
+      
       // Create title from incident type
       const incidentTypeLabel = incidentTypes.find(t => t.value === formData.incidentType)?.label || "Incident";
       const title = `${incidentTypeLabel} - ${formData.location.substring(0, 50)}`;
@@ -158,14 +183,12 @@ export default function Report() {
           reporter_email: formData.anonymous ? null : formData.contactEmail || null,
           is_anonymous: formData.anonymous,
           status: "submitted",
+          evidence_files: uploadedFilePaths.length > 0 ? uploadedFilePaths : null,
         });
 
       if (error) {
         throw error;
       }
-
-      // TODO: Handle file uploads to storage bucket
-      // Files would be uploaded to the 'evidence' bucket
 
       setTrackingCode(code);
       toast({
