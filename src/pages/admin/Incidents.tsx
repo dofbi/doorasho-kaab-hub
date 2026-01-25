@@ -61,6 +61,13 @@ const incidentTypeLabels: Record<IncidentType, string> = {
   other: "Other",
 };
 
+const priorityConfig: Record<string, { label: string; color: string }> = {
+  low: { label: "Low", color: "bg-slate-100 text-slate-700" },
+  medium: { label: "Medium", color: "bg-blue-100 text-blue-700" },
+  high: { label: "High", color: "bg-amber-100 text-amber-700" },
+  critical: { label: "Critical", color: "bg-red-100 text-red-700" },
+};
+
 const escapeCSVField = (field: string | null | undefined): string => {
   if (field === null || field === undefined) return "";
   const str = String(field);
@@ -80,6 +87,7 @@ export default function AdminIncidents() {
   const [searchQuery, setSearchQuery] = useState(searchParams.get("search") || "");
   const [statusFilter, setStatusFilter] = useState(searchParams.get("status") || "all");
   const [typeFilter, setTypeFilter] = useState(searchParams.get("type") || "all");
+  const [priorityFilter, setPriorityFilter] = useState(searchParams.get("priority") || "all");
   const [myAssignedOnly, setMyAssignedOnly] = useState(searchParams.get("assigned") === "me");
   const [dateFrom, setDateFrom] = useState<Date | undefined>(
     searchParams.get("from") ? new Date(searchParams.get("from")!) : undefined
@@ -111,6 +119,10 @@ export default function AdminIncidents() {
 
         if (typeFilter !== "all") {
           query = query.eq("incident_type", typeFilter as IncidentType);
+        }
+
+        if (priorityFilter !== "all") {
+          query = query.eq("priority", priorityFilter);
         }
 
         if (dateFrom) {
@@ -152,7 +164,7 @@ export default function AdminIncidents() {
     };
 
     fetchIncidents();
-  }, [statusFilter, typeFilter, searchQuery, dateFrom, dateTo, myAssignedOnly, user]);
+  }, [statusFilter, typeFilter, priorityFilter, searchQuery, dateFrom, dateTo, myAssignedOnly, user]);
 
   // Reset to page 1 when filters change
   useEffect(() => {
@@ -160,7 +172,7 @@ export default function AdminIncidents() {
     const params = new URLSearchParams(searchParams);
     params.delete("page");
     setSearchParams(params, { replace: true });
-  }, [statusFilter, typeFilter, searchQuery, dateFrom, dateTo, myAssignedOnly]);
+  }, [statusFilter, typeFilter, priorityFilter, searchQuery, dateFrom, dateTo, myAssignedOnly]);
 
   // Pagination calculations
   const totalItems = incidents.length;
@@ -224,6 +236,17 @@ export default function AdminIncidents() {
       params.set("type", value);
     } else {
       params.delete("type");
+    }
+    setSearchParams(params);
+  };
+
+  const handlePriorityFilter = (value: string) => {
+    setPriorityFilter(value);
+    const params = new URLSearchParams(searchParams);
+    if (value !== "all") {
+      params.set("priority", value);
+    } else {
+      params.delete("priority");
     }
     setSearchParams(params);
   };
@@ -409,6 +432,20 @@ export default function AdminIncidents() {
                 <SelectContent className="bg-background z-50">
                   <SelectItem value="all">All Types</SelectItem>
                   {Object.entries(incidentTypeLabels).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select value={priorityFilter} onValueChange={handlePriorityFilter}>
+                <SelectTrigger className="w-36 bg-background">
+                  <SelectValue placeholder="Priority" />
+                </SelectTrigger>
+                <SelectContent className="bg-background z-50">
+                  <SelectItem value="all">All Priority</SelectItem>
+                  {Object.entries(priorityConfig).map(([value, { label }]) => (
                     <SelectItem key={value} value={value}>
                       {label}
                     </SelectItem>
