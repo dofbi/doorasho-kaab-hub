@@ -19,6 +19,8 @@ import AdminIncidents from "./pages/admin/Incidents";
 import AdminIncidentDetail from "./pages/admin/IncidentDetail";
 import AdminUsers from "./pages/admin/Users";
 import AcceptInvite from "./pages/admin/AcceptInvite";
+import ForgotPassword from "./pages/admin/ForgotPassword";
+import ResetPassword from "./pages/admin/ResetPassword";
 
 const queryClient = new QueryClient();
 
@@ -42,6 +44,8 @@ const App = () => (
             {/* Admin Routes */}
             <Route path="/admin/login" element={<AdminLogin />} />
             <Route path="/admin/accept-invite" element={<AcceptInvite />} />
+            <Route path="/admin/forgot-password" element={<ForgotPassword />} />
+            <Route path="/admin/reset-password" element={<ResetPassword />} />
             <Route
               path="/admin"
               element={
