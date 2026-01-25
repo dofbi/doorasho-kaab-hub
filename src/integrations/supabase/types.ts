@@ -176,6 +176,7 @@ export type Database = {
           assigned_to: string | null
           created_at: string
           description: string
+          evidence_files: string[] | null
           id: string
           incident_date: string | null
           incident_time: string | null
@@ -197,6 +198,7 @@ export type Database = {
           assigned_to?: string | null
           created_at?: string
           description: string
+          evidence_files?: string[] | null
           id?: string
           incident_date?: string | null
           incident_time?: string | null
@@ -218,6 +220,7 @@ export type Database = {
           assigned_to?: string | null
           created_at?: string
           description?: string
+          evidence_files?: string[] | null
           id?: string
           incident_date?: string | null
           incident_time?: string | null
