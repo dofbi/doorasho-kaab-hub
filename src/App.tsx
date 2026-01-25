@@ -17,6 +17,8 @@ import AdminLogin from "./pages/admin/Login";
 import AdminDashboard from "./pages/admin/Dashboard";
 import AdminIncidents from "./pages/admin/Incidents";
 import AdminIncidentDetail from "./pages/admin/IncidentDetail";
+import AdminUsers from "./pages/admin/Users";
+import AcceptInvite from "./pages/admin/AcceptInvite";
 
 const queryClient = new QueryClient();
 
@@ -39,6 +41,7 @@ const App = () => (
             
             {/* Admin Routes */}
             <Route path="/admin/login" element={<AdminLogin />} />
+            <Route path="/admin/accept-invite" element={<AcceptInvite />} />
             <Route
               path="/admin"
               element={
@@ -60,6 +63,14 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <AdminIncidentDetail />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/users"
+              element={
+                <ProtectedRoute>
+                  <AdminUsers />
                 </ProtectedRoute>
               }
             />

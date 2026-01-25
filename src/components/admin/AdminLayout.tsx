@@ -24,9 +24,12 @@ interface AdminLayoutProps {
   children: React.ReactNode;
 }
 
+import { Users } from "lucide-react";
+
 const navItems = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
   { label: "Incidents", href: "/admin/incidents", icon: FileText },
+  { label: "Team", href: "/admin/users", icon: Users },
 ];
 
 export function AdminLayout({ children }: AdminLayoutProps) {
