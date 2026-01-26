@@ -1,1 +1,4 @@
 project_id = "xclymrsgvnenmdndratd"
+
+[functions.get-evidence-url]
+verify_jwt = false
