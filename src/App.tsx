@@ -22,6 +22,7 @@ import AdminUsers from "./pages/admin/Users";
 import AdminSettings from "./pages/admin/Settings";
 import AdminContent from "./pages/admin/Content";
 import AdminContentForm from "./pages/admin/ContentForm";
+import AdminPollingStations from "./pages/admin/PollingStations";
 import AcceptInvite from "./pages/admin/AcceptInvite";
 import ForgotPassword from "./pages/admin/ForgotPassword";
 import ResetPassword from "./pages/admin/ResetPassword";
@@ -112,6 +113,14 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <AdminContentForm />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/polling-stations"
+              element={
+                <ProtectedRoute>
+                  <AdminPollingStations />
                 </ProtectedRoute>
               }
             />

@@ -14,6 +14,7 @@ import {
   Eye,
   EyeOff,
   Loader2,
+  ClipboardCheck,
 } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/button";
@@ -56,6 +57,7 @@ const contentTypeConfig: Record<ContentType, { label: string; icon: React.Elemen
   resource: { label: "Resource", icon: FileText },
   news: { label: "News", icon: Newspaper },
   course: { label: "Course", icon: BookOpen },
+  voter_guide: { label: "Voter Guide", icon: ClipboardCheck },
 };
 
 export default function Content() {
@@ -175,6 +177,10 @@ export default function Content() {
                 <BookOpen className="h-4 w-4 mr-2" />
                 Course
               </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate("/admin/content/voter_guide/new")}>
+                <ClipboardCheck className="h-4 w-4 mr-2" />
+                Voter Guide Item
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -187,6 +193,7 @@ export default function Content() {
               <TabsTrigger value="resource">Resources</TabsTrigger>
               <TabsTrigger value="news">News</TabsTrigger>
               <TabsTrigger value="course">Courses</TabsTrigger>
+              <TabsTrigger value="voter_guide">Voter Guide</TabsTrigger>
             </TabsList>
           </Tabs>
 
