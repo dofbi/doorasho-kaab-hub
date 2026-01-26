@@ -28,52 +28,54 @@ import {
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { z } from "zod";
+import { useLanguage } from "@/contexts/LanguageContext";
 
-const incidentTypes = [
-  { label: "Voter Intimidation", value: "voter_intimidation" },
-  { label: "Ballot Tampering", value: "ballot_tampering" },
-  { label: "Polling Station Issues", value: "polling_station_issues" },
-  { label: "Registration Problems", value: "registration_problems" },
-  { label: "Campaign Violations", value: "campaign_violations" },
-  { label: "Accessibility Issues", value: "accessibility_issues" },
-  { label: "Other", value: "other" },
+const incidentTypeValues = [
+  "voter_intimidation",
+  "ballot_tampering",
+  "polling_station_issues",
+  "registration_problems",
+  "campaign_violations",
+  "accessibility_issues",
+  "other",
 ] as const;
 
-// Somali regions/states
-const regions = [
-  { label: "Banadir (Mogadishu)", value: "banadir" },
-  { label: "Hirshabelle", value: "hirshabelle" },
-  { label: "Galmudug", value: "galmudug" },
-  { label: "South West", value: "south_west" },
-  { label: "Jubaland", value: "jubaland" },
-  { label: "Puntland", value: "puntland" },
-  { label: "Somaliland", value: "somaliland" },
-  { label: "Other / Unknown", value: "other" },
+const regionValues = [
+  "banadir",
+  "hirshabelle",
+  "galmudug",
+  "south_west",
+  "jubaland",
+  "puntland",
+  "somaliland",
+  "other",
 ] as const;
 
-// Validation schema
-const reportSchema = z.object({
-  incidentType: z.enum([
-    "voter_intimidation",
-    "ballot_tampering",
-    "polling_station_issues",
-    "registration_problems",
-    "campaign_violations",
-    "accessibility_issues",
-    "other"
-  ], { required_error: "Please select an incident type" }),
-  region: z.string().min(1, "Please select a region"),
-  location: z.string().min(3, "Location must be at least 3 characters").max(500, "Location too long"),
-  description: z.string().min(10, "Please provide more details (at least 10 characters)").max(5000, "Description too long"),
+// Validation schema - we'll use translated messages in the component
+const createReportSchema = (t: (key: string) => string) => z.object({
+  incidentType: z.enum(incidentTypeValues, { 
+    required_error: t('report.validation.incidentTypeRequired') 
+  }),
+  region: z.string().min(1, t('report.validation.regionRequired')),
+  location: z.string()
+    .min(3, t('report.validation.locationMin'))
+    .max(500, t('report.validation.locationMax')),
+  description: z.string()
+    .min(10, t('report.validation.descriptionMin'))
+    .max(5000, t('report.validation.descriptionMax')),
   date: z.string().optional(),
   time: z.string().optional(),
-  contactName: z.string().max(100, "Name too long").optional(),
-  contactPhone: z.string().max(20, "Phone number too long").optional(),
-  contactEmail: z.string().email("Invalid email address").max(255, "Email too long").optional().or(z.literal("")),
+  contactName: z.string().max(100, t('report.validation.nameMax')).optional(),
+  contactPhone: z.string().max(20, t('report.validation.phoneMax')).optional(),
+  contactEmail: z.string()
+    .email(t('report.validation.emailInvalid'))
+    .max(255, t('report.validation.emailMax'))
+    .optional()
+    .or(z.literal("")),
   anonymous: z.boolean(),
 });
 
-type ReportFormData = z.infer<typeof reportSchema>;
+type ReportFormData = z.infer<ReturnType<typeof createReportSchema>>;
 
 function generateTrackingCode(): string {
   const timestamp = Date.now().toString(36).toUpperCase();
@@ -83,6 +85,8 @@ function generateTrackingCode(): string {
 
 export default function Report() {
   const { toast } = useToast();
+  const { t } = useLanguage();
+  
   const [formData, setFormData] = useState({
     incidentType: "" as ReportFormData["incidentType"] | "",
     region: "",
@@ -108,7 +112,7 @@ export default function Report() {
 
   const handleGetLocation = () => {
     if (!navigator.geolocation) {
-      setLocationError("Geolocation is not supported by your browser");
+      setLocationError(t('report.gps.notSupported'));
       return;
     }
 
@@ -123,24 +127,24 @@ export default function Report() {
         });
         setIsGettingLocation(false);
         toast({
-          title: "Location captured",
-          description: "Your GPS coordinates have been saved with this report.",
+          title: t('report.toast.locationCaptured'),
+          description: t('report.toast.locationCapturedDesc'),
         });
       },
       (error) => {
         setIsGettingLocation(false);
         switch (error.code) {
           case error.PERMISSION_DENIED:
-            setLocationError("Location permission denied. Please enable location access.");
+            setLocationError(t('report.gps.permissionDenied'));
             break;
           case error.POSITION_UNAVAILABLE:
-            setLocationError("Location information unavailable.");
+            setLocationError(t('report.gps.unavailable'));
             break;
           case error.TIMEOUT:
-            setLocationError("Location request timed out.");
+            setLocationError(t('report.gps.timeout'));
             break;
           default:
-            setLocationError("An error occurred getting your location.");
+            setLocationError(t('report.gps.error'));
         }
       },
       {
@@ -158,6 +162,7 @@ export default function Report() {
 
   const validateForm = (): boolean => {
     try {
+      const reportSchema = createReportSchema(t);
       reportSchema.parse({
         ...formData,
         incidentType: formData.incidentType || undefined,
@@ -184,8 +189,8 @@ export default function Report() {
     
     if (!validateForm()) {
       toast({
-        title: "Validation Error",
-        description: "Please fix the errors in the form.",
+        title: t('report.toast.validationError'),
+        description: t('report.toast.validationErrorDesc'),
         variant: "destructive",
       });
       return;
@@ -212,8 +217,8 @@ export default function Report() {
           if (uploadError) {
             console.error('File upload error:', uploadError);
             toast({
-              title: "File Upload Warning",
-              description: `Could not upload ${file.name}. Your report will still be submitted.`,
+              title: t('report.toast.fileUploadWarning'),
+              description: t('report.toast.fileUploadWarningDesc').replace('{filename}', file.name),
               variant: "destructive",
             });
           } else {
@@ -223,7 +228,7 @@ export default function Report() {
       }
       
       // Create title from incident type
-      const incidentTypeLabel = incidentTypes.find(t => t.value === formData.incidentType)?.label || "Incident";
+      const incidentTypeLabel = t(`report.types.${formData.incidentType}`);
       const title = `${incidentTypeLabel} - ${formData.location.substring(0, 50)}`;
       
       // Insert incident into database
@@ -254,14 +259,14 @@ export default function Report() {
 
       setTrackingCode(code);
       toast({
-        title: "Report Submitted",
-        description: "Your incident report has been submitted successfully.",
+        title: t('report.toast.reportSubmitted'),
+        description: t('report.toast.reportSubmittedDesc'),
       });
     } catch (error) {
       console.error("Error submitting report:", error);
       toast({
-        title: "Submission Failed",
-        description: "There was an error submitting your report. Please try again.",
+        title: t('report.toast.submissionFailed'),
+        description: t('report.toast.submissionFailedDesc'),
         variant: "destructive",
       });
     } finally {
@@ -276,8 +281,8 @@ export default function Report() {
       const validFiles = selectedFiles.filter(file => file.size <= 10 * 1024 * 1024);
       if (validFiles.length !== selectedFiles.length) {
         toast({
-          title: "File Too Large",
-          description: "Some files exceed the 10MB limit and were not added.",
+          title: t('report.toast.fileTooLarge'),
+          description: t('report.toast.fileTooLargeDesc'),
           variant: "destructive",
         });
       }
@@ -310,8 +315,8 @@ export default function Report() {
     if (validFiles.length !== fileList.length) {
       const invalidCount = fileList.length - validFiles.length;
       toast({
-        title: "Some Files Skipped",
-        description: `${invalidCount} file(s) were skipped (invalid type or exceeds 10MB limit).`,
+        title: t('report.toast.filesSkipped'),
+        description: `${invalidCount} ${t('report.toast.filesSkippedDesc')}`,
         variant: "destructive",
       });
     }
@@ -377,23 +382,23 @@ export default function Report() {
             <div className="h-20 w-20 rounded-full bg-success/10 text-success flex items-center justify-center mx-auto mb-6">
               <CheckCircle2 className="h-10 w-10" />
             </div>
-            <h1 className="text-2xl lg:text-3xl font-bold text-foreground">Report Submitted Successfully</h1>
+            <h1 className="text-2xl lg:text-3xl font-bold text-foreground">{t('report.success.title')}</h1>
             <p className="mt-4 text-muted-foreground">
-              Your incident report has been submitted and assigned to our investigation team.
+              {t('report.success.message')}
             </p>
             
             <div className="mt-8 p-6 rounded-xl bg-muted">
-              <p className="text-sm text-muted-foreground mb-2">Your Tracking Code</p>
+              <p className="text-sm text-muted-foreground mb-2">{t('report.success.trackingCode')}</p>
               <p className="text-2xl font-mono font-bold text-primary">{trackingCode}</p>
-              <p className="text-xs text-muted-foreground mt-2">Save this code to track your case status</p>
+              <p className="text-xs text-muted-foreground mt-2">{t('report.success.saveCode')}</p>
             </div>
 
             <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
               <Button onClick={() => window.location.href = "/track"}>
-                Track Your Case
+                {t('report.success.trackCase')}
               </Button>
               <Button variant="outline" onClick={resetForm}>
-                Submit Another Report
+                {t('report.success.submitAnother')}
               </Button>
             </div>
           </div>
@@ -407,9 +412,9 @@ export default function Report() {
       {/* Hero */}
       <section className="gradient-hero text-primary-foreground py-12 lg:py-16">
         <div className="container-app">
-          <h1 className="text-3xl lg:text-4xl font-bold">Report an Incident</h1>
+          <h1 className="text-3xl lg:text-4xl font-bold">{t('report.title')}</h1>
           <p className="mt-2 text-primary-foreground/80 max-w-2xl">
-            Help maintain election integrity by reporting any irregularities or issues you witness.
+            {t('report.subtitle')}
           </p>
         </div>
       </section>
@@ -421,9 +426,9 @@ export default function Report() {
           <div className="mb-8 p-4 rounded-xl bg-info/10 border border-info/20 flex gap-3">
             <Info className="h-5 w-5 text-info shrink-0 mt-0.5" />
             <div className="text-sm">
-              <p className="font-medium text-foreground">Confidential Reporting</p>
+              <p className="font-medium text-foreground">{t('report.infoBanner.title')}</p>
               <p className="text-muted-foreground mt-1">
-                Your report will be handled confidentially. You can submit anonymously or provide contact information for follow-up.
+                {t('report.infoBanner.description')}
               </p>
             </div>
           </div>
@@ -432,21 +437,21 @@ export default function Report() {
             {/* Incident Type */}
             <div>
               <label className="block text-sm font-medium text-foreground mb-2">
-                Incident Type <span className="text-destructive">*</span>
+                {t('report.form.incidentType')} <span className="text-destructive">{t('report.form.required')}</span>
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {incidentTypes.map((type) => (
+                {incidentTypeValues.map((type) => (
                   <button
-                    key={type.value}
+                    key={type}
                     type="button"
-                    onClick={() => setFormData({ ...formData, incidentType: type.value })}
+                    onClick={() => setFormData({ ...formData, incidentType: type })}
                     className={`p-3 rounded-lg border text-sm font-medium transition-all ${
-                      formData.incidentType === type.value
+                      formData.incidentType === type
                         ? "border-primary bg-primary/10 text-primary"
                         : "border-border bg-card text-foreground hover:border-primary/50"
                     }`}
                   >
-                    {type.label}
+                    {t(`report.types.${type}`)}
                   </button>
                 ))}
               </div>
@@ -458,19 +463,19 @@ export default function Report() {
             {/* Region */}
             <div>
               <label className="block text-sm font-medium text-foreground mb-2">
-                Region/State <span className="text-destructive">*</span>
+                {t('report.form.regionState')} <span className="text-destructive">{t('report.form.required')}</span>
               </label>
               <Select
                 value={formData.region}
                 onValueChange={(value) => setFormData({ ...formData, region: value })}
               >
                 <SelectTrigger className="w-full bg-background">
-                  <SelectValue placeholder="Select a region" />
+                  <SelectValue placeholder={t('report.form.selectRegion')} />
                 </SelectTrigger>
                 <SelectContent className="bg-background z-50">
-                  {regions.map((region) => (
-                    <SelectItem key={region.value} value={region.value}>
-                      {region.label}
+                  {regionValues.map((region) => (
+                    <SelectItem key={region} value={region}>
+                      {t(`report.regions.${region}`)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -483,13 +488,13 @@ export default function Report() {
             {/* Location */}
             <div>
               <label className="block text-sm font-medium text-foreground mb-2">
-                Specific Location <span className="text-destructive">*</span>
+                {t('report.form.specificLocation')} <span className="text-destructive">{t('report.form.required')}</span>
               </label>
               <div className="relative">
                 <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                 <Input
                   type="text"
-                  placeholder="Enter polling station, district, or address"
+                  placeholder={t('report.form.locationPlaceholder')}
                   value={formData.location}
                   onChange={(e) => setFormData({ ...formData, location: e.target.value })}
                   className="pl-10"
@@ -505,7 +510,7 @@ export default function Report() {
                   <div className="flex items-center gap-2 p-3 rounded-lg bg-success/10 border border-success/20">
                     <MapPinned className="h-4 w-4 text-success shrink-0" />
                     <div className="flex-1 text-sm">
-                      <p className="font-medium text-success">GPS Location Captured</p>
+                      <p className="font-medium text-success">{t('report.gps.locationCaptured')}</p>
                       <p className="text-muted-foreground text-xs">
                         {coordinates.latitude.toFixed(6)}, {coordinates.longitude.toFixed(6)}
                       </p>
@@ -533,12 +538,12 @@ export default function Report() {
                       {isGettingLocation ? (
                         <>
                           <Loader2 className="h-4 w-4 animate-spin" />
-                          Getting location...
+                          {t('report.gps.gettingLocation')}
                         </>
                       ) : (
                         <>
                           <Navigation className="h-4 w-4" />
-                          Use Current Location
+                          {t('report.gps.useCurrentLocation')}
                         </>
                       )}
                     </Button>
@@ -546,7 +551,7 @@ export default function Report() {
                       <p className="text-sm text-destructive">{locationError}</p>
                     )}
                     <p className="text-xs text-muted-foreground">
-                      Optional: Share your GPS coordinates to help responders locate the incident faster.
+                      {t('report.gps.locationHint')}
                     </p>
                   </div>
                 )}
@@ -556,7 +561,7 @@ export default function Report() {
             {/* Date & Time */}
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-foreground mb-2">Date</label>
+                <label className="block text-sm font-medium text-foreground mb-2">{t('report.form.date')}</label>
                 <Input
                   type="date"
                   value={formData.date}
@@ -565,7 +570,7 @@ export default function Report() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-foreground mb-2">Time (approx)</label>
+                <label className="block text-sm font-medium text-foreground mb-2">{t('report.form.time')}</label>
                 <Input
                   type="time"
                   value={formData.time}
@@ -577,10 +582,10 @@ export default function Report() {
             {/* Description */}
             <div>
               <label className="block text-sm font-medium text-foreground mb-2">
-                Description <span className="text-destructive">*</span>
+                {t('report.form.description')} <span className="text-destructive">{t('report.form.required')}</span>
               </label>
               <Textarea
-                placeholder="Describe what happened in detail..."
+                placeholder={t('report.form.descriptionPlaceholder')}
                 rows={5}
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
@@ -593,7 +598,7 @@ export default function Report() {
             {/* Media Upload */}
             <div>
               <label className="block text-sm font-medium text-foreground mb-2">
-                Evidence (Photos/Videos)
+                {t('report.form.evidence')}
               </label>
               <div 
                 className={`border-2 border-dashed rounded-xl p-6 text-center transition-all ${
@@ -628,14 +633,14 @@ export default function Report() {
                     </div>
                   </div>
                   <p className={`text-sm font-medium transition-colors ${isDragging ? "text-primary" : "text-foreground"}`}>
-                    {isDragging ? "Drop files here" : "Drag & drop or click to upload"}
+                    {isDragging ? t('report.form.dropHere') : t('report.form.dragDrop')}
                   </p>
-                  <p className="text-xs text-muted-foreground mt-1">PNG, JPG, MP4 up to 10MB each</p>
+                  <p className="text-xs text-muted-foreground mt-1">{t('report.form.fileLimit')}</p>
                 </label>
                 {files.length > 0 && (
                   <div className="mt-4">
                     <p className="text-sm font-medium text-foreground text-left mb-3">
-                      {files.length} file(s) selected:
+                      {files.length} {t('report.form.filesSelected')}
                     </p>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                       {files.map((file, index) => (
@@ -681,7 +686,7 @@ export default function Report() {
             {/* Contact Info */}
             <div className="border-t border-border pt-6">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="font-medium text-foreground">Contact Information (Optional)</h3>
+                <h3 className="font-medium text-foreground">{t('report.form.contactInfo')}</h3>
                 <label className="flex items-center gap-2 text-sm">
                   <input
                     type="checkbox"
@@ -689,17 +694,17 @@ export default function Report() {
                     onChange={(e) => setFormData({ ...formData, anonymous: e.target.checked })}
                     className="rounded border-border"
                   />
-                  Submit Anonymously
+                  {t('report.form.submitAnonymously')}
                 </label>
               </div>
               
               {!formData.anonymous && (
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-foreground mb-2">Name</label>
+                    <label className="block text-sm font-medium text-foreground mb-2">{t('report.form.name')}</label>
                     <Input
                       type="text"
-                      placeholder="Your full name"
+                      placeholder={t('report.form.namePlaceholder')}
                       value={formData.contactName}
                       onChange={(e) => setFormData({ ...formData, contactName: e.target.value })}
                       maxLength={100}
@@ -707,7 +712,7 @@ export default function Report() {
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-foreground mb-2">Phone</label>
+                      <label className="block text-sm font-medium text-foreground mb-2">{t('report.form.phone')}</label>
                       <div className="relative">
                         <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input
@@ -721,7 +726,7 @@ export default function Report() {
                       </div>
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-foreground mb-2">Email</label>
+                      <label className="block text-sm font-medium text-foreground mb-2">{t('report.form.email')}</label>
                       <div className="relative">
                         <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input
@@ -747,12 +752,12 @@ export default function Report() {
               {isSubmitting ? (
                 <>
                   <Loader2 className="h-5 w-5 mr-2 animate-spin" />
-                  Submitting Report...
+                  {t('report.form.submitting')}
                 </>
               ) : (
                 <>
                   <AlertTriangle className="h-5 w-5 mr-2" />
-                  Submit Incident Report
+                  {t('report.form.submitReport')}
                 </>
               )}
             </Button>
