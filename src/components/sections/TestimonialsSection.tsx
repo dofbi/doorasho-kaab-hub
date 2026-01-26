@@ -7,11 +7,15 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "@/components/ui/carousel";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface Testimonial {
   quote: string;
+  quote_so?: string;
   author: string;
+  author_so?: string;
   role?: string;
+  role_so?: string;
   image?: string;
 }
 
@@ -28,6 +32,15 @@ interface TestimonialsSectionProps {
 
 export function TestimonialsSection({ title, settings }: TestimonialsSectionProps) {
   const testimonials = settings.testimonials || [];
+  const { language } = useLanguage();
+
+  const getText = (item: Testimonial, field: 'quote' | 'author' | 'role') => {
+    if (language === 'so') {
+      const soField = `${field}_so` as keyof Testimonial;
+      return (item[soField] as string) || item[field];
+    }
+    return item[field];
+  };
 
   if (testimonials.length === 0) {
     return (
@@ -62,26 +75,26 @@ export function TestimonialsSection({ title, settings }: TestimonialsSectionProp
                   <CardContent className="p-6 flex flex-col h-full">
                     <Quote className="h-8 w-8 text-primary/30 mb-4" />
                     <blockquote className="text-lg mb-6 flex-1">
-                      "{testimonial.quote}"
+                      "{getText(testimonial, 'quote')}"
                     </blockquote>
                     <div className="flex items-center gap-3">
                       {testimonial.image ? (
                         <img
                           src={testimonial.image}
-                          alt={testimonial.author}
+                          alt={getText(testimonial, 'author') || ''}
                           className="h-12 w-12 rounded-full object-cover"
                         />
                       ) : (
                         <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
                           <span className="text-lg font-semibold text-primary">
-                            {testimonial.author.charAt(0)}
+                            {(getText(testimonial, 'author') || '').charAt(0)}
                           </span>
                         </div>
                       )}
                       <div>
-                        <p className="font-semibold">{testimonial.author}</p>
-                        {testimonial.role && (
-                          <p className="text-sm text-muted-foreground">{testimonial.role}</p>
+                        <p className="font-semibold">{getText(testimonial, 'author')}</p>
+                        {getText(testimonial, 'role') && (
+                          <p className="text-sm text-muted-foreground">{getText(testimonial, 'role')}</p>
                         )}
                       </div>
                     </div>

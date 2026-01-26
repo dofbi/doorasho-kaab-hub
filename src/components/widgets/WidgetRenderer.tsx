@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
+import { useLanguage } from "@/contexts/LanguageContext";
 import type { Widget } from "@/hooks/useWidgets";
 
 interface WidgetRendererProps {
@@ -13,20 +14,37 @@ interface WidgetRendererProps {
 
 interface WidgetSettings {
   title?: string;
+  title_so?: string;
   subtitle?: string;
+  subtitle_so?: string;
   count?: number;
   category?: string;
   html_content?: string;
+  html_content_so?: string;
   video_url?: string;
   background_color?: string;
   text_color?: string;
   cta_text?: string;
+  cta_text_so?: string;
   cta_link?: string;
   images?: string;
 }
 
+function useLocalizedText() {
+  const { language } = useLanguage();
+  
+  return (settings: WidgetSettings, field: 'title' | 'subtitle' | 'cta_text' | 'html_content') => {
+    if (language === 'so') {
+      const soField = `${field}_so` as keyof WidgetSettings;
+      return (settings[soField] as string) || settings[field];
+    }
+    return settings[field];
+  };
+}
+
 function RecentNewsWidget({ settings }: { settings: WidgetSettings }) {
   const count = settings.count || 5;
+  const getText = useLocalizedText();
   
   const { data: news = [], isLoading } = useQuery({
     queryKey: ["widget-news", count, settings.category],
@@ -59,7 +77,7 @@ function RecentNewsWidget({ settings }: { settings: WidgetSettings }) {
 
   return (
     <div className="space-y-4">
-      {settings.title && <h3 className="text-xl font-semibold">{settings.title}</h3>}
+      {getText(settings, 'title') && <h3 className="text-xl font-semibold">{getText(settings, 'title')}</h3>}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {news.map((item) => (
           <Card key={item.id} className="overflow-hidden">
@@ -94,6 +112,7 @@ function RecentNewsWidget({ settings }: { settings: WidgetSettings }) {
 
 function FeaturedCoursesWidget({ settings }: { settings: WidgetSettings }) {
   const count = settings.count || 4;
+  const getText = useLocalizedText();
   
   const { data: courses = [], isLoading } = useQuery({
     queryKey: ["widget-courses", count],
@@ -120,7 +139,7 @@ function FeaturedCoursesWidget({ settings }: { settings: WidgetSettings }) {
 
   return (
     <div className="space-y-4">
-      {settings.title && <h3 className="text-xl font-semibold">{settings.title}</h3>}
+      {getText(settings, 'title') && <h3 className="text-xl font-semibold">{getText(settings, 'title')}</h3>}
       <div className="grid gap-4 md:grid-cols-2">
         {courses.map((course) => {
           const metadata = course.metadata as Record<string, unknown> | null;
@@ -165,6 +184,8 @@ function FeaturedCoursesWidget({ settings }: { settings: WidgetSettings }) {
 }
 
 function BannerWidget({ settings }: { settings: WidgetSettings }) {
+  const getText = useLocalizedText();
+  
   return (
     <div 
       className="rounded-lg p-6 md:p-8"
@@ -173,11 +194,11 @@ function BannerWidget({ settings }: { settings: WidgetSettings }) {
         color: settings.text_color || 'hsl(var(--primary-foreground))'
       }}
     >
-      {settings.title && <h3 className="text-2xl font-bold mb-2">{settings.title}</h3>}
-      {settings.subtitle && <p className="text-lg opacity-90 mb-4">{settings.subtitle}</p>}
-      {settings.cta_text && settings.cta_link && (
+      {getText(settings, 'title') && <h3 className="text-2xl font-bold mb-2">{getText(settings, 'title')}</h3>}
+      {getText(settings, 'subtitle') && <p className="text-lg opacity-90 mb-4">{getText(settings, 'subtitle')}</p>}
+      {getText(settings, 'cta_text') && settings.cta_link && (
         <Button variant="secondary" asChild>
-          <Link to={settings.cta_link}>{settings.cta_text}</Link>
+          <Link to={settings.cta_link}>{getText(settings, 'cta_text')}</Link>
         </Button>
       )}
     </div>
@@ -185,17 +206,22 @@ function BannerWidget({ settings }: { settings: WidgetSettings }) {
 }
 
 function HTMLWidget({ settings }: { settings: WidgetSettings }) {
-  if (!settings.html_content) return null;
+  const getText = useLocalizedText();
+  const content = getText(settings, 'html_content');
+  
+  if (!content) return null;
   
   return (
     <div 
       className="prose prose-lg max-w-none dark:prose-invert"
-      dangerouslySetInnerHTML={{ __html: settings.html_content }}
+      dangerouslySetInnerHTML={{ __html: content }}
     />
   );
 }
 
 function VideoWidget({ settings }: { settings: WidgetSettings }) {
+  const getText = useLocalizedText();
+  
   const getEmbedUrl = (url: string) => {
     if (url.includes("youtube.com/watch")) {
       const videoId = new URL(url).searchParams.get("v");
@@ -216,7 +242,7 @@ function VideoWidget({ settings }: { settings: WidgetSettings }) {
 
   return (
     <div className="space-y-4">
-      {settings.title && <h3 className="text-xl font-semibold">{settings.title}</h3>}
+      {getText(settings, 'title') && <h3 className="text-xl font-semibold">{getText(settings, 'title')}</h3>}
       <div className="aspect-video rounded-lg overflow-hidden shadow-lg">
         <iframe
           src={getEmbedUrl(settings.video_url)}
@@ -231,6 +257,7 @@ function VideoWidget({ settings }: { settings: WidgetSettings }) {
 
 function AnnouncementsWidget({ settings }: { settings: WidgetSettings }) {
   const count = settings.count || 3;
+  const getText = useLocalizedText();
   
   const { data: news = [], isLoading } = useQuery({
     queryKey: ["widget-announcements", count],
@@ -257,7 +284,7 @@ function AnnouncementsWidget({ settings }: { settings: WidgetSettings }) {
 
   return (
     <div className="space-y-3">
-      {settings.title && <h3 className="text-lg font-semibold">{settings.title}</h3>}
+      {getText(settings, 'title') && <h3 className="text-lg font-semibold">{getText(settings, 'title')}</h3>}
       {news.map((item) => (
         <div key={item.id} className="border-l-4 border-primary pl-4 py-2">
           <Link 
@@ -279,12 +306,13 @@ function AnnouncementsWidget({ settings }: { settings: WidgetSettings }) {
 
 function ImageGalleryWidget({ settings }: { settings: WidgetSettings }) {
   const images = (settings.images || "").split("\n").filter(Boolean);
+  const getText = useLocalizedText();
 
   if (images.length === 0) return null;
 
   return (
     <div className="space-y-4">
-      {settings.title && <h3 className="text-xl font-semibold">{settings.title}</h3>}
+      {getText(settings, 'title') && <h3 className="text-xl font-semibold">{getText(settings, 'title')}</h3>}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
         {images.map((src, index) => (
           <div key={index} className="aspect-square rounded-lg overflow-hidden">

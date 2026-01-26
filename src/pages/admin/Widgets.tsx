@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   Plus, 
   Edit, 
@@ -80,11 +81,14 @@ interface WidgetFormData {
   // Dynamic settings based on widget type
   limit?: number;
   title?: string;
+  title_so?: string;
   content?: string;
+  content_so?: string;
   image_url?: string;
   video_url?: string;
   link_url?: string;
   link_text?: string;
+  link_text_so?: string;
 }
 
 const initialFormData: WidgetFormData = {
@@ -110,11 +114,14 @@ function WidgetForm({
         is_active: widget.is_active,
         limit: (settings.limit as number) || 5,
         title: (settings.title as string) || "",
+        title_so: (settings.title_so as string) || "",
         content: (settings.content as string) || "",
+        content_so: (settings.content_so as string) || "",
         image_url: (settings.image_url as string) || "",
         video_url: (settings.video_url as string) || "",
         link_url: (settings.link_url as string) || "",
         link_text: (settings.link_text as string) || "",
+        link_text_so: (settings.link_text_so as string) || "",
       };
     }
     return initialFormData;
@@ -131,20 +138,27 @@ function WidgetForm({
     // Add settings based on widget type
     if (["recent_news", "featured_courses", "announcements"].includes(formData.widget_type)) {
       settings.limit = formData.limit;
+      settings.title = formData.title;
+      settings.title_so = formData.title_so;
     }
     if (formData.widget_type === "banner") {
       settings.title = formData.title;
-      settings.content = formData.content;
+      settings.title_so = formData.title_so;
+      settings.subtitle = formData.content;
+      settings.subtitle_so = formData.content_so;
       settings.image_url = formData.image_url;
       settings.link_url = formData.link_url;
-      settings.link_text = formData.link_text;
+      settings.cta_text = formData.link_text;
+      settings.cta_text_so = formData.link_text_so;
     }
     if (formData.widget_type === "html") {
-      settings.content = formData.content;
+      settings.html_content = formData.content;
+      settings.html_content_so = formData.content_so;
     }
     if (formData.widget_type === "video") {
       settings.video_url = formData.video_url;
       settings.title = formData.title;
+      settings.title_so = formData.title_so;
     }
 
     if (widget) {
@@ -174,107 +188,198 @@ function WidgetForm({
       case "featured_courses":
       case "announcements":
         return (
-          <div className="space-y-2">
-            <Label htmlFor="limit">Number of Items</Label>
-            <Input
-              id="limit"
-              type="number"
-              min={1}
-              max={20}
-              value={formData.limit}
-              onChange={(e) => setFormData({ ...formData, limit: parseInt(e.target.value) || 5 })}
-            />
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="limit">Number of Items</Label>
+              <Input
+                id="limit"
+                type="number"
+                min={1}
+                max={20}
+                value={formData.limit}
+                onChange={(e) => setFormData({ ...formData, limit: parseInt(e.target.value) || 5 })}
+              />
+            </div>
+            <Tabs defaultValue="english" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 max-w-[200px]">
+                <TabsTrigger value="english">English</TabsTrigger>
+                <TabsTrigger value="somali">Somali</TabsTrigger>
+              </TabsList>
+              <TabsContent value="english" className="mt-3">
+                <div className="space-y-2">
+                  <Label>Title (optional)</Label>
+                  <Input
+                    value={formData.title}
+                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                    placeholder="Latest News"
+                  />
+                </div>
+              </TabsContent>
+              <TabsContent value="somali" className="mt-3">
+                <div className="space-y-2">
+                  <Label>Title (Somali)</Label>
+                  <Input
+                    value={formData.title_so}
+                    onChange={(e) => setFormData({ ...formData, title_so: e.target.value })}
+                    placeholder="Wararka ugu dambeeyay"
+                  />
+                </div>
+              </TabsContent>
+            </Tabs>
           </div>
         );
       case "banner":
         return (
-          <>
-            <div className="space-y-2">
-              <Label htmlFor="banner_title">Banner Title</Label>
+          <div className="space-y-4">
+            <Tabs defaultValue="english" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 max-w-[200px]">
+                <TabsTrigger value="english">English</TabsTrigger>
+                <TabsTrigger value="somali">Somali</TabsTrigger>
+              </TabsList>
+              <TabsContent value="english" className="space-y-3 mt-3">
+                <div className="space-y-2">
+                  <Label>Banner Title</Label>
+                  <Input
+                    value={formData.title}
+                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                    placeholder="Banner headline"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Banner Text</Label>
+                  <Textarea
+                    value={formData.content}
+                    onChange={(e) => setFormData({ ...formData, content: e.target.value })}
+                    placeholder="Banner description..."
+                    rows={2}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Button Text</Label>
+                  <Input
+                    value={formData.link_text}
+                    onChange={(e) => setFormData({ ...formData, link_text: e.target.value })}
+                    placeholder="Learn More"
+                  />
+                </div>
+              </TabsContent>
+              <TabsContent value="somali" className="space-y-3 mt-3">
+                <div className="space-y-2">
+                  <Label>Banner Title (Somali)</Label>
+                  <Input
+                    value={formData.title_so}
+                    onChange={(e) => setFormData({ ...formData, title_so: e.target.value })}
+                    placeholder="Cinwaanka"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Banner Text (Somali)</Label>
+                  <Textarea
+                    value={formData.content_so}
+                    onChange={(e) => setFormData({ ...formData, content_so: e.target.value })}
+                    placeholder="Sharaxaadda..."
+                    rows={2}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Button Text (Somali)</Label>
+                  <Input
+                    value={formData.link_text_so}
+                    onChange={(e) => setFormData({ ...formData, link_text_so: e.target.value })}
+                    placeholder="Baro Wax Badan"
+                  />
+                </div>
+              </TabsContent>
+            </Tabs>
+            <div className="space-y-2 pt-2 border-t">
+              <Label>Background Image URL (shared)</Label>
               <Input
-                id="banner_title"
-                value={formData.title}
-                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                placeholder="Banner headline"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="banner_content">Banner Text</Label>
-              <Textarea
-                id="banner_content"
-                value={formData.content}
-                onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-                placeholder="Banner description..."
-                rows={2}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="image_url">Background Image URL</Label>
-              <Input
-                id="image_url"
                 value={formData.image_url}
                 onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
                 placeholder="https://..."
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="link_url">Button Link</Label>
-                <Input
-                  id="link_url"
-                  value={formData.link_url}
-                  onChange={(e) => setFormData({ ...formData, link_url: e.target.value })}
-                  placeholder="/learn"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="link_text">Button Text</Label>
-                <Input
-                  id="link_text"
-                  value={formData.link_text}
-                  onChange={(e) => setFormData({ ...formData, link_text: e.target.value })}
-                  placeholder="Learn More"
-                />
-              </div>
+            <div className="space-y-2">
+              <Label>Button Link (shared)</Label>
+              <Input
+                value={formData.link_url}
+                onChange={(e) => setFormData({ ...formData, link_url: e.target.value })}
+                placeholder="/learn"
+              />
             </div>
-          </>
+          </div>
         );
       case "html":
         return (
-          <div className="space-y-2">
-            <Label htmlFor="html_content">HTML Content</Label>
-            <Textarea
-              id="html_content"
-              value={formData.content}
-              onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-              placeholder="<div>Your custom HTML...</div>"
-              rows={6}
-              className="font-mono text-sm"
-            />
-          </div>
+          <Tabs defaultValue="english" className="w-full">
+            <TabsList className="grid w-full grid-cols-2 max-w-[200px]">
+              <TabsTrigger value="english">English</TabsTrigger>
+              <TabsTrigger value="somali">Somali</TabsTrigger>
+            </TabsList>
+            <TabsContent value="english" className="mt-3">
+              <div className="space-y-2">
+                <Label>HTML Content</Label>
+                <Textarea
+                  value={formData.content}
+                  onChange={(e) => setFormData({ ...formData, content: e.target.value })}
+                  placeholder="<div>Your custom HTML...</div>"
+                  rows={6}
+                  className="font-mono text-sm"
+                />
+              </div>
+            </TabsContent>
+            <TabsContent value="somali" className="mt-3">
+              <div className="space-y-2">
+                <Label>HTML Content (Somali)</Label>
+                <Textarea
+                  value={formData.content_so}
+                  onChange={(e) => setFormData({ ...formData, content_so: e.target.value })}
+                  placeholder="<div>Nuxurkaaga HTML...</div>"
+                  rows={6}
+                  className="font-mono text-sm"
+                />
+              </div>
+            </TabsContent>
+          </Tabs>
         );
       case "video":
         return (
-          <>
-            <div className="space-y-2">
-              <Label htmlFor="video_title">Video Title</Label>
+          <div className="space-y-4">
+            <Tabs defaultValue="english" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 max-w-[200px]">
+                <TabsTrigger value="english">English</TabsTrigger>
+                <TabsTrigger value="somali">Somali</TabsTrigger>
+              </TabsList>
+              <TabsContent value="english" className="mt-3">
+                <div className="space-y-2">
+                  <Label>Video Title</Label>
+                  <Input
+                    value={formData.title}
+                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                    placeholder="Video title"
+                  />
+                </div>
+              </TabsContent>
+              <TabsContent value="somali" className="mt-3">
+                <div className="space-y-2">
+                  <Label>Video Title (Somali)</Label>
+                  <Input
+                    value={formData.title_so}
+                    onChange={(e) => setFormData({ ...formData, title_so: e.target.value })}
+                    placeholder="Cinwaanka fiidiyowga"
+                  />
+                </div>
+              </TabsContent>
+            </Tabs>
+            <div className="space-y-2 pt-2 border-t">
+              <Label>Video URL (shared)</Label>
               <Input
-                id="video_title"
-                value={formData.title}
-                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                placeholder="Video title"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="video_url">Video URL</Label>
-              <Input
-                id="video_url"
                 value={formData.video_url}
                 onChange={(e) => setFormData({ ...formData, video_url: e.target.value })}
                 placeholder="https://youtube.com/watch?v=... or https://vimeo.com/..."
               />
             </div>
-          </>
+          </div>
         );
       default:
         return null;
