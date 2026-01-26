@@ -11,6 +11,8 @@ interface CreateUserRequest {
   password: string;
   fullName: string;
   role: "admin" | "moderator" | "viewer";
+  currentCity?: string;
+  pollingStationId?: string;
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -64,7 +66,7 @@ const handler = async (req: Request): Promise<Response> => {
       });
     }
 
-    const { email, password, fullName, role }: CreateUserRequest = await req.json();
+    const { email, password, fullName, role, currentCity, pollingStationId }: CreateUserRequest = await req.json();
 
     // Validate input
     if (!email || !password || !role) {
@@ -89,14 +91,23 @@ const handler = async (req: Request): Promise<Response> => {
       });
     }
 
+    // Build user metadata
+    const userMetadata: Record<string, string> = {
+      full_name: fullName || "",
+    };
+    if (currentCity) {
+      userMetadata.current_city = currentCity;
+    }
+    if (pollingStationId) {
+      userMetadata.polling_station_id = pollingStationId;
+    }
+
     // Create the user account directly
     const { data: userData, error: createError } = await supabaseAdmin.auth.admin.createUser({
       email,
       password,
       email_confirm: true,
-      user_metadata: {
-        full_name: fullName || "",
-      },
+      user_metadata: userMetadata,
     });
 
     if (createError) {
