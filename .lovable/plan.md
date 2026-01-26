@@ -1,280 +1,156 @@
 
-# Making the Admin Dashboard More Interactive
+# Enhancing Pages with Edit & Duplicate Features
 
 ## Overview
 
-This plan enhances the admin dashboard with interactive features including animated stat cards, clickable charts that filter data, real-time data refresh, date range filtering, quick actions, and animated transitions using Framer Motion.
+This plan adds the ability to edit existing page metadata directly from the Pages list and duplicate pages (including all their sections) with a single click.
 
 ---
 
-## Current State Analysis
+## Current State
 
-The dashboard currently has:
-- Static stat cards (Total Incidents, Active Cases, Resolved, Pending Review)
-- Five charts: Trend, Status Distribution, Type, Priority, and Region
-- Status breakdown with progress bars
-- Recent incidents list
-- All data fetched once on page load with no filtering or interactivity
+The Pages admin panel currently supports:
+- Creating new pages via a dialog
+- Deleting pages with confirmation
+- Publishing/unpublishing pages
+- Navigating to the PageBuilder to edit sections
+- Viewing published pages externally
+
+**Missing features:**
+- Quick edit of page metadata (title, slug, descriptions) without navigating away
+- Duplicate page functionality
+- More comprehensive action menu
 
 ---
 
-## Proposed Interactive Enhancements
+## Proposed Enhancements
 
-### 1. Animated Stat Cards with Click Navigation
+### 1. Edit Page Dialog
 
-**What it does:**
-- Add hover animations to stat cards (scale, shadow lift)
-- Make stat cards clickable to navigate to filtered incident lists
-- Add animated counting effect when numbers load
-- Show trend indicators (up/down arrows with percentage change)
+Add an "Edit Page" dialog similar to the Create dialog that allows quick editing of:
+- Title (English & Somali)
+- URL Slug
+- Description (English & Somali)
+- Meta title & Meta description
 
-**User benefit:** Quick navigation to relevant incidents by clicking any stat
+This provides a fast way to update page metadata without leaving the list view.
 
-### 2. Interactive Charts with Click-to-Filter
+### 2. Duplicate Page Feature
 
-**What it does:**
-- Click on chart segments (pie charts) or bars to filter other charts
-- Highlight selected segment with visual feedback
-- Show a "Clear filter" button when a filter is active
-- Cross-chart filtering: clicking a status filters all other charts
+Add a "Duplicate" button that:
+- Creates a copy of the page with "(Copy)" appended to the title
+- Generates a new unique slug (e.g., "original-slug-copy")
+- Copies all sections from the original page to the new page
+- Sets the new page as a draft (unpublished)
+- Navigates to the new page's builder after duplication
 
-**User benefit:** Explore data relationships by drilling into specific segments
+### 3. Enhanced Actions Menu
 
-### 3. Date Range Selector for All Dashboard Data
-
-**What it does:**
-- Add a date range picker at the top of the dashboard
-- Preset options: Today, Last 7 days, Last 30 days, Last 90 days, All time, Custom
-- All charts and stats update based on selected range
-- Remember user's preference in session
-
-**User benefit:** Compare metrics across different time periods
-
-### 4. Auto-Refresh with Real-Time Updates
-
-**What it does:**
-- Add an auto-refresh toggle with configurable intervals (30s, 1m, 5m)
-- Show "Last updated" timestamp
-- Manual refresh button with loading spinner
-- Subtle animation when data updates
-
-**User benefit:** Keep dashboard current without page reload
-
-### 5. Animated Transitions with Framer Motion
-
-**What it does:**
-- Staggered fade-in animations when dashboard loads
-- Smooth number transitions when counts change
-- Chart entry animations
-- Progress bar animated fills
-- Hover states on all interactive elements
-
-**User benefit:** More polished, professional feel
-
-### 6. Quick Actions Panel
-
-**What it does:**
-- Add a collapsible quick actions panel
-- Export dashboard as PDF/PNG (optional future enhancement)
-- Quick links: View Critical Incidents, Unassigned Cases, My Assigned
-- Keyboard shortcuts for common actions
-
-**User benefit:** Faster access to common tasks
-
-### 7. Enhanced Recent Incidents with Live Status
-
-**What it does:**
-- Add priority indicator badges
-- Show relative time (e.g., "2 hours ago")
-- Hover preview with description excerpt
-- Pull-to-refresh on mobile
-- Animation when new incidents appear
-
-**User benefit:** Better at-a-glance information for recent cases
-
-### 8. Dashboard Map Widget (Optional Toggle)
-
-**What it does:**
-- Add a mini incident map to the dashboard
-- Toggle between map view and additional charts
-- Click markers to navigate to incident details
-
-**User benefit:** Geographic overview without leaving dashboard
+Replace individual action buttons with a dropdown menu containing:
+- **Edit Content** - Navigate to PageBuilder (existing functionality)
+- **Edit Settings** - Open edit metadata dialog (new)
+- **Duplicate** - Create a copy of the page (new)
+- **View Page** - Open in new tab (if published)
+- **Publish/Unpublish** - Toggle publication status
+- **Delete** - With confirmation dialog
 
 ---
 
 ## Technical Implementation
 
-### New Dependencies
+### New Hook: useDuplicatePage
 
-No new dependencies needed - will use:
-- `framer-motion` (already installed)
-- `date-fns` (already installed)
-- `recharts` (already installed)
-
-### Files to Create
-
-| File | Purpose |
-|------|---------|
-| `src/components/admin/dashboard/AnimatedStatCard.tsx` | Reusable animated stat card component |
-| `src/components/admin/dashboard/DashboardDateFilter.tsx` | Date range selector component |
-| `src/components/admin/dashboard/DashboardActions.tsx` | Quick actions panel |
-| `src/components/admin/dashboard/AnimatedCounter.tsx` | Animated number counting effect |
+Create a new mutation hook in `usePages.ts` that:
+1. Fetches the original page data
+2. Fetches all sections for the original page
+3. Creates a new page with modified title/slug
+4. Creates copies of all sections linked to the new page
+5. Returns the new page ID for navigation
 
 ### Files to Modify
 
 | File | Changes |
 |------|---------|
-| `src/pages/admin/Dashboard.tsx` | Main dashboard with all interactive features |
-| `src/components/admin/charts/StatusChart.tsx` | Add onClick handlers for segments |
-| `src/components/admin/charts/TypeChart.tsx` | Add onClick handlers for bars |
-| `src/components/admin/charts/PriorityChart.tsx` | Add onClick handlers for segments |
-| `src/components/admin/charts/RegionChart.tsx` | Add onClick handlers for bars |
-| `src/components/admin/charts/TrendChart.tsx` | Add interactive tooltips |
+| `src/hooks/usePages.ts` | Add `useDuplicatePage` hook |
+| `src/pages/admin/Pages.tsx` | Add EditPageDialog, duplicate button, dropdown menu |
 
 ---
 
 ## Component Details
 
-### AnimatedStatCard Component
+### EditPageDialog Component
+
+A dialog component that:
+- Pre-fills form with existing page data
+- Validates slug uniqueness (except for current page)
+- Calls `useUpdatePage` mutation on submit
+- Shows loading state during save
+
+### Dropdown Actions Menu
 
 ```text
-+------------------------------------------+
-|  [Icon]                                  |
-|                                          |
-|  Total Incidents          ↑ 12%          |
-|  247                      vs last period |
-|                                          |
-|  [Hover: slight lift + shadow]           |
-|  [Click: navigate to filtered list]      |
-+------------------------------------------+
++---------------------------+
+| Edit Content          ->  |
+| Edit Settings         ✏️  |
+| Duplicate             📋  |
++---------------------------+
+| View Page             🔗  | (if published)
+| Unpublish/Publish     👁️  |
++---------------------------+
+| Delete                🗑️  |
++---------------------------+
 ```
 
-Features:
-- Motion animation on mount (fade + slide up)
-- Hover scale and shadow effect
-- Animated counter for the number
-- Trend indicator showing change percentage
-- Click to navigate with filter pre-applied
+Using Radix DropdownMenu for consistent styling.
 
-### DashboardDateFilter Component
+### Duplicate Page Flow
 
-```text
-+--------------------------------------------------------------------+
-| Today | 7 Days | 30 Days | 90 Days | All Time | [📅 Custom]       |
-+--------------------------------------------------------------------+
-```
-
-Features:
-- Tab-style toggle for quick presets
-- Custom date range picker with calendar
-- Persists selection during session
-- Triggers re-fetch of all dashboard data
-
-### Interactive Chart Behavior
-
-When a user clicks on a chart element:
-1. Selected element highlights (increased opacity, border)
-2. Other charts filter to show only matching data
-3. Stat cards update to reflect filtered counts
-4. "Showing X of Y incidents" indicator appears
-5. "Clear filters" button becomes visible
-6. URL updates to reflect filter (enables sharing)
-
-### Auto-Refresh Feature
-
-```text
-+------------------------------------------------+
-| Last updated: 2 minutes ago    [🔄 Refresh]    |
-| Auto-refresh: [Off ▼]                          |
-+------------------------------------------------+
-```
-
-Options:
-- Off (default)
-- Every 30 seconds
-- Every 1 minute  
-- Every 5 minutes
+1. User clicks "Duplicate" from dropdown
+2. Show loading toast: "Duplicating page..."
+3. Create new page with title: "{Original Title} (Copy)"
+4. Create new slug: "{original-slug}-copy" (with number if exists)
+5. Copy all sections maintaining sort order
+6. Show success toast with link to new page
+7. Optionally navigate to the new page builder
 
 ---
 
-## Animation Specifications
+## UI Improvements
 
-### Staggered Load Animation
+### Page Cards
 
-Each dashboard section animates in sequence:
-1. Header (0ms)
-2. Stat cards (100ms each, staggered)
-3. First row of charts (300ms)
-4. Second row of charts (400ms)
-5. Bottom panels (500ms)
+Each page card will show:
+- Title with badge (Published/Draft)
+- URL slug
+- Description (truncated)
+- Last updated timestamp
+- **Dropdown menu** button (replaces current action buttons)
 
-### Number Counting Animation
+This declutters the UI while providing more functionality.
 
-Stats count up from 0 to final value over 1 second using easing function for natural feel.
+### Mobile Responsiveness
 
-### Chart Entry Animation
-
-Charts fade in and scale from 95% to 100% over 300ms.
-
-### Hover Effects
-
-All interactive elements:
-- Scale to 102% on hover
-- Slight shadow increase
-- 150ms transition duration
-
----
-
-## Dashboard State Management
-
-The enhanced dashboard will manage:
-- `dateRange`: Selected time period filter
-- `activeFilters`: Currently applied chart filters
-- `autoRefresh`: Refresh interval setting
-- `lastUpdated`: Timestamp of last data fetch
-- `isRefreshing`: Loading state for refresh
-
-Using React state with useCallback for memoized filter functions.
-
----
-
-## Mobile Considerations
-
-- Stat cards stack in 2x2 grid on mobile
-- Charts display in single column
-- Touch-friendly chart interactions
-- Swipe to refresh capability
-- Collapsible filter panel to save space
+- Dropdown menu works well on mobile
+- Dialog forms are scrollable on small screens
+- Touch-friendly tap targets
 
 ---
 
 ## Implementation Order
 
-1. Create AnimatedCounter and AnimatedStatCard components
-2. Add Framer Motion animations to Dashboard layout
-3. Create DashboardDateFilter component
-4. Add date filtering logic to data fetching
-5. Add onClick handlers to chart components
-6. Implement cross-chart filtering logic
-7. Add auto-refresh functionality
-8. Create quick actions panel
-9. Enhance recent incidents section
-10. Add optional map widget toggle
+1. Add `useDuplicatePage` hook to `usePages.ts`
+2. Create `EditPageDialog` component in `Pages.tsx`
+3. Implement `DropdownMenu` for page actions
+4. Connect duplicate functionality with navigation
+5. Test all flows and edge cases
 
 ---
 
-## Summary of Interactive Features
+## Summary
 
-| Feature | Interaction | Result |
-|---------|-------------|--------|
-| Stat cards | Click | Navigate to filtered incidents list |
-| Stat cards | Hover | Lift animation with shadow |
-| Chart segments | Click | Filter all dashboard data |
-| Date filter | Select | Update all dashboard data |
-| Refresh button | Click | Manual data refresh |
-| Auto-refresh | Toggle | Automatic periodic updates |
-| Recent incidents | Click | Navigate to incident detail |
-| Recent incidents | Hover | Show description preview |
-| Status bars | Click | Filter to that status |
-| Quick actions | Click | Navigate to common views |
+| Feature | Description |
+|---------|-------------|
+| Edit Settings | Quick metadata editing without leaving list |
+| Duplicate | One-click page cloning with all sections |
+| Dropdown Menu | Cleaner UI with all actions organized |
+| Smart Slug | Auto-generates unique slugs for copies |
