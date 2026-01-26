@@ -88,13 +88,77 @@ interface PollingStationMapProps {
   stations: PollingStation[];
   selectedStation?: PollingStation | null;
   onStationSelect?: (station: PollingStation) => void;
+  userLocation?: { lat: number; lng: number } | null;
 }
 
-// Component to handle map centering when a station is selected
-function MapController({ selectedStation }: { selectedStation?: PollingStation | null }) {
+// Create user location marker icon
+const createUserLocationIcon = () => {
+  return L.divIcon({
+    className: "user-location-marker",
+    html: `
+      <div style="
+        position: relative;
+        width: 24px;
+        height: 24px;
+      ">
+        <div style="
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 24px;
+          height: 24px;
+          background-color: hsl(217, 91%, 60%);
+          border-radius: 50%;
+          border: 3px solid white;
+          box-shadow: 0 2px 8px rgba(59, 130, 246, 0.5);
+        "></div>
+        <div style="
+          position: absolute;
+          top: -8px;
+          left: -8px;
+          width: 40px;
+          height: 40px;
+          background-color: rgba(59, 130, 246, 0.2);
+          border-radius: 50%;
+          animation: pulse 2s infinite;
+        "></div>
+      </div>
+      <style>
+        @keyframes pulse {
+          0% { transform: scale(1); opacity: 1; }
+          50% { transform: scale(1.3); opacity: 0.5; }
+          100% { transform: scale(1); opacity: 1; }
+        }
+      </style>
+    `,
+    iconSize: [24, 24],
+    iconAnchor: [12, 12],
+  });
+};
+
+// Component to handle map centering when a station is selected or user location changes
+function MapController({ 
+  selectedStation, 
+  userLocation 
+}: { 
+  selectedStation?: PollingStation | null;
+  userLocation?: { lat: number; lng: number } | null;
+}) {
   const map = useMap();
+  const hasFlownToUser = useRef(false);
   
   useEffect(() => {
+    // Priority: fly to user location when first obtained
+    if (userLocation && !hasFlownToUser.current) {
+      map.flyTo([userLocation.lat, userLocation.lng], 13, {
+        duration: 0.8,
+      });
+      hasFlownToUser.current = true;
+    }
+  }, [userLocation, map]);
+  
+  useEffect(() => {
+    // Fly to selected station
     if (selectedStation?.latitude && selectedStation?.longitude) {
       map.flyTo([selectedStation.latitude, selectedStation.longitude], 15, {
         duration: 0.5,
@@ -108,7 +172,8 @@ function MapController({ selectedStation }: { selectedStation?: PollingStation |
 export function PollingStationMap({ 
   stations, 
   selectedStation,
-  onStationSelect 
+  onStationSelect,
+  userLocation 
 }: PollingStationMapProps) {
   const mapRef = useRef<L.Map | null>(null);
 
@@ -117,13 +182,15 @@ export function PollingStationMap({
     (s) => s.latitude !== null && s.longitude !== null
   );
 
-  // Calculate center from stations or default to Somalia
-  const center: [number, number] = mappableStations.length > 0
-    ? [
-        mappableStations.reduce((sum, s) => sum + (s.latitude || 0), 0) / mappableStations.length,
-        mappableStations.reduce((sum, s) => sum + (s.longitude || 0), 0) / mappableStations.length,
-      ]
-    : [2.0469, 45.3182]; // Mogadishu default
+  // Calculate center - prioritize user location, then stations, then default
+  const center: [number, number] = userLocation
+    ? [userLocation.lat, userLocation.lng]
+    : mappableStations.length > 0
+      ? [
+          mappableStations.reduce((sum, s) => sum + (s.latitude || 0), 0) / mappableStations.length,
+          mappableStations.reduce((sum, s) => sum + (s.longitude || 0), 0) / mappableStations.length,
+        ]
+      : [2.0469, 45.3182]; // Mogadishu default
 
   const handleGetDirections = (station: PollingStation) => {
     if (station.latitude && station.longitude) {
@@ -164,8 +231,22 @@ export function PollingStationMap({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         
-        <MapController selectedStation={selectedStation} />
-      
+        <MapController selectedStation={selectedStation} userLocation={userLocation} />
+        
+        {/* User location marker */}
+        {userLocation && (
+          <Marker
+            position={[userLocation.lat, userLocation.lng]}
+            icon={createUserLocationIcon()}
+            zIndexOffset={1000}
+          >
+            <Popup>
+              <div className="text-center p-1">
+                <p className="font-semibold text-foreground">Your Location</p>
+              </div>
+            </Popup>
+          </Marker>
+        )}
       <MarkerClusterGroup
         chunkedLoading
         iconCreateFunction={createClusterCustomIcon}
@@ -247,6 +328,15 @@ export function PollingStationMap({
       <h4 className="font-semibold text-foreground mb-2 text-xs uppercase tracking-wide">Legend</h4>
       
       <div className="space-y-2">
+        {userLocation && (
+          <div className="pb-2 border-b border-border">
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-full bg-blue-500 border-2 border-white shadow-sm" />
+              <span className="text-foreground">Your Location</span>
+            </div>
+          </div>
+        )}
+        
         <div>
           <p className="text-muted-foreground text-xs mb-1">Station Capacity</p>
           <div className="space-y-1">
