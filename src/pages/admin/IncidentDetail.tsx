@@ -17,9 +17,12 @@ import {
   UserCheck,
   History,
   ArrowRight,
+  Navigation,
+  MapPinned,
 } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -105,6 +108,12 @@ export default function AdminIncidentDetail() {
   const [selectedStatus, setSelectedStatus] = useState<IncidentStatus | "">("");
   const [selectedAssignee, setSelectedAssignee] = useState<string>("");
   const [resolution, setResolution] = useState("");
+  
+  // Coordinate editing
+  const [editingCoords, setEditingCoords] = useState(false);
+  const [coordLatitude, setCoordLatitude] = useState<string>("");
+  const [coordLongitude, setCoordLongitude] = useState<string>("");
+  const [isSavingCoords, setIsSavingCoords] = useState(false);
 
   useEffect(() => {
     const fetchIncident = async () => {
@@ -128,6 +137,8 @@ export default function AdminIncidentDetail() {
         setSelectedStatus(incidentData.status);
         setSelectedAssignee(incidentData.assigned_to || "");
         setResolution(incidentData.resolution || "");
+        setCoordLatitude(incidentData.latitude?.toString() || "");
+        setCoordLongitude(incidentData.longitude?.toString() || "");
 
         // Fetch team members (admins and moderators)
         const { data: rolesData, error: rolesError } = await supabase
@@ -409,6 +420,59 @@ export default function AdminIncidentDetail() {
       });
     } finally {
       setIsAddingNote(false);
+    }
+  };
+
+  const handleSaveCoordinates = async () => {
+    if (!incident) return;
+
+    const lat = coordLatitude ? parseFloat(coordLatitude) : null;
+    const lng = coordLongitude ? parseFloat(coordLongitude) : null;
+
+    // Validate coordinates
+    if (lat !== null && (isNaN(lat) || lat < -90 || lat > 90)) {
+      toast({
+        title: "Invalid Latitude",
+        description: "Latitude must be between -90 and 90",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (lng !== null && (isNaN(lng) || lng < -180 || lng > 180)) {
+      toast({
+        title: "Invalid Longitude",
+        description: "Longitude must be between -180 and 180",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsSavingCoords(true);
+    try {
+      const { error } = await supabase
+        .from("incidents")
+        .update({ latitude: lat, longitude: lng })
+        .eq("id", incident.id);
+
+      if (error) throw error;
+
+      setIncident({ ...incident, latitude: lat, longitude: lng });
+      setEditingCoords(false);
+      toast({
+        title: "Location Updated",
+        description: lat && lng 
+          ? "GPS coordinates have been saved" 
+          : "GPS coordinates have been removed",
+      });
+    } catch (err) {
+      console.error("Error saving coordinates:", err);
+      toast({
+        title: "Update Failed",
+        description: "Could not update location coordinates",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSavingCoords(false);
     }
   };
 
@@ -699,6 +763,109 @@ export default function AdminIncidentDetail() {
                   </p>
                 )}
               </div>
+            </div>
+
+            {/* Location Coordinates Card */}
+            <div className="card-elevated p-6">
+              <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
+                <MapPinned className="h-5 w-5 text-primary" />
+                GPS Coordinates
+              </h2>
+
+              {editingCoords ? (
+                <div className="space-y-3">
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">Latitude</label>
+                    <Input
+                      type="number"
+                      step="any"
+                      placeholder="e.g., 2.0469"
+                      value={coordLatitude}
+                      onChange={(e) => setCoordLatitude(e.target.value)}
+                      className="text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">Longitude</label>
+                    <Input
+                      type="number"
+                      step="any"
+                      placeholder="e.g., 45.3182"
+                      value={coordLongitude}
+                      onChange={(e) => setCoordLongitude(e.target.value)}
+                      className="text-sm"
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      onClick={handleSaveCoordinates}
+                      disabled={isSavingCoords}
+                      className="flex-1"
+                    >
+                      {isSavingCoords ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        "Save"
+                      )}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setEditingCoords(false);
+                        setCoordLatitude(incident.latitude?.toString() || "");
+                        setCoordLongitude(incident.longitude?.toString() || "");
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {incident.latitude && incident.longitude ? (
+                    <>
+                      <div className="flex items-center gap-2 p-3 rounded-lg bg-success/10 border border-success/20">
+                        <Navigation className="h-4 w-4 text-success shrink-0" />
+                        <div className="flex-1 text-sm">
+                          <p className="font-medium text-success">Location Available</p>
+                          <p className="text-muted-foreground text-xs font-mono">
+                            {Number(incident.latitude).toFixed(6)}, {Number(incident.longitude).toFixed(6)}
+                          </p>
+                        </div>
+                      </div>
+                      <a
+                        href={`https://www.google.com/maps?q=${incident.latitude},${incident.longitude}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        View on Google Maps
+                      </a>
+                    </>
+                  ) : (
+                    <div className="flex items-center gap-2 p-3 rounded-lg bg-muted border border-border">
+                      <MapPin className="h-4 w-4 text-muted-foreground shrink-0" />
+                      <div className="flex-1 text-sm">
+                        <p className="text-muted-foreground">No GPS coordinates</p>
+                      </div>
+                    </div>
+                  )}
+                  {canEdit && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setEditingCoords(true)}
+                      className="w-full gap-2"
+                    >
+                      <MapPinned className="h-4 w-4" />
+                      {incident.latitude ? "Edit Coordinates" : "Add Coordinates"}
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Status Card */}

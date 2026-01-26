@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, lazy, Suspense } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   Search,
@@ -14,6 +14,8 @@ import {
   UserCheck,
   ChevronsLeft,
   ChevronsRight,
+  List,
+  Map,
 } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Input } from "@/components/ui/input";
@@ -30,6 +32,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { supabase } from "@/integrations/supabase/client";
 import { format, startOfDay, endOfDay } from "date-fns";
@@ -37,6 +40,9 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import type { Database } from "@/integrations/supabase/types";
+
+// Lazy load the map component for better performance
+const IncidentMap = lazy(() => import("@/components/admin/IncidentMap").then(m => ({ default: m.IncidentMap })));
 
 type Incident = Database["public"]["Tables"]["incidents"]["Row"];
 type IncidentStatus = Database["public"]["Enums"]["incident_status"];
@@ -100,6 +106,10 @@ export default function AdminIncidents() {
   const [priorityFilter, setPriorityFilter] = useState(searchParams.get("priority") || "all");
   const [regionFilter, setRegionFilter] = useState(searchParams.get("region") || "all");
   const [myAssignedOnly, setMyAssignedOnly] = useState(searchParams.get("assigned") === "me");
+  const [viewMode, setViewMode] = useState<"list" | "map">(
+    (searchParams.get("view") as "list" | "map") || "list"
+  );
+  const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null);
   const [dateFrom, setDateFrom] = useState<Date | undefined>(
     searchParams.get("from") ? new Date(searchParams.get("from")!) : undefined
   );
@@ -320,6 +330,22 @@ export default function AdminIncidents() {
     setSearchParams(params);
   };
 
+  const handleViewModeChange = (mode: string) => {
+    const newMode = mode as "list" | "map";
+    setViewMode(newMode);
+    const params = new URLSearchParams(searchParams);
+    if (newMode !== "list") {
+      params.set("view", newMode);
+    } else {
+      params.delete("view");
+    }
+    setSearchParams(params);
+  };
+
+  const handleIncidentSelect = (incident: Incident) => {
+    setSelectedIncident(incident);
+  };
+
   const handleExportCSV = async () => {
     if (incidents.length === 0) {
       toast({
@@ -409,18 +435,34 @@ export default function AdminIncidents() {
               Manage and review all reported incidents
             </p>
           </div>
-          <Button
-            variant="outline"
-            onClick={handleExportCSV}
-            disabled={isExporting || isLoading || incidents.length === 0}
-          >
-            {isExporting ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-            ) : (
-              <Download className="h-4 w-4 mr-2" />
-            )}
-            Export CSV
-          </Button>
+          <div className="flex items-center gap-3">
+            {/* View Mode Toggle */}
+            <Tabs value={viewMode} onValueChange={handleViewModeChange}>
+              <TabsList className="grid w-[140px] grid-cols-2">
+                <TabsTrigger value="list" className="gap-1.5">
+                  <List className="h-4 w-4" />
+                  List
+                </TabsTrigger>
+                <TabsTrigger value="map" className="gap-1.5">
+                  <Map className="h-4 w-4" />
+                  Map
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+            
+            <Button
+              variant="outline"
+              onClick={handleExportCSV}
+              disabled={isExporting || isLoading || incidents.length === 0}
+            >
+              {isExporting ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Download className="h-4 w-4 mr-2" />
+              )}
+              Export CSV
+            </Button>
+          </div>
         </div>
 
         {/* Filters */}
@@ -574,79 +616,104 @@ export default function AdminIncidents() {
           </div>
         </div>
 
-        {/* Incidents List */}
-        <div className="card-elevated overflow-hidden">
-          {isLoading ? (
-            <div className="flex items-center justify-center py-16">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            </div>
-          ) : incidents.length === 0 ? (
-            <div className="text-center py-16">
-              <p className="text-muted-foreground">No incidents found</p>
-            </div>
-          ) : (
-            <div className="divide-y divide-border">
-              {paginatedIncidents.map((incident) => (
-                <Link
-                  key={incident.id}
-                  to={`/admin/incidents/${incident.id}`}
-                  className="block p-4 hover:bg-muted/50 transition-colors"
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-3 mb-2">
-                        <span className="font-mono text-sm text-primary font-medium">
-                          {incident.tracking_code}
-                        </span>
-                        <span
-                          className={`px-2 py-0.5 rounded text-xs font-medium ${
-                            statusConfig[incident.status].color
-                          }`}
-                        >
-                          {statusConfig[incident.status].label}
-                        </span>
-                      </div>
-                      <h3 className="font-medium text-foreground truncate">
-                        {incident.title}
-                      </h3>
-                      <div className="flex flex-wrap items-center gap-4 mt-2 text-sm text-muted-foreground">
-                        <span className="flex items-center gap-1">
-                          <MapPin className="h-3.5 w-3.5" />
-                          {incident.location}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Calendar className="h-3.5 w-3.5" />
-                          {format(new Date(incident.created_at), "MMM d, yyyy")}
-                        </span>
-                        <span className="px-2 py-0.5 bg-muted rounded text-xs">
-                          {incidentTypeLabels[incident.incident_type]}
-                        </span>
-                        {incident.priority && priorityConfig[incident.priority] && (
-                          <span
-                            className={`px-2 py-0.5 rounded text-xs font-medium ${priorityConfig[incident.priority].color}`}
-                          >
-                            {priorityConfig[incident.priority].label}
-                          </span>
-                        )}
-                        {incident.region && somaliRegions[incident.region] && (
-                          <span
-                            className={`px-2 py-0.5 rounded text-xs font-medium ${somaliRegions[incident.region].color}`}
-                          >
-                            {somaliRegions[incident.region].label}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <ChevronRight className="h-5 w-5 text-muted-foreground shrink-0" />
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
+        {/* Map View */}
+        {viewMode === "map" && (
+          <div className="h-[600px] card-elevated overflow-hidden">
+            {isLoading ? (
+              <div className="flex items-center justify-center h-full">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : (
+              <Suspense fallback={
+                <div className="flex items-center justify-center h-full">
+                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                </div>
+              }>
+                <IncidentMap
+                  incidents={incidents}
+                  selectedIncident={selectedIncident}
+                  onIncidentSelect={handleIncidentSelect}
+                />
+              </Suspense>
+            )}
+          </div>
+        )}
 
-        {/* Pagination Controls */}
-        {!isLoading && incidents.length > 0 && (
+        {/* Incidents List */}
+        {viewMode === "list" && (
+          <div className="card-elevated overflow-hidden">
+            {isLoading ? (
+              <div className="flex items-center justify-center py-16">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : incidents.length === 0 ? (
+              <div className="text-center py-16">
+                <p className="text-muted-foreground">No incidents found</p>
+              </div>
+            ) : (
+              <div className="divide-y divide-border">
+                {paginatedIncidents.map((incident) => (
+                  <Link
+                    key={incident.id}
+                    to={`/admin/incidents/${incident.id}`}
+                    className="block p-4 hover:bg-muted/50 transition-colors"
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-3 mb-2">
+                          <span className="font-mono text-sm text-primary font-medium">
+                            {incident.tracking_code}
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 rounded text-xs font-medium ${
+                              statusConfig[incident.status].color
+                            }`}
+                          >
+                            {statusConfig[incident.status].label}
+                          </span>
+                        </div>
+                        <h3 className="font-medium text-foreground truncate">
+                          {incident.title}
+                        </h3>
+                        <div className="flex flex-wrap items-center gap-4 mt-2 text-sm text-muted-foreground">
+                          <span className="flex items-center gap-1">
+                            <MapPin className="h-3.5 w-3.5" />
+                            {incident.location}
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <Calendar className="h-3.5 w-3.5" />
+                            {format(new Date(incident.created_at), "MMM d, yyyy")}
+                          </span>
+                          <span className="px-2 py-0.5 bg-muted rounded text-xs">
+                            {incidentTypeLabels[incident.incident_type]}
+                          </span>
+                          {incident.priority && priorityConfig[incident.priority] && (
+                            <span
+                              className={`px-2 py-0.5 rounded text-xs font-medium ${priorityConfig[incident.priority].color}`}
+                            >
+                              {priorityConfig[incident.priority].label}
+                            </span>
+                          )}
+                          {incident.region && somaliRegions[incident.region] && (
+                            <span
+                              className={`px-2 py-0.5 rounded text-xs font-medium ${somaliRegions[incident.region].color}`}
+                            >
+                              {somaliRegions[incident.region].label}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <ChevronRight className="h-5 w-5 text-muted-foreground shrink-0" />
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Pagination Controls - only show for list view */}
+        {viewMode === "list" && !isLoading && incidents.length > 0 && (
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <span>

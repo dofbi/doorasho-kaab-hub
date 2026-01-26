@@ -10,7 +10,9 @@ import {
   Mail,
   Loader2,
   X,
-  Film
+  Film,
+  Navigation,
+  MapPinned
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -98,6 +100,61 @@ export default function Report() {
   const [trackingCode, setTrackingCode] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isDragging, setIsDragging] = useState(false);
+  
+  // GPS coordinates state
+  const [coordinates, setCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [isGettingLocation, setIsGettingLocation] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
+
+  const handleGetLocation = () => {
+    if (!navigator.geolocation) {
+      setLocationError("Geolocation is not supported by your browser");
+      return;
+    }
+
+    setIsGettingLocation(true);
+    setLocationError(null);
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setCoordinates({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        });
+        setIsGettingLocation(false);
+        toast({
+          title: "Location captured",
+          description: "Your GPS coordinates have been saved with this report.",
+        });
+      },
+      (error) => {
+        setIsGettingLocation(false);
+        switch (error.code) {
+          case error.PERMISSION_DENIED:
+            setLocationError("Location permission denied. Please enable location access.");
+            break;
+          case error.POSITION_UNAVAILABLE:
+            setLocationError("Location information unavailable.");
+            break;
+          case error.TIMEOUT:
+            setLocationError("Location request timed out.");
+            break;
+          default:
+            setLocationError("An error occurred getting your location.");
+        }
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0,
+      }
+    );
+  };
+
+  const clearLocation = () => {
+    setCoordinates(null);
+    setLocationError(null);
+  };
 
   const validateForm = (): boolean => {
     try {
@@ -187,6 +244,8 @@ export default function Report() {
           is_anonymous: formData.anonymous,
           status: "submitted",
           evidence_files: uploadedFilePaths.length > 0 ? uploadedFilePaths : null,
+          latitude: coordinates?.latitude || null,
+          longitude: coordinates?.longitude || null,
         });
 
       if (error) {
@@ -306,6 +365,8 @@ export default function Report() {
     });
     setFiles([]);
     setErrors({});
+    setCoordinates(null);
+    setLocationError(null);
   };
 
   if (trackingCode) {
@@ -437,6 +498,59 @@ export default function Report() {
               {errors.location && (
                 <p className="text-sm text-destructive mt-1">{errors.location}</p>
               )}
+              
+              {/* GPS Capture */}
+              <div className="mt-3">
+                {coordinates ? (
+                  <div className="flex items-center gap-2 p-3 rounded-lg bg-success/10 border border-success/20">
+                    <MapPinned className="h-4 w-4 text-success shrink-0" />
+                    <div className="flex-1 text-sm">
+                      <p className="font-medium text-success">GPS Location Captured</p>
+                      <p className="text-muted-foreground text-xs">
+                        {coordinates.latitude.toFixed(6)}, {coordinates.longitude.toFixed(6)}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={clearLocation}
+                      className="h-8 w-8 p-0"
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleGetLocation}
+                      disabled={isGettingLocation}
+                      className="gap-2"
+                    >
+                      {isGettingLocation ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          Getting location...
+                        </>
+                      ) : (
+                        <>
+                          <Navigation className="h-4 w-4" />
+                          Use Current Location
+                        </>
+                      )}
+                    </Button>
+                    {locationError && (
+                      <p className="text-sm text-destructive">{locationError}</p>
+                    )}
+                    <p className="text-xs text-muted-foreground">
+                      Optional: Share your GPS coordinates to help responders locate the incident faster.
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Date & Time */}
