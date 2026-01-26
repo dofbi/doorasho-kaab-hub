@@ -151,19 +151,20 @@ export function PollingStationMap({
   }
 
   return (
-    <MapContainer
-      center={center}
-      zoom={mappableStations.length === 1 ? 14 : 10}
-      className="h-full w-full rounded-lg"
-      ref={mapRef}
-      scrollWheelZoom={true}
-    >
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
-      
-      <MapController selectedStation={selectedStation} />
+    <div className="relative h-full w-full">
+      <MapContainer
+        center={center}
+        zoom={mappableStations.length === 1 ? 14 : 10}
+        className="h-full w-full rounded-lg"
+        ref={mapRef}
+        scrollWheelZoom={true}
+      >
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+        
+        <MapController selectedStation={selectedStation} />
       
       <MarkerClusterGroup
         chunkedLoading
@@ -240,5 +241,49 @@ export function PollingStationMap({
         ))}
       </MarkerClusterGroup>
     </MapContainer>
+    
+    {/* Map Legend */}
+    <div className="absolute bottom-4 left-4 z-[1000] bg-card/95 backdrop-blur-sm rounded-lg shadow-lg border border-border p-3 text-sm">
+      <h4 className="font-semibold text-foreground mb-2 text-xs uppercase tracking-wide">Legend</h4>
+      
+      <div className="space-y-2">
+        <div>
+          <p className="text-muted-foreground text-xs mb-1">Station Capacity</p>
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-full bg-green-500 border border-white shadow-sm" />
+              <span className="text-foreground">Low</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-full bg-yellow-500 border border-white shadow-sm" />
+              <span className="text-foreground">Medium</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-full bg-red-500 border border-white shadow-sm" />
+              <span className="text-foreground">High</span>
+            </div>
+          </div>
+        </div>
+        
+        <div className="border-t border-border pt-2">
+          <p className="text-muted-foreground text-xs mb-1">Cluster Size</p>
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-full bg-info border border-white shadow-sm" />
+              <span className="text-foreground">&lt; 10 stations</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-full bg-warning border border-white shadow-sm" />
+              <span className="text-foreground">10-49 stations</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-full bg-destructive border border-white shadow-sm" />
+              <span className="text-foreground">50+ stations</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
   );
 }
