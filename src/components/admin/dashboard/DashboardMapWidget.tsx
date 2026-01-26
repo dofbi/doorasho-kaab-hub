@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
-import MarkerClusterGroup from "react-leaflet-cluster";
+import { useRef } from "react";
+import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { MapPin, ExternalLink, Maximize2 } from "lucide-react";
@@ -45,27 +44,6 @@ const priorityColors: Record<string, string> = {
   medium: "#eab308",
   high: "#f97316",
   critical: "#ef4444",
-};
-
-// Custom cluster icon
-const createClusterCustomIcon = (cluster: { getChildCount: () => number }) => {
-  const count = cluster.getChildCount();
-  let size = "small";
-  let dimensions = 30;
-
-  if (count >= 10 && count < 50) {
-    size = "medium";
-    dimensions = 36;
-  } else if (count >= 50) {
-    size = "large";
-    dimensions = 42;
-  }
-
-  return L.divIcon({
-    html: `<div class="cluster-icon cluster-icon-${size}" style="font-size: 12px;">${count}</div>`,
-    className: "custom-cluster-marker",
-    iconSize: L.point(dimensions, dimensions, true),
-  });
 };
 
 // Custom marker icon
@@ -142,54 +120,45 @@ export function DashboardMapWidget({ incidents, onExpandClick }: DashboardMapWid
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
-        <MarkerClusterGroup
-          chunkedLoading
-          iconCreateFunction={createClusterCustomIcon}
-          maxClusterRadius={50}
-          spiderfyOnMaxZoom={true}
-          showCoverageOnHover={false}
-          zoomToBoundsOnClick={true}
-        >
-          {mappableIncidents.map((incident) => (
-            <Marker
-              key={incident.id}
-              position={[Number(incident.latitude!), Number(incident.longitude!)]}
-              icon={createIncidentIcon(incident.priority)}
-            >
-              <Popup>
-                <div className="min-w-[180px] p-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="font-mono text-xs text-primary font-medium">
-                      {incident.tracking_code}
-                    </span>
-                    <span
-                      className={`px-1.5 py-0.5 rounded text-xs font-medium ${
-                        statusConfig[incident.status].color
-                      }`}
-                    >
-                      {statusConfig[incident.status].label}
-                    </span>
-                  </div>
-
-                  <h4 className="font-semibold text-foreground text-sm mb-1 line-clamp-2">
-                    {incident.title}
-                  </h4>
-
-                  <p className="text-xs text-muted-foreground mb-2">
-                    {format(new Date(incident.created_at), "MMM d, yyyy")}
-                  </p>
-
-                  <Button size="sm" className="w-full h-7 text-xs" asChild>
-                    <Link to={`/admin/incidents/${incident.id}`}>
-                      <ExternalLink className="h-3 w-3 mr-1" />
-                      View Details
-                    </Link>
-                  </Button>
+        {mappableIncidents.map((incident) => (
+          <Marker
+            key={incident.id}
+            position={[Number(incident.latitude!), Number(incident.longitude!)]}
+            icon={createIncidentIcon(incident.priority)}
+          >
+            <Popup>
+              <div className="min-w-[180px] p-1">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="font-mono text-xs text-primary font-medium">
+                    {incident.tracking_code}
+                  </span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-xs font-medium ${
+                      statusConfig[incident.status].color
+                    }`}
+                  >
+                    {statusConfig[incident.status].label}
+                  </span>
                 </div>
-              </Popup>
-            </Marker>
-          ))}
-        </MarkerClusterGroup>
+
+                <h4 className="font-semibold text-foreground text-sm mb-1 line-clamp-2">
+                  {incident.title}
+                </h4>
+
+                <p className="text-xs text-muted-foreground mb-2">
+                  {format(new Date(incident.created_at), "MMM d, yyyy")}
+                </p>
+
+                <Button size="sm" className="w-full h-7 text-xs" asChild>
+                  <Link to={`/admin/incidents/${incident.id}`}>
+                    <ExternalLink className="h-3 w-3 mr-1" />
+                    View Details
+                  </Link>
+                </Button>
+              </div>
+            </Popup>
+          </Marker>
+        ))}
       </MapContainer>
 
       {/* Expand Button */}
