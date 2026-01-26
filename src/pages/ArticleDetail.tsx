@@ -1,0 +1,191 @@
+import { useParams, Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft, Calendar, MapPin, Share2, Loader2, Newspaper } from "lucide-react";
+import { format } from "date-fns";
+import { Button } from "@/components/ui/button";
+import { Layout } from "@/components/layout/Layout";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "@/hooks/use-toast";
+
+export default function ArticleDetail() {
+  const { id } = useParams<{ id: string }>();
+
+  const { data: article, isLoading, error } = useQuery({
+    queryKey: ["article", id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("content_items")
+        .select("*")
+        .eq("id", id)
+        .eq("content_type", "news")
+        .eq("is_published", true)
+        .maybeSingle();
+
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!id,
+  });
+
+  const getMetadata = () => {
+    const metadata = article?.metadata as Record<string, string | number | boolean | null> | null;
+    return {
+      region: (metadata?.region as string) || "National",
+    };
+  };
+
+  const handleShare = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: article?.title,
+          text: article?.excerpt || "",
+          url: window.location.href,
+        });
+      } catch {
+        // User cancelled or share failed
+      }
+    } else {
+      await navigator.clipboard.writeText(window.location.href);
+      toast({
+        title: "Link copied",
+        description: "Article link has been copied to your clipboard.",
+      });
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <Layout>
+        <div className="container-app py-12 flex items-center justify-center min-h-[50vh]">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </Layout>
+    );
+  }
+
+  if (error || !article) {
+    return (
+      <Layout>
+        <div className="container-app py-12 text-center min-h-[50vh] flex flex-col items-center justify-center">
+          <Newspaper className="h-12 w-12 text-muted-foreground mb-4" />
+          <h1 className="text-2xl font-bold text-foreground mb-2">Article Not Found</h1>
+          <p className="text-muted-foreground mb-6">
+            The article you're looking for doesn't exist or has been removed.
+          </p>
+          <Button asChild>
+            <Link to="/updates">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back to Updates
+            </Link>
+          </Button>
+        </div>
+      </Layout>
+    );
+  }
+
+  const meta = getMetadata();
+  const displayDate = article.published_at 
+    ? new Date(article.published_at) 
+    : new Date(article.created_at);
+
+  return (
+    <Layout>
+      <article className="container-app max-w-4xl py-8 lg:py-12">
+        {/* Back Link */}
+        <Link 
+          to="/updates" 
+          className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors"
+        >
+          <ArrowLeft className="h-4 w-4 mr-1" />
+          Back to Updates
+        </Link>
+
+        {/* Category & Meta */}
+        <div className="flex flex-wrap items-center gap-3 text-sm mb-4">
+          {article.category && (
+            <span className="px-3 py-1 rounded-full bg-primary/10 text-primary font-medium">
+              {article.category}
+            </span>
+          )}
+          <span className="flex items-center gap-1 text-muted-foreground">
+            <MapPin className="h-4 w-4" />
+            {meta.region}
+          </span>
+          <span className="flex items-center gap-1 text-muted-foreground">
+            <Calendar className="h-4 w-4" />
+            {format(displayDate, "MMMM d, yyyy")}
+          </span>
+        </div>
+
+        {/* Title */}
+        <h1 className="text-3xl lg:text-4xl font-bold text-foreground leading-tight mb-4">
+          {article.title}
+        </h1>
+
+        {/* Excerpt */}
+        {article.excerpt && (
+          <p className="text-lg text-muted-foreground mb-6 leading-relaxed">
+            {article.excerpt}
+          </p>
+        )}
+
+        {/* Share Button */}
+        <div className="flex items-center gap-2 mb-8 pb-6 border-b border-border">
+          <Button variant="outline" size="sm" onClick={handleShare}>
+            <Share2 className="h-4 w-4 mr-1" />
+            Share
+          </Button>
+        </div>
+
+        {/* Featured Image */}
+        {article.featured_image ? (
+          <div className="mb-8 rounded-xl overflow-hidden">
+            <img
+              src={article.featured_image}
+              alt={article.title}
+              className="w-full h-auto max-h-[500px] object-cover"
+            />
+          </div>
+        ) : (
+          <div className="mb-8 rounded-xl overflow-hidden bg-gradient-to-br from-primary/10 to-secondary/10 aspect-video flex items-center justify-center">
+            <Newspaper className="h-16 w-16 text-primary/30" />
+          </div>
+        )}
+
+        {/* Article Body */}
+        {article.body ? (
+          <div
+            className="prose prose-lg dark:prose-invert max-w-none
+              prose-headings:font-bold prose-headings:text-foreground
+              prose-p:text-muted-foreground prose-p:leading-relaxed
+              prose-a:text-primary prose-a:no-underline hover:prose-a:underline
+              prose-strong:text-foreground
+              prose-img:rounded-lg prose-img:shadow-md
+              prose-blockquote:border-l-primary prose-blockquote:bg-muted/50 prose-blockquote:py-1 prose-blockquote:px-4 prose-blockquote:rounded-r-lg
+              prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm
+              prose-ul:text-muted-foreground prose-ol:text-muted-foreground
+              prose-li:marker:text-primary"
+            dangerouslySetInnerHTML={{ __html: article.body }}
+          />
+        ) : (
+          <p className="text-muted-foreground">No content available.</p>
+        )}
+
+        {/* Tags */}
+        {article.tags && article.tags.length > 0 && (
+          <div className="mt-12 pt-6 border-t border-border">
+            <div className="flex flex-wrap gap-2">
+              <span className="text-sm text-muted-foreground mr-2">Tags:</span>
+              {article.tags.map((tag) => (
+                <span key={tag} className="px-2 py-1 bg-muted rounded text-sm text-muted-foreground">
+                  {tag}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+      </article>
+    </Layout>
+  );
+}

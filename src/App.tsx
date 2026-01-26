@@ -10,6 +10,7 @@ import Learn from "./pages/Learn";
 import CourseDetail from "./pages/CourseDetail";
 import VoterGuide from "./pages/VoterGuide";
 import Updates from "./pages/Updates";
+import ArticleDetail from "./pages/ArticleDetail";
 import Report from "./pages/Report";
 import Track from "./pages/Track";
 import Resources from "./pages/Resources";
@@ -43,6 +44,7 @@ const App = () => (
             <Route path="/learn/:courseId" element={<CourseDetail />} />
             <Route path="/voter-guide" element={<VoterGuide />} />
             <Route path="/updates" element={<Updates />} />
+            <Route path="/updates/:id" element={<ArticleDetail />} />
             <Route path="/report" element={<Report />} />
             <Route path="/track" element={<Track />} />
             <Route path="/resources" element={<Resources />} />
