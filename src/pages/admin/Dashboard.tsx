@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState, useCallback, useMemo } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   FileText,
   Clock,
@@ -10,20 +11,40 @@ import {
   MapPin,
   BarChart3,
   Gauge,
+  X,
 } from "lucide-react";
+import { subDays, startOfDay, endOfDay, isWithinInterval } from "date-fns";
+import { formatDistanceToNow } from "date-fns";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { StatusChart } from "@/components/admin/charts/StatusChart";
 import { TypeChart } from "@/components/admin/charts/TypeChart";
 import { RegionChart } from "@/components/admin/charts/RegionChart";
 import { TrendChart } from "@/components/admin/charts/TrendChart";
 import { PriorityChart } from "@/components/admin/charts/PriorityChart";
+import { AnimatedStatCard } from "@/components/admin/dashboard/AnimatedStatCard";
+import { DashboardDateFilter, DateRangePreset } from "@/components/admin/dashboard/DashboardDateFilter";
+import { DashboardActions, AutoRefreshInterval } from "@/components/admin/dashboard/DashboardActions";
 import type { Database } from "@/integrations/supabase/types";
 
 type IncidentType = Database["public"]["Enums"]["incident_type"];
-
 type IncidentStatus = Database["public"]["Enums"]["incident_status"];
+
+interface Incident {
+  id: string;
+  title: string;
+  tracking_code: string;
+  location: string;
+  status: IncidentStatus;
+  incident_type: IncidentType;
+  priority: string | null;
+  region: string | null;
+  created_at: string;
+  description: string;
+}
 
 interface StatusCount {
   status: IncidentStatus;
@@ -45,6 +66,18 @@ interface PriorityCount {
   count: number;
 }
 
+interface DateRange {
+  from: Date | undefined;
+  to: Date | undefined;
+}
+
+interface ActiveFilters {
+  status: IncidentStatus | null;
+  type: IncidentType | null;
+  priority: string | null;
+  region: string | null;
+}
+
 const statusConfig: Record<IncidentStatus, { label: string; color: string; icon: typeof FileText }> = {
   submitted: { label: "Submitted", color: "bg-slate-100 text-slate-700", icon: FileText },
   verified: { label: "Verified", color: "bg-blue-100 text-blue-700", icon: CheckCircle2 },
@@ -54,128 +87,293 @@ const statusConfig: Record<IncidentStatus, { label: string; color: string; icon:
   closed: { label: "Closed", color: "bg-gray-100 text-gray-600", icon: CheckCircle2 },
 };
 
+const priorityColors: Record<string, string> = {
+  low: "bg-slate-100 text-slate-700",
+  medium: "bg-blue-100 text-blue-700",
+  high: "bg-amber-100 text-amber-700",
+  critical: "bg-red-100 text-red-700",
+};
+
+function getDateRangeFromPreset(preset: DateRangePreset): DateRange {
+  const today = new Date();
+  switch (preset) {
+    case "today":
+      return { from: startOfDay(today), to: endOfDay(today) };
+    case "7days":
+      return { from: startOfDay(subDays(today, 7)), to: endOfDay(today) };
+    case "30days":
+      return { from: startOfDay(subDays(today, 30)), to: endOfDay(today) };
+    case "90days":
+      return { from: startOfDay(subDays(today, 90)), to: endOfDay(today) };
+    case "all":
+    default:
+      return { from: undefined, to: undefined };
+  }
+}
+
 export default function AdminDashboard() {
+  const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(true);
-  const [totalIncidents, setTotalIncidents] = useState(0);
-  const [statusCounts, setStatusCounts] = useState<StatusCount[]>([]);
-  const [typeCounts, setTypeCounts] = useState<TypeCount[]>([]);
-  const [regionCounts, setRegionCounts] = useState<RegionCount[]>([]);
-  const [priorityCounts, setPriorityCounts] = useState<PriorityCount[]>([]);
-  const [allIncidents, setAllIncidents] = useState<{ created_at: string }[]>([]);
-  const [recentIncidents, setRecentIncidents] = useState<any[]>([]);
+  const [allIncidents, setAllIncidents] = useState<Incident[]>([]);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  // Filter states
+  const [datePreset, setDatePreset] = useState<DateRangePreset>("30days");
+  const [customDateRange, setCustomDateRange] = useState<DateRange>({ from: undefined, to: undefined });
+  const [autoRefreshInterval, setAutoRefreshInterval] = useState<AutoRefreshInterval>("off");
+  const [activeFilters, setActiveFilters] = useState<ActiveFilters>({
+    status: null,
+    type: null,
+    priority: null,
+    region: null,
+  });
+
+  // Fetch data
+  const fetchDashboardData = useCallback(async () => {
+    try {
+      setIsRefreshing(true);
+      const { data: incidents, error } = await supabase
+        .from("incidents")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      if (incidents) {
+        setAllIncidents(incidents as Incident[]);
+        setLastUpdated(new Date());
+      }
+    } catch (err) {
+      console.error("Error fetching dashboard data:", err);
+    } finally {
+      setIsLoading(false);
+      setIsRefreshing(false);
+    }
+  }, []);
 
   useEffect(() => {
-    const fetchDashboardData = async () => {
-      try {
-        // Fetch all incidents
-        const { data: incidents, error } = await supabase
-          .from("incidents")
-          .select("*")
-          .order("created_at", { ascending: false });
-
-        if (error) throw error;
-
-        if (incidents) {
-          setTotalIncidents(incidents.length);
-          setRecentIncidents(incidents.slice(0, 5));
-          setAllIncidents(incidents.map((i) => ({ created_at: i.created_at })));
-
-          // Count by status
-          const statusCountsMap: Record<IncidentStatus, number> = {
-            submitted: 0,
-            verified: 0,
-            assigned: 0,
-            investigating: 0,
-            resolved: 0,
-            closed: 0,
-          };
-
-          // Count by type
-          const typeCountsMap: Record<IncidentType, number> = {
-            voter_intimidation: 0,
-            ballot_tampering: 0,
-            polling_station_issues: 0,
-            registration_problems: 0,
-            campaign_violations: 0,
-            accessibility_issues: 0,
-            other: 0,
-          };
-
-          // Count by region
-          const regionCountsMap: Record<string, number> = {};
-
-          // Count by priority
-          const priorityCountsMap: Record<string, number> = {
-            low: 0,
-            medium: 0,
-            high: 0,
-            critical: 0,
-          };
-
-          incidents.forEach((incident) => {
-            statusCountsMap[incident.status]++;
-            typeCountsMap[incident.incident_type]++;
-            
-            if (incident.region) {
-              regionCountsMap[incident.region] = (regionCountsMap[incident.region] || 0) + 1;
-            }
-
-            if (incident.priority) {
-              priorityCountsMap[incident.priority] = (priorityCountsMap[incident.priority] || 0) + 1;
-            }
-          });
-
-          setStatusCounts(
-            Object.entries(statusCountsMap).map(([status, count]) => ({
-              status: status as IncidentStatus,
-              count,
-            }))
-          );
-
-          setTypeCounts(
-            Object.entries(typeCountsMap).map(([type, count]) => ({
-              type: type as IncidentType,
-              count,
-            }))
-          );
-
-          setRegionCounts(
-            Object.entries(regionCountsMap).map(([region, count]) => ({
-              region,
-              count,
-            }))
-          );
-
-          setPriorityCounts(
-            Object.entries(priorityCountsMap).map(([priority, count]) => ({
-              priority,
-              count,
-            }))
-          );
-        }
-      } catch (err) {
-        console.error("Error fetching dashboard data:", err);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
     fetchDashboardData();
-  }, []);
+  }, [fetchDashboardData]);
+
+  // Auto-refresh
+  useEffect(() => {
+    if (autoRefreshInterval === "off") return;
+
+    const intervalMs = {
+      "30s": 30000,
+      "1m": 60000,
+      "5m": 300000,
+    }[autoRefreshInterval];
+
+    const interval = setInterval(fetchDashboardData, intervalMs);
+    return () => clearInterval(interval);
+  }, [autoRefreshInterval, fetchDashboardData]);
+
+  // Compute date range
+  const effectiveDateRange = useMemo(() => {
+    if (datePreset === "custom") {
+      return customDateRange;
+    }
+    return getDateRangeFromPreset(datePreset);
+  }, [datePreset, customDateRange]);
+
+  // Filter incidents by date range
+  const dateFilteredIncidents = useMemo(() => {
+    if (!effectiveDateRange.from && !effectiveDateRange.to) {
+      return allIncidents;
+    }
+
+    return allIncidents.filter((incident) => {
+      const incidentDate = new Date(incident.created_at);
+      if (effectiveDateRange.from && effectiveDateRange.to) {
+        return isWithinInterval(incidentDate, {
+          start: effectiveDateRange.from,
+          end: effectiveDateRange.to,
+        });
+      }
+      return true;
+    });
+  }, [allIncidents, effectiveDateRange]);
+
+  // Apply chart filters
+  const filteredIncidents = useMemo(() => {
+    return dateFilteredIncidents.filter((incident) => {
+      if (activeFilters.status && incident.status !== activeFilters.status) return false;
+      if (activeFilters.type && incident.incident_type !== activeFilters.type) return false;
+      if (activeFilters.priority && incident.priority !== activeFilters.priority) return false;
+      if (activeFilters.region && incident.region !== activeFilters.region) return false;
+      return true;
+    });
+  }, [dateFilteredIncidents, activeFilters]);
+
+  // Compute stats from filtered data
+  const totalIncidents = filteredIncidents.length;
+  const recentIncidents = filteredIncidents.slice(0, 5);
+
+  const statusCounts = useMemo((): StatusCount[] => {
+    const counts: Record<IncidentStatus, number> = {
+      submitted: 0,
+      verified: 0,
+      assigned: 0,
+      investigating: 0,
+      resolved: 0,
+      closed: 0,
+    };
+    filteredIncidents.forEach((i) => counts[i.status]++);
+    return Object.entries(counts).map(([status, count]) => ({
+      status: status as IncidentStatus,
+      count,
+    }));
+  }, [filteredIncidents]);
+
+  const typeCounts = useMemo((): TypeCount[] => {
+    const counts: Record<IncidentType, number> = {
+      voter_intimidation: 0,
+      ballot_tampering: 0,
+      polling_station_issues: 0,
+      registration_problems: 0,
+      campaign_violations: 0,
+      accessibility_issues: 0,
+      other: 0,
+    };
+    filteredIncidents.forEach((i) => counts[i.incident_type]++);
+    return Object.entries(counts).map(([type, count]) => ({
+      type: type as IncidentType,
+      count,
+    }));
+  }, [filteredIncidents]);
+
+  const regionCounts = useMemo((): RegionCount[] => {
+    const counts: Record<string, number> = {};
+    filteredIncidents.forEach((i) => {
+      if (i.region) {
+        counts[i.region] = (counts[i.region] || 0) + 1;
+      }
+    });
+    return Object.entries(counts).map(([region, count]) => ({ region, count }));
+  }, [filteredIncidents]);
+
+  const priorityCounts = useMemo((): PriorityCount[] => {
+    const counts: Record<string, number> = { low: 0, medium: 0, high: 0, critical: 0 };
+    filteredIncidents.forEach((i) => {
+      if (i.priority) {
+        counts[i.priority] = (counts[i.priority] || 0) + 1;
+      }
+    });
+    return Object.entries(counts).map(([priority, count]) => ({ priority, count }));
+  }, [filteredIncidents]);
 
   const activeIncidents = statusCounts
     .filter((s) => !["resolved", "closed"].includes(s.status))
     .reduce((acc, s) => acc + s.count, 0);
 
+  const resolvedCount = statusCounts.find((s) => s.status === "resolved")?.count || 0;
+  const pendingCount = statusCounts.find((s) => s.status === "submitted")?.count || 0;
+
+  // Check if any filters are active
+  const hasActiveFilters = Object.values(activeFilters).some((v) => v !== null);
+
+  const clearAllFilters = () => {
+    setActiveFilters({ status: null, type: null, priority: null, region: null });
+  };
+
+  // Stat card click handlers
+  const handleStatClick = (filter: string) => {
+    navigate(`/admin/incidents?filter=${filter}`);
+  };
+
   return (
     <AdminLayout>
       <div className="p-6 lg:p-8">
-        <div className="mb-8">
-          <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
-          <p className="text-muted-foreground mt-1">
-            Overview of incident reports and case management
-          </p>
-        </div>
+        {/* Header */}
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-6"
+        >
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-4">
+            <div>
+              <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
+              <p className="text-muted-foreground mt-1">
+                Overview of incident reports and case management
+              </p>
+            </div>
+            <DashboardDateFilter
+              selectedPreset={datePreset}
+              customRange={customDateRange}
+              onPresetChange={setDatePreset}
+              onCustomRangeChange={setCustomDateRange}
+            />
+          </div>
+
+          <DashboardActions
+            lastUpdated={lastUpdated}
+            isRefreshing={isRefreshing}
+            autoRefreshInterval={autoRefreshInterval}
+            onRefresh={fetchDashboardData}
+            onAutoRefreshChange={setAutoRefreshInterval}
+          />
+        </motion.div>
+
+        {/* Active Filters Indicator */}
+        <AnimatePresence>
+          {hasActiveFilters && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              className="mb-4"
+            >
+              <div className="flex items-center gap-2 p-3 bg-primary/5 border border-primary/20 rounded-lg">
+                <span className="text-sm text-muted-foreground">
+                  Showing {filteredIncidents.length} of {dateFilteredIncidents.length} incidents
+                </span>
+                <div className="flex items-center gap-2 ml-auto">
+                  {activeFilters.status && (
+                    <Badge variant="secondary" className="gap-1">
+                      Status: {statusConfig[activeFilters.status].label}
+                      <X
+                        className="h-3 w-3 cursor-pointer"
+                        onClick={() => setActiveFilters((f) => ({ ...f, status: null }))}
+                      />
+                    </Badge>
+                  )}
+                  {activeFilters.type && (
+                    <Badge variant="secondary" className="gap-1">
+                      Type: {activeFilters.type.replace(/_/g, " ")}
+                      <X
+                        className="h-3 w-3 cursor-pointer"
+                        onClick={() => setActiveFilters((f) => ({ ...f, type: null }))}
+                      />
+                    </Badge>
+                  )}
+                  {activeFilters.priority && (
+                    <Badge variant="secondary" className="gap-1">
+                      Priority: {activeFilters.priority}
+                      <X
+                        className="h-3 w-3 cursor-pointer"
+                        onClick={() => setActiveFilters((f) => ({ ...f, priority: null }))}
+                      />
+                    </Badge>
+                  )}
+                  {activeFilters.region && (
+                    <Badge variant="secondary" className="gap-1">
+                      Region: {activeFilters.region}
+                      <X
+                        className="h-3 w-3 cursor-pointer"
+                        onClick={() => setActiveFilters((f) => ({ ...f, region: null }))}
+                      />
+                    </Badge>
+                  )}
+                  <Button variant="ghost" size="sm" onClick={clearAllFilters}>
+                    Clear all
+                  </Button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Stats Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
@@ -190,57 +388,42 @@ export default function AdminDashboard() {
             </>
           ) : (
             <>
-              <div className="card-elevated p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-muted-foreground">Total Incidents</p>
-                    <p className="text-3xl font-bold text-foreground mt-1">{totalIncidents}</p>
-                  </div>
-                  <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-                    <FileText className="h-6 w-6 text-primary" />
-                  </div>
-                </div>
-              </div>
-
-              <div className="card-elevated p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-muted-foreground">Active Cases</p>
-                    <p className="text-3xl font-bold text-foreground mt-1">{activeIncidents}</p>
-                  </div>
-                  <div className="h-12 w-12 rounded-full bg-amber-100 flex items-center justify-center">
-                    <Clock className="h-6 w-6 text-amber-600" />
-                  </div>
-                </div>
-              </div>
-
-              <div className="card-elevated p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-muted-foreground">Resolved</p>
-                    <p className="text-3xl font-bold text-foreground mt-1">
-                      {statusCounts.find((s) => s.status === "resolved")?.count || 0}
-                    </p>
-                  </div>
-                  <div className="h-12 w-12 rounded-full bg-green-100 flex items-center justify-center">
-                    <CheckCircle2 className="h-6 w-6 text-green-600" />
-                  </div>
-                </div>
-              </div>
-
-              <div className="card-elevated p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-muted-foreground">Pending Review</p>
-                    <p className="text-3xl font-bold text-foreground mt-1">
-                      {statusCounts.find((s) => s.status === "submitted")?.count || 0}
-                    </p>
-                  </div>
-                  <div className="h-12 w-12 rounded-full bg-slate-100 flex items-center justify-center">
-                    <AlertTriangle className="h-6 w-6 text-slate-600" />
-                  </div>
-                </div>
-              </div>
+              <AnimatedStatCard
+                title="Total Incidents"
+                value={totalIncidents}
+                icon={FileText}
+                iconBgColor="bg-primary/10"
+                iconColor="text-primary"
+                onClick={() => handleStatClick("all")}
+                delay={0}
+              />
+              <AnimatedStatCard
+                title="Active Cases"
+                value={activeIncidents}
+                icon={Clock}
+                iconBgColor="bg-amber-100"
+                iconColor="text-amber-600"
+                onClick={() => handleStatClick("active")}
+                delay={1}
+              />
+              <AnimatedStatCard
+                title="Resolved"
+                value={resolvedCount}
+                icon={CheckCircle2}
+                iconBgColor="bg-green-100"
+                iconColor="text-green-600"
+                onClick={() => handleStatClick("resolved")}
+                delay={2}
+              />
+              <AnimatedStatCard
+                title="Pending Review"
+                value={pendingCount}
+                icon={AlertTriangle}
+                iconBgColor="bg-slate-100"
+                iconColor="text-slate-600"
+                onClick={() => handleStatClick("pending")}
+                delay={3}
+              />
             </>
           )}
         </div>
@@ -248,7 +431,12 @@ export default function AdminDashboard() {
         {/* Analytics Charts */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           {/* Incident Trend Chart */}
-          <div className="card-elevated p-6">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+            className="card-elevated p-6"
+          >
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
               <TrendingUp className="h-5 w-5 text-primary" />
               Incident Trend (Last 30 Days)
@@ -256,70 +444,131 @@ export default function AdminDashboard() {
             {isLoading ? (
               <Skeleton className="h-[300px] w-full" />
             ) : (
-              <TrendChart incidents={allIncidents} days={30} />
+              <TrendChart incidents={filteredIncidents} days={30} />
             )}
-          </div>
+          </motion.div>
 
           {/* Status Distribution Pie Chart */}
-          <div className="card-elevated p-6">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.35 }}
+            className="card-elevated p-6"
+          >
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
               <BarChart3 className="h-5 w-5 text-primary" />
               Status Distribution
+              <span className="text-xs text-muted-foreground font-normal ml-auto">
+                Click to filter
+              </span>
             </h2>
             {isLoading ? (
               <Skeleton className="h-[300px] w-full" />
             ) : (
-              <StatusChart data={statusCounts} />
+              <StatusChart
+                data={statusCounts}
+                selectedStatus={activeFilters.status}
+                onStatusClick={(status) =>
+                  setActiveFilters((f) => ({ ...f, status }))
+                }
+              />
             )}
-          </div>
+          </motion.div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           {/* Incidents by Type */}
-          <div className="card-elevated p-6">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.4 }}
+            className="card-elevated p-6"
+          >
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-primary" />
               Incidents by Type
+              <span className="text-xs text-muted-foreground font-normal ml-auto">
+                Click to filter
+              </span>
             </h2>
             {isLoading ? (
               <Skeleton className="h-[300px] w-full" />
             ) : (
-              <TypeChart data={typeCounts} />
+              <TypeChart
+                data={typeCounts}
+                selectedType={activeFilters.type}
+                onTypeClick={(type) =>
+                  setActiveFilters((f) => ({ ...f, type }))
+                }
+              />
             )}
-          </div>
+          </motion.div>
 
           {/* Incidents by Priority */}
-          <div className="card-elevated p-6">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.45 }}
+            className="card-elevated p-6"
+          >
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
               <Gauge className="h-5 w-5 text-primary" />
               Incidents by Priority
+              <span className="text-xs text-muted-foreground font-normal ml-auto">
+                Click to filter
+              </span>
             </h2>
             {isLoading ? (
               <Skeleton className="h-[300px] w-full" />
             ) : (
-              <PriorityChart data={priorityCounts} />
+              <PriorityChart
+                data={priorityCounts}
+                selectedPriority={activeFilters.priority}
+                onPriorityClick={(priority) =>
+                  setActiveFilters((f) => ({ ...f, priority }))
+                }
+              />
             )}
-          </div>
+          </motion.div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           {/* Incidents by Region */}
-          <div className="card-elevated p-6">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.5 }}
+            className="card-elevated p-6"
+          >
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
               <MapPin className="h-5 w-5 text-primary" />
               Incidents by Region
+              <span className="text-xs text-muted-foreground font-normal ml-auto">
+                Click to filter
+              </span>
             </h2>
             {isLoading ? (
               <Skeleton className="h-[300px] w-full" />
             ) : (
-              <RegionChart data={regionCounts} />
+              <RegionChart
+                data={regionCounts}
+                selectedRegion={activeFilters.region}
+                onRegionClick={(region) =>
+                  setActiveFilters((f) => ({ ...f, region }))
+                }
+              />
             )}
-          </div>
+          </motion.div>
         </div>
 
         {/* Status Breakdown & Recent Incidents */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="card-elevated p-6">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.55 }}
+            className="card-elevated p-6"
+          >
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
               <TrendingUp className="h-5 w-5 text-primary" />
               Status Breakdown
@@ -335,30 +584,53 @@ export default function AdminDashboard() {
                 {statusCounts.map(({ status, count }) => {
                   const config = statusConfig[status];
                   const percentage = totalIncidents > 0 ? (count / totalIncidents) * 100 : 0;
-                  
+
                   return (
-                    <div key={status} className="flex items-center gap-3">
-                      <div className={`px-3 py-1.5 rounded-full text-xs font-medium ${config.color}`}>
+                    <motion.div
+                      key={status}
+                      className="flex items-center gap-3 cursor-pointer group"
+                      whileHover={{ x: 4 }}
+                      onClick={() =>
+                        setActiveFilters((f) => ({
+                          ...f,
+                          status: f.status === status ? null : status,
+                        }))
+                      }
+                    >
+                      <div
+                        className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${config.color} ${
+                          activeFilters.status === status
+                            ? "ring-2 ring-primary ring-offset-2"
+                            : ""
+                        }`}
+                      >
                         {config.label}
                       </div>
                       <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-primary rounded-full transition-all"
-                          style={{ width: `${percentage}%` }}
+                        <motion.div
+                          className="h-full bg-primary rounded-full"
+                          initial={{ width: 0 }}
+                          animate={{ width: `${percentage}%` }}
+                          transition={{ duration: 0.8, delay: 0.1 }}
                         />
                       </div>
                       <span className="text-sm font-medium text-foreground w-8 text-right">
                         {count}
                       </span>
-                    </div>
+                    </motion.div>
                   );
                 })}
               </div>
             )}
-          </div>
+          </motion.div>
 
           {/* Recent Incidents */}
-          <div className="card-elevated p-6">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.6 }}
+            className="card-elevated p-6"
+          >
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-semibold text-foreground">Recent Incidents</h2>
               <Link
@@ -380,30 +652,55 @@ export default function AdminDashboard() {
               </p>
             ) : (
               <div className="space-y-3">
-                {recentIncidents.map((incident) => (
-                  <Link
+                {recentIncidents.map((incident, index) => (
+                  <motion.div
                     key={incident.id}
-                    to={`/admin/incidents/${incident.id}`}
-                    className="block p-3 rounded-lg border border-border hover:bg-muted/50 transition-colors"
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.1 * index }}
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-foreground truncate">
-                          {incident.title}
-                        </p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {incident.tracking_code} • {incident.location}
-                        </p>
+                    <Link
+                      to={`/admin/incidents/${incident.id}`}
+                      className="block p-3 rounded-lg border border-border hover:bg-muted/50 transition-all hover:shadow-sm group"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-foreground truncate group-hover:text-primary transition-colors">
+                            {incident.title}
+                          </p>
+                          <div className="flex items-center gap-2 mt-1">
+                            <p className="text-xs text-muted-foreground">
+                              {incident.tracking_code}
+                            </p>
+                            {incident.priority && (
+                              <Badge
+                                variant="outline"
+                                className={`text-xs ${priorityColors[incident.priority] || ""}`}
+                              >
+                                {incident.priority}
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {formatDistanceToNow(new Date(incident.created_at), {
+                              addSuffix: true,
+                            })}
+                          </p>
+                        </div>
+                        <div
+                          className={`px-2 py-1 rounded text-xs font-medium ${
+                            statusConfig[incident.status].color
+                          }`}
+                        >
+                          {statusConfig[incident.status].label}
+                        </div>
                       </div>
-                      <div className={`px-2 py-1 rounded text-xs font-medium ${statusConfig[incident.status as IncidentStatus].color}`}>
-                        {statusConfig[incident.status as IncidentStatus].label}
-                      </div>
-                    </div>
-                  </Link>
+                    </Link>
+                  </motion.div>
                 ))}
               </div>
             )}
-          </div>
+          </motion.div>
         </div>
       </div>
     </AdminLayout>

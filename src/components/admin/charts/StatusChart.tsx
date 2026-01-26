@@ -1,10 +1,13 @@
-import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from "recharts";
+import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip, Sector } from "recharts";
 import type { Database } from "@/integrations/supabase/types";
+import { useState } from "react";
 
 type IncidentStatus = Database["public"]["Enums"]["incident_status"];
 
 interface StatusChartProps {
   data: { status: IncidentStatus; count: number }[];
+  selectedStatus?: IncidentStatus | null;
+  onStatusClick?: (status: IncidentStatus | null) => void;
 }
 
 const STATUS_COLORS: Record<IncidentStatus, string> = {
@@ -25,11 +28,32 @@ const STATUS_LABELS: Record<IncidentStatus, string> = {
   closed: "Closed",
 };
 
-export function StatusChart({ data }: StatusChartProps) {
+const renderActiveShape = (props: any) => {
+  const { cx, cy, innerRadius, outerRadius, startAngle, endAngle, fill } = props;
+  return (
+    <g>
+      <Sector
+        cx={cx}
+        cy={cy}
+        innerRadius={innerRadius - 4}
+        outerRadius={outerRadius + 8}
+        startAngle={startAngle}
+        endAngle={endAngle}
+        fill={fill}
+        style={{ filter: "drop-shadow(0 4px 6px rgba(0, 0, 0, 0.1))" }}
+      />
+    </g>
+  );
+};
+
+export function StatusChart({ data, selectedStatus, onStatusClick }: StatusChartProps) {
+  const [activeIndex, setActiveIndex] = useState<number | undefined>();
+
   const chartData = data.map((item) => ({
     name: STATUS_LABELS[item.status],
     value: item.count,
     color: STATUS_COLORS[item.status],
+    status: item.status,
   }));
 
   if (chartData.every((item) => item.value === 0)) {
@@ -39,6 +63,20 @@ export function StatusChart({ data }: StatusChartProps) {
       </div>
     );
   }
+
+  const handleClick = (data: any) => {
+    if (onStatusClick) {
+      if (selectedStatus === data.status) {
+        onStatusClick(null);
+      } else {
+        onStatusClick(data.status);
+      }
+    }
+  };
+
+  const selectedIndex = selectedStatus
+    ? chartData.findIndex((d) => d.status === selectedStatus)
+    : undefined;
 
   return (
     <ResponsiveContainer width="100%" height={300}>
@@ -53,9 +91,19 @@ export function StatusChart({ data }: StatusChartProps) {
           dataKey="value"
           label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
           labelLine={false}
+          activeIndex={selectedIndex ?? activeIndex}
+          activeShape={renderActiveShape}
+          onMouseEnter={(_, index) => setActiveIndex(index)}
+          onMouseLeave={() => setActiveIndex(undefined)}
+          onClick={handleClick}
+          style={{ cursor: onStatusClick ? "pointer" : "default" }}
         >
           {chartData.map((entry, index) => (
-            <Cell key={`cell-${index}`} fill={entry.color} />
+            <Cell
+              key={`cell-${index}`}
+              fill={entry.color}
+              opacity={selectedStatus && entry.status !== selectedStatus ? 0.4 : 1}
+            />
           ))}
         </Pie>
         <Tooltip
