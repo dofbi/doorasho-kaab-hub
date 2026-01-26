@@ -85,8 +85,9 @@ const PAGE_TEMPLATES: PageTemplate[] = [
     icon: <Layout className="h-6 w-6" />,
     sections: [
       { section_type: "hero", title: "Welcome", content: "Add your headline here", sort_order: 0, is_visible: true, settings: {} },
-      { section_type: "content", title: "Features", content: "Describe your features", sort_order: 1, is_visible: true, settings: {} },
-      { section_type: "cta", title: "Get Started", content: "Call to action", sort_order: 2, is_visible: true, settings: {} },
+      { section_type: "features", title: "Features", content: "Discover what makes us different", sort_order: 1, is_visible: true, settings: { features: [{ title: "Feature 1", description: "Description here", icon: "Zap" }, { title: "Feature 2", description: "Description here", icon: "Shield" }, { title: "Feature 3", description: "Description here", icon: "Target" }] } },
+      { section_type: "testimonials", title: "What People Say", content: "", sort_order: 2, is_visible: true, settings: { testimonials: [{ quote: "Amazing service!", author: "John Doe", role: "CEO, Company" }] } },
+      { section_type: "cta", title: "Get Started", content: "Call to action", sort_order: 3, is_visible: true, settings: {} },
     ],
   },
   {
@@ -97,7 +98,8 @@ const PAGE_TEMPLATES: PageTemplate[] = [
     sections: [
       { section_type: "hero", title: "About Us", content: "Our story begins here", sort_order: 0, is_visible: true, settings: {} },
       { section_type: "content", title: "Our Mission", content: "What we stand for", sort_order: 1, is_visible: true, settings: {} },
-      { section_type: "content", title: "Our Team", content: "Meet the people behind our work", sort_order: 2, is_visible: true, settings: {} },
+      { section_type: "team", title: "Our Team", content: "Meet the people behind our work", sort_order: 2, is_visible: true, settings: { members: [{ name: "Team Member", role: "Position", image: "", bio: "Brief bio here" }] } },
+      { section_type: "stats", title: "Our Impact", content: "", sort_order: 3, is_visible: true, settings: { stats: [{ value: "100+", label: "Projects" }, { value: "50+", label: "Clients" }, { value: "10+", label: "Years" }] } },
     ],
   },
   {
@@ -127,9 +129,21 @@ const PAGE_TEMPLATES: PageTemplate[] = [
     icon: <Sparkles className="h-6 w-6" />,
     sections: [
       { section_type: "hero", title: "Our Services", content: "What we offer", sort_order: 0, is_visible: true, settings: {} },
-      { section_type: "content", title: "Service 1", content: "Description of first service", sort_order: 1, is_visible: true, settings: {} },
-      { section_type: "content", title: "Service 2", content: "Description of second service", sort_order: 2, is_visible: true, settings: {} },
+      { section_type: "features", title: "What We Offer", content: "", sort_order: 1, is_visible: true, settings: { features: [{ title: "Service 1", description: "Description of first service", icon: "Star" }, { title: "Service 2", description: "Description of second service", icon: "Award" }, { title: "Service 3", description: "Description of third service", icon: "Heart" }] } },
+      { section_type: "testimonials", title: "Client Testimonials", content: "", sort_order: 2, is_visible: true, settings: { testimonials: [{ quote: "Great experience working with them!", author: "Jane Smith", role: "Manager" }] } },
       { section_type: "cta", title: "Get Started", content: "Ready to work together?", sort_order: 3, is_visible: true, settings: {} },
+    ],
+  },
+  {
+    id: "portfolio",
+    name: "Portfolio",
+    description: "Showcase your work with gallery",
+    icon: <Users className="h-6 w-6" />,
+    sections: [
+      { section_type: "hero", title: "Our Work", content: "Explore our portfolio", sort_order: 0, is_visible: true, settings: {} },
+      { section_type: "gallery", title: "Recent Projects", sort_order: 1, is_visible: true, settings: { images: "" } },
+      { section_type: "testimonials", title: "Client Feedback", content: "", sort_order: 2, is_visible: true, settings: { testimonials: [{ quote: "Exceeded our expectations!", author: "Client Name", role: "Company" }] } },
+      { section_type: "cta", title: "Start Your Project", content: "Let's create something amazing together", sort_order: 3, is_visible: true, settings: {} },
     ],
   },
 ];

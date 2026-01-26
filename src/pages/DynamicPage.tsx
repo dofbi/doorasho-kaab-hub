@@ -8,6 +8,8 @@ import { Link } from "react-router-dom";
 import { WidgetRenderer } from "@/components/widgets/WidgetRenderer";
 import { useSectionWidgets } from "@/hooks/useWidgets";
 import type { Widget } from "@/hooks/useWidgets";
+import { TestimonialsSection, TeamSection, FeaturesSection, StatsSection } from "@/components/sections";
+
 interface SectionSettings {
   background_image?: string;
   background_color?: string;
@@ -17,6 +19,11 @@ interface SectionSettings {
   button_link?: string;
   video_url?: string;
   images?: string;
+  testimonials?: Array<{ quote: string; author: string; role?: string; image?: string }>;
+  members?: Array<{ name: string; role: string; image?: string; bio?: string }>;
+  features?: Array<{ title: string; description: string; icon?: string }>;
+  stats?: Array<{ value: string; label: string }>;
+  columns?: number;
 }
 
 function HeroSection({ 
@@ -260,6 +267,18 @@ export default function DynamicPage() {
             break;
           case 'gallery':
             sectionContent = <GallerySection key={section.id} title={title} settings={settings} />;
+            break;
+          case 'testimonials':
+            sectionContent = <TestimonialsSection key={section.id} title={title} content={content} settings={settings} />;
+            break;
+          case 'team':
+            sectionContent = <TeamSection key={section.id} title={title} content={content} settings={settings} />;
+            break;
+          case 'features':
+            sectionContent = <FeaturesSection key={section.id} title={title} content={content} settings={settings} />;
+            break;
+          case 'stats':
+            sectionContent = <StatsSection key={section.id} title={title} content={content} settings={settings} />;
             break;
           default:
             sectionContent = null;
