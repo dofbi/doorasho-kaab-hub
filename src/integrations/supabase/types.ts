@@ -316,6 +316,109 @@ export type Database = {
           },
         ]
       }
+      incident_form_fields: {
+        Row: {
+          created_at: string | null
+          field_type: Database["public"]["Enums"]["form_field_type"]
+          id: string
+          is_active: boolean | null
+          is_required: boolean | null
+          is_system_field: boolean | null
+          label: string
+          label_so: string | null
+          options: Json | null
+          placeholder: string | null
+          placeholder_so: string | null
+          settings: Json | null
+          sort_order: number | null
+          system_field_key: string | null
+          updated_at: string | null
+          validation: Json | null
+        }
+        Insert: {
+          created_at?: string | null
+          field_type: Database["public"]["Enums"]["form_field_type"]
+          id?: string
+          is_active?: boolean | null
+          is_required?: boolean | null
+          is_system_field?: boolean | null
+          label: string
+          label_so?: string | null
+          options?: Json | null
+          placeholder?: string | null
+          placeholder_so?: string | null
+          settings?: Json | null
+          sort_order?: number | null
+          system_field_key?: string | null
+          updated_at?: string | null
+          validation?: Json | null
+        }
+        Update: {
+          created_at?: string | null
+          field_type?: Database["public"]["Enums"]["form_field_type"]
+          id?: string
+          is_active?: boolean | null
+          is_required?: boolean | null
+          is_system_field?: boolean | null
+          label?: string
+          label_so?: string | null
+          options?: Json | null
+          placeholder?: string | null
+          placeholder_so?: string | null
+          settings?: Json | null
+          sort_order?: number | null
+          system_field_key?: string | null
+          updated_at?: string | null
+          validation?: Json | null
+        }
+        Relationships: []
+      }
+      incident_form_responses: {
+        Row: {
+          created_at: string | null
+          field_id: string
+          id: string
+          incident_id: string
+          value: Json | null
+        }
+        Insert: {
+          created_at?: string | null
+          field_id: string
+          id?: string
+          incident_id: string
+          value?: Json | null
+        }
+        Update: {
+          created_at?: string | null
+          field_id?: string
+          id?: string
+          incident_id?: string
+          value?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "incident_form_responses_field_id_fkey"
+            columns: ["field_id"]
+            isOneToOne: false
+            referencedRelation: "incident_form_fields"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incident_form_responses_incident_id_fkey"
+            columns: ["incident_id"]
+            isOneToOne: false
+            referencedRelation: "incidents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incident_form_responses_incident_id_fkey"
+            columns: ["incident_id"]
+            isOneToOne: false
+            referencedRelation: "incidents_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       incident_notes: {
         Row: {
           content: string
@@ -898,6 +1001,16 @@ export type Database = {
     Enums: {
       app_role: "admin" | "moderator" | "viewer"
       content_type: "course" | "news" | "resource" | "voter_guide"
+      form_field_type:
+        | "text"
+        | "textarea"
+        | "select"
+        | "radio"
+        | "checkbox"
+        | "date"
+        | "time"
+        | "file"
+        | "page_break"
       incident_status:
         | "submitted"
         | "verified"
@@ -1042,6 +1155,17 @@ export const Constants = {
     Enums: {
       app_role: ["admin", "moderator", "viewer"],
       content_type: ["course", "news", "resource", "voter_guide"],
+      form_field_type: [
+        "text",
+        "textarea",
+        "select",
+        "radio",
+        "checkbox",
+        "date",
+        "time",
+        "file",
+        "page_break",
+      ],
       incident_status: [
         "submitted",
         "verified",

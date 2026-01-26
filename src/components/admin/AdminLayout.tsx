@@ -17,6 +17,7 @@ import {
   FileText,
   LayoutGrid,
   Palette,
+  FormInput,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
@@ -36,6 +37,7 @@ interface AdminLayoutProps {
 const navItems = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
   { label: "Incidents", href: "/admin/incidents", icon: FileText },
+  { label: "Form Builder", href: "/admin/form-builder", icon: FormInput },
   { label: "Content", href: "/admin/content", icon: Newspaper },
   { label: "Pages", href: "/admin/pages", icon: FileText },
   { label: "Widgets", href: "/admin/widgets", icon: LayoutGrid },

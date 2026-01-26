@@ -19,6 +19,7 @@ import {
   ArrowRight,
   Navigation,
   MapPinned,
+  ClipboardList,
 } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { format } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useIncidentFormResponses } from "@/hooks/useIncidentForm";
 import type { Database } from "@/integrations/supabase/types";
 
 type Incident = Database["public"]["Tables"]["incidents"]["Row"];
@@ -114,6 +116,9 @@ export default function AdminIncidentDetail() {
   const [coordLatitude, setCoordLatitude] = useState<string>("");
   const [coordLongitude, setCoordLongitude] = useState<string>("");
   const [isSavingCoords, setIsSavingCoords] = useState(false);
+
+  // Custom form responses
+  const { data: customResponses = [] } = useIncidentFormResponses(id || "");
 
   useEffect(() => {
     const fetchIncident = async () => {
@@ -608,6 +613,43 @@ export default function AdminIncidentDetail() {
                       <span className="text-sm">{incident.reporter_email}</span>
                     </div>
                   )}
+                </div>
+              </div>
+            )}
+
+            {/* Custom Form Responses */}
+            {customResponses.length > 0 && (
+              <div className="card-elevated p-6">
+                <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
+                  <ClipboardList className="h-5 w-5 text-primary" />
+                  Custom Field Responses
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {customResponses
+                    .filter((r) => !r.field.is_system_field)
+                    .map((response) => {
+                      const fieldLabel = response.field.label;
+                      let displayValue = "-";
+
+                      if (response.value !== null && response.value !== undefined) {
+                        if (typeof response.value === "boolean") {
+                          displayValue = response.value ? "Yes" : "No";
+                        } else if (Array.isArray(response.value)) {
+                          displayValue = (response.value as string[]).join(", ");
+                        } else if (typeof response.value === "object") {
+                          displayValue = JSON.stringify(response.value);
+                        } else {
+                          displayValue = String(response.value);
+                        }
+                      }
+
+                      return (
+                        <div key={response.id}>
+                          <p className="text-xs text-muted-foreground mb-1">{fieldLabel}</p>
+                          <p className="text-sm font-medium text-foreground">{displayValue}</p>
+                        </div>
+                      );
+                    })}
                 </div>
               </div>
             )}
