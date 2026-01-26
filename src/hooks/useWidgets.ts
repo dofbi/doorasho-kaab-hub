@@ -170,3 +170,74 @@ export function usePageWidgets(pageId: string | undefined) {
     enabled: !!pageId,
   });
 }
+
+export function useSectionWidgets(sectionId: string | undefined) {
+  return useQuery({
+    queryKey: ["section-widgets", sectionId],
+    queryFn: async () => {
+      if (!sectionId) return [];
+      const { data, error } = await supabase
+        .from("page_widgets")
+        .select("*, widget:widgets(*)")
+        .eq("section_id", sectionId)
+        .order("sort_order", { ascending: true });
+      if (error) throw error;
+      return data as PageWidget[];
+    },
+    enabled: !!sectionId,
+  });
+}
+
+export function useCreatePageWidget() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: { page_id: string; widget_id: string; section_id?: string; position?: string; sort_order?: number }) => {
+      const { data: result, error } = await supabase
+        .from("page_widgets")
+        .insert({
+          page_id: data.page_id,
+          widget_id: data.widget_id,
+          section_id: data.section_id || null,
+          position: data.position || "main",
+          sort_order: data.sort_order ?? 0,
+        })
+        .select("*, widget:widgets(*)")
+        .single();
+      if (error) throw error;
+      return result;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["page-widgets", data.page_id] });
+      if (data.section_id) {
+        queryClient.invalidateQueries({ queryKey: ["section-widgets", data.section_id] });
+      }
+      toast({ title: "Widget added successfully" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Failed to add widget", description: error.message, variant: "destructive" });
+    },
+  });
+}
+
+export function useDeletePageWidget() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, pageId, sectionId }: { id: string; pageId: string; sectionId?: string }) => {
+      const { error } = await supabase.from("page_widgets").delete().eq("id", id);
+      if (error) throw error;
+      return { pageId, sectionId };
+    },
+    onSuccess: ({ pageId, sectionId }) => {
+      queryClient.invalidateQueries({ queryKey: ["page-widgets", pageId] });
+      if (sectionId) {
+        queryClient.invalidateQueries({ queryKey: ["section-widgets", sectionId] });
+      }
+      toast({ title: "Widget removed successfully" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Failed to remove widget", description: error.message, variant: "destructive" });
+    },
+  });
+}
