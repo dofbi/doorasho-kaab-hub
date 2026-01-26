@@ -19,17 +19,19 @@ import { Layout } from "@/components/layout/Layout";
 import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 const categories = ["All", "Voting Rights", "Electoral Process", "Civic Duty", "Constitution"];
 
-const stats = [
-  { icon: BookOpen, label: "Total Courses", value: "12" },
-  { icon: Users, label: "Learners", value: "125K+" },
-  { icon: Award, label: "Completed", value: "3" },
-];
-
 export default function Learn() {
   const [selectedCategory, setSelectedCategory] = useState("All");
+  const { t } = useLanguage();
+
+  const stats = [
+    { icon: BookOpen, labelKey: "learn.title", value: "12" },
+    { icon: Users, labelKey: "stats.citizensEducated", value: "125K+" },
+    { icon: Award, label: "Completed", value: "3" },
+  ];
 
   const { data: courses, isLoading } = useQuery({
     queryKey: ["public-courses"],
@@ -71,20 +73,22 @@ export default function Learn() {
       {/* Hero */}
       <section className="gradient-hero text-primary-foreground py-12 lg:py-16">
         <div className="container-app">
-          <h1 className="text-3xl lg:text-4xl font-bold">Civic Education</h1>
+          <h1 className="text-3xl lg:text-4xl font-bold">{t("learn.title")}</h1>
           <p className="mt-2 text-primary-foreground/80 max-w-2xl">
-            Build your knowledge of democracy, elections, and your rights as a citizen through interactive courses.
+            {t("learn.subtitle")}
           </p>
           
           {/* Stats */}
           <div className="mt-8 grid grid-cols-3 gap-4 max-w-md">
             {stats.map((stat) => (
-              <div key={stat.label} className="text-center">
+              <div key={stat.labelKey || stat.label} className="text-center">
                 <div className="inline-flex items-center justify-center h-10 w-10 rounded-lg bg-primary-foreground/10 mb-2">
                   <stat.icon className="h-5 w-5" />
                 </div>
                 <div className="text-xl font-bold">{stat.value}</div>
-                <div className="text-xs text-primary-foreground/70">{stat.label}</div>
+                <div className="text-xs text-primary-foreground/70">
+                  {stat.labelKey ? t(stat.labelKey) : stat.label}
+                </div>
               </div>
             ))}
           </div>
@@ -107,7 +111,7 @@ export default function Learn() {
                     : "bg-muted text-muted-foreground hover:bg-muted/80"
                 )}
               >
-                {category}
+                {category === "All" ? t("learn.allCategories") : category}
               </button>
             ))}
           </div>
@@ -123,8 +127,8 @@ export default function Learn() {
         ) : !filteredCourses || filteredCourses.length === 0 ? (
           <div className="text-center py-12">
             <BookOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-            <p className="text-lg font-medium text-foreground">No courses found</p>
-            <p className="text-muted-foreground mt-1">Check back later for new courses</p>
+            <p className="text-lg font-medium text-foreground">{t("learn.noCoursesFound")}</p>
+            <p className="text-muted-foreground mt-1">{t("learn.checkBackSoon")}</p>
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -186,7 +190,7 @@ export default function Learn() {
                         <Clock className="h-3.5 w-3.5" />
                         {meta.duration}
                       </span>
-                      <span>{meta.lessons} lessons</span>
+                      <span>{meta.lessons} {t("learn.lessons")}</span>
                     </div>
 
                     {/* Progress */}
@@ -202,7 +206,7 @@ export default function Learn() {
 
                     {/* CTA */}
                     <div className="mt-4 flex items-center text-sm font-medium text-primary group-hover:gap-2 transition-all">
-                      {progress === 0 ? "Start Course" : progress === 100 ? "Review Course" : "Continue Learning"}
+                      {progress === 0 ? t("learn.startCourse") : progress === 100 ? "Review Course" : "Continue Learning"}
                       <ChevronRight className="h-4 w-4" />
                     </div>
                   </div>

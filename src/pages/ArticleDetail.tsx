@@ -6,9 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Layout } from "@/components/layout/Layout";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export default function ArticleDetail() {
   const { id } = useParams<{ id: string }>();
+  const { t } = useLanguage();
 
   const { data: article, isLoading, error } = useQuery({
     queryKey: ["article", id],
@@ -69,14 +71,14 @@ export default function ArticleDetail() {
       <Layout>
         <div className="container-app py-12 text-center min-h-[50vh] flex flex-col items-center justify-center">
           <Newspaper className="h-12 w-12 text-muted-foreground mb-4" />
-          <h1 className="text-2xl font-bold text-foreground mb-2">Article Not Found</h1>
+          <h1 className="text-2xl font-bold text-foreground mb-2">{t("updates.articleNotFound")}</h1>
           <p className="text-muted-foreground mb-6">
-            The article you're looking for doesn't exist or has been removed.
+            {t("updates.articleNotFoundMessage")}
           </p>
           <Button asChild>
             <Link to="/updates">
               <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Updates
+              {t("updates.backToUpdates")}
             </Link>
           </Button>
         </div>
@@ -98,7 +100,7 @@ export default function ArticleDetail() {
           className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors"
         >
           <ArrowLeft className="h-4 w-4 mr-1" />
-          Back to Updates
+          {t("updates.backToUpdates")}
         </Link>
 
         {/* Category & Meta */}

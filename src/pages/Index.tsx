@@ -13,81 +13,84 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Layout } from "@/components/layout/Layout";
-
-const quickActions = [
-  {
-    icon: GraduationCap,
-    title: "Learn",
-    description: "Civic education courses",
-    href: "/learn",
-    color: "bg-secondary/10 text-secondary",
-  },
-  {
-    icon: MapPin,
-    title: "Voter Guide",
-    description: "Find polling stations",
-    href: "/voter-guide",
-    color: "bg-info/10 text-info",
-  },
-  {
-    icon: AlertTriangle,
-    title: "Report Incident",
-    description: "Submit complaints",
-    href: "/report",
-    color: "bg-warning/10 text-warning",
-  },
-  {
-    icon: Search,
-    title: "Track Case",
-    description: "Check case status",
-    href: "/track",
-    color: "bg-success/10 text-success",
-  },
-  {
-    icon: Newspaper,
-    title: "Updates",
-    description: "Election news",
-    href: "/updates",
-    color: "bg-primary/10 text-primary",
-  },
-  {
-    icon: BookOpen,
-    title: "Resources",
-    description: "Laws & guidelines",
-    href: "/resources",
-    color: "bg-accent/20 text-accent-foreground",
-  },
-];
-
-const updates = [
-  {
-    id: 1,
-    title: "Voter Registration Deadline Extended",
-    date: "January 23, 2026",
-    category: "Registration",
-  },
-  {
-    id: 2,
-    title: "New Polling Stations Added in Rural Areas",
-    date: "January 22, 2026",
-    category: "Polling",
-  },
-  {
-    id: 3,
-    title: "Civic Education Workshop Schedule Released",
-    date: "January 20, 2026",
-    category: "Education",
-  },
-];
-
-const stats = [
-  { label: "Registered Voters", value: "4.2M+", icon: Users },
-  { label: "Courses Completed", value: "125K+", icon: GraduationCap },
-  { label: "Cases Resolved", value: "98%", icon: CheckCircle2 },
-  { label: "Secure Process", value: "100%", icon: Shield },
-];
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export default function Index() {
+  const { t } = useLanguage();
+
+  const quickActions = [
+    {
+      icon: GraduationCap,
+      titleKey: "nav.learn",
+      descriptionKey: "quickActions.voterEducation.description",
+      href: "/learn",
+      color: "bg-secondary/10 text-secondary",
+    },
+    {
+      icon: MapPin,
+      titleKey: "nav.voterGuide",
+      descriptionKey: "voterGuide.pollingStations.description",
+      href: "/voter-guide",
+      color: "bg-info/10 text-info",
+    },
+    {
+      icon: AlertTriangle,
+      titleKey: "quickActions.reportIncident.title",
+      descriptionKey: "quickActions.reportIncident.description",
+      href: "/report",
+      color: "bg-warning/10 text-warning",
+    },
+    {
+      icon: Search,
+      titleKey: "quickActions.trackCase.title",
+      descriptionKey: "quickActions.trackCase.description",
+      href: "/track",
+      color: "bg-success/10 text-success",
+    },
+    {
+      icon: Newspaper,
+      titleKey: "nav.updates",
+      descriptionKey: "updates.subtitle",
+      href: "/updates",
+      color: "bg-primary/10 text-primary",
+    },
+    {
+      icon: BookOpen,
+      titleKey: "nav.resources",
+      descriptionKey: "resources.subtitle",
+      href: "/resources",
+      color: "bg-accent/20 text-accent-foreground",
+    },
+  ];
+
+  const updates = [
+    {
+      id: 1,
+      title: "Voter Registration Deadline Extended",
+      date: "January 23, 2026",
+      category: "Registration",
+    },
+    {
+      id: 2,
+      title: "New Polling Stations Added in Rural Areas",
+      date: "January 22, 2026",
+      category: "Polling",
+    },
+    {
+      id: 3,
+      title: "Civic Education Workshop Schedule Released",
+      date: "January 20, 2026",
+      category: "Education",
+    },
+  ];
+
+  const stats = [
+    { labelKey: "stats.citizensEducated", value: "4.2M+", icon: Users },
+    { labelKey: "learn.title", value: "125K+", icon: GraduationCap },
+    { labelKey: "stats.verifiedReports", value: "98%", icon: CheckCircle2 },
+    { labelKey: "report.secure", value: "100%", icon: Shield },
+  ];
+
   return (
     <Layout>
       {/* Hero Section */}
@@ -96,25 +99,25 @@ export default function Index() {
         <div className="container-app relative py-16 lg:py-24">
           <div className="max-w-3xl">
             <h1 className="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl animate-slide-up">
-              Your Voice,
+              {t("hero.title1")}
               <br />
-              Your Vote,
+              {t("hero.title2")}
               <br />
-              <span className="text-secondary">Your Future</span>
+              <span className="text-secondary">{t("hero.title3")}</span>
             </h1>
             <p className="mt-6 text-lg text-primary-foreground/80 max-w-2xl animate-slide-up" style={{ animationDelay: "0.1s" }}>
-              Empowering citizens through comprehensive civic education, transparent election processes, and accessible tools for democratic participation.
+              {t("hero.subtitle")}
             </p>
             <div className="mt-8 flex flex-wrap gap-4 animate-slide-up" style={{ animationDelay: "0.2s" }}>
               <Button asChild size="xl" variant="hero-outline">
                 <Link to="/learn">
-                  Start Learning
+                  {t("hero.startLearning")}
                   <ArrowRight className="h-5 w-5" />
                 </Link>
               </Button>
               <Button asChild size="xl" variant="hero-outline">
                 <Link to="/voter-guide">
-                  Find Polling Station
+                  {t("hero.findPollingStation")}
                 </Link>
               </Button>
             </div>
@@ -127,12 +130,12 @@ export default function Index() {
         <div className="container-app py-8">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
             {stats.map((stat) => (
-              <div key={stat.label} className="text-center">
+              <div key={stat.labelKey} className="text-center">
                 <div className="inline-flex items-center justify-center h-12 w-12 rounded-xl bg-primary/10 text-primary mb-3">
                   <stat.icon className="h-6 w-6" />
                 </div>
                 <div className="text-2xl lg:text-3xl font-bold text-foreground">{stat.value}</div>
-                <div className="text-sm text-muted-foreground">{stat.label}</div>
+                <div className="text-sm text-muted-foreground">{t(stat.labelKey)}</div>
               </div>
             ))}
           </div>
@@ -142,21 +145,21 @@ export default function Index() {
       {/* Quick Actions */}
       <section className="container-app py-12 lg:py-16">
         <div className="text-center mb-10">
-          <h2 className="text-2xl lg:text-3xl font-bold text-foreground">Quick Actions</h2>
-          <p className="mt-2 text-muted-foreground">Access all platform features with one click</p>
+          <h2 className="text-2xl lg:text-3xl font-bold text-foreground">{t("quickActions.title")}</h2>
+          <p className="mt-2 text-muted-foreground">{t("quickActions.subtitle")}</p>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
           {quickActions.map((action) => (
             <Link
-              key={action.title}
+              key={action.titleKey}
               to={action.href}
               className="card-elevated p-5 text-center group"
             >
               <div className={`inline-flex items-center justify-center h-12 w-12 rounded-xl ${action.color} mb-3 group-hover:scale-110 transition-transform`}>
                 <action.icon className="h-6 w-6" />
               </div>
-              <h3 className="font-semibold text-foreground">{action.title}</h3>
-              <p className="text-xs text-muted-foreground mt-1">{action.description}</p>
+              <h3 className="font-semibold text-foreground">{t(action.titleKey)}</h3>
+              <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{t(action.descriptionKey)}</p>
             </Link>
           ))}
         </div>
@@ -167,11 +170,11 @@ export default function Index() {
         <div className="container-app py-12 lg:py-16">
           <div className="flex items-center justify-between mb-8">
             <div>
-              <h2 className="text-2xl lg:text-3xl font-bold text-foreground">Latest Updates</h2>
-              <p className="mt-2 text-muted-foreground">Stay informed with election news</p>
+              <h2 className="text-2xl lg:text-3xl font-bold text-foreground">{t("updates.title")}</h2>
+              <p className="mt-2 text-muted-foreground">{t("updates.subtitle")}</p>
             </div>
             <Button asChild variant="outline">
-              <Link to="/updates">View All</Link>
+              <Link to="/updates">{t("common.viewAll")}</Link>
             </Button>
           </div>
           <div className="grid gap-4 md:grid-cols-3">
@@ -189,16 +192,16 @@ export default function Index() {
       {/* CTA Section */}
       <section className="container-app py-12 lg:py-16">
         <div className="rounded-2xl gradient-primary p-8 lg:p-12 text-primary-foreground text-center">
-          <h2 className="text-2xl lg:text-3xl font-bold mb-4">Ready to Make Your Voice Heard?</h2>
+          <h2 className="text-2xl lg:text-3xl font-bold mb-4">{t("hero.title1")} {t("hero.title2")} {t("hero.title3")}</h2>
           <p className="text-primary-foreground/80 mb-8 max-w-2xl mx-auto">
-            Report election incidents, track your cases, and stay updated on the electoral process.
+            {t("hero.subtitle")}
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             <Button asChild size="lg" variant="hero-outline">
-              <Link to="/report">Report an Incident</Link>
+              <Link to="/report">{t("quickActions.reportIncident.title")}</Link>
             </Button>
             <Button asChild size="lg" variant="hero-outline">
-              <Link to="/track">Track Your Case</Link>
+              <Link to="/track">{t("quickActions.trackCase.title")}</Link>
             </Button>
           </div>
         </div>
