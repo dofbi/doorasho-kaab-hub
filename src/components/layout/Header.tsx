@@ -8,6 +8,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { SearchDialog } from "./SearchDialog";
 import { toast } from "@/hooks/use-toast";
+import { useHeaderSettings, type NavLink } from "@/hooks/useSiteSettings";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,14 +19,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
-const navigationKeys = [
-  { key: "nav.home", href: "/" },
-  { key: "nav.learn", href: "/learn" },
-  { key: "nav.voterGuide", href: "/voter-guide" },
-  { key: "nav.updates", href: "/updates" },
-  { key: "nav.report", href: "/report" },
-  { key: "nav.trackCase", href: "/track" },
-  { key: "nav.resources", href: "/resources" },
+// Fallback navigation for when settings haven't loaded
+const defaultNavLinks: NavLink[] = [
+  { key: "nav.home", label: "Home", label_so: "Bogga Hore", href: "/", visible: true, sort_order: 0 },
+  { key: "nav.learn", label: "Learn", label_so: "Baro", href: "/learn", visible: true, sort_order: 1 },
+  { key: "nav.voterGuide", label: "Voter Guide", label_so: "Hagaha Codkaaga", href: "/voter-guide", visible: true, sort_order: 2 },
+  { key: "nav.updates", label: "Updates", label_so: "Wararka", href: "/updates", visible: true, sort_order: 3 },
+  { key: "nav.report", label: "Report", label_so: "Warbixin", href: "/report", visible: true, sort_order: 4 },
+  { key: "nav.trackCase", label: "Track Case", label_so: "Raadi Kiiska", href: "/track", visible: true, sort_order: 5 },
+  { key: "nav.resources", label: "Resources", label_so: "Ilaha", href: "/resources", visible: true, sort_order: 6 },
 ];
 
 export function Header() {
@@ -34,7 +36,23 @@ export function Header() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, userRole, signOut } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const { data: headerSettings } = useHeaderSettings();
+
+  // Get navigation links from settings or use defaults
+  const navLinks = headerSettings?.nav_links?.filter(link => link.visible)?.sort((a, b) => a.sort_order - b.sort_order) || defaultNavLinks;
+  const showSearch = headerSettings?.show_search ?? true;
+  const showNotifications = headerSettings?.show_notifications ?? true;
+  const showLanguageSwitcher = headerSettings?.show_language_switcher ?? true;
+  const logoText = headerSettings?.logo_text || "Doorasho Kaab";
+
+  // Get localized label for nav link
+  const getNavLabel = (link: NavLink) => {
+    if (link.key) {
+      return t(link.key);
+    }
+    return language === "so" ? (link.label_so || link.label) : link.label;
+  };
 
   // Keyboard shortcut for search (Ctrl+K or Cmd+K)
   useEffect(() => {
@@ -74,49 +92,53 @@ export function Header() {
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
               <Vote className="h-6 w-6" />
             </div>
-            <span className="text-xl font-bold text-foreground">Doorasho Kaab</span>
+            <span className="text-xl font-bold text-foreground">{logoText}</span>
           </Link>
         </div>
 
         {/* Desktop Navigation */}
         <div className="hidden lg:flex lg:gap-1">
-          {navigationKeys.map((item) => (
+          {navLinks.map((link) => (
             <Link
-              key={item.key}
-              to={item.href}
+              key={link.href}
+              to={link.href}
               className={cn(
                 "px-3 py-2 text-sm font-medium rounded-lg transition-colors",
-                location.pathname === item.href
+                location.pathname === link.href
                   ? "bg-primary/10 text-primary"
                   : "text-muted-foreground hover:text-foreground hover:bg-muted"
               )}
             >
-              {t(item.key)}
+              {getNavLabel(link)}
             </Link>
           ))}
         </div>
 
         {/* Desktop Actions */}
         <div className="hidden lg:flex lg:items-center lg:gap-2">
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            className="text-muted-foreground"
-            onClick={() => setSearchOpen(true)}
-          >
-            <Search className="h-5 w-5" />
-          </Button>
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            className="text-muted-foreground relative"
-            onClick={handleNotificationClick}
-          >
-            <Bell className="h-5 w-5" />
-            <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-destructive" />
-          </Button>
+          {showSearch && (
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="text-muted-foreground"
+              onClick={() => setSearchOpen(true)}
+            >
+              <Search className="h-5 w-5" />
+            </Button>
+          )}
+          {showNotifications && (
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="text-muted-foreground relative"
+              onClick={handleNotificationClick}
+            >
+              <Bell className="h-5 w-5" />
+              <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-destructive" />
+            </Button>
+          )}
           
-          <LanguageSwitcher />
+          {showLanguageSwitcher && <LanguageSwitcher />}
           
           {user ? (
             <DropdownMenu>
@@ -186,26 +208,28 @@ export function Header() {
       {mobileMenuOpen && (
         <div className="lg:hidden border-t border-border animate-fade-in">
           <div className="container-app py-4 space-y-1">
-            {navigationKeys.map((item) => (
+            {navLinks.map((link) => (
               <Link
-                key={item.key}
-                to={item.href}
+                key={link.href}
+                to={link.href}
                 onClick={() => setMobileMenuOpen(false)}
                 className={cn(
                   "block px-4 py-3 text-base font-medium rounded-lg transition-colors",
-                  location.pathname === item.href
+                  location.pathname === link.href
                     ? "bg-primary/10 text-primary"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted"
                 )}
               >
-                {t(item.key)}
+                {getNavLabel(link)}
               </Link>
             ))}
             
             {/* Mobile Language Switcher */}
-            <div className="pt-4 mt-4 border-t border-border">
-              <LanguageSwitcher variant="mobile" />
-            </div>
+            {showLanguageSwitcher && (
+              <div className="pt-4 mt-4 border-t border-border">
+                <LanguageSwitcher variant="mobile" />
+              </div>
+            )}
             
             {/* Mobile Auth Section */}
             <div className="pt-4 mt-4 border-t border-border">
