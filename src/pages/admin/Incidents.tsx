@@ -68,14 +68,14 @@ const priorityConfig: Record<string, { label: string; color: string }> = {
   critical: { label: "Critical", color: "bg-red-100 text-red-700" },
 };
 
-const somaliRegions: Record<string, string> = {
-  banadir: "Banadir (Mogadishu)",
-  puntland: "Puntland",
-  jubaland: "Jubaland",
-  south_west: "South West State",
-  galmudug: "Galmudug",
-  hirshabelle: "Hirshabelle",
-  somaliland: "Somaliland",
+const somaliRegions: Record<string, { label: string; color: string }> = {
+  banadir: { label: "Banadir", color: "bg-emerald-100 text-emerald-700" },
+  puntland: { label: "Puntland", color: "bg-sky-100 text-sky-700" },
+  jubaland: { label: "Jubaland", color: "bg-violet-100 text-violet-700" },
+  south_west: { label: "South West", color: "bg-orange-100 text-orange-700" },
+  galmudug: { label: "Galmudug", color: "bg-rose-100 text-rose-700" },
+  hirshabelle: { label: "Hirshabelle", color: "bg-cyan-100 text-cyan-700" },
+  somaliland: { label: "Somaliland", color: "bg-amber-100 text-amber-700" },
 };
 
 const escapeCSVField = (field: string | null | undefined): string => {
@@ -486,7 +486,7 @@ export default function AdminIncidents() {
                 </SelectTrigger>
                 <SelectContent className="bg-background z-50">
                   <SelectItem value="all">All Regions</SelectItem>
-                  {Object.entries(somaliRegions).map(([value, label]) => (
+                  {Object.entries(somaliRegions).map(([value, { label }]) => (
                     <SelectItem key={value} value={value}>
                       {label}
                     </SelectItem>
@@ -621,6 +621,13 @@ export default function AdminIncidents() {
                         <span className="px-2 py-0.5 bg-muted rounded text-xs">
                           {incidentTypeLabels[incident.incident_type]}
                         </span>
+                        {incident.region && somaliRegions[incident.region] && (
+                          <span
+                            className={`px-2 py-0.5 rounded text-xs font-medium ${somaliRegions[incident.region].color}`}
+                          >
+                            {somaliRegions[incident.region].label}
+                          </span>
+                        )}
                       </div>
                     </div>
                     <ChevronRight className="h-5 w-5 text-muted-foreground shrink-0" />
