@@ -32,7 +32,7 @@ import AdminPageBuilder from "./pages/admin/PageBuilder";
 import AdminWidgets from "./pages/admin/Widgets";
 import AdminSiteSettings from "./pages/admin/SiteSettings";
 import AdminFormBuilder from "./pages/admin/IncidentFormBuilder";
-import AcceptInvite from "./pages/admin/AcceptInvite";
+
 import ForgotPassword from "./pages/admin/ForgotPassword";
 import ResetPassword from "./pages/admin/ResetPassword";
 import DynamicPage from "./pages/DynamicPage";
@@ -62,7 +62,7 @@ const App = () => {
             
             {/* Admin Routes */}
             <Route path="/admin/login" element={<AdminLogin />} />
-            <Route path="/admin/accept-invite" element={<AcceptInvite />} />
+            
             <Route path="/admin/forgot-password" element={<ForgotPassword />} />
             <Route path="/admin/reset-password" element={<ResetPassword />} />
             <Route
