@@ -16,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "@/hooks/use-toast";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 const categories = ["All", "National", "Regional", "Registration", "Campaigns", "Results"];
 const regions = ["All Regions", "National", "Mogadishu", "Hargeisa", "Kismayo", "Bosaso", "Baidoa"];
@@ -23,6 +24,7 @@ const regions = ["All Regions", "National", "Mogadishu", "Hargeisa", "Kismayo", 
 export default function Updates() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedRegion, setSelectedRegion] = useState("All Regions");
+  const { t } = useLanguage();
 
   const { data: updates, isLoading } = useQuery({
     queryKey: ["public-news"],
@@ -64,18 +66,18 @@ export default function Updates() {
         <div className="container-app">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl lg:text-4xl font-bold">Election Updates</h1>
+              <h1 className="text-3xl lg:text-4xl font-bold">{t("updates.title")}</h1>
               <p className="mt-2 text-primary-foreground/80 max-w-2xl">
-                Stay informed with the latest election news, announcements, and important updates.
+                {t("updates.subtitle")}
               </p>
             </div>
             <Button 
               variant="hero-outline" 
               className="hidden sm:flex"
-              onClick={() => toast({ title: "Coming soon", description: "Alert subscriptions will be available soon." })}
+              onClick={() => toast({ title: t("updates.comingSoon") })}
             >
               <Bell className="h-4 w-4 mr-2" />
-              Subscribe to Alerts
+              {t("updates.subscribeAlerts")}
             </Button>
           </div>
         </div>
@@ -99,7 +101,7 @@ export default function Updates() {
                       : "bg-muted text-muted-foreground hover:bg-muted/80"
                   )}
                 >
-                  {category}
+                  {category === "All" ? t("updates.allCategories") : category}
                 </button>
               ))}
             </div>
@@ -113,7 +115,9 @@ export default function Updates() {
                 className="bg-muted text-foreground text-sm rounded-lg px-3 py-1.5 border-0 focus:ring-2 focus:ring-primary"
               >
                 {regions.map((region) => (
-                  <option key={region} value={region}>{region}</option>
+                  <option key={region} value={region}>
+                    {region === "All Regions" ? t("updates.allRegions") : region}
+                  </option>
                 ))}
               </select>
             </div>
@@ -130,15 +134,15 @@ export default function Updates() {
         ) : filteredUpdates.length === 0 ? (
           <div className="text-center py-12">
             <Newspaper className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-            <p className="text-lg font-medium text-foreground">No updates found</p>
-            <p className="text-muted-foreground mt-1">Check back later for new updates</p>
+            <p className="text-lg font-medium text-foreground">{t("updates.noUpdatesFound")}</p>
+            <p className="text-muted-foreground mt-1">{t("updates.checkBackSoon")}</p>
           </div>
         ) : (
           <>
             {/* Featured */}
             {featuredUpdates.length > 0 && (
               <div className="mb-10">
-                <h2 className="text-lg font-semibold text-foreground mb-4">Featured</h2>
+                <h2 className="text-lg font-semibold text-foreground mb-4">{t("updates.featured")}</h2>
                 <div className="grid gap-6 md:grid-cols-2">
                   {featuredUpdates.map((update) => (
                     <Link key={update.id} to={`/updates/${update.id}`}>
@@ -171,7 +175,7 @@ export default function Updates() {
                           </h3>
                           <p className="mt-2 text-sm text-muted-foreground line-clamp-2">{update.excerpt}</p>
                           <div className="mt-4 flex items-center text-sm font-medium text-primary">
-                            Read More
+                            {t("common.readMore")}
                             <ChevronRight className="h-4 w-4 ml-1 group-hover:ml-2 transition-all" />
                           </div>
                         </div>
@@ -185,7 +189,7 @@ export default function Updates() {
             {/* Regular Updates */}
             {regularUpdates.length > 0 && (
               <div>
-                <h2 className="text-lg font-semibold text-foreground mb-4">Recent Updates</h2>
+                <h2 className="text-lg font-semibold text-foreground mb-4">{t("updates.title")}</h2>
                 <div className="space-y-4">
                   {regularUpdates.map((update) => {
                     const meta = getMetadata(update);
@@ -225,7 +229,7 @@ export default function Updates() {
         {/* All updates shown message */}
         {filteredUpdates.length > 0 && (
           <div className="mt-8 text-center text-sm text-muted-foreground">
-            Showing all {filteredUpdates.length} update{filteredUpdates.length !== 1 ? 's' : ''}
+            {t("updates.allUpdatesShown")} ({filteredUpdates.length})
           </div>
         )}
       </section>

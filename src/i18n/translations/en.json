@@ -1,0 +1,237 @@
+{
+  "nav": {
+    "home": "Home",
+    "learn": "Learn",
+    "voterGuide": "Voter Guide",
+    "updates": "Updates",
+    "report": "Report",
+    "trackCase": "Track Case",
+    "resources": "Resources",
+    "login": "Login",
+    "dashboard": "Dashboard",
+    "signOut": "Sign Out"
+  },
+  "hero": {
+    "title1": "Your Voice,",
+    "title2": "Your Vote,",
+    "title3": "Your Future",
+    "subtitle": "Empowering citizens through comprehensive civic education, real-time election monitoring, and accessible voter resources. Together, we strengthen democracy.",
+    "startLearning": "Start Learning",
+    "findPollingStation": "Find Polling Station"
+  },
+  "stats": {
+    "activeMonitors": "Active Monitors",
+    "pollingStations": "Polling Stations",
+    "verifiedReports": "Verified Reports",
+    "citizensEducated": "Citizens Educated"
+  },
+  "quickActions": {
+    "title": "Quick Actions",
+    "subtitle": "Access essential election tools and resources",
+    "reportIncident": {
+      "title": "Report Incident",
+      "description": "Submit election-related concerns securely and anonymously"
+    },
+    "trackCase": {
+      "title": "Track Your Case",
+      "description": "Monitor the status of your submitted reports"
+    },
+    "findPollingStation": {
+      "title": "Find Polling Station",
+      "description": "Locate your nearest voting center with directions"
+    },
+    "voterEducation": {
+      "title": "Voter Education",
+      "description": "Learn about your rights and the voting process"
+    }
+  },
+  "learn": {
+    "title": "Civic Education",
+    "subtitle": "Build your knowledge with our comprehensive courses on democracy, voting rights, and civic participation.",
+    "searchPlaceholder": "Search courses...",
+    "allCategories": "All Categories",
+    "lessons": "lessons",
+    "startCourse": "Start Course",
+    "noCoursesFound": "No courses found",
+    "noCoursesMessage": "Try adjusting your search or filter criteria.",
+    "noCourses": "No courses available yet.",
+    "checkBackSoon": "Check back soon for new educational content."
+  },
+  "updates": {
+    "title": "Latest Updates",
+    "subtitle": "Stay informed with the latest news, reports, and announcements about elections and civic engagement.",
+    "allRegions": "All Regions",
+    "allCategories": "All Categories",
+    "featured": "Featured",
+    "subscribeAlerts": "Subscribe to Alerts",
+    "comingSoon": "Coming soon! Email subscription will be available shortly.",
+    "allUpdatesShown": "All updates are shown",
+    "noUpdatesFound": "No updates found",
+    "noUpdatesMessage": "Try adjusting your filter criteria.",
+    "noUpdatesAvailable": "No updates available yet.",
+    "checkBackSoon": "Check back soon for new content.",
+    "backToUpdates": "Back to Updates",
+    "articleNotFound": "Article not found",
+    "articleNotFoundMessage": "The article you're looking for doesn't exist or has been removed."
+  },
+  "report": {
+    "title": "Report an Incident",
+    "subtitle": "Your voice matters. Report election-related concerns securely and help protect the integrity of our democratic process.",
+    "secure": "Secure",
+    "anonymous": "Anonymous",
+    "tracked": "Tracked",
+    "whatToReport": {
+      "title": "What Can You Report?",
+      "voterIntimidation": {
+        "title": "Voter Intimidation",
+        "description": "Threats, harassment, or coercion at polling stations"
+      },
+      "ballotIssues": {
+        "title": "Ballot Issues",
+        "description": "Problems with ballots, counting, or vote tampering"
+      },
+      "accessProblems": {
+        "title": "Access Problems",
+        "description": "Barriers preventing eligible voters from casting ballots"
+      },
+      "campaignViolations": {
+        "title": "Campaign Violations",
+        "description": "Illegal campaign activities or rule violations"
+      }
+    },
+    "form": {
+      "incidentType": "Incident Type",
+      "selectType": "Select incident type",
+      "title": "Title",
+      "titlePlaceholder": "Brief title describing the incident",
+      "description": "Description",
+      "descriptionPlaceholder": "Provide detailed information about what happened...",
+      "location": "Location",
+      "locationPlaceholder": "Where did this incident occur?",
+      "region": "Region",
+      "selectRegion": "Select a region",
+      "dateTime": "Date and Time",
+      "selectDate": "Select date",
+      "time": "Time",
+      "evidence": "Evidence (Optional)",
+      "evidenceDescription": "Upload photos, videos, or documents (max 5 files, 10MB each)",
+      "uploadFiles": "Upload Files",
+      "contactInfo": "Contact Information (Optional)",
+      "contactDescription": "Providing contact information allows us to follow up on your report",
+      "anonymousReport": "Submit anonymously",
+      "fullName": "Full Name",
+      "email": "Email",
+      "phone": "Phone",
+      "submitReport": "Submit Report",
+      "submitting": "Submitting..."
+    },
+    "types": {
+      "voter_intimidation": "Voter Intimidation",
+      "ballot_tampering": "Ballot Tampering",
+      "polling_station_issues": "Polling Station Issues",
+      "registration_problems": "Registration Problems",
+      "campaign_violations": "Campaign Violations",
+      "accessibility_issues": "Accessibility Issues",
+      "other": "Other"
+    }
+  },
+  "track": {
+    "title": "Track Your Case",
+    "subtitle": "Enter your tracking code to check the status of your submitted report.",
+    "trackingCode": "Tracking Code",
+    "trackingCodePlaceholder": "Enter your tracking code (e.g., DK-ABC123)",
+    "checkStatus": "Check Status",
+    "checking": "Checking...",
+    "howItWorks": {
+      "title": "How It Works",
+      "step1": {
+        "title": "Submit a Report",
+        "description": "File your incident report through our secure form"
+      },
+      "step2": {
+        "title": "Receive Tracking Code",
+        "description": "Get a unique code to monitor your case"
+      },
+      "step3": {
+        "title": "Track Progress",
+        "description": "Check status updates as your case is reviewed"
+      }
+    },
+    "status": {
+      "submitted": "Submitted",
+      "verified": "Verified",
+      "assigned": "Assigned",
+      "investigating": "Investigating",
+      "resolved": "Resolved",
+      "closed": "Closed"
+    }
+  },
+  "voterGuide": {
+    "title": "Voter Guide",
+    "subtitle": "Everything you need to know about voting in the upcoming election.",
+    "searchPollingStation": "Search for your polling station...",
+    "search": "Search",
+    "requirements": {
+      "title": "Voter Requirements",
+      "description": "Make sure you meet all requirements before heading to the polls"
+    },
+    "votingProcess": {
+      "title": "Voting Process",
+      "description": "Step-by-step guide to casting your vote"
+    },
+    "yourRights": {
+      "title": "Your Rights",
+      "description": "Know your rights as a voter"
+    },
+    "pollingStations": {
+      "title": "Polling Stations",
+      "description": "Find your designated voting location"
+    }
+  },
+  "resources": {
+    "title": "Resources",
+    "subtitle": "Access essential documents, guides, and tools to support informed civic participation.",
+    "searchPlaceholder": "Search resources...",
+    "allCategories": "All Categories",
+    "download": "Download",
+    "noResourcesFound": "No resources found",
+    "noResourcesMessage": "Try adjusting your search criteria."
+  },
+  "footer": {
+    "description": "Empowering citizens through education and transparency in the democratic process.",
+    "quickLinks": "Quick Links",
+    "resources": "Resources",
+    "legal": "Legal",
+    "helpCenter": "Help Center",
+    "faqs": "FAQs",
+    "contactUs": "Contact Us",
+    "privacyPolicy": "Privacy Policy",
+    "termsOfService": "Terms of Service",
+    "accessibility": "Accessibility",
+    "copyright": "© 2024 Doorasho Kaab. All rights reserved."
+  },
+  "common": {
+    "loading": "Loading...",
+    "search": "Search",
+    "submit": "Submit",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "edit": "Edit",
+    "view": "View",
+    "close": "Close",
+    "back": "Back",
+    "next": "Next",
+    "previous": "Previous",
+    "readMore": "Read More",
+    "learnMore": "Learn More",
+    "viewAll": "View All",
+    "error": "Error",
+    "success": "Success"
+  },
+  "language": {
+    "english": "English",
+    "somali": "Somali",
+    "selectLanguage": "Select Language"
+  }
+}

@@ -1,0 +1,237 @@
+{
+  "nav": {
+    "home": "Bogga Hore",
+    "learn": "Baro",
+    "voterGuide": "Hagaha Codkaaga",
+    "updates": "Wararka",
+    "report": "Warbixin",
+    "trackCase": "Raadi Kiiska",
+    "resources": "Ilaha",
+    "login": "Soo Gal",
+    "dashboard": "Bogga Maamulka",
+    "signOut": "Ka Bax"
+  },
+  "hero": {
+    "title1": "Codkaaga,",
+    "title2": "Doorashadaada,",
+    "title3": "Mustaqbalkaaga",
+    "subtitle": "Xoojinta muwaadiniinta iyada oo loo marayo waxbarasho bulsheed oo dhammaystiran, la socoshada doorashada waqtiga dhabta ah, iyo ilaha codkaaga ee la heli karo. Wadajir, waxaan xoojinaa dimuqraadiyadda.",
+    "startLearning": "Bilow Waxbarashada",
+    "findPollingStation": "Raadi Goobta Codbixinta"
+  },
+  "stats": {
+    "activeMonitors": "Kormeerayaasha Firfircoon",
+    "pollingStations": "Goobaha Codbixinta",
+    "verifiedReports": "Warbixinaha La Xaqiijiyay",
+    "citizensEducated": "Muwaadiniinta La Wax Baray"
+  },
+  "quickActions": {
+    "title": "Ficilada Degdegga ah",
+    "subtitle": "Gal qalabka doorashada ee muhiimka ah iyo ilaha",
+    "reportIncident": {
+      "title": "Warbixin Dhacdada",
+      "description": "Soo gudbi walaacyada doorashada si ammaan ah oo qarsoodi ah"
+    },
+    "trackCase": {
+      "title": "Raadi Kiiskaaga",
+      "description": "La soco xaaladda warbixinahaaga soo gudbisay"
+    },
+    "findPollingStation": {
+      "title": "Raadi Goobta Codbixinta",
+      "description": "Ka hel xarunta codaynta ee kuugu dhow tilmaamaha"
+    },
+    "voterEducation": {
+      "title": "Waxbarashada Codbixiyaha",
+      "description": "Baro xuquuqdaada iyo hannaanka codaynta"
+    }
+  },
+  "learn": {
+    "title": "Waxbarashada Bulshada",
+    "subtitle": "Kobci aqoontaada koorsooyin dhammaystiran oo ku saabsan dimuqraadiyadda, xuquuqda codaynta, iyo ka qaybgalka bulshada.",
+    "searchPlaceholder": "Raadi koorsooyin...",
+    "allCategories": "Dhammaan Qaybaha",
+    "lessons": "cashar",
+    "startCourse": "Bilow Koorska",
+    "noCoursesFound": "Koorso lama helin",
+    "noCoursesMessage": "Isku day inaad hagaajiso raadintaada ama shuruudahaada shaandhaynta.",
+    "noCourses": "Wali ma jiraan koorsooyin la heli karo.",
+    "checkBackSoon": "Mar kale ka eeg dhawaan waxyaabaha waxbarasho ee cusub."
+  },
+  "updates": {
+    "title": "Wararkii Ugu Dambeeyay",
+    "subtitle": "La soco wararka ugu dambeeyay, warbixinaha, iyo ogeysiisyada ku saabsan doorashooyinka iyo ka qaybgalka bulshada.",
+    "allRegions": "Dhammaan Gobolada",
+    "allCategories": "Dhammaan Qaybaha",
+    "featured": "La Soo Bandhigay",
+    "subscribeAlerts": "Iska Diiwaan Geli Digniinaha",
+    "comingSoon": "Waa imanaysaa dhawaan! Isdiiwaangelinta iimaylka ayaa dhawaan la heli doonaa.",
+    "allUpdatesShown": "Dhammaan wararka ayaa la muujiyay",
+    "noUpdatesFound": "Warkii lama helin",
+    "noUpdatesMessage": "Isku day inaad hagaajiso shuruudahaada shaandhaynta.",
+    "noUpdatesAvailable": "Wali ma jiraan warar la heli karo.",
+    "checkBackSoon": "Dhawaan mar kale ka eeg waxyaabo cusub.",
+    "backToUpdates": "Ku laabo Wararka",
+    "articleNotFound": "Maqaalka lama helin",
+    "articleNotFoundMessage": "Maqaalka aad raadinayso ma jiro ama waa la tirtiray."
+  },
+  "report": {
+    "title": "Warbixin Dhacdada",
+    "subtitle": "Codkaaga waa muhiim. Warbixin walaacyada doorashada si ammaan ah oo gacan ka geyso ilaalinta daacadnimada nidaamkeena dimuqraadiyadda.",
+    "secure": "Ammaan",
+    "anonymous": "Qarsoodi",
+    "tracked": "La Raadiyay",
+    "whatToReport": {
+      "title": "Maxaad Warbixin Kartaa?",
+      "voterIntimidation": {
+        "title": "Cabsi Gelinta Codbixiyaha",
+        "description": "Hanjabaad, dhibaateyn, ama ku khasbashada goobaha codbixinta"
+      },
+      "ballotIssues": {
+        "title": "Dhibaatooyinka Warqadda Codbixinta",
+        "description": "Dhibaatooyinka warqadda codaynta, tirinta, ama beddelka codka"
+      },
+      "accessProblems": {
+        "title": "Dhibaatooyinka Helitaanka",
+        "description": "Caqabadaha ka hor istaaga codbixiyayaasha u qalma inay codkooda dhiibtaan"
+      },
+      "campaignViolations": {
+        "title": "Ku Xadgudubka Ololaha",
+        "description": "Hawlaha ololaha ee sharci darada ah ama ku xadgudubka xeerarka"
+      }
+    },
+    "form": {
+      "incidentType": "Nooca Dhacdada",
+      "selectType": "Dooro nooca dhacdada",
+      "title": "Cinwaan",
+      "titlePlaceholder": "Cinwaan kooban oo sharaxaya dhacdada",
+      "description": "Sharaxaad",
+      "descriptionPlaceholder": "Bixii macluumaad faahfaahsan oo ku saabsan waxa dhacay...",
+      "location": "Goobta",
+      "locationPlaceholder": "Halkee ayay ku dhacday dhacdadani?",
+      "region": "Gobolka",
+      "selectRegion": "Dooro gobol",
+      "dateTime": "Taariikhda iyo Waqtiga",
+      "selectDate": "Dooro taariikh",
+      "time": "Waqtiga",
+      "evidence": "Caddayn (Ikhtiyaari)",
+      "evidenceDescription": "Soo rar sawirro, muuqaalo, ama dukumiintiyo (ugu badnaan 5 fayl, 10MB mid kasta)",
+      "uploadFiles": "Soo Rar Faylal",
+      "contactInfo": "Macluumaadka Xiriirka (Ikhtiyaari)",
+      "contactDescription": "Bixinta macluumaadka xiriirka ayaa noo oggolaanaysa inaan la socono warbixintaada",
+      "anonymousReport": "U gudbi si qarsoodi ah",
+      "fullName": "Magaca Buuxa",
+      "email": "Iimaylka",
+      "phone": "Telefoonka",
+      "submitReport": "Gudbi Warbixinta",
+      "submitting": "Waa la soo gudbinayaa..."
+    },
+    "types": {
+      "voter_intimidation": "Cabsi Gelinta Codbixiyaha",
+      "ballot_tampering": "Farsamaynta Warqadda Codaynta",
+      "polling_station_issues": "Dhibaatooyinka Goobta Codbixinta",
+      "registration_problems": "Dhibaatooyinka Diiwaangelinta",
+      "campaign_violations": "Ku Xadgudubka Ololaha",
+      "accessibility_issues": "Dhibaatooyinka Helitaanka",
+      "other": "Kuwa Kale"
+    }
+  },
+  "track": {
+    "title": "Raadi Kiiskaaga",
+    "subtitle": "Geli koodhkaaga raadraaca si aad u hubiso xaaladda warbixintaada soo gudbisay.",
+    "trackingCode": "Koodhka Raadraaca",
+    "trackingCodePlaceholder": "Geli koodhkaaga raadraaca (tusaale, DK-ABC123)",
+    "checkStatus": "Hubi Xaaladda",
+    "checking": "Waa la hubinayaa...",
+    "howItWorks": {
+      "title": "Sida Ay U Shaqayso",
+      "step1": {
+        "title": "Gudbi Warbixin",
+        "description": "Fayl warbixintaada dhacdada foomkeena ammaanka ah"
+      },
+      "step2": {
+        "title": "Hel Koodhka Raadraaca",
+        "description": "Hel koodh gaar ah oo aad ku la socoto kiiskaaga"
+      },
+      "step3": {
+        "title": "La Soco Horumarka",
+        "description": "Hubi cusbooneysyada xaaladda marka kiiskaaga la dib u eegayo"
+      }
+    },
+    "status": {
+      "submitted": "La Gudbiyay",
+      "verified": "La Xaqiijiyay",
+      "assigned": "Loo Xilsaaray",
+      "investigating": "Waa La Baarayaa",
+      "resolved": "La Xalliyay",
+      "closed": "La Xidhay"
+    }
+  },
+  "voterGuide": {
+    "title": "Hagaha Codbixiyaha",
+    "subtitle": "Wax kasta oo aad u baahan tahay inaad ka ogaato codaynta doorashada soo socota.",
+    "searchPollingStation": "Raadi goobta codbixintaada...",
+    "search": "Raadi",
+    "requirements": {
+      "title": "Shuruudaha Codbixiyaha",
+      "description": "Hubi inaad buuxiso dhammaan shuruudaha ka hor intaadan aadin goobaha codaynta"
+    },
+    "votingProcess": {
+      "title": "Habka Codaynta",
+      "description": "Hagaha tallaabo tallaabo ee dhiibashada codkaaga"
+    },
+    "yourRights": {
+      "title": "Xuquuqdaada",
+      "description": "Ogow xuquuqdaada codbixiye ahaan"
+    },
+    "pollingStations": {
+      "title": "Goobaha Codbixinta",
+      "description": "Raadi goobta codaynta ee laguu qoondeeyay"
+    }
+  },
+  "resources": {
+    "title": "Ilaha",
+    "subtitle": "Gal dukumiintiyada muhiimka ah, hagayaasha, iyo qalabka taageeraya ka qaybgalka bulshada ee wacyigelinta.",
+    "searchPlaceholder": "Raadi ilaha...",
+    "allCategories": "Dhammaan Qaybaha",
+    "download": "Soo Degso",
+    "noResourcesFound": "Ilo lama helin",
+    "noResourcesMessage": "Isku day inaad hagaajiso shuruudahaada raadinta."
+  },
+  "footer": {
+    "description": "Xoojinta muwaadiniinta iyada oo loo marayo waxbarasho iyo daahfurnaanta habka dimuqraadiyadda.",
+    "quickLinks": "Xiriiriyadda Degdegga",
+    "resources": "Ilaha",
+    "legal": "Sharciga",
+    "helpCenter": "Xarunta Caawinta",
+    "faqs": "Su'aalaha Inta Badan La Isweydiiyo",
+    "contactUs": "Nala Soo Xiriir",
+    "privacyPolicy": "Siyaasadda Arrimaha Gaarka ah",
+    "termsOfService": "Shuruudaha Adeegga",
+    "accessibility": "Helitaanka",
+    "copyright": "© 2024 Doorasho Kaab. Dhammaan xuquuqaha way ilaalsan yihiin."
+  },
+  "common": {
+    "loading": "Waa la soo rarayaa...",
+    "search": "Raadi",
+    "submit": "Gudbi",
+    "cancel": "Ka noqo",
+    "save": "Kaydi",
+    "delete": "Tirtir",
+    "edit": "Wax ka beddel",
+    "view": "Arag",
+    "close": "Xidh",
+    "back": "Dib u noqo",
+    "next": "Xiga",
+    "previous": "Hore",
+    "readMore": "Wax Badan Akhri",
+    "learnMore": "Wax Badan Baro",
+    "viewAll": "Dhamaan Arag",
+    "error": "Khalad",
+    "success": "Guul"
+  },
+  "language": {
+    "english": "Ingiriisi",
+    "somali": "Soomaali",
+    "selectLanguage": "Dooro Luqadda"
+  }
+}

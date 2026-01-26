@@ -1,9 +1,11 @@
-import { useState, forwardRef } from "react";
+import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Menu, X, Vote, Bell, Search, LogIn, LogOut, User, LayoutDashboard } from "lucide-react";
+import { Menu, X, Vote, Bell, Search, LogIn, LogOut, LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,21 +16,22 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
-const navigation = [
-  { name: "Home", href: "/" },
-  { name: "Learn", href: "/learn" },
-  { name: "Voter Guide", href: "/voter-guide" },
-  { name: "Updates", href: "/updates" },
-  { name: "Report", href: "/report" },
-  { name: "Track Case", href: "/track" },
-  { name: "Resources", href: "/resources" },
+const navigationKeys = [
+  { key: "nav.home", href: "/" },
+  { key: "nav.learn", href: "/learn" },
+  { key: "nav.voterGuide", href: "/voter-guide" },
+  { key: "nav.updates", href: "/updates" },
+  { key: "nav.report", href: "/report" },
+  { key: "nav.trackCase", href: "/track" },
+  { key: "nav.resources", href: "/resources" },
 ];
 
-export const Header = forwardRef<HTMLElement>(function Header(_, ref) {
+export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const { user, userRole, signOut } = useAuth();
+  const { t } = useLanguage();
 
   const handleSignOut = async () => {
     await signOut();
@@ -43,7 +46,7 @@ export const Header = forwardRef<HTMLElement>(function Header(_, ref) {
   };
 
   return (
-    <header ref={ref} className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <nav className="container-app flex h-16 items-center justify-between" aria-label="Global">
         <div className="flex items-center gap-2">
           <Link to="/" className="flex items-center gap-2">
@@ -56,9 +59,9 @@ export const Header = forwardRef<HTMLElement>(function Header(_, ref) {
 
         {/* Desktop Navigation */}
         <div className="hidden lg:flex lg:gap-1">
-          {navigation.map((item) => (
+          {navigationKeys.map((item) => (
             <Link
-              key={item.name}
+              key={item.key}
               to={item.href}
               className={cn(
                 "px-3 py-2 text-sm font-medium rounded-lg transition-colors",
@@ -67,7 +70,7 @@ export const Header = forwardRef<HTMLElement>(function Header(_, ref) {
                   : "text-muted-foreground hover:text-foreground hover:bg-muted"
               )}
             >
-              {item.name}
+              {t(item.key)}
             </Link>
           ))}
         </div>
@@ -81,6 +84,8 @@ export const Header = forwardRef<HTMLElement>(function Header(_, ref) {
             <Bell className="h-5 w-5" />
             <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-destructive" />
           </Button>
+          
+          <LanguageSwitcher />
           
           {user ? (
             <DropdownMenu>
@@ -109,13 +114,13 @@ export const Header = forwardRef<HTMLElement>(function Header(_, ref) {
                   <DropdownMenuItem asChild>
                     <Link to="/admin" className="flex items-center cursor-pointer">
                       <LayoutDashboard className="mr-2 h-4 w-4" />
-                      Dashboard
+                      {t("nav.dashboard")}
                     </Link>
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer">
                   <LogOut className="mr-2 h-4 w-4" />
-                  Sign Out
+                  {t("nav.signOut")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -123,7 +128,7 @@ export const Header = forwardRef<HTMLElement>(function Header(_, ref) {
             <Button variant="outline" size="sm" asChild>
               <Link to="/admin/login">
                 <LogIn className="mr-2 h-4 w-4" />
-                Login
+                {t("nav.login")}
               </Link>
             </Button>
           )}
@@ -150,9 +155,9 @@ export const Header = forwardRef<HTMLElement>(function Header(_, ref) {
       {mobileMenuOpen && (
         <div className="lg:hidden border-t border-border animate-fade-in">
           <div className="container-app py-4 space-y-1">
-            {navigation.map((item) => (
+            {navigationKeys.map((item) => (
               <Link
-                key={item.name}
+                key={item.key}
                 to={item.href}
                 onClick={() => setMobileMenuOpen(false)}
                 className={cn(
@@ -162,9 +167,14 @@ export const Header = forwardRef<HTMLElement>(function Header(_, ref) {
                     : "text-muted-foreground hover:text-foreground hover:bg-muted"
                 )}
               >
-                {item.name}
+                {t(item.key)}
               </Link>
             ))}
+            
+            {/* Mobile Language Switcher */}
+            <div className="pt-4 mt-4 border-t border-border">
+              <LanguageSwitcher variant="mobile" />
+            </div>
             
             {/* Mobile Auth Section */}
             <div className="pt-4 mt-4 border-t border-border">
@@ -183,7 +193,7 @@ export const Header = forwardRef<HTMLElement>(function Header(_, ref) {
                       className="flex items-center px-4 py-3 text-base font-medium rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
                     >
                       <LayoutDashboard className="mr-2 h-5 w-5" />
-                      Dashboard
+                      {t("nav.dashboard")}
                     </Link>
                   )}
                   <button
@@ -194,7 +204,7 @@ export const Header = forwardRef<HTMLElement>(function Header(_, ref) {
                     className="flex items-center w-full px-4 py-3 text-base font-medium rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
                   >
                     <LogOut className="mr-2 h-5 w-5" />
-                    Sign Out
+                    {t("nav.signOut")}
                   </button>
                 </>
               ) : (
@@ -204,7 +214,7 @@ export const Header = forwardRef<HTMLElement>(function Header(_, ref) {
                   className="flex items-center px-4 py-3 text-base font-medium rounded-lg text-primary hover:bg-primary/10"
                 >
                   <LogIn className="mr-2 h-5 w-5" />
-                  Login
+                  {t("nav.login")}
                 </Link>
               )}
             </div>
@@ -213,4 +223,4 @@ export const Header = forwardRef<HTMLElement>(function Header(_, ref) {
       )}
     </header>
   );
-});
+}
