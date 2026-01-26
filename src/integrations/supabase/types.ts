@@ -297,7 +297,9 @@ export type Database = {
           incident_time: string | null
           incident_type: Database["public"]["Enums"]["incident_type"]
           is_anonymous: boolean | null
+          latitude: number | null
           location: string
+          longitude: number | null
           priority: string | null
           region: string | null
           reporter_email: string | null
@@ -319,7 +321,9 @@ export type Database = {
           incident_time?: string | null
           incident_type: Database["public"]["Enums"]["incident_type"]
           is_anonymous?: boolean | null
+          latitude?: number | null
           location: string
+          longitude?: number | null
           priority?: string | null
           region?: string | null
           reporter_email?: string | null
@@ -341,7 +345,9 @@ export type Database = {
           incident_time?: string | null
           incident_type?: Database["public"]["Enums"]["incident_type"]
           is_anonymous?: boolean | null
+          latitude?: number | null
           location?: string
+          longitude?: number | null
           priority?: string | null
           region?: string | null
           reporter_email?: string | null

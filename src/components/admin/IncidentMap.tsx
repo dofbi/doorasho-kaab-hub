@@ -1,0 +1,317 @@
+import { useEffect, useRef, lazy, Suspense } from "react";
+import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import MarkerClusterGroup from "react-leaflet-cluster";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import { MapPin, Calendar, AlertTriangle, ExternalLink } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Link } from "react-router-dom";
+import { format } from "date-fns";
+import type { Database } from "@/integrations/supabase/types";
+
+// Fix for default marker icons in Leaflet with Vite
+delete (L.Icon.Default.prototype as unknown as { _getIconUrl?: unknown })._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon-2x.png",
+  iconUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png",
+  shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
+});
+
+type Incident = Database["public"]["Tables"]["incidents"]["Row"];
+type IncidentStatus = Database["public"]["Enums"]["incident_status"];
+
+const statusConfig: Record<IncidentStatus, { label: string; color: string }> = {
+  submitted: { label: "Submitted", color: "bg-slate-100 text-slate-700" },
+  verified: { label: "Verified", color: "bg-blue-100 text-blue-700" },
+  assigned: { label: "Assigned", color: "bg-purple-100 text-purple-700" },
+  investigating: { label: "Investigating", color: "bg-amber-100 text-amber-700" },
+  resolved: { label: "Resolved", color: "bg-green-100 text-green-700" },
+  closed: { label: "Closed", color: "bg-gray-100 text-gray-600" },
+};
+
+const incidentTypeLabels: Record<string, string> = {
+  voter_intimidation: "Voter Intimidation",
+  ballot_tampering: "Ballot Tampering",
+  polling_station_issues: "Polling Station Issues",
+  registration_problems: "Registration Problems",
+  campaign_violations: "Campaign Violations",
+  accessibility_issues: "Accessibility Issues",
+  other: "Other",
+};
+
+const priorityColors: Record<string, string> = {
+  low: "#22c55e",      // green
+  medium: "#eab308",   // yellow
+  high: "#f97316",     // orange
+  critical: "#ef4444", // red
+};
+
+// Custom cluster icon
+const createClusterCustomIcon = (cluster: { getChildCount: () => number }) => {
+  const count = cluster.getChildCount();
+  let size = "small";
+  let dimensions = 36;
+  
+  if (count >= 10 && count < 50) {
+    size = "medium";
+    dimensions = 44;
+  } else if (count >= 50) {
+    size = "large";
+    dimensions = 52;
+  }
+
+  return L.divIcon({
+    html: `<div class="cluster-icon cluster-icon-${size}">${count}</div>`,
+    className: "custom-cluster-marker",
+    iconSize: L.point(dimensions, dimensions, true),
+  });
+};
+
+// Custom marker icon based on priority
+const createIncidentIcon = (priority: string | null) => {
+  const color = priorityColors[priority || "medium"] || priorityColors.medium;
+  return L.divIcon({
+    className: "custom-marker",
+    html: `
+      <div style="
+        background-color: ${color};
+        width: 32px;
+        height: 32px;
+        border-radius: 50% 50% 50% 0;
+        transform: rotate(-45deg);
+        border: 3px solid white;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      ">
+        <svg 
+          style="transform: rotate(45deg); width: 16px; height: 16px; color: white;"
+          xmlns="http://www.w3.org/2000/svg" 
+          viewBox="0 0 24 24" 
+          fill="none" 
+          stroke="currentColor" 
+          stroke-width="2"
+        >
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/>
+          <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+      </div>
+    `,
+    iconSize: [32, 32],
+    iconAnchor: [16, 32],
+    popupAnchor: [0, -32],
+  });
+};
+
+interface IncidentMapProps {
+  incidents: Incident[];
+  selectedIncident?: Incident | null;
+  onIncidentSelect?: (incident: Incident) => void;
+}
+
+// Component to handle map centering when an incident is selected
+function MapController({ selectedIncident }: { selectedIncident?: Incident | null }) {
+  const map = useMap();
+  
+  useEffect(() => {
+    if (selectedIncident?.latitude && selectedIncident?.longitude) {
+      map.flyTo(
+        [Number(selectedIncident.latitude), Number(selectedIncident.longitude)], 
+        15, 
+        { duration: 0.5 }
+      );
+    }
+  }, [selectedIncident, map]);
+  
+  return null;
+}
+
+export function IncidentMap({ 
+  incidents, 
+  selectedIncident,
+  onIncidentSelect 
+}: IncidentMapProps) {
+  const mapRef = useRef<L.Map | null>(null);
+
+  // Filter incidents with valid coordinates
+  const mappableIncidents = incidents.filter(
+    (inc) => inc.latitude !== null && inc.longitude !== null
+  );
+
+  // Calculate center from incidents or default to Somalia
+  const center: [number, number] = mappableIncidents.length > 0
+    ? [
+        mappableIncidents.reduce((sum, inc) => sum + Number(inc.latitude || 0), 0) / mappableIncidents.length,
+        mappableIncidents.reduce((sum, inc) => sum + Number(inc.longitude || 0), 0) / mappableIncidents.length,
+      ]
+    : [2.0469, 45.3182]; // Mogadishu default
+
+  if (mappableIncidents.length === 0) {
+    return (
+      <div className="h-full flex items-center justify-center bg-muted/50 rounded-lg">
+        <div className="text-center p-8">
+          <MapPin className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+          <p className="text-muted-foreground">
+            No incidents with coordinates available.
+          </p>
+          <p className="text-sm text-muted-foreground mt-1">
+            GPS coordinates are captured when reporters enable location sharing.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative h-full w-full">
+      <MapContainer
+        center={center}
+        zoom={mappableIncidents.length === 1 ? 14 : 8}
+        className="h-full w-full rounded-lg"
+        ref={mapRef}
+        scrollWheelZoom={true}
+      >
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+        
+        <MapController selectedIncident={selectedIncident} />
+        
+        <MarkerClusterGroup
+          chunkedLoading
+          iconCreateFunction={createClusterCustomIcon}
+          maxClusterRadius={60}
+          spiderfyOnMaxZoom={true}
+          showCoverageOnHover={false}
+          zoomToBoundsOnClick={true}
+        >
+          {mappableIncidents.map((incident) => (
+            <Marker
+              key={incident.id}
+              position={[Number(incident.latitude!), Number(incident.longitude!)]}
+              icon={createIncidentIcon(incident.priority)}
+              eventHandlers={{
+                click: () => onIncidentSelect?.(incident),
+              }}
+            >
+              <Popup>
+                <div className="min-w-[220px] p-1">
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="font-mono text-sm text-primary font-medium">
+                      {incident.tracking_code}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded text-xs font-medium ${
+                        statusConfig[incident.status].color
+                      }`}
+                    >
+                      {statusConfig[incident.status].label}
+                    </span>
+                  </div>
+                  
+                  <h4 className="font-semibold text-foreground text-base mb-2 line-clamp-2">
+                    {incident.title}
+                  </h4>
+                  
+                  <div className="space-y-1.5 text-sm mb-3">
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <AlertTriangle className="h-3.5 w-3.5" />
+                      <span>{incidentTypeLabels[incident.incident_type]}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <MapPin className="h-3.5 w-3.5" />
+                      <span className="line-clamp-1">{incident.location}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <Calendar className="h-3.5 w-3.5" />
+                      <span>{format(new Date(incident.created_at), "MMM d, yyyy")}</span>
+                    </div>
+                    {incident.priority && (
+                      <div className="flex items-center gap-2">
+                        <span 
+                          className="w-3 h-3 rounded-full" 
+                          style={{ backgroundColor: priorityColors[incident.priority] }}
+                        />
+                        <span className="capitalize">{incident.priority} Priority</span>
+                      </div>
+                    )}
+                  </div>
+                  
+                  <Button 
+                    size="sm" 
+                    className="w-full"
+                    asChild
+                  >
+                    <Link to={`/admin/incidents/${incident.id}`}>
+                      <ExternalLink className="h-3.5 w-3.5 mr-1.5" />
+                      View Details
+                    </Link>
+                  </Button>
+                </div>
+              </Popup>
+            </Marker>
+          ))}
+        </MarkerClusterGroup>
+      </MapContainer>
+      
+      {/* Map Legend */}
+      <div className="absolute bottom-4 left-4 z-[1000] bg-card/95 backdrop-blur-sm rounded-lg shadow-lg border border-border p-3 text-sm">
+        <h4 className="font-semibold text-foreground mb-2 text-xs uppercase tracking-wide">Legend</h4>
+        
+        <div className="space-y-2">
+          <div>
+            <p className="text-muted-foreground text-xs mb-1">Incident Priority</p>
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="w-3 h-3 rounded-full bg-green-500 border border-white shadow-sm" />
+                <span className="text-foreground">Low</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="w-3 h-3 rounded-full bg-yellow-500 border border-white shadow-sm" />
+                <span className="text-foreground">Medium</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="w-3 h-3 rounded-full bg-orange-500 border border-white shadow-sm" />
+                <span className="text-foreground">High</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="w-3 h-3 rounded-full bg-red-500 border border-white shadow-sm" />
+                <span className="text-foreground">Critical</span>
+              </div>
+            </div>
+          </div>
+          
+          <div className="border-t border-border pt-2">
+            <p className="text-muted-foreground text-xs mb-1">Cluster Size</p>
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="w-3 h-3 rounded-full bg-info border border-white shadow-sm" />
+                <span className="text-foreground">&lt; 10 incidents</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="w-3 h-3 rounded-full bg-warning border border-white shadow-sm" />
+                <span className="text-foreground">10-49 incidents</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="w-3 h-3 rounded-full bg-destructive border border-white shadow-sm" />
+                <span className="text-foreground">50+ incidents</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Stats overlay */}
+      <div className="absolute top-4 right-4 z-[1000] bg-card/95 backdrop-blur-sm rounded-lg shadow-lg border border-border p-3 text-sm">
+        <p className="text-muted-foreground text-xs">Incidents on map</p>
+        <p className="text-2xl font-bold text-foreground">{mappableIncidents.length}</p>
+        <p className="text-xs text-muted-foreground">
+          of {incidents.length} total
+        </p>
+      </div>
+    </div>
+  );
+}
