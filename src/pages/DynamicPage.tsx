@@ -5,7 +5,9 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
-
+import { WidgetRenderer } from "@/components/widgets/WidgetRenderer";
+import { useSectionWidgets } from "@/hooks/useWidgets";
+import type { Widget } from "@/hooks/useWidgets";
 interface SectionSettings {
   background_image?: string;
   background_color?: string;
@@ -173,6 +175,29 @@ function GallerySection({
   );
 }
 
+// Component to render widgets for a section
+function SectionWidgets({ sectionId }: { sectionId: string }) {
+  const { data: pageWidgets = [], isLoading } = useSectionWidgets(sectionId);
+  
+  if (isLoading || pageWidgets.length === 0) return null;
+  
+  return (
+    <div className="container-app py-8">
+      <div className="space-y-6">
+      {pageWidgets.map((pw) => {
+        const widget = pw.widget as unknown as Widget;
+        if (!widget) return null;
+        return (
+          <div key={pw.id}>
+            <WidgetRenderer widget={widget} />
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function DynamicPage() {
   const { slug } = useParams();
   const { data: page, isLoading: pageLoading } = usePageBySlug(slug);
@@ -219,20 +244,33 @@ export default function DynamicPage() {
         const content = getLocalizedText(section.content, section.content_so);
         const settings = (section.settings as SectionSettings) || {};
 
+        let sectionContent = null;
         switch (section.section_type) {
           case 'hero':
-            return <HeroSection key={section.id} title={title} content={content} settings={settings} />;
+            sectionContent = <HeroSection key={section.id} title={title} content={content} settings={settings} />;
+            break;
           case 'content':
-            return <ContentSection key={section.id} title={title} content={content} />;
+            sectionContent = <ContentSection key={section.id} title={title} content={content} />;
+            break;
           case 'cta':
-            return <CTASection key={section.id} title={title} content={content} settings={settings} />;
+            sectionContent = <CTASection key={section.id} title={title} content={content} settings={settings} />;
+            break;
           case 'video':
-            return <VideoSection key={section.id} title={title} settings={settings} />;
+            sectionContent = <VideoSection key={section.id} title={title} settings={settings} />;
+            break;
           case 'gallery':
-            return <GallerySection key={section.id} title={title} settings={settings} />;
+            sectionContent = <GallerySection key={section.id} title={title} settings={settings} />;
+            break;
           default:
-            return null;
+            sectionContent = null;
         }
+
+        return (
+          <div key={section.id}>
+            {sectionContent}
+            <SectionWidgets sectionId={section.id} />
+          </div>
+        );
       })}
       
       {visibleSections.length === 0 && (
