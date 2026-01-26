@@ -1,148 +1,285 @@
 
-# Enhancing Pages with Edit & Duplicate Features
+# Full Translation Support for Pages, Sections, and Widgets
 
 ## Overview
 
-This plan adds the ability to edit existing page metadata directly from the Pages list and duplicate pages (including all their sections) with a single click.
+This plan implements comprehensive internationalization (i18n) support for all dynamic content in the CMS, including page sections (Testimonials, Team, Features, Stats) and widgets. Currently, only the basic page/section title and content fields support translation (English/Somali). This plan extends translation support to all nested data within sections and widgets.
 
 ---
 
 ## Current State
 
-The Pages admin panel currently supports:
-- Creating new pages via a dialog
-- Deleting pages with confirmation
-- Publishing/unpublishing pages
-- Navigating to the PageBuilder to edit sections
-- Viewing published pages externally
+**Already Translated:**
+- Page metadata: `title`, `title_so`, `description`, `description_so`
+- Section fields: `title`, `title_so`, `content`, `content_so`
+- Static UI strings via `LanguageContext` and JSON translation files
 
-**Missing features:**
-- Quick edit of page metadata (title, slug, descriptions) without navigating away
-- Duplicate page functionality
-- More comprehensive action menu
+**Not Yet Translated:**
+- Section settings data (testimonials, team members, features, stats)
+- Widget settings (titles, content, button text)
+- CTA button text in Hero/CTA sections
+- Gallery image alt text
 
 ---
 
-## Proposed Enhancements
+## Proposed Solution
 
-### 1. Edit Page Dialog
+### 1. Extend Section Settings with Translation Fields
 
-Add an "Edit Page" dialog similar to the Create dialog that allows quick editing of:
-- Title (English & Somali)
-- URL Slug
-- Description (English & Somali)
-- Meta title & Meta description
+Update the data structure for all section types to include Somali variants:
 
-This provides a fast way to update page metadata without leaving the list view.
+```text
+Testimonials:
+  - quote → quote, quote_so
+  - author → author, author_so  
+  - role → role, role_so
 
-### 2. Duplicate Page Feature
+Team Members:
+  - name → name, name_so
+  - role → role, role_so
+  - bio → bio, bio_so
 
-Add a "Duplicate" button that:
-- Creates a copy of the page with "(Copy)" appended to the title
-- Generates a new unique slug (e.g., "original-slug-copy")
-- Copies all sections from the original page to the new page
-- Sets the new page as a draft (unpublished)
-- Navigates to the new page's builder after duplication
+Features:
+  - title → title, title_so
+  - description → description, description_so
 
-### 3. Enhanced Actions Menu
+Stats:
+  - value → value, value_so
+  - label → label, label_so
 
-Replace individual action buttons with a dropdown menu containing:
-- **Edit Content** - Navigate to PageBuilder (existing functionality)
-- **Edit Settings** - Open edit metadata dialog (new)
-- **Duplicate** - Create a copy of the page (new)
-- **View Page** - Open in new tab (if published)
-- **Publish/Unpublish** - Toggle publication status
-- **Delete** - With confirmation dialog
+Hero/CTA Sections:
+  - cta_text → cta_text, cta_text_so
+  - button_text → button_text, button_text_so
+```
+
+### 2. Update Section Editors with Language Tabs
+
+Each section editor will include English/Somali tabs for translatable fields:
+
+- **TestimonialsEditor**: Quote, Author, Role in both languages
+- **TeamEditor**: Name, Role, Bio in both languages
+- **FeaturesEditor**: Title, Description in both languages
+- **StatsEditor**: Value, Label in both languages
+- **Hero/CTA settings**: CTA button text in both languages
+
+### 3. Update PageBuilder Settings Panel
+
+Add language tabs for Hero, CTA, and other section settings that contain translatable text (button labels, etc.).
+
+### 4. Update Rendering Components
+
+Modify `DynamicPage.tsx` and section components to read the appropriate language field based on the current language context:
+
+```typescript
+const getLocalizedField = (item, field) => {
+  return language === 'so' ? (item[`${field}_so`] || item[field]) : item[field];
+};
+```
+
+### 5. Widget Translation Support
+
+Extend widget settings to support translated content:
+
+- Banner widget: `title`, `title_so`, `subtitle`, `subtitle_so`, `cta_text`, `cta_text_so`
+- Video widget: `title`, `title_so`
+- Announcements widget: `title`, `title_so`
+- HTML widget: `html_content`, `html_content_so`
+
+Update `WidgetRenderer.tsx` to use language context.
 
 ---
 
 ## Technical Implementation
 
-### New Hook: useDuplicatePage
-
-Create a new mutation hook in `usePages.ts` that:
-1. Fetches the original page data
-2. Fetches all sections for the original page
-3. Creates a new page with modified title/slug
-4. Creates copies of all sections linked to the new page
-5. Returns the new page ID for navigation
-
-### Files to Modify
+### Files to Create/Modify
 
 | File | Changes |
 |------|---------|
-| `src/hooks/usePages.ts` | Add `useDuplicatePage` hook |
-| `src/pages/admin/Pages.tsx` | Add EditPageDialog, duplicate button, dropdown menu |
+| `src/components/admin/section-editors/TestimonialsEditor.tsx` | Add Somali fields with language tabs |
+| `src/components/admin/section-editors/TeamEditor.tsx` | Add Somali fields with language tabs |
+| `src/components/admin/section-editors/FeaturesEditor.tsx` | Add Somali fields with language tabs |
+| `src/components/admin/section-editors/StatsEditor.tsx` | Add Somali fields with language tabs |
+| `src/pages/admin/PageBuilder.tsx` | Add language tabs for Hero/CTA settings |
+| `src/pages/admin/Widgets.tsx` | Add translation fields for widget settings |
+| `src/components/sections/TestimonialsSection.tsx` | Use language context for rendering |
+| `src/components/sections/TeamSection.tsx` | Use language context for rendering |
+| `src/components/sections/FeaturesSection.tsx` | Use language context for rendering |
+| `src/components/sections/StatsSection.tsx` | Use language context for rendering |
+| `src/pages/DynamicPage.tsx` | Pass language context to section rendering |
+| `src/components/widgets/WidgetRenderer.tsx` | Use language context for all widget content |
 
 ---
 
-## Component Details
+## Component Changes
 
-### EditPageDialog Component
+### Section Editor Updates
 
-A dialog component that:
-- Pre-fills form with existing page data
-- Validates slug uniqueness (except for current page)
-- Calls `useUpdatePage` mutation on submit
-- Shows loading state during save
-
-### Dropdown Actions Menu
+Each editor will be restructured with tabs:
 
 ```text
-+---------------------------+
-| Edit Content          ->  |
-| Edit Settings         ✏️  |
-| Duplicate             📋  |
-+---------------------------+
-| View Page             🔗  | (if published)
-| Unpublish/Publish     👁️  |
-+---------------------------+
-| Delete                🗑️  |
-+---------------------------+
++-------------------+-------------------+
+|     English       |      Somali       |
++-------------------+-------------------+
+| Quote: [input]    | Quote (So): [input] |
+| Author: [input]   | Author (So): [input] |
+| Role: [input]     | Role (So): [input] |
++---------------------------------------+
+| Photo URL: [input] (shared)           |
++---------------------------------------+
 ```
 
-Using Radix DropdownMenu for consistent styling.
+### PageBuilder Hero/CTA Settings
 
-### Duplicate Page Flow
+```text
++-------------------+-------------------+
+|     English       |      Somali       |
++-------------------+-------------------+
+| CTA Text: [input] | CTA Text (So): [input] |
++---------------------------------------+
+| CTA Link: [input] (shared)            |
+| Background: [color picker] (shared)   |
++---------------------------------------+
+```
 
-1. User clicks "Duplicate" from dropdown
-2. Show loading toast: "Duplicating page..."
-3. Create new page with title: "{Original Title} (Copy)"
-4. Create new slug: "{original-slug}-copy" (with number if exists)
-5. Copy all sections maintaining sort order
-6. Show success toast with link to new page
-7. Optionally navigate to the new page builder
+### Widget Form Updates
+
+```text
+Widget Settings:
++-------------------+-------------------+
+|     English       |      Somali       |
++-------------------+-------------------+
+| Title: [input]    | Title (So): [input] |
+| Subtitle: [input] | Subtitle (So): [input] |
++---------------------------------------+
+| Other settings... (shared)            |
++---------------------------------------+
+```
 
 ---
 
-## UI Improvements
+## Data Structure Changes
 
-### Page Cards
+### Testimonial Item
 
-Each page card will show:
-- Title with badge (Published/Draft)
-- URL slug
-- Description (truncated)
-- Last updated timestamp
-- **Dropdown menu** button (replaces current action buttons)
+```typescript
+interface Testimonial {
+  quote: string;
+  quote_so?: string;
+  author: string;
+  author_so?: string;
+  role?: string;
+  role_so?: string;
+  image?: string; // Not translated
+}
+```
 
-This declutters the UI while providing more functionality.
+### Team Member Item
 
-### Mobile Responsiveness
+```typescript
+interface TeamMember {
+  name: string;
+  name_so?: string;
+  role: string;
+  role_so?: string;
+  bio?: string;
+  bio_so?: string;
+  image?: string; // Not translated
+}
+```
 
-- Dropdown menu works well on mobile
-- Dialog forms are scrollable on small screens
-- Touch-friendly tap targets
+### Feature Item
+
+```typescript
+interface Feature {
+  title: string;
+  title_so?: string;
+  description: string;
+  description_so?: string;
+  icon?: string; // Not translated
+}
+```
+
+### Stat Item
+
+```typescript
+interface Stat {
+  value: string;
+  value_so?: string;
+  label: string;
+  label_so?: string;
+}
+```
+
+### Widget Settings (Example: Banner)
+
+```typescript
+interface BannerSettings {
+  title?: string;
+  title_so?: string;
+  subtitle?: string;
+  subtitle_so?: string;
+  cta_text?: string;
+  cta_text_so?: string;
+  cta_link?: string; // Not translated
+  background_color?: string; // Not translated
+}
+```
+
+---
+
+## Rendering Logic
+
+All section components will receive language context and use a helper function:
+
+```typescript
+import { useLanguage } from "@/contexts/LanguageContext";
+
+function TestimonialsSection({ settings }) {
+  const { language } = useLanguage();
+  
+  const getText = (item, field) => {
+    if (language === 'so') {
+      return item[`${field}_so`] || item[field];
+    }
+    return item[field];
+  };
+
+  return (
+    <div>
+      {testimonials.map(t => (
+        <blockquote>{getText(t, 'quote')}</blockquote>
+        <cite>{getText(t, 'author')}</cite>
+      ))}
+    </div>
+  );
+}
+```
 
 ---
 
 ## Implementation Order
 
-1. Add `useDuplicatePage` hook to `usePages.ts`
-2. Create `EditPageDialog` component in `Pages.tsx`
-3. Implement `DropdownMenu` for page actions
-4. Connect duplicate functionality with navigation
-5. Test all flows and edge cases
+1. **Update Section Editors** - Add language tabs and Somali fields
+   - TestimonialsEditor.tsx
+   - TeamEditor.tsx
+   - FeaturesEditor.tsx
+   - StatsEditor.tsx
+
+2. **Update PageBuilder Settings** - Add translation fields for Hero/CTA
+
+3. **Update Section Components** - Add language-aware rendering
+   - TestimonialsSection.tsx
+   - TeamSection.tsx
+   - FeaturesSection.tsx
+   - StatsSection.tsx
+
+4. **Update DynamicPage.tsx** - Ensure language context flows correctly
+
+5. **Update Widget System** - Add translation fields and rendering
+   - Widgets.tsx (admin form)
+   - WidgetRenderer.tsx (frontend rendering)
+
+6. **Update PagePreview.tsx** - Show correct language in admin preview
 
 ---
 
@@ -150,7 +287,8 @@ This declutters the UI while providing more functionality.
 
 | Feature | Description |
 |---------|-------------|
-| Edit Settings | Quick metadata editing without leaving list |
-| Duplicate | One-click page cloning with all sections |
-| Dropdown Menu | Cleaner UI with all actions organized |
-| Smart Slug | Auto-generates unique slugs for copies |
+| Section Content Translation | All text within testimonials, team, features, and stats sections |
+| CTA/Hero Button Translation | Button text in hero and CTA sections |
+| Widget Content Translation | Titles, subtitles, and button text in widgets |
+| Language-Aware Rendering | All components read current language from context |
+| Backward Compatible | Existing content without translations will fall back to English |
