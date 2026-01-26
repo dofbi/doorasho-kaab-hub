@@ -296,4 +296,41 @@
       border-radius: 0.5rem;
     }
   }
+
+  /* Leaflet Marker Cluster Styles */
+  .custom-cluster-marker {
+    background: transparent;
+  }
+
+  .cluster-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    color: white;
+    border-radius: 50%;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+    border: 3px solid white;
+  }
+
+  .cluster-icon-small {
+    width: 36px;
+    height: 36px;
+    font-size: 13px;
+    background: hsl(var(--info));
+  }
+
+  .cluster-icon-medium {
+    width: 44px;
+    height: 44px;
+    font-size: 15px;
+    background: hsl(var(--warning));
+  }
+
+  .cluster-icon-large {
+    width: 52px;
+    height: 52px;
+    font-size: 17px;
+    background: hsl(var(--destructive));
+  }
 }

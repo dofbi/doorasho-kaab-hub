@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import MarkerClusterGroup from "react-leaflet-cluster";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { MapPin, Clock, Phone, Users, Navigation } from "lucide-react";
@@ -12,6 +13,27 @@ L.Icon.Default.mergeOptions({
   iconUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png",
   shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
 });
+
+// Custom cluster icon - use any for the cluster type as react-leaflet-cluster doesn't export proper types
+const createClusterCustomIcon = (cluster: { getChildCount: () => number }) => {
+  const count = cluster.getChildCount();
+  let size = "small";
+  let dimensions = 36;
+  
+  if (count >= 10 && count < 50) {
+    size = "medium";
+    dimensions = 44;
+  } else if (count >= 50) {
+    size = "large";
+    dimensions = 52;
+  }
+
+  return L.divIcon({
+    html: `<div class="cluster-icon cluster-icon-${size}">${count}</div>`,
+    className: "custom-cluster-marker",
+    iconSize: L.point(dimensions, dimensions, true),
+  });
+};
 
 // Custom marker icon
 const createCustomIcon = (capacity: string | null) => {
@@ -143,71 +165,80 @@ export function PollingStationMap({
       
       <MapController selectedStation={selectedStation} />
       
-      {mappableStations.map((station) => (
-        <Marker
-          key={station.id}
-          position={[station.latitude!, station.longitude!]}
-          icon={createCustomIcon(station.capacity)}
-          eventHandlers={{
-            click: () => onStationSelect?.(station),
-          }}
-        >
-          <Popup>
-            <div className="min-w-[200px] p-1">
-              <h4 className="font-semibold text-foreground text-base mb-2">
-                {station.name}
-              </h4>
-              <p className="text-sm text-muted-foreground mb-3">
-                {station.address}
-              </p>
-              
-              <div className="space-y-1.5 text-sm mb-3">
-                {station.region && (
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <MapPin className="h-3.5 w-3.5" />
-                    <span>{station.region}</span>
-                  </div>
-                )}
-                {station.hours && (
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <Clock className="h-3.5 w-3.5" />
-                    <span>{station.hours}</span>
-                  </div>
-                )}
-                {station.phone && (
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <Phone className="h-3.5 w-3.5" />
-                    <span>{station.phone}</span>
-                  </div>
-                )}
-                {station.capacity && (
-                  <div className="flex items-center gap-2">
-                    <Users className="h-3.5 w-3.5" />
-                    <span className={
-                      station.capacity === "Low" 
-                        ? "text-green-600" 
-                        : station.capacity === "Medium" 
-                        ? "text-yellow-600" 
-                        : "text-red-600"
-                    }>
-                      {station.capacity} Capacity
-                    </span>
-                  </div>
-                )}
+      <MarkerClusterGroup
+        chunkedLoading
+        iconCreateFunction={createClusterCustomIcon}
+        maxClusterRadius={60}
+        spiderfyOnMaxZoom={true}
+        showCoverageOnHover={false}
+        zoomToBoundsOnClick={true}
+      >
+        {mappableStations.map((station) => (
+          <Marker
+            key={station.id}
+            position={[station.latitude!, station.longitude!]}
+            icon={createCustomIcon(station.capacity)}
+            eventHandlers={{
+              click: () => onStationSelect?.(station),
+            }}
+          >
+            <Popup>
+              <div className="min-w-[200px] p-1">
+                <h4 className="font-semibold text-foreground text-base mb-2">
+                  {station.name}
+                </h4>
+                <p className="text-sm text-muted-foreground mb-3">
+                  {station.address}
+                </p>
+                
+                <div className="space-y-1.5 text-sm mb-3">
+                  {station.region && (
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <MapPin className="h-3.5 w-3.5" />
+                      <span>{station.region}</span>
+                    </div>
+                  )}
+                  {station.hours && (
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <Clock className="h-3.5 w-3.5" />
+                      <span>{station.hours}</span>
+                    </div>
+                  )}
+                  {station.phone && (
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <Phone className="h-3.5 w-3.5" />
+                      <span>{station.phone}</span>
+                    </div>
+                  )}
+                  {station.capacity && (
+                    <div className="flex items-center gap-2">
+                      <Users className="h-3.5 w-3.5" />
+                      <span className={
+                        station.capacity === "Low" 
+                          ? "text-green-600" 
+                          : station.capacity === "Medium" 
+                          ? "text-yellow-600" 
+                          : "text-red-600"
+                      }>
+                        {station.capacity} Capacity
+                      </span>
+                    </div>
+                  )}
+                </div>
+                
+                <Button 
+                  size="sm" 
+                  className="w-full"
+                  onClick={() => handleGetDirections(station)}
+                >
+                  <Navigation className="h-3.5 w-3.5 mr-1.5" />
+                  Get Directions
+                </Button>
               </div>
-              
-              <Button 
-                size="sm" 
-                className="w-full"
-                onClick={() => handleGetDirections(station)}
-              >
-                <Navigation className="h-3.5 w-3.5 mr-1.5" />
-                Get Directions
-              </Button>
-            </div>
-          </Popup>
-        </Marker>
-      ))}
+            </Popup>
+          </Marker>
+        ))}
+      </MarkerClusterGroup>
     </MapContainer>
   );
 }
