@@ -15,6 +15,7 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
+import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -141,16 +142,15 @@ export default function ContentForm() {
   const { data: existingContent, isLoading: loadingContent } = useQuery({
     queryKey: ["content-item", id],
     queryFn: async () => {
-      if (!isEditing) return null;
       const { data, error } = await supabase
         .from("content_items")
         .select("*")
-        .eq("id", id)
+        .eq("id", id!)
         .maybeSingle();
       if (error) throw error;
       return data;
     },
-    enabled: isEditing,
+    enabled: isEditing && !!id && id !== "new",
   });
 
   // Populate form when editing
@@ -481,10 +481,10 @@ export default function ContentForm() {
                       <FormItem>
                         <FormLabel>Article Content</FormLabel>
                         <FormControl>
-                          <Textarea
+                          <RichTextEditor
+                            content={field.value || ""}
+                            onChange={field.onChange}
                             placeholder="Write your article content..."
-                            className="resize-none min-h-[200px]"
-                            {...field}
                           />
                         </FormControl>
                         <FormMessage />
