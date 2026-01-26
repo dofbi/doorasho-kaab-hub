@@ -32,7 +32,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
-import { Loader2, UserPlus, Mail, Trash2, Clock, CheckCircle } from "lucide-react";
+import { Loader2, UserPlus, Trash2, Eye, EyeOff } from "lucide-react";
 import { format } from "date-fns";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -49,19 +49,13 @@ interface UserWithRole {
   } | null;
 }
 
-interface Invitation {
-  id: string;
-  email: string;
-  role: AppRole;
-  created_at: string;
-  expires_at: string;
-  accepted_at: string | null;
-}
-
 export default function AdminUsers() {
-  const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
-  const [inviteEmail, setInviteEmail] = useState("");
-  const [inviteRole, setInviteRole] = useState<AppRole>("viewer");
+  const [addDialogOpen, setAddDialogOpen] = useState(false);
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [role, setRole] = useState<AppRole>("viewer");
   const { toast } = useToast();
   const { session, isAdmin } = useAuth();
   const queryClient = useQueryClient();
@@ -94,79 +88,52 @@ export default function AdminUsers() {
     },
   });
 
-  // Fetch pending invitations
-  const { data: invitations, isLoading: invitationsLoading } = useQuery({
-    queryKey: ["admin-invitations"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("admin_invitations")
-        .select("*")
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      return data as Invitation[];
-    },
-  });
-
-  // Send invitation mutation
-  const sendInviteMutation = useMutation({
-    mutationFn: async ({ email, role }: { email: string; role: AppRole }) => {
+  // Create user mutation
+  const createUserMutation = useMutation({
+    mutationFn: async ({ 
+      email, 
+      password, 
+      fullName, 
+      role 
+    }: { 
+      email: string; 
+      password: string; 
+      fullName: string; 
+      role: AppRole 
+    }) => {
       const { data: { session: currentSession } } = await supabase.auth.getSession();
       
       const response = await fetch(
-        `https://xclymrsgvnenmdndratd.supabase.co/functions/v1/send-admin-invite`,
+        `https://xclymrsgvnenmdndratd.supabase.co/functions/v1/create-admin-user`,
         {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${currentSession?.access_token}`,
           },
-          body: JSON.stringify({ email, role }),
+          body: JSON.stringify({ email, password, fullName, role }),
         }
       );
 
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.error || "Failed to send invitation");
+        throw new Error(data.error || "Failed to create user");
       }
       return data;
     },
     onSuccess: () => {
       toast({
-        title: "Invitation sent",
-        description: `An invitation email has been sent to ${inviteEmail}`,
+        title: "User created",
+        description: `${email} has been added as a ${role}`,
       });
-      setInviteDialogOpen(false);
-      setInviteEmail("");
-      setInviteRole("viewer");
-      queryClient.invalidateQueries({ queryKey: ["admin-invitations"] });
+      resetForm();
+      setAddDialogOpen(false);
+      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
     },
     onError: (error: Error) => {
       toast({
-        title: "Failed to send invitation",
+        title: "Failed to create user",
         description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
-  // Delete invitation mutation
-  const deleteInviteMutation = useMutation({
-    mutationFn: async (invitationId: string) => {
-      const { error } = await supabase
-        .from("admin_invitations")
-        .delete()
-        .eq("id", invitationId);
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast({ title: "Invitation deleted" });
-      queryClient.invalidateQueries({ queryKey: ["admin-invitations"] });
-    },
-    onError: () => {
-      toast({
-        title: "Failed to delete invitation",
         variant: "destructive",
       });
     },
@@ -194,8 +161,24 @@ export default function AdminUsers() {
     },
   });
 
-  const handleSendInvite = () => {
-    if (!inviteEmail.trim()) {
+  const resetForm = () => {
+    setFullName("");
+    setEmail("");
+    setPassword("");
+    setShowPassword(false);
+    setRole("viewer");
+  };
+
+  const handleCreateUser = () => {
+    if (!fullName.trim()) {
+      toast({
+        title: "Full name required",
+        description: "Please enter the user's full name",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (!email.trim()) {
       toast({
         title: "Email required",
         description: "Please enter an email address",
@@ -203,7 +186,20 @@ export default function AdminUsers() {
       });
       return;
     }
-    sendInviteMutation.mutate({ email: inviteEmail.trim(), role: inviteRole });
+    if (!password || password.length < 6) {
+      toast({
+        title: "Password required",
+        description: "Password must be at least 6 characters",
+        variant: "destructive",
+      });
+      return;
+    }
+    createUserMutation.mutate({ 
+      email: email.trim(), 
+      password, 
+      fullName: fullName.trim(), 
+      role 
+    });
   };
 
   const getRoleBadgeVariant = (role: AppRole) => {
@@ -217,9 +213,6 @@ export default function AdminUsers() {
     }
   };
 
-  const pendingInvitations = invitations?.filter((i) => !i.accepted_at) || [];
-  const acceptedInvitations = invitations?.filter((i) => i.accepted_at) || [];
-
   return (
     <AdminLayout>
       <div className="space-y-6">
@@ -227,40 +220,79 @@ export default function AdminUsers() {
           <div>
             <h1 className="text-2xl font-bold text-foreground">Team Management</h1>
             <p className="text-muted-foreground">
-              Manage team members and send invitations
+              Manage team members and their roles
             </p>
           </div>
           {isAdmin && (
-            <Dialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen}>
+            <Dialog open={addDialogOpen} onOpenChange={(open) => {
+              setAddDialogOpen(open);
+              if (!open) resetForm();
+            }}>
               <DialogTrigger asChild>
                 <Button>
                   <UserPlus className="mr-2 h-4 w-4" />
-                  Invite Member
+                  Add Team Member
                 </Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>Invite Team Member</DialogTitle>
+                  <DialogTitle>Add Team Member</DialogTitle>
                   <DialogDescription>
-                    Send an invitation email to add a new team member
+                    Create a new user account with admin access
                   </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="fullName">Full Name</Label>
+                    <Input
+                      id="fullName"
+                      type="text"
+                      placeholder="John Doe"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                    />
+                  </div>
                   <div className="space-y-2">
                     <Label htmlFor="email">Email Address</Label>
                     <Input
                       id="email"
                       type="email"
                       placeholder="colleague@example.com"
-                      value={inviteEmail}
-                      onChange={(e) => setInviteEmail(e.target.value)}
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
                     />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="password">Password</Label>
+                    <div className="relative">
+                      <Input
+                        id="password"
+                        type={showPassword ? "text" : "password"}
+                        placeholder="Minimum 6 characters"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="pr-10"
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                        onClick={() => setShowPassword(!showPassword)}
+                      >
+                        {showPassword ? (
+                          <EyeOff className="h-4 w-4 text-muted-foreground" />
+                        ) : (
+                          <Eye className="h-4 w-4 text-muted-foreground" />
+                        )}
+                      </Button>
+                    </div>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="role">Role</Label>
                     <Select
-                      value={inviteRole}
-                      onValueChange={(v) => setInviteRole(v as AppRole)}
+                      value={role}
+                      onValueChange={(v) => setRole(v as AppRole)}
                     >
                       <SelectTrigger>
                         <SelectValue />
@@ -279,18 +311,21 @@ export default function AdminUsers() {
                 <DialogFooter>
                   <Button
                     variant="outline"
-                    onClick={() => setInviteDialogOpen(false)}
+                    onClick={() => {
+                      setAddDialogOpen(false);
+                      resetForm();
+                    }}
                   >
                     Cancel
                   </Button>
                   <Button
-                    onClick={handleSendInvite}
-                    disabled={sendInviteMutation.isPending}
+                    onClick={handleCreateUser}
+                    disabled={createUserMutation.isPending}
                   >
-                    {sendInviteMutation.isPending && (
+                    {createUserMutation.isPending && (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     )}
-                    Send Invitation
+                    Create User
                   </Button>
                 </DialogFooter>
               </DialogContent>
@@ -360,86 +395,6 @@ export default function AdminUsers() {
             </Table>
           )}
         </div>
-
-        {/* Pending Invitations */}
-        {isAdmin && (
-          <div className="rounded-lg border bg-card">
-            <div className="p-4 border-b">
-              <h2 className="font-semibold flex items-center gap-2">
-                <Mail className="h-4 w-4" />
-                Pending Invitations
-              </h2>
-            </div>
-            {invitationsLoading ? (
-              <div className="flex justify-center p-8">
-                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-              </div>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Role</TableHead>
-                    <TableHead>Sent</TableHead>
-                    <TableHead>Expires</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="w-[80px]">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {pendingInvitations.map((invitation) => {
-                    const isExpired = new Date(invitation.expires_at) < new Date();
-                    return (
-                      <TableRow key={invitation.id}>
-                        <TableCell className="font-medium">
-                          {invitation.email}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={getRoleBadgeVariant(invitation.role)}>
-                            {invitation.role}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          {format(new Date(invitation.created_at), "MMM d, yyyy")}
-                        </TableCell>
-                        <TableCell>
-                          {format(new Date(invitation.expires_at), "MMM d, yyyy")}
-                        </TableCell>
-                        <TableCell>
-                          {isExpired ? (
-                            <Badge variant="destructive">Expired</Badge>
-                          ) : (
-                            <Badge variant="outline" className="gap-1">
-                              <Clock className="h-3 w-3" />
-                              Pending
-                            </Badge>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => deleteInviteMutation.mutate(invitation.id)}
-                            disabled={deleteInviteMutation.isPending}
-                          >
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                  {!pendingInvitations.length && (
-                    <TableRow>
-                      <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
-                        No pending invitations
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            )}
-          </div>
-        )}
       </div>
     </AdminLayout>
   );
