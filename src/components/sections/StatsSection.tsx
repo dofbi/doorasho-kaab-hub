@@ -1,6 +1,10 @@
+import { useLanguage } from "@/contexts/LanguageContext";
+
 interface Stat {
   value: string;
+  value_so?: string;
   label: string;
+  label_so?: string;
 }
 
 interface StatsSectionSettings {
@@ -16,6 +20,15 @@ interface StatsSectionProps {
 
 export function StatsSection({ title, content, settings }: StatsSectionProps) {
   const stats = settings.stats || [];
+  const { language } = useLanguage();
+
+  const getText = (item: Stat, field: 'value' | 'label') => {
+    if (language === 'so') {
+      const soField = `${field}_so` as keyof Stat;
+      return (item[soField] as string) || item[field];
+    }
+    return item[field];
+  };
 
   if (stats.length === 0) {
     return (
@@ -45,8 +58,8 @@ export function StatsSection({ title, content, settings }: StatsSectionProps) {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
           {stats.map((stat, index) => (
             <div key={index} className="text-center">
-              <div className="text-4xl md:text-5xl font-bold mb-2">{stat.value}</div>
-              <div className="text-sm md:text-base opacity-80">{stat.label}</div>
+              <div className="text-4xl md:text-5xl font-bold mb-2">{getText(stat, 'value')}</div>
+              <div className="text-sm md:text-base opacity-80">{getText(stat, 'label')}</div>
             </div>
           ))}
         </div>

@@ -3,12 +3,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Trash2, GripVertical } from "lucide-react";
 
 interface Feature {
   title: string;
+  title_so?: string;
   description: string;
+  description_so?: string;
   icon?: string;
 }
 
@@ -25,7 +28,7 @@ const ICON_OPTIONS = [
 
 export function FeaturesEditor({ features, onChange }: FeaturesEditorProps) {
   const addFeature = () => {
-    onChange([...features, { title: "", description: "", icon: "Star" }]);
+    onChange([...features, { title: "", title_so: "", description: "", description_so: "", icon: "Star" }]);
   };
 
   const updateFeature = (index: number, updates: Partial<Feature>) => {
@@ -71,43 +74,72 @@ export function FeaturesEditor({ features, onChange }: FeaturesEditorProps) {
                   </Button>
                 </div>
 
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="col-span-2 space-y-2">
-                    <Label>Title</Label>
-                    <Input
-                      value={feature.title}
-                      onChange={(e) => updateFeature(index, { title: e.target.value })}
-                      placeholder="Feature title"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Icon</Label>
-                    <Select
-                      value={feature.icon || "Star"}
-                      onValueChange={(value) => updateFeature(index, { icon: value })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {ICON_OPTIONS.map((icon) => (
-                          <SelectItem key={icon} value={icon}>
-                            {icon}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
+                <Tabs defaultValue="english" className="w-full">
+                  <TabsList className="grid w-full grid-cols-2 max-w-[200px]">
+                    <TabsTrigger value="english">English</TabsTrigger>
+                    <TabsTrigger value="somali">Somali</TabsTrigger>
+                  </TabsList>
+                  
+                  <TabsContent value="english" className="space-y-3 mt-3">
+                    <div className="space-y-2">
+                      <Label>Title</Label>
+                      <Input
+                        value={feature.title}
+                        onChange={(e) => updateFeature(index, { title: e.target.value })}
+                        placeholder="Feature title"
+                      />
+                    </div>
 
-                <div className="space-y-2">
-                  <Label>Description</Label>
-                  <Textarea
-                    value={feature.description}
-                    onChange={(e) => updateFeature(index, { description: e.target.value })}
-                    placeholder="Feature description..."
-                    rows={2}
-                  />
+                    <div className="space-y-2">
+                      <Label>Description</Label>
+                      <Textarea
+                        value={feature.description}
+                        onChange={(e) => updateFeature(index, { description: e.target.value })}
+                        placeholder="Feature description..."
+                        rows={2}
+                      />
+                    </div>
+                  </TabsContent>
+
+                  <TabsContent value="somali" className="space-y-3 mt-3">
+                    <div className="space-y-2">
+                      <Label>Title (Somali)</Label>
+                      <Input
+                        value={feature.title_so || ""}
+                        onChange={(e) => updateFeature(index, { title_so: e.target.value })}
+                        placeholder="Cinwaanka"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>Description (Somali)</Label>
+                      <Textarea
+                        value={feature.description_so || ""}
+                        onChange={(e) => updateFeature(index, { description_so: e.target.value })}
+                        placeholder="Sharaxaadda..."
+                        rows={2}
+                      />
+                    </div>
+                  </TabsContent>
+                </Tabs>
+
+                <div className="space-y-2 pt-2 border-t">
+                  <Label>Icon (shared)</Label>
+                  <Select
+                    value={feature.icon || "Star"}
+                    onValueChange={(value) => updateFeature(index, { icon: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ICON_OPTIONS.map((icon) => (
+                        <SelectItem key={icon} value={icon}>
+                          {icon}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </CardContent>
             </Card>

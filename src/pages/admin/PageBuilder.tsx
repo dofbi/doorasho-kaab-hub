@@ -98,23 +98,39 @@ function SectionEditor({ section, pageId, onUpdate, onDelete, dragControls }: Se
                 className="w-20 h-10"
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>CTA Button Text</Label>
-                <Input
-                  value={(settings.cta_text as string) || ""}
-                  onChange={(e) => updateSettings("cta_text", e.target.value)}
-                  placeholder="Get Started"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>CTA Button Link</Label>
-                <Input
-                  value={(settings.cta_link as string) || ""}
-                  onChange={(e) => updateSettings("cta_link", e.target.value)}
-                  placeholder="/learn"
-                />
-              </div>
+            <Tabs defaultValue="english" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 max-w-[200px]">
+                <TabsTrigger value="english">English</TabsTrigger>
+                <TabsTrigger value="somali">Somali</TabsTrigger>
+              </TabsList>
+              <TabsContent value="english" className="mt-3">
+                <div className="space-y-2">
+                  <Label>CTA Button Text</Label>
+                  <Input
+                    value={(settings.cta_text as string) || ""}
+                    onChange={(e) => updateSettings("cta_text", e.target.value)}
+                    placeholder="Get Started"
+                  />
+                </div>
+              </TabsContent>
+              <TabsContent value="somali" className="mt-3">
+                <div className="space-y-2">
+                  <Label>CTA Button Text (Somali)</Label>
+                  <Input
+                    value={(settings.cta_text_so as string) || ""}
+                    onChange={(e) => updateSettings("cta_text_so", e.target.value)}
+                    placeholder="Bilow"
+                  />
+                </div>
+              </TabsContent>
+            </Tabs>
+            <div className="space-y-2">
+              <Label>CTA Button Link</Label>
+              <Input
+                value={(settings.cta_link as string) || ""}
+                onChange={(e) => updateSettings("cta_link", e.target.value)}
+                placeholder="/learn"
+              />
             </div>
           </div>
         );
@@ -130,23 +146,39 @@ function SectionEditor({ section, pageId, onUpdate, onDelete, dragControls }: Se
                 className="w-20 h-10"
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Button Text</Label>
-                <Input
-                  value={(settings.button_text as string) || ""}
-                  onChange={(e) => updateSettings("button_text", e.target.value)}
-                  placeholder="Learn More"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Button Link</Label>
-                <Input
-                  value={(settings.button_link as string) || ""}
-                  onChange={(e) => updateSettings("button_link", e.target.value)}
-                  placeholder="/contact"
-                />
-              </div>
+            <Tabs defaultValue="english" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 max-w-[200px]">
+                <TabsTrigger value="english">English</TabsTrigger>
+                <TabsTrigger value="somali">Somali</TabsTrigger>
+              </TabsList>
+              <TabsContent value="english" className="mt-3">
+                <div className="space-y-2">
+                  <Label>Button Text</Label>
+                  <Input
+                    value={(settings.button_text as string) || ""}
+                    onChange={(e) => updateSettings("button_text", e.target.value)}
+                    placeholder="Learn More"
+                  />
+                </div>
+              </TabsContent>
+              <TabsContent value="somali" className="mt-3">
+                <div className="space-y-2">
+                  <Label>Button Text (Somali)</Label>
+                  <Input
+                    value={(settings.button_text_so as string) || ""}
+                    onChange={(e) => updateSettings("button_text_so", e.target.value)}
+                    placeholder="Baro Wax Badan"
+                  />
+                </div>
+              </TabsContent>
+            </Tabs>
+            <div className="space-y-2">
+              <Label>Button Link</Label>
+              <Input
+                value={(settings.button_link as string) || ""}
+                onChange={(e) => updateSettings("button_link", e.target.value)}
+                placeholder="/contact"
+              />
             </div>
           </div>
         );

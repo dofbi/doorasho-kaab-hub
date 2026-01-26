@@ -1,11 +1,15 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { User } from "lucide-react";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface TeamMember {
   name: string;
+  name_so?: string;
   role: string;
+  role_so?: string;
   image?: string;
   bio?: string;
+  bio_so?: string;
 }
 
 interface TeamSectionSettings {
@@ -21,6 +25,15 @@ interface TeamSectionProps {
 
 export function TeamSection({ title, content, settings }: TeamSectionProps) {
   const members = settings.members || [];
+  const { language } = useLanguage();
+
+  const getText = (item: TeamMember, field: 'name' | 'role' | 'bio') => {
+    if (language === 'so') {
+      const soField = `${field}_so` as keyof TeamMember;
+      return (item[soField] as string) || item[field];
+    }
+    return item[field];
+  };
 
   if (members.length === 0) {
     return (
@@ -54,7 +67,7 @@ export function TeamSection({ title, content, settings }: TeamSectionProps) {
                 {member.image ? (
                   <img
                     src={member.image}
-                    alt={member.name}
+                    alt={getText(member, 'name') || ''}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 ) : (
@@ -64,10 +77,10 @@ export function TeamSection({ title, content, settings }: TeamSectionProps) {
                 )}
               </div>
               <CardContent className="p-4 text-center">
-                <h3 className="font-semibold text-lg">{member.name}</h3>
-                <p className="text-sm text-primary mb-2">{member.role}</p>
-                {member.bio && (
-                  <p className="text-sm text-muted-foreground line-clamp-3">{member.bio}</p>
+                <h3 className="font-semibold text-lg">{getText(member, 'name')}</h3>
+                <p className="text-sm text-primary mb-2">{getText(member, 'role')}</p>
+                {getText(member, 'bio') && (
+                  <p className="text-sm text-muted-foreground line-clamp-3">{getText(member, 'bio')}</p>
                 )}
               </CardContent>
             </Card>

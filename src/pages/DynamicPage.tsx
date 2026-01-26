@@ -14,26 +14,30 @@ interface SectionSettings {
   background_image?: string;
   background_color?: string;
   cta_text?: string;
+  cta_text_so?: string;
   cta_link?: string;
   button_text?: string;
+  button_text_so?: string;
   button_link?: string;
   video_url?: string;
   images?: string;
-  testimonials?: Array<{ quote: string; author: string; role?: string; image?: string }>;
-  members?: Array<{ name: string; role: string; image?: string; bio?: string }>;
-  features?: Array<{ title: string; description: string; icon?: string }>;
-  stats?: Array<{ value: string; label: string }>;
+  testimonials?: Array<{ quote: string; quote_so?: string; author: string; author_so?: string; role?: string; role_so?: string; image?: string }>;
+  members?: Array<{ name: string; name_so?: string; role: string; role_so?: string; image?: string; bio?: string; bio_so?: string }>;
+  features?: Array<{ title: string; title_so?: string; description: string; description_so?: string; icon?: string }>;
+  stats?: Array<{ value: string; value_so?: string; label: string; label_so?: string }>;
   columns?: number;
 }
 
 function HeroSection({ 
   title, 
   content, 
-  settings 
+  settings,
+  language,
 }: { 
   title: string | null; 
   content: string | null; 
   settings: SectionSettings;
+  language: string;
 }) {
   const style: React.CSSProperties = {
     backgroundColor: settings.background_color || 'hsl(var(--primary))',
@@ -41,6 +45,8 @@ function HeroSection({
     backgroundSize: 'cover',
     backgroundPosition: 'center',
   };
+
+  const ctaText = language === 'so' ? (settings.cta_text_so || settings.cta_text) : settings.cta_text;
 
   return (
     <section className="relative py-20 md:py-32 text-primary-foreground" style={style}>
@@ -50,9 +56,9 @@ function HeroSection({
       <div className="container-app relative z-10 text-center">
         {title && <h1 className="text-4xl md:text-6xl font-bold mb-6">{title}</h1>}
         {content && <p className="text-xl md:text-2xl max-w-3xl mx-auto mb-8 opacity-90">{content}</p>}
-        {settings.cta_text && settings.cta_link && (
+        {ctaText && settings.cta_link && (
           <Button size="lg" variant="secondary" asChild>
-            <Link to={settings.cta_link}>{settings.cta_text}</Link>
+            <Link to={settings.cta_link}>{ctaText}</Link>
           </Button>
         )}
       </div>
@@ -85,12 +91,16 @@ function ContentSection({
 function CTASection({ 
   title, 
   content, 
-  settings 
+  settings,
+  language,
 }: { 
   title: string | null; 
   content: string | null; 
   settings: SectionSettings;
+  language: string;
 }) {
+  const buttonText = language === 'so' ? (settings.button_text_so || settings.button_text) : settings.button_text;
+
   return (
     <section 
       className="py-16 md:py-24 text-primary-foreground"
@@ -99,9 +109,9 @@ function CTASection({
       <div className="container-app text-center">
         {title && <h2 className="text-3xl font-bold mb-4">{title}</h2>}
         {content && <p className="text-xl mb-8 opacity-90 max-w-2xl mx-auto">{content}</p>}
-        {settings.button_text && settings.button_link && (
+        {buttonText && settings.button_link && (
           <Button size="lg" variant="secondary" asChild>
-            <Link to={settings.button_link}>{settings.button_text}</Link>
+            <Link to={settings.button_link}>{buttonText}</Link>
           </Button>
         )}
       </div>
@@ -254,13 +264,13 @@ export default function DynamicPage() {
         let sectionContent = null;
         switch (section.section_type) {
           case 'hero':
-            sectionContent = <HeroSection key={section.id} title={title} content={content} settings={settings} />;
+            sectionContent = <HeroSection key={section.id} title={title} content={content} settings={settings} language={language} />;
             break;
           case 'content':
             sectionContent = <ContentSection key={section.id} title={title} content={content} />;
             break;
           case 'cta':
-            sectionContent = <CTASection key={section.id} title={title} content={content} settings={settings} />;
+            sectionContent = <CTASection key={section.id} title={title} content={content} settings={settings} language={language} />;
             break;
           case 'video':
             sectionContent = <VideoSection key={section.id} title={title} settings={settings} />;

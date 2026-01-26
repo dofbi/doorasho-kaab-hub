@@ -1,9 +1,12 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { icons, LucideIcon } from "lucide-react";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface Feature {
   title: string;
+  title_so?: string;
   description: string;
+  description_so?: string;
   icon?: string;
 }
 
@@ -27,6 +30,15 @@ function getIconComponent(iconName: string): LucideIcon {
 export function FeaturesSection({ title, content, settings }: FeaturesSectionProps) {
   const features = settings.features || [];
   const columns = settings.columns || 3;
+  const { language } = useLanguage();
+
+  const getText = (item: Feature, field: 'title' | 'description') => {
+    if (language === 'so') {
+      const soField = `${field}_so` as keyof Feature;
+      return (item[soField] as string) || item[field];
+    }
+    return item[field];
+  };
 
   if (features.length === 0) {
     return (
@@ -69,8 +81,8 @@ export function FeaturesSection({ title, content, settings }: FeaturesSectionPro
                   <div className="mb-4 inline-flex p-3 rounded-full bg-primary/10 group-hover:bg-primary/20 transition-colors">
                     <IconComponent className="h-6 w-6 text-primary" />
                   </div>
-                  <h3 className="font-semibold text-lg mb-2">{feature.title}</h3>
-                  <p className="text-muted-foreground text-sm">{feature.description}</p>
+                  <h3 className="font-semibold text-lg mb-2">{getText(feature, 'title')}</h3>
+                  <p className="text-muted-foreground text-sm">{getText(feature, 'description')}</p>
                 </CardContent>
               </Card>
             );
