@@ -1,13 +1,30 @@
-import { useEffect, useRef, lazy, Suspense } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import MarkerClusterGroup from "react-leaflet-cluster";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { MapPin, Calendar, AlertTriangle, ExternalLink } from "lucide-react";
+import "leaflet.heat";
+import { MapPin, Calendar, AlertTriangle, ExternalLink, Layers, Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { format } from "date-fns";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Database } from "@/integrations/supabase/types";
+
+// Extend L with heat layer
+declare module "leaflet" {
+  function heatLayer(
+    latlngs: Array<[number, number, number?]>,
+    options?: {
+      minOpacity?: number;
+      maxZoom?: number;
+      max?: number;
+      radius?: number;
+      blur?: number;
+      gradient?: { [key: number]: string };
+    }
+  ): L.Layer;
+}
 
 // Fix for default marker icons in Leaflet with Vite
 delete (L.Icon.Default.prototype as unknown as { _getIconUrl?: unknown })._getIconUrl;
@@ -44,6 +61,13 @@ const priorityColors: Record<string, string> = {
   medium: "#eab308",   // yellow
   high: "#f97316",     // orange
   critical: "#ef4444", // red
+};
+
+const priorityWeights: Record<string, number> = {
+  low: 0.3,
+  medium: 0.5,
+  high: 0.8,
+  critical: 1.0,
 };
 
 // Custom cluster icon
@@ -111,6 +135,53 @@ interface IncidentMapProps {
   onIncidentSelect?: (incident: Incident) => void;
 }
 
+// Heatmap layer component
+function HeatmapLayer({ incidents }: { incidents: Incident[] }) {
+  const map = useMap();
+  const heatLayerRef = useRef<L.Layer | null>(null);
+
+  useEffect(() => {
+    // Remove existing heat layer
+    if (heatLayerRef.current) {
+      map.removeLayer(heatLayerRef.current);
+    }
+
+    // Create heat data points with intensity based on priority
+    const heatData: [number, number, number][] = incidents
+      .filter((inc) => inc.latitude !== null && inc.longitude !== null)
+      .map((inc) => [
+        Number(inc.latitude),
+        Number(inc.longitude),
+        priorityWeights[inc.priority || "medium"] || 0.5,
+      ]);
+
+    if (heatData.length > 0) {
+      heatLayerRef.current = L.heatLayer(heatData, {
+        radius: 35,
+        blur: 25,
+        maxZoom: 12,
+        max: 1.0,
+        gradient: {
+          0.0: "#22c55e", // green - low density
+          0.3: "#84cc16", // lime
+          0.5: "#eab308", // yellow - medium density
+          0.7: "#f97316", // orange
+          1.0: "#ef4444", // red - high density / critical
+        },
+      });
+      heatLayerRef.current.addTo(map);
+    }
+
+    return () => {
+      if (heatLayerRef.current) {
+        map.removeLayer(heatLayerRef.current);
+      }
+    };
+  }, [incidents, map]);
+
+  return null;
+}
+
 // Component to handle map centering when an incident is selected
 function MapController({ selectedIncident }: { selectedIncident?: Incident | null }) {
   const map = useMap();
@@ -134,6 +205,7 @@ export function IncidentMap({
   onIncidentSelect 
 }: IncidentMapProps) {
   const mapRef = useRef<L.Map | null>(null);
+  const [layerMode, setLayerMode] = useState<"markers" | "heatmap">("markers");
 
   // Filter incidents with valid coordinates
   const mappableIncidents = incidents.filter(
@@ -180,127 +252,172 @@ export function IncidentMap({
         
         <MapController selectedIncident={selectedIncident} />
         
-        <MarkerClusterGroup
-          chunkedLoading
-          iconCreateFunction={createClusterCustomIcon}
-          maxClusterRadius={60}
-          spiderfyOnMaxZoom={true}
-          showCoverageOnHover={false}
-          zoomToBoundsOnClick={true}
-        >
-          {mappableIncidents.map((incident) => (
-            <Marker
-              key={incident.id}
-              position={[Number(incident.latitude!), Number(incident.longitude!)]}
-              icon={createIncidentIcon(incident.priority)}
-              eventHandlers={{
-                click: () => onIncidentSelect?.(incident),
-              }}
-            >
-              <Popup>
-                <div className="min-w-[220px] p-1">
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="font-mono text-sm text-primary font-medium">
-                      {incident.tracking_code}
-                    </span>
-                    <span
-                      className={`px-2 py-0.5 rounded text-xs font-medium ${
-                        statusConfig[incident.status].color
-                      }`}
-                    >
-                      {statusConfig[incident.status].label}
-                    </span>
-                  </div>
-                  
-                  <h4 className="font-semibold text-foreground text-base mb-2 line-clamp-2">
-                    {incident.title}
-                  </h4>
-                  
-                  <div className="space-y-1.5 text-sm mb-3">
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <AlertTriangle className="h-3.5 w-3.5" />
-                      <span>{incidentTypeLabels[incident.incident_type]}</span>
+        {layerMode === "heatmap" && (
+          <HeatmapLayer incidents={mappableIncidents} />
+        )}
+
+        {layerMode === "markers" && (
+          <MarkerClusterGroup
+            chunkedLoading
+            iconCreateFunction={createClusterCustomIcon}
+            maxClusterRadius={60}
+            spiderfyOnMaxZoom={true}
+            showCoverageOnHover={false}
+            zoomToBoundsOnClick={true}
+          >
+            {mappableIncidents.map((incident) => (
+              <Marker
+                key={incident.id}
+                position={[Number(incident.latitude!), Number(incident.longitude!)]}
+                icon={createIncidentIcon(incident.priority)}
+                eventHandlers={{
+                  click: () => onIncidentSelect?.(incident),
+                }}
+              >
+                <Popup>
+                  <div className="min-w-[220px] p-1">
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="font-mono text-sm text-primary font-medium">
+                        {incident.tracking_code}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded text-xs font-medium ${
+                          statusConfig[incident.status].color
+                        }`}
+                      >
+                        {statusConfig[incident.status].label}
+                      </span>
                     </div>
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <MapPin className="h-3.5 w-3.5" />
-                      <span className="line-clamp-1">{incident.location}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <Calendar className="h-3.5 w-3.5" />
-                      <span>{format(new Date(incident.created_at), "MMM d, yyyy")}</span>
-                    </div>
-                    {incident.priority && (
-                      <div className="flex items-center gap-2">
-                        <span 
-                          className="w-3 h-3 rounded-full" 
-                          style={{ backgroundColor: priorityColors[incident.priority] }}
-                        />
-                        <span className="capitalize">{incident.priority} Priority</span>
+                    
+                    <h4 className="font-semibold text-foreground text-base mb-2 line-clamp-2">
+                      {incident.title}
+                    </h4>
+                    
+                    <div className="space-y-1.5 text-sm mb-3">
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <AlertTriangle className="h-3.5 w-3.5" />
+                        <span>{incidentTypeLabels[incident.incident_type]}</span>
                       </div>
-                    )}
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <MapPin className="h-3.5 w-3.5" />
+                        <span className="line-clamp-1">{incident.location}</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <Calendar className="h-3.5 w-3.5" />
+                        <span>{format(new Date(incident.created_at), "MMM d, yyyy")}</span>
+                      </div>
+                      {incident.priority && (
+                        <div className="flex items-center gap-2">
+                          <span 
+                            className="w-3 h-3 rounded-full" 
+                            style={{ backgroundColor: priorityColors[incident.priority] }}
+                          />
+                          <span className="capitalize">{incident.priority} Priority</span>
+                        </div>
+                      )}
+                    </div>
+                    
+                    <Button 
+                      size="sm" 
+                      className="w-full"
+                      asChild
+                    >
+                      <Link to={`/admin/incidents/${incident.id}`}>
+                        <ExternalLink className="h-3.5 w-3.5 mr-1.5" />
+                        View Details
+                      </Link>
+                    </Button>
                   </div>
-                  
-                  <Button 
-                    size="sm" 
-                    className="w-full"
-                    asChild
-                  >
-                    <Link to={`/admin/incidents/${incident.id}`}>
-                      <ExternalLink className="h-3.5 w-3.5 mr-1.5" />
-                      View Details
-                    </Link>
-                  </Button>
-                </div>
-              </Popup>
-            </Marker>
-          ))}
-        </MarkerClusterGroup>
+                </Popup>
+              </Marker>
+            ))}
+          </MarkerClusterGroup>
+        )}
       </MapContainer>
+
+      {/* Layer Toggle */}
+      <div className="absolute top-4 left-4 z-[1000]">
+        <Tabs value={layerMode} onValueChange={(v) => setLayerMode(v as "markers" | "heatmap")}>
+          <TabsList className="bg-card/95 backdrop-blur-sm shadow-lg border border-border">
+            <TabsTrigger value="markers" className="gap-1.5">
+              <Layers className="h-4 w-4" />
+              Markers
+            </TabsTrigger>
+            <TabsTrigger value="heatmap" className="gap-1.5">
+              <Flame className="h-4 w-4" />
+              Heatmap
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </div>
       
       {/* Map Legend */}
       <div className="absolute bottom-4 left-4 z-[1000] bg-card/95 backdrop-blur-sm rounded-lg shadow-lg border border-border p-3 text-sm">
         <h4 className="font-semibold text-foreground mb-2 text-xs uppercase tracking-wide">Legend</h4>
         
         <div className="space-y-2">
-          <div>
-            <p className="text-muted-foreground text-xs mb-1">Incident Priority</p>
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-green-500 border border-white shadow-sm" />
-                <span className="text-foreground">Low</span>
+          {layerMode === "heatmap" ? (
+            <div>
+              <p className="text-muted-foreground text-xs mb-1">Incident Density</p>
+              <div className="flex items-center gap-1">
+                <div 
+                  className="h-3 w-24 rounded" 
+                  style={{
+                    background: "linear-gradient(to right, #22c55e, #84cc16, #eab308, #f97316, #ef4444)"
+                  }}
+                />
               </div>
-              <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-yellow-500 border border-white shadow-sm" />
-                <span className="text-foreground">Medium</span>
+              <div className="flex justify-between text-xs text-muted-foreground mt-1">
+                <span>Low</span>
+                <span>High</span>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-orange-500 border border-white shadow-sm" />
-                <span className="text-foreground">High</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-red-500 border border-white shadow-sm" />
-                <span className="text-foreground">Critical</span>
-              </div>
+              <p className="text-xs text-muted-foreground mt-2">
+                Intensity also reflects incident priority
+              </p>
             </div>
-          </div>
-          
-          <div className="border-t border-border pt-2">
-            <p className="text-muted-foreground text-xs mb-1">Cluster Size</p>
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-info border border-white shadow-sm" />
-                <span className="text-foreground">&lt; 10 incidents</span>
+          ) : (
+            <>
+              <div>
+                <p className="text-muted-foreground text-xs mb-1">Incident Priority</p>
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="w-3 h-3 rounded-full bg-green-500 border border-white shadow-sm" />
+                    <span className="text-foreground">Low</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-3 h-3 rounded-full bg-yellow-500 border border-white shadow-sm" />
+                    <span className="text-foreground">Medium</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-3 h-3 rounded-full bg-orange-500 border border-white shadow-sm" />
+                    <span className="text-foreground">High</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-3 h-3 rounded-full bg-red-500 border border-white shadow-sm" />
+                    <span className="text-foreground">Critical</span>
+                  </div>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-warning border border-white shadow-sm" />
-                <span className="text-foreground">10-49 incidents</span>
+              
+              <div className="border-t border-border pt-2">
+                <p className="text-muted-foreground text-xs mb-1">Cluster Size</p>
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="w-3 h-3 rounded-full bg-info border border-white shadow-sm" />
+                    <span className="text-foreground">&lt; 10 incidents</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-3 h-3 rounded-full bg-warning border border-white shadow-sm" />
+                    <span className="text-foreground">10-49 incidents</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-3 h-3 rounded-full bg-destructive border border-white shadow-sm" />
+                    <span className="text-foreground">50+ incidents</span>
+                  </div>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-destructive border border-white shadow-sm" />
-                <span className="text-foreground">50+ incidents</span>
-              </div>
-            </div>
-          </div>
+            </>
+          )}
         </div>
       </div>
 
