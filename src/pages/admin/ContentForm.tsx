@@ -22,6 +22,7 @@ import { AdminLayout } from "@/components/admin/AdminLayout";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { ArticlePreview } from "@/components/admin/ArticlePreview";
 import { VersionHistory } from "@/components/admin/VersionHistory";
+import { LessonEditor } from "@/components/admin/LessonEditor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -950,6 +951,11 @@ export default function ContentForm() {
                   </div>
                 </CardContent>
               </Card>
+            )}
+
+            {/* Lesson Editor - Only for courses when editing */}
+            {contentType === "course" && isEditing && id && (
+              <LessonEditor courseId={id} />
             )}
 
             {/* Version History - Only when editing */}
