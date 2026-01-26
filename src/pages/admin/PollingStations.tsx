@@ -10,8 +10,10 @@ import {
   Loader2,
   X,
   Check,
+  Upload,
 } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
+import { CSVImportDialog } from "@/components/admin/CSVImportDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -92,6 +94,7 @@ const defaultFormData = {
 export default function PollingStations() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [editingStation, setEditingStation] = useState<PollingStation | null>(null);
   const [deleteStation, setDeleteStation] = useState<PollingStation | null>(null);
   const [formData, setFormData] = useState(defaultFormData);
@@ -189,6 +192,43 @@ export default function PollingStations() {
     },
   });
 
+  const bulkImportMutation = useMutation({
+    mutationFn: async (stations: {
+      name: string;
+      address: string;
+      region: string | null;
+      hours: string | null;
+      phone: string | null;
+      capacity: string | null;
+      latitude: number | null;
+      longitude: number | null;
+      is_active: boolean;
+    }[]) => {
+      const payload = stations.map((s) => ({
+        ...s,
+        created_by: user?.id,
+      }));
+
+      const { error } = await supabase.from("polling_stations").insert(payload);
+      if (error) throw error;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["polling-stations"] });
+      toast({
+        title: "Import successful",
+        description: `${variables.length} polling station${variables.length !== 1 ? "s" : ""} imported successfully.`,
+      });
+      setIsImportOpen(false);
+    },
+    onError: (error) => {
+      toast({
+        title: "Import failed",
+        description: error.message || "Failed to import polling stations.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleOpenCreate = () => {
     setEditingStation(null);
     setFormData(defaultFormData);
@@ -247,10 +287,16 @@ export default function PollingStations() {
             </p>
           </div>
 
-          <Button onClick={handleOpenCreate}>
-            <Plus className="h-4 w-4 mr-2" />
-            Add Station
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={() => setIsImportOpen(true)}>
+              <Upload className="h-4 w-4 mr-2" />
+              Import CSV
+            </Button>
+            <Button onClick={handleOpenCreate}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Station
+            </Button>
+          </div>
         </div>
 
         {/* Search */}
@@ -562,6 +608,14 @@ export default function PollingStations() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* CSV Import Dialog */}
+      <CSVImportDialog
+        open={isImportOpen}
+        onOpenChange={setIsImportOpen}
+        onImport={(stations) => bulkImportMutation.mutate(stations)}
+        isImporting={bulkImportMutation.isPending}
+      />
     </AdminLayout>
   );
 }
