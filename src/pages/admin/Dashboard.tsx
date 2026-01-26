@@ -12,6 +12,8 @@ import {
   BarChart3,
   Gauge,
   X,
+  Map,
+  BarChart2,
 } from "lucide-react";
 import { subDays, startOfDay, endOfDay, isWithinInterval } from "date-fns";
 import { formatDistanceToNow } from "date-fns";
@@ -20,6 +22,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatusChart } from "@/components/admin/charts/StatusChart";
 import { TypeChart } from "@/components/admin/charts/TypeChart";
 import { RegionChart } from "@/components/admin/charts/RegionChart";
@@ -28,6 +31,7 @@ import { PriorityChart } from "@/components/admin/charts/PriorityChart";
 import { AnimatedStatCard } from "@/components/admin/dashboard/AnimatedStatCard";
 import { DashboardDateFilter, DateRangePreset } from "@/components/admin/dashboard/DashboardDateFilter";
 import { DashboardActions, AutoRefreshInterval } from "@/components/admin/dashboard/DashboardActions";
+import { DashboardMapWidget } from "@/components/admin/dashboard/DashboardMapWidget";
 import type { Database } from "@/integrations/supabase/types";
 
 type IncidentType = Database["public"]["Enums"]["incident_type"];
@@ -44,6 +48,8 @@ interface Incident {
   region: string | null;
   created_at: string;
   description: string;
+  latitude: number | null;
+  longitude: number | null;
 }
 
 interface StatusCount {
@@ -122,6 +128,7 @@ export default function AdminDashboard() {
   const [datePreset, setDatePreset] = useState<DateRangePreset>("30days");
   const [customDateRange, setCustomDateRange] = useState<DateRange>({ from: undefined, to: undefined });
   const [autoRefreshInterval, setAutoRefreshInterval] = useState<AutoRefreshInterval>("off");
+  const [showMapWidget, setShowMapWidget] = useState(false);
   const [activeFilters, setActiveFilters] = useState<ActiveFilters>({
     status: null,
     type: null,
@@ -533,22 +540,52 @@ export default function AdminDashboard() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-          {/* Incidents by Region */}
+          {/* Incidents by Region OR Map Widget */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.5 }}
             className="card-elevated p-6"
           >
-            <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-              <MapPin className="h-5 w-5 text-primary" />
-              Incidents by Region
-              <span className="text-xs text-muted-foreground font-normal ml-auto">
-                Click to filter
-              </span>
-            </h2>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-semibold text-foreground flex items-center gap-2">
+                {showMapWidget ? (
+                  <>
+                    <Map className="h-5 w-5 text-primary" />
+                    Incident Locations
+                  </>
+                ) : (
+                  <>
+                    <MapPin className="h-5 w-5 text-primary" />
+                    Incidents by Region
+                  </>
+                )}
+              </h2>
+              <Tabs
+                value={showMapWidget ? "map" : "chart"}
+                onValueChange={(v) => setShowMapWidget(v === "map")}
+              >
+                <TabsList className="h-8">
+                  <TabsTrigger value="chart" className="h-7 px-3 text-xs gap-1">
+                    <BarChart2 className="h-3.5 w-3.5" />
+                    Chart
+                  </TabsTrigger>
+                  <TabsTrigger value="map" className="h-7 px-3 text-xs gap-1">
+                    <Map className="h-3.5 w-3.5" />
+                    Map
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </div>
             {isLoading ? (
               <Skeleton className="h-[300px] w-full" />
+            ) : showMapWidget ? (
+              <div className="h-[300px]">
+                <DashboardMapWidget
+                  incidents={filteredIncidents}
+                  onExpandClick={() => navigate("/admin/incidents?view=map")}
+                />
+              </div>
             ) : (
               <RegionChart
                 data={regionCounts}
