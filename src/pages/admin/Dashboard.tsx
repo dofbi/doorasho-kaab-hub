@@ -9,6 +9,7 @@ import {
   ArrowRight,
   MapPin,
   BarChart3,
+  Gauge,
 } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,6 +18,7 @@ import { StatusChart } from "@/components/admin/charts/StatusChart";
 import { TypeChart } from "@/components/admin/charts/TypeChart";
 import { RegionChart } from "@/components/admin/charts/RegionChart";
 import { TrendChart } from "@/components/admin/charts/TrendChart";
+import { PriorityChart } from "@/components/admin/charts/PriorityChart";
 import type { Database } from "@/integrations/supabase/types";
 
 type IncidentType = Database["public"]["Enums"]["incident_type"];
@@ -38,6 +40,11 @@ interface RegionCount {
   count: number;
 }
 
+interface PriorityCount {
+  priority: string;
+  count: number;
+}
+
 const statusConfig: Record<IncidentStatus, { label: string; color: string; icon: typeof FileText }> = {
   submitted: { label: "Submitted", color: "bg-slate-100 text-slate-700", icon: FileText },
   verified: { label: "Verified", color: "bg-blue-100 text-blue-700", icon: CheckCircle2 },
@@ -53,6 +60,7 @@ export default function AdminDashboard() {
   const [statusCounts, setStatusCounts] = useState<StatusCount[]>([]);
   const [typeCounts, setTypeCounts] = useState<TypeCount[]>([]);
   const [regionCounts, setRegionCounts] = useState<RegionCount[]>([]);
+  const [priorityCounts, setPriorityCounts] = useState<PriorityCount[]>([]);
   const [allIncidents, setAllIncidents] = useState<{ created_at: string }[]>([]);
   const [recentIncidents, setRecentIncidents] = useState<any[]>([]);
 
@@ -96,12 +104,24 @@ export default function AdminDashboard() {
           // Count by region
           const regionCountsMap: Record<string, number> = {};
 
+          // Count by priority
+          const priorityCountsMap: Record<string, number> = {
+            low: 0,
+            medium: 0,
+            high: 0,
+            critical: 0,
+          };
+
           incidents.forEach((incident) => {
             statusCountsMap[incident.status]++;
             typeCountsMap[incident.incident_type]++;
             
             if (incident.region) {
               regionCountsMap[incident.region] = (regionCountsMap[incident.region] || 0) + 1;
+            }
+
+            if (incident.priority) {
+              priorityCountsMap[incident.priority] = (priorityCountsMap[incident.priority] || 0) + 1;
             }
           });
 
@@ -122,6 +142,13 @@ export default function AdminDashboard() {
           setRegionCounts(
             Object.entries(regionCountsMap).map(([region, count]) => ({
               region,
+              count,
+            }))
+          );
+
+          setPriorityCounts(
+            Object.entries(priorityCountsMap).map(([priority, count]) => ({
+              priority,
               count,
             }))
           );
@@ -261,6 +288,21 @@ export default function AdminDashboard() {
             )}
           </div>
 
+          {/* Incidents by Priority */}
+          <div className="card-elevated p-6">
+            <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
+              <Gauge className="h-5 w-5 text-primary" />
+              Incidents by Priority
+            </h2>
+            {isLoading ? (
+              <Skeleton className="h-[300px] w-full" />
+            ) : (
+              <PriorityChart data={priorityCounts} />
+            )}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           {/* Incidents by Region */}
           <div className="card-elevated p-6">
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
