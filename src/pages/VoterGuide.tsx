@@ -284,6 +284,7 @@ export default function VoterGuide() {
                   stations={filteredStations || []} 
                   selectedStation={selectedStation}
                   onStationSelect={handleStationSelect}
+                  userLocation={userLocation}
                 />
               </Suspense>
             </div>
