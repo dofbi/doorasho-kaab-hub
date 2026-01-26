@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { 
   BookOpen, 
   Download, 
@@ -8,108 +9,59 @@ import {
   Shield,
   Filter,
   ChevronRight,
-  ExternalLink
+  ExternalLink,
+  Loader2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Layout } from "@/components/layout/Layout";
+import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
 const categories = ["All", "Laws", "Guidelines", "Policies", "Reports", "Manuals"];
 
-const resources = [
-  {
-    id: 1,
-    title: "National Electoral Law 2024",
-    description: "The comprehensive legal framework governing all electoral processes in the country.",
-    category: "Laws",
-    type: "PDF",
-    size: "2.4 MB",
-    date: "December 2024",
-    icon: Scale,
-  },
-  {
-    id: 2,
-    title: "Voter Registration Guidelines",
-    description: "Official guidelines for voter registration procedures and requirements.",
-    category: "Guidelines",
-    type: "PDF",
-    size: "1.8 MB",
-    date: "January 2025",
-    icon: BookOpen,
-  },
-  {
-    id: 3,
-    title: "Election Security Protocol",
-    description: "Security measures and protocols for election day operations.",
-    category: "Policies",
-    type: "PDF",
-    size: "890 KB",
-    date: "January 2025",
-    icon: Shield,
-  },
-  {
-    id: 4,
-    title: "Polling Station Officer Manual",
-    description: "Complete training manual for polling station officers and staff.",
-    category: "Manuals",
-    type: "PDF",
-    size: "5.2 MB",
-    date: "November 2024",
-    icon: FileText,
-  },
-  {
-    id: 5,
-    title: "Campaign Finance Regulations",
-    description: "Rules and limits governing campaign financing and expenditure reporting.",
-    category: "Laws",
-    type: "PDF",
-    size: "1.2 MB",
-    date: "October 2024",
-    icon: Scale,
-  },
-  {
-    id: 6,
-    title: "Accessibility Standards for Polling Stations",
-    description: "Requirements for ensuring polling stations are accessible to all voters.",
-    category: "Guidelines",
-    type: "PDF",
-    size: "720 KB",
-    date: "December 2024",
-    icon: BookOpen,
-  },
-  {
-    id: 7,
-    title: "Media Coverage Guidelines",
-    description: "Guidelines for media coverage during the election period.",
-    category: "Policies",
-    type: "PDF",
-    size: "540 KB",
-    date: "January 2025",
-    icon: FileText,
-  },
-  {
-    id: 8,
-    title: "2024 Election Commission Annual Report",
-    description: "Comprehensive report on electoral activities and achievements.",
-    category: "Reports",
-    type: "PDF",
-    size: "8.5 MB",
-    date: "January 2025",
-    icon: FileText,
-  },
-];
+const categoryIcons: Record<string, React.ElementType> = {
+  Laws: Scale,
+  Guidelines: BookOpen,
+  Policies: Shield,
+  Reports: FileText,
+  Manuals: FileText,
+};
 
 export default function Resources() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
 
-  const filteredResources = resources.filter(resource => {
+  const { data: resources, isLoading } = useQuery({
+    queryKey: ["public-resources"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("content_items")
+        .select("*")
+        .eq("content_type", "resource")
+        .eq("is_published", true)
+        .order("created_at", { ascending: false });
+      
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const filteredResources = resources?.filter(resource => {
     const categoryMatch = selectedCategory === "All" || resource.category === selectedCategory;
     const searchMatch = resource.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                       resource.description.toLowerCase().includes(searchQuery.toLowerCase());
+                       resource.excerpt?.toLowerCase().includes(searchQuery.toLowerCase());
     return categoryMatch && searchMatch;
-  });
+  }) ?? [];
+
+  const getMetadata = (resource: typeof resources extends (infer T)[] | null | undefined ? T : never) => {
+    const metadata = resource.metadata as Record<string, string | number | boolean | null> | null;
+    return {
+      file_url: metadata?.file_url as string | undefined,
+      file_size: metadata?.file_size as string | undefined,
+      file_type: metadata?.file_type as string | undefined,
+    };
+  };
 
   return (
     <Layout>
@@ -163,7 +115,11 @@ export default function Resources() {
 
       {/* Resources Grid */}
       <section className="container-app py-8 lg:py-12">
-        {filteredResources.length === 0 ? (
+        {isLoading ? (
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          </div>
+        ) : filteredResources.length === 0 ? (
           <div className="text-center py-12">
             <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
             <p className="text-lg font-medium text-foreground">No resources found</p>
@@ -171,42 +127,57 @@ export default function Resources() {
           </div>
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
-            {filteredResources.map((resource) => (
-              <div 
-                key={resource.id}
-                className="card-elevated p-5 flex gap-4 group"
-              >
-                <div className="h-12 w-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                  <resource.icon className="h-6 w-6" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <span className="text-xs font-medium text-secondary">{resource.category}</span>
-                      <h3 className="font-semibold text-foreground mt-1 group-hover:text-primary transition-colors">
-                        {resource.title}
-                      </h3>
+            {filteredResources.map((resource) => {
+              const Icon = categoryIcons[resource.category || ""] || FileText;
+              const meta = getMetadata(resource);
+
+              return (
+                <div 
+                  key={resource.id}
+                  className="card-elevated p-5 flex gap-4 group"
+                >
+                  <div className="h-12 w-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                    <Icon className="h-6 w-6" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="text-xs font-medium text-secondary">{resource.category}</span>
+                        <h3 className="font-semibold text-foreground mt-1 group-hover:text-primary transition-colors">
+                          {resource.title}
+                        </h3>
+                      </div>
+                    </div>
+                    <p className="text-sm text-muted-foreground mt-2 line-clamp-2">{resource.excerpt}</p>
+                    <div className="flex items-center justify-between mt-4">
+                      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                        {meta.file_type && (
+                          <span className="px-2 py-0.5 rounded bg-muted">{meta.file_type}</span>
+                        )}
+                        {meta.file_size && <span>{meta.file_size}</span>}
+                        <span>{new Date(resource.created_at).toLocaleDateString("en-US", { month: "long", year: "numeric" })}</span>
+                      </div>
+                      <div className="flex gap-2">
+                        {meta.file_url && (
+                          <>
+                            <Button variant="ghost" size="sm" asChild>
+                              <a href={meta.file_url} target="_blank" rel="noopener noreferrer">
+                                <ExternalLink className="h-4 w-4" />
+                              </a>
+                            </Button>
+                            <Button variant="ghost" size="sm" asChild>
+                              <a href={meta.file_url} download>
+                                <Download className="h-4 w-4" />
+                              </a>
+                            </Button>
+                          </>
+                        )}
+                      </div>
                     </div>
                   </div>
-                  <p className="text-sm text-muted-foreground mt-2 line-clamp-2">{resource.description}</p>
-                  <div className="flex items-center justify-between mt-4">
-                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                      <span className="px-2 py-0.5 rounded bg-muted">{resource.type}</span>
-                      <span>{resource.size}</span>
-                      <span>{resource.date}</span>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button variant="ghost" size="sm">
-                        <ExternalLink className="h-4 w-4" />
-                      </Button>
-                      <Button variant="ghost" size="sm">
-                        <Download className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 

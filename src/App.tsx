@@ -19,6 +19,8 @@ import AdminIncidents from "./pages/admin/Incidents";
 import AdminIncidentDetail from "./pages/admin/IncidentDetail";
 import AdminUsers from "./pages/admin/Users";
 import AdminSettings from "./pages/admin/Settings";
+import AdminContent from "./pages/admin/Content";
+import AdminContentForm from "./pages/admin/ContentForm";
 import AcceptInvite from "./pages/admin/AcceptInvite";
 import ForgotPassword from "./pages/admin/ForgotPassword";
 import ResetPassword from "./pages/admin/ResetPassword";
@@ -84,6 +86,30 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <AdminSettings />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/content"
+              element={
+                <ProtectedRoute>
+                  <AdminContent />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/content/:type/new"
+              element={
+                <ProtectedRoute>
+                  <AdminContentForm />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/content/:type/:id"
+              element={
+                <ProtectedRoute>
+                  <AdminContentForm />
                 </ProtectedRoute>
               }
             />
