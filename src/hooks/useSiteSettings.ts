@@ -51,7 +51,104 @@ export interface BrandingSettings {
   favicon_url: string | null;
 }
 
-export interface SiteSetting<T = HeaderSettings | FooterSettings | BrandingSettings> {
+// System Page Settings Types
+export interface CTAButton {
+  text: string;
+  text_so: string;
+  link: string;
+  variant: "primary" | "outline";
+}
+
+export interface HeroSettings {
+  title: string;
+  title_so: string;
+  title_line2?: string;
+  title_line2_so?: string;
+  title_line3?: string;
+  title_line3_so?: string;
+  subtitle: string;
+  subtitle_so: string;
+  cta_buttons?: CTAButton[];
+}
+
+export interface StatItem {
+  value: string;
+  label: string;
+  label_so: string;
+  icon: string;
+}
+
+export interface CategoryItem {
+  key: string;
+  label: string;
+  label_so: string;
+  visible: boolean;
+}
+
+export interface QuickActionItem {
+  key: string;
+  visible: boolean;
+  icon: string;
+  title: string;
+  title_so: string;
+  description: string;
+  description_so: string;
+}
+
+export interface InfoBanner {
+  visible: boolean;
+  title: string;
+  title_so: string;
+  description: string;
+  description_so: string;
+}
+
+export interface HomePageSettings {
+  hero: HeroSettings;
+  stats: StatItem[];
+  quick_actions: QuickActionItem[];
+}
+
+export interface LearnPageSettings {
+  hero: HeroSettings;
+  stats: StatItem[];
+  categories: CategoryItem[];
+}
+
+export interface VoterGuidePageSettings {
+  hero: HeroSettings;
+}
+
+export interface UpdatesPageSettings {
+  hero: HeroSettings;
+  categories: CategoryItem[];
+  regions: CategoryItem[];
+}
+
+export interface ReportPageSettings {
+  hero: HeroSettings;
+  info_banner: InfoBanner;
+}
+
+export interface TrackPageSettings {
+  hero: HeroSettings;
+}
+
+export interface ResourcesPageSettings {
+  hero: HeroSettings;
+  categories: CategoryItem[];
+}
+
+export type SystemPageSettingsValue = 
+  | HomePageSettings 
+  | LearnPageSettings 
+  | VoterGuidePageSettings 
+  | UpdatesPageSettings 
+  | ReportPageSettings 
+  | TrackPageSettings 
+  | ResourcesPageSettings;
+
+export interface SiteSetting<T = HeaderSettings | FooterSettings | BrandingSettings | SystemPageSettingsValue> {
   id: string;
   setting_key: string;
   setting_value: T;
@@ -73,14 +170,14 @@ export function useSiteSettings() {
         settings[setting.setting_key] = {
           id: setting.id,
           setting_key: setting.setting_key,
-          setting_value: setting.setting_value as unknown as HeaderSettings | FooterSettings | BrandingSettings,
+          setting_value: setting.setting_value as unknown as HeaderSettings | FooterSettings | BrandingSettings | SystemPageSettingsValue,
           updated_by: setting.updated_by,
           updated_at: setting.updated_at,
         };
       });
       return settings;
     },
-    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
+    staleTime: 5 * 60 * 1000,
   });
 }
 
@@ -108,6 +205,63 @@ export function useBrandingSettings() {
   };
 }
 
+// System Page Settings Hooks
+export function useHomePageSettings() {
+  const { data, ...rest } = useSiteSettings();
+  return {
+    ...rest,
+    data: data?.page_home?.setting_value as HomePageSettings | undefined,
+  };
+}
+
+export function useLearnPageSettings() {
+  const { data, ...rest } = useSiteSettings();
+  return {
+    ...rest,
+    data: data?.page_learn?.setting_value as LearnPageSettings | undefined,
+  };
+}
+
+export function useVoterGuidePageSettings() {
+  const { data, ...rest } = useSiteSettings();
+  return {
+    ...rest,
+    data: data?.page_voter_guide?.setting_value as VoterGuidePageSettings | undefined,
+  };
+}
+
+export function useUpdatesPageSettings() {
+  const { data, ...rest } = useSiteSettings();
+  return {
+    ...rest,
+    data: data?.page_updates?.setting_value as UpdatesPageSettings | undefined,
+  };
+}
+
+export function useReportPageSettings() {
+  const { data, ...rest } = useSiteSettings();
+  return {
+    ...rest,
+    data: data?.page_report?.setting_value as ReportPageSettings | undefined,
+  };
+}
+
+export function useTrackPageSettings() {
+  const { data, ...rest } = useSiteSettings();
+  return {
+    ...rest,
+    data: data?.page_track?.setting_value as TrackPageSettings | undefined,
+  };
+}
+
+export function useResourcesPageSettings() {
+  const { data, ...rest } = useSiteSettings();
+  return {
+    ...rest,
+    data: data?.page_resources?.setting_value as ResourcesPageSettings | undefined,
+  };
+}
+
 export function useUpdateSiteSetting() {
   const queryClient = useQueryClient();
 
@@ -117,7 +271,7 @@ export function useUpdateSiteSetting() {
       value,
     }: {
       settingKey: string;
-      value: HeaderSettings | FooterSettings | BrandingSettings;
+      value: HeaderSettings | FooterSettings | BrandingSettings | SystemPageSettingsValue;
     }) => {
       const { data, error } = await supabase
         .from("site_settings")

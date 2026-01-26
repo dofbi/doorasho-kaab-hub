@@ -17,8 +17,8 @@ import { Input } from "@/components/ui/input";
 import { Layout } from "@/components/layout/Layout";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-
-const categories = ["All", "Laws", "Guidelines", "Policies", "Reports", "Manuals"];
+import { useLanguage } from "@/contexts/LanguageContext";
+import { useResourcesPageSettings } from "@/hooks/useSiteSettings";
 
 const categoryIcons: Record<string, React.ElementType> = {
   Laws: Scale,
@@ -31,6 +31,16 @@ const categoryIcons: Record<string, React.ElementType> = {
 export default function Resources() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
+  const { language } = useLanguage();
+  const { data: pageSettings } = useResourcesPageSettings();
+
+  // Get localized text helper
+  const getText = (en: string | undefined, so: string | undefined) => {
+    return language === "so" && so ? so : en || "";
+  };
+
+  const hero = pageSettings?.hero;
+  const categories = pageSettings?.categories?.filter(c => c.visible) || [];
 
   const { data: resources, isLoading } = useQuery({
     queryKey: ["public-resources"],
@@ -68,9 +78,9 @@ export default function Resources() {
       {/* Hero */}
       <section className="gradient-hero text-primary-foreground py-12 lg:py-16">
         <div className="container-app">
-          <h1 className="text-3xl lg:text-4xl font-bold">Resources</h1>
+          <h1 className="text-3xl lg:text-4xl font-bold">{getText(hero?.title, hero?.title_so) || "Resources"}</h1>
           <p className="mt-2 text-primary-foreground/80 max-w-2xl">
-            Access official election laws, guidelines, policies, and educational materials.
+            {getText(hero?.subtitle, hero?.subtitle_so) || "Access official election laws, guidelines, policies, and educational materials."}
           </p>
         </div>
       </section>
@@ -84,7 +94,7 @@ export default function Resources() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
               <Input
                 type="text"
-                placeholder="Search resources..."
+                placeholder={language === "so" ? "Raadi agabka..." : "Search resources..."}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-10"
@@ -96,16 +106,16 @@ export default function Resources() {
               <Filter className="h-4 w-4 text-muted-foreground shrink-0" />
               {categories.map((category) => (
                 <button
-                  key={category}
-                  onClick={() => setSelectedCategory(category)}
+                  key={category.key}
+                  onClick={() => setSelectedCategory(category.key)}
                   className={cn(
                     "px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors",
-                    selectedCategory === category
+                    selectedCategory === category.key
                       ? "bg-primary text-primary-foreground"
                       : "bg-muted text-muted-foreground hover:bg-muted/80"
                   )}
                 >
-                  {category}
+                  {getText(category.label, category.label_so)}
                 </button>
               ))}
             </div>
@@ -122,8 +132,12 @@ export default function Resources() {
         ) : filteredResources.length === 0 ? (
           <div className="text-center py-12">
             <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-            <p className="text-lg font-medium text-foreground">No resources found</p>
-            <p className="text-muted-foreground mt-1">Try adjusting your search or filter criteria</p>
+            <p className="text-lg font-medium text-foreground">
+              {language === "so" ? "Ma jiraan agab la helay" : "No resources found"}
+            </p>
+            <p className="text-muted-foreground mt-1">
+              {language === "so" ? "Isku day inaad wax ka baddasho raadintaada" : "Try adjusting your search or filter criteria"}
+            </p>
           </div>
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
@@ -188,8 +202,12 @@ export default function Resources() {
               <Shield className="h-5 w-5 text-muted-foreground" />
             </div>
             <div className="flex-1">
-              <h4 className="font-medium text-foreground group-hover:text-primary transition-colors">Privacy Policy</h4>
-              <p className="text-sm text-muted-foreground">How we protect your data</p>
+              <h4 className="font-medium text-foreground group-hover:text-primary transition-colors">
+                {language === "so" ? "Siyaasadda Gaarsiimaynta" : "Privacy Policy"}
+              </h4>
+              <p className="text-sm text-muted-foreground">
+                {language === "so" ? "Sida aan u ilaalineyno xogtaada" : "How we protect your data"}
+              </p>
             </div>
             <ChevronRight className="h-5 w-5 text-muted-foreground" />
           </a>
@@ -198,8 +216,12 @@ export default function Resources() {
               <FileText className="h-5 w-5 text-muted-foreground" />
             </div>
             <div className="flex-1">
-              <h4 className="font-medium text-foreground group-hover:text-primary transition-colors">Terms of Use</h4>
-              <p className="text-sm text-muted-foreground">Platform usage terms</p>
+              <h4 className="font-medium text-foreground group-hover:text-primary transition-colors">
+                {language === "so" ? "Shuruudaha Isticmaalka" : "Terms of Use"}
+              </h4>
+              <p className="text-sm text-muted-foreground">
+                {language === "so" ? "Shuruudaha isticmaalka maddalka" : "Platform usage terms"}
+              </p>
             </div>
             <ChevronRight className="h-5 w-5 text-muted-foreground" />
           </a>
@@ -208,8 +230,12 @@ export default function Resources() {
               <BookOpen className="h-5 w-5 text-muted-foreground" />
             </div>
             <div className="flex-1">
-              <h4 className="font-medium text-foreground group-hover:text-primary transition-colors">Accessibility</h4>
-              <p className="text-sm text-muted-foreground">Our commitment to access</p>
+              <h4 className="font-medium text-foreground group-hover:text-primary transition-colors">
+                {language === "so" ? "Helitaanka" : "Accessibility"}
+              </h4>
+              <p className="text-sm text-muted-foreground">
+                {language === "so" ? "Ballanqaadkayaga helitaanka" : "Our commitment to access"}
+              </p>
             </div>
             <ChevronRight className="h-5 w-5 text-muted-foreground" />
           </a>

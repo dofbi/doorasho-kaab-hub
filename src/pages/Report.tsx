@@ -10,6 +10,7 @@ import { DynamicFormField } from "@/components/report/DynamicFormField";
 import { SystemFieldRenderer } from "@/components/report/SystemFieldRenderer";
 import { StepProgress } from "@/components/report/StepProgress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useReportPageSettings } from "@/hooks/useSiteSettings";
 import type { IncidentFormField } from "@/hooks/useIncidentForm";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -26,6 +27,15 @@ export default function Report() {
   const { t, language } = useLanguage();
   const { data: formFields, isLoading: isLoadingFields } = useActiveFormFields();
   const saveFormResponses = useSaveFormResponses();
+  const { data: pageSettings } = useReportPageSettings();
+
+  // Get localized text helper
+  const getText = (en: string | undefined, so: string | undefined) => {
+    return language === "so" && so ? so : en || "";
+  };
+
+  const hero = pageSettings?.hero;
+  const infoBanner = pageSettings?.info_banner;
 
   // Form state
   const [formData, setFormData] = useState<Record<string, unknown>>({
@@ -66,7 +76,6 @@ export default function Report() {
       }
     });
 
-    // Add remaining fields as last step
     if (currentStepFields.length > 0) {
       steps.push(currentStepFields);
     }
@@ -83,19 +92,16 @@ export default function Report() {
     
     formFields.forEach((field, index) => {
       if (field.field_type === "page_break") {
-        // Next step label comes from this page break
         const label = language === "so" && field.label_so ? field.label_so : field.label;
         labels[stepIndex + 1] = label;
         stepIndex++;
       } else if (index === 0 || formFields[index - 1]?.field_type !== "page_break") {
-        // First step or first field after page break
         if (!labels[stepIndex]) {
           labels[stepIndex] = t('report.stepDefault');
         }
       }
     });
 
-    // Ensure we have labels for all steps
     for (let i = 0; i < formSteps.length; i++) {
       if (!labels[i]) {
         labels[i] = `${t('report.step')} ${i + 1}`;
@@ -114,7 +120,6 @@ export default function Report() {
     currentFields.forEach((field) => {
       if (field.is_required) {
         if (field.is_system_field) {
-          // System field validation
           const key = field.system_field_key;
           if (key === "incident_type" && !formData.incidentType) {
             newErrors.incidentType = t('report.validation.incidentTypeRequired');
@@ -129,7 +134,6 @@ export default function Report() {
             newErrors.description = t('report.validation.descriptionMin');
           }
         } else {
-          // Custom field validation
           const value = customFieldValues[field.id];
           if (!value || (typeof value === "string" && value.trim() === "")) {
             newErrors[field.id] = t('report.validation.fieldRequired');
@@ -181,7 +185,6 @@ export default function Report() {
     try {
       const code = generateTrackingCode();
       
-      // Upload evidence files
       const uploadedFilePaths: string[] = [];
       if (files.length > 0) {
         for (const file of files) {
@@ -198,11 +201,9 @@ export default function Report() {
         }
       }
       
-      // Create title
       const incidentTypeLabel = t(`report.types.${formData.incidentType}`);
       const title = `${incidentTypeLabel} - ${(formData.location as string).substring(0, 50)}`;
       
-      // Insert incident
       const { data: incident, error } = await supabase
         .from("incidents")
         .insert({
@@ -228,7 +229,6 @@ export default function Report() {
 
       if (error) throw error;
 
-      // Save custom field responses
       if (incident && formFields) {
         const customFields = formFields.filter(f => !f.is_system_field && f.field_type !== "page_break");
         const responses = customFields
@@ -317,8 +317,8 @@ export default function Report() {
       {/* Hero */}
       <section className="gradient-hero text-primary-foreground py-12 lg:py-16">
         <div className="container-app">
-          <h1 className="text-3xl lg:text-4xl font-bold">{t('report.title')}</h1>
-          <p className="mt-2 text-primary-foreground/80 max-w-2xl">{t('report.subtitle')}</p>
+          <h1 className="text-3xl lg:text-4xl font-bold">{getText(hero?.title, hero?.title_so) || t('report.title')}</h1>
+          <p className="mt-2 text-primary-foreground/80 max-w-2xl">{getText(hero?.subtitle, hero?.subtitle_so) || t('report.subtitle')}</p>
         </div>
       </section>
 
@@ -326,13 +326,15 @@ export default function Report() {
       <section className="container-app py-8 lg:py-12">
         <div className="max-w-2xl mx-auto">
           {/* Info Banner */}
-          <div className="mb-8 p-4 rounded-xl bg-info/10 border border-info/20 flex gap-3">
-            <Info className="h-5 w-5 text-info shrink-0 mt-0.5" />
-            <div className="text-sm">
-              <p className="font-medium text-foreground">{t('report.infoBanner.title')}</p>
-              <p className="text-muted-foreground mt-1">{t('report.infoBanner.description')}</p>
+          {infoBanner?.visible !== false && (
+            <div className="mb-8 p-4 rounded-xl bg-info/10 border border-info/20 flex gap-3">
+              <Info className="h-5 w-5 text-info shrink-0 mt-0.5" />
+              <div className="text-sm">
+                <p className="font-medium text-foreground">{getText(infoBanner?.title, infoBanner?.title_so) || t('report.infoBanner.title')}</p>
+                <p className="text-muted-foreground mt-1">{getText(infoBanner?.description, infoBanner?.description_so) || t('report.infoBanner.description')}</p>
+              </div>
             </div>
-          </div>
+          )}
 
           {isLoadingFields ? (
             <div className="space-y-6">

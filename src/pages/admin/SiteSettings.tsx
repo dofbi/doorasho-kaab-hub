@@ -19,7 +19,9 @@ import {
   Layout,
   Palette,
   Globe,
+  FileText,
 } from "lucide-react";
+import { SystemPagesEditor } from "@/components/admin/settings/SystemPagesEditor";
 import {
   useSiteSettings,
   useUpdateSiteSetting,
@@ -559,10 +561,14 @@ export default function SiteSettings() {
         </div>
 
         <Tabs defaultValue="header" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 max-w-md">
+          <TabsList className="grid w-full grid-cols-4 max-w-lg">
             <TabsTrigger value="header">Header</TabsTrigger>
             <TabsTrigger value="footer">Footer</TabsTrigger>
             <TabsTrigger value="branding">Branding</TabsTrigger>
+            <TabsTrigger value="pages">
+              <FileText className="h-4 w-4 mr-1" />
+              Pages
+            </TabsTrigger>
           </TabsList>
           <TabsContent value="header" className="mt-6">
             <HeaderSettingsTab />
@@ -572,6 +578,9 @@ export default function SiteSettings() {
           </TabsContent>
           <TabsContent value="branding" className="mt-6">
             <BrandingSettingsTab />
+          </TabsContent>
+          <TabsContent value="pages" className="mt-6">
+            <SystemPagesEditor />
           </TabsContent>
         </Tabs>
       </div>
