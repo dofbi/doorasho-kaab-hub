@@ -20,6 +20,8 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
 import { Layout } from "@/components/layout/Layout";
 import { supabase } from "@/integrations/supabase/client";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { useVoterGuidePageSettings } from "@/hooks/useSiteSettings";
 
 // Lazy load the map component to avoid SSR issues with Leaflet
 const PollingStationMap = lazy(() => 
@@ -66,6 +68,8 @@ const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: numbe
 };
 
 export default function VoterGuide() {
+  const { language } = useLanguage();
+  const { data: pageSettings } = useVoterGuidePageSettings();
   const [searchLocation, setSearchLocation] = useState("");
   const [showResults, setShowResults] = useState(false);
   const [checkedItems, setCheckedItems] = useState<Set<string>>(new Set());
@@ -73,7 +77,14 @@ export default function VoterGuide() {
   const [selectedStation, setSelectedStation] = useState<PollingStation | null>(null);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [isLocating, setIsLocating] = useState(false);
-  const [maxDistance, setMaxDistance] = useState<number>(0); // 0 means no limit
+  const [maxDistance, setMaxDistance] = useState<number>(0);
+
+  // Get localized text helper
+  const getText = (en: string | undefined, so: string | undefined) => {
+    return language === "so" && so ? so : en || "";
+  };
+
+  const hero = pageSettings?.hero;
 
   // Distance filter options in km
   const distanceOptions = [0, 5, 10, 25, 50, 100];
@@ -225,9 +236,9 @@ export default function VoterGuide() {
       {/* Hero */}
       <section className="gradient-hero text-primary-foreground py-12 lg:py-16">
         <div className="container-app">
-          <h1 className="text-3xl lg:text-4xl font-bold">Voter Guide</h1>
+          <h1 className="text-3xl lg:text-4xl font-bold">{getText(hero?.title, hero?.title_so) || "Voter Guide"}</h1>
           <p className="mt-2 text-primary-foreground/80 max-w-2xl">
-            Everything you need to know before election day. Find your polling station, download essential documents, and prepare to vote.
+            {getText(hero?.subtitle, hero?.subtitle_so) || "Everything you need to know before election day. Find your polling station, download essential documents, and prepare to vote."}
           </p>
         </div>
       </section>

@@ -20,18 +20,27 @@ import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useLearnPageSettings } from "@/hooks/useSiteSettings";
 
-const categories = ["All", "Voting Rights", "Electoral Process", "Civic Duty", "Constitution"];
+const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
+  BookOpen,
+  Users,
+  Award,
+};
 
 export default function Learn() {
   const [selectedCategory, setSelectedCategory] = useState("All");
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const { data: pageSettings } = useLearnPageSettings();
 
-  const stats = [
-    { icon: BookOpen, labelKey: "learn.title", value: "12" },
-    { icon: Users, labelKey: "stats.citizensEducated", value: "125K+" },
-    { icon: Award, label: "Completed", value: "3" },
-  ];
+  // Get localized text helper
+  const getText = (en: string | undefined, so: string | undefined) => {
+    return language === "so" && so ? so : en || "";
+  };
+
+  const hero = pageSettings?.hero;
+  const stats = pageSettings?.stats || [];
+  const categories = pageSettings?.categories?.filter(c => c.visible) || [];
 
   const { data: courses, isLoading } = useQuery({
     queryKey: ["public-courses"],
@@ -65,7 +74,6 @@ export default function Learn() {
     ? courses 
     : courses?.filter(course => course.category === selectedCategory);
 
-  // Placeholder for progress tracking (would require user_progress table)
   const getCourseProgress = (_courseId: string) => 0;
 
   return (
@@ -73,25 +81,30 @@ export default function Learn() {
       {/* Hero */}
       <section className="gradient-hero text-primary-foreground py-12 lg:py-16">
         <div className="container-app">
-          <h1 className="text-3xl lg:text-4xl font-bold">{t("learn.title")}</h1>
+          <h1 className="text-3xl lg:text-4xl font-bold">{getText(hero?.title, hero?.title_so) || t("learn.title")}</h1>
           <p className="mt-2 text-primary-foreground/80 max-w-2xl">
-            {t("learn.subtitle")}
+            {getText(hero?.subtitle, hero?.subtitle_so) || t("learn.subtitle")}
           </p>
           
           {/* Stats */}
-          <div className="mt-8 grid grid-cols-3 gap-4 max-w-md">
-            {stats.map((stat) => (
-              <div key={stat.labelKey || stat.label} className="text-center">
-                <div className="inline-flex items-center justify-center h-10 w-10 rounded-lg bg-primary-foreground/10 mb-2">
-                  <stat.icon className="h-5 w-5" />
-                </div>
-                <div className="text-xl font-bold">{stat.value}</div>
-                <div className="text-xs text-primary-foreground/70">
-                  {stat.labelKey ? t(stat.labelKey) : stat.label}
-                </div>
-              </div>
-            ))}
-          </div>
+          {stats.length > 0 && (
+            <div className="mt-8 grid grid-cols-3 gap-4 max-w-md">
+              {stats.map((stat, index) => {
+                const IconComponent = iconMap[stat.icon] || BookOpen;
+                return (
+                  <div key={index} className="text-center">
+                    <div className="inline-flex items-center justify-center h-10 w-10 rounded-lg bg-primary-foreground/10 mb-2">
+                      <IconComponent className="h-5 w-5" />
+                    </div>
+                    <div className="text-xl font-bold">{stat.value}</div>
+                    <div className="text-xs text-primary-foreground/70">
+                      {getText(stat.label, stat.label_so)}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </section>
 
@@ -102,16 +115,16 @@ export default function Learn() {
             <Filter className="h-4 w-4 text-muted-foreground shrink-0" />
             {categories.map((category) => (
               <button
-                key={category}
-                onClick={() => setSelectedCategory(category)}
+                key={category.key}
+                onClick={() => setSelectedCategory(category.key)}
                 className={cn(
                   "px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors",
-                  selectedCategory === category
+                  selectedCategory === category.key
                     ? "bg-primary text-primary-foreground"
                     : "bg-muted text-muted-foreground hover:bg-muted/80"
                 )}
               >
-                {category === "All" ? t("learn.allCategories") : category}
+                {getText(category.label, category.label_so)}
               </button>
             ))}
           </div>

@@ -19,11 +19,12 @@ import { Layout } from "@/components/layout/Layout";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { useTrackPageSettings } from "@/hooks/useSiteSettings";
 import type { Tables } from "@/integrations/supabase/types";
 
 type IncidentStatus = Tables<"incidents">["status"];
 
-// Public incident type - excludes sensitive reporter information
 type PublicIncident = {
   id: string;
   tracking_code: string;
@@ -72,6 +73,8 @@ const incidentTypeLabels: Record<string, string> = {
 const statusSteps: IncidentStatus[] = ["submitted", "verified", "assigned", "investigating", "resolved", "closed"];
 
 export default function Track() {
+  const { language } = useLanguage();
+  const { data: pageSettings } = useTrackPageSettings();
   const [trackingCode, setTrackingCode] = useState("");
   const [incident, setIncident] = useState<PublicIncident | null>(null);
   const [isSearching, setIsSearching] = useState(false);
@@ -80,7 +83,13 @@ export default function Track() {
   const [evidenceFiles, setEvidenceFiles] = useState<EvidenceFile[]>([]);
   const [loadingEvidence, setLoadingEvidence] = useState(false);
 
-  // Load evidence files when incident is found (using secure edge function)
+  // Get localized text helper
+  const getText = (en: string | undefined, so: string | undefined) => {
+    return language === "so" && so ? so : en || "";
+  };
+
+  const hero = pageSettings?.hero;
+
   useEffect(() => {
     const loadEvidenceFiles = async () => {
       if (!incident?.evidence_files || incident.evidence_files.length === 0) {
@@ -93,14 +102,11 @@ export default function Track() {
         const files: EvidenceFile[] = [];
         
         for (const filePath of incident.evidence_files) {
-          // Use edge function to get signed URL with tracking code verification
           const response = await fetch(
             'https://xclymrsgvnenmdndratd.supabase.co/functions/v1/get-evidence-url',
             {
               method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-              },
+              headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 trackingCode: incident.tracking_code,
                 filePath: filePath,
@@ -114,11 +120,7 @@ export default function Track() {
               const ext = filePath.split('.').pop()?.toLowerCase() || '';
               const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(ext);
               
-              files.push({
-                path: filePath,
-                url: data.signedUrl,
-                isImage,
-              });
+              files.push({ path: filePath, url: data.signedUrl, isImage });
             }
           }
         }
@@ -152,16 +154,13 @@ export default function Track() {
     setHasSearched(true);
 
     try {
-      // Query the public view which excludes sensitive reporter information
       const { data, error: queryError } = await supabase
         .from("incidents_public")
         .select("*")
         .eq("tracking_code", code)
         .maybeSingle();
 
-      if (queryError) {
-        throw queryError;
-      }
+      if (queryError) throw queryError;
 
       if (data) {
         setIncident(data);
@@ -207,9 +206,9 @@ export default function Track() {
       {/* Hero */}
       <section className="gradient-hero text-primary-foreground py-12 lg:py-16">
         <div className="container-app">
-          <h1 className="text-3xl lg:text-4xl font-bold">Track Your Case</h1>
+          <h1 className="text-3xl lg:text-4xl font-bold">{getText(hero?.title, hero?.title_so) || "Track Your Case"}</h1>
           <p className="mt-2 text-primary-foreground/80 max-w-2xl">
-            Enter your tracking code to view the status and updates on your submitted report.
+            {getText(hero?.subtitle, hero?.subtitle_so) || "Enter your tracking code to view the status and updates on your submitted report."}
           </p>
         </div>
       </section>
@@ -231,11 +230,7 @@ export default function Track() {
                 onKeyDown={(e) => e.key === "Enter" && handleSearch()}
               />
               <Button onClick={handleSearch} disabled={isSearching}>
-                {isSearching ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Search className="h-4 w-4" />
-                )}
+                {isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
               </Button>
             </div>
             {error && (
@@ -286,11 +281,7 @@ export default function Track() {
                           isCurrent ? "bg-primary text-primary-foreground ring-4 ring-primary/20" :
                           "bg-muted text-muted-foreground"
                         )}>
-                          {isCompleted ? (
-                            <CheckCircle2 className="h-4 w-4" />
-                          ) : (
-                            <StepIcon className="h-4 w-4" />
-                          )}
+                          {isCompleted ? <CheckCircle2 className="h-4 w-4" /> : <StepIcon className="h-4 w-4" />}
                         </div>
                         <span className={cn(
                           "text-xs mt-2 text-center hidden sm:block",
@@ -305,9 +296,7 @@ export default function Track() {
                 <div className="relative h-2 bg-muted rounded-full mt-4 sm:mt-0">
                   <div 
                     className="absolute h-2 bg-primary rounded-full transition-all duration-500"
-                    style={{ 
-                      width: `${(getCurrentStepIndex(incident.status) / (statusSteps.length - 2)) * 100}%` 
-                    }}
+                    style={{ width: `${(getCurrentStepIndex(incident.status) / (statusSteps.length - 2)) * 100}%` }}
                   />
                 </div>
               </div>
@@ -351,7 +340,7 @@ export default function Track() {
                 <p className="text-sm text-muted-foreground">{incident.description}</p>
               </div>
 
-              {/* Resolution (if resolved/closed) */}
+              {/* Resolution */}
               {incident.resolution && (
                 <div className="mt-6 pt-6 border-t border-border">
                   <h4 className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
@@ -387,11 +376,7 @@ export default function Track() {
                           className="group relative rounded-lg border border-border bg-muted/50 overflow-hidden hover:border-primary/50 transition-colors"
                         >
                           {file.isImage ? (
-                            <img
-                              src={file.url}
-                              alt={`Evidence ${index + 1}`}
-                              className="w-full h-24 object-cover"
-                            />
+                            <img src={file.url} alt={`Evidence ${index + 1}`} className="w-full h-24 object-cover" />
                           ) : (
                             <div className="w-full h-24 flex items-center justify-center bg-muted">
                               <Film className="h-8 w-8 text-muted-foreground" />
@@ -413,7 +398,7 @@ export default function Track() {
               )}
             </div>
 
-            {/* Timeline Card */}
+            {/* Timeline */}
             <div className="card-elevated p-6">
               <h3 className="font-semibold text-foreground mb-6 flex items-center gap-2">
                 <Clock className="h-5 w-5 text-primary" />
@@ -421,7 +406,6 @@ export default function Track() {
               </h3>
               
               <div className="space-y-4">
-                {/* Last update */}
                 <div className="flex gap-4">
                   <div className="flex flex-col items-center">
                     <div className="h-10 w-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0">
@@ -435,56 +419,39 @@ export default function Track() {
                     </p>
                     <p className="text-sm text-muted-foreground mt-1">
                       {incident.status === "submitted" && "Your report has been received and is awaiting review."}
-                      {incident.status === "verified" && "Your report has been verified by our intake team."}
+                      {incident.status === "verified" && "Your report has been verified by our team."}
                       {incident.status === "assigned" && "Your case has been assigned to an investigator."}
-                      {incident.status === "investigating" && "Investigation is currently in progress."}
+                      {incident.status === "investigating" && "Your case is being actively investigated."}
                       {incident.status === "resolved" && "Your case has been resolved."}
-                      {incident.status === "closed" && "This case has been closed."}
+                      {incident.status === "closed" && "Your case has been closed."}
                     </p>
                   </div>
                 </div>
 
-                {/* Initial submission */}
-                {incident.created_at !== incident.updated_at && (
-                  <div className="flex gap-4">
-                    <div className="flex flex-col items-center">
-                      <div className="h-10 w-10 rounded-full bg-muted text-muted-foreground flex items-center justify-center shrink-0">
-                        <FileText className="h-5 w-5" />
-                      </div>
-                    </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground">{formatDateTime(incident.created_at)}</p>
-                      <p className="font-medium text-foreground mt-1">Report Submitted</p>
-                      <p className="text-sm text-muted-foreground mt-1">
-                        Initial report received and tracking code generated.
-                      </p>
+                <div className="flex gap-4">
+                  <div className="flex flex-col items-center">
+                    <div className="h-10 w-10 rounded-full bg-muted text-muted-foreground flex items-center justify-center shrink-0">
+                      <FileText className="h-5 w-5" />
                     </div>
                   </div>
-                )}
+                  <div>
+                    <p className="text-xs text-muted-foreground">{formatDateTime(incident.created_at)}</p>
+                    <p className="font-medium text-foreground mt-1">Report Submitted</p>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      You submitted this incident report.
+                    </p>
+                  </div>
+                </div>
               </div>
-            </div>
-
-            {/* Help Section */}
-            <div className="mt-6 p-4 rounded-xl bg-muted/50 border border-border">
-              <p className="text-sm text-muted-foreground">
-                <strong className="text-foreground">Need help?</strong> If you have questions about your case or need to provide additional information, 
-                please contact our support team at <span className="font-medium text-primary">support@doorashokaab.so</span> or 
-                call <span className="font-medium text-primary">+252 123 456 789</span>
-              </p>
             </div>
           </div>
         )}
 
-        {/* No results state */}
-        {hasSearched && !incident && !error && !isSearching && (
+        {/* Empty state */}
+        {hasSearched && !incident && !error && (
           <div className="max-w-xl mx-auto mt-8 text-center">
-            <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
-              <Search className="h-8 w-8 text-muted-foreground" />
-            </div>
-            <h3 className="text-lg font-medium text-foreground">No Case Found</h3>
-            <p className="text-muted-foreground mt-2">
-              We couldn't find a case with that tracking code. Please verify your code and try again.
-            </p>
+            <Search className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+            <p className="text-muted-foreground">No case found with that tracking code.</p>
           </div>
         )}
       </section>

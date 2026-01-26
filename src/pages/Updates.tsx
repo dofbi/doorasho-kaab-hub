@@ -17,14 +17,22 @@ import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/contexts/LanguageContext";
-
-const categories = ["All", "National", "Regional", "Registration", "Campaigns", "Results"];
-const regions = ["All Regions", "National", "Mogadishu", "Hargeisa", "Kismayo", "Bosaso", "Baidoa"];
+import { useUpdatesPageSettings } from "@/hooks/useSiteSettings";
 
 export default function Updates() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedRegion, setSelectedRegion] = useState("All Regions");
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const { data: pageSettings } = useUpdatesPageSettings();
+
+  // Get localized text helper
+  const getText = (en: string | undefined, so: string | undefined) => {
+    return language === "so" && so ? so : en || "";
+  };
+
+  const hero = pageSettings?.hero;
+  const categories = pageSettings?.categories?.filter(c => c.visible) || [];
+  const regions = pageSettings?.regions?.filter(r => r.visible) || [];
 
   const { data: updates, isLoading } = useQuery({
     queryKey: ["public-news"],
@@ -66,9 +74,9 @@ export default function Updates() {
         <div className="container-app">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl lg:text-4xl font-bold">{t("updates.title")}</h1>
+              <h1 className="text-3xl lg:text-4xl font-bold">{getText(hero?.title, hero?.title_so) || t("updates.title")}</h1>
               <p className="mt-2 text-primary-foreground/80 max-w-2xl">
-                {t("updates.subtitle")}
+                {getText(hero?.subtitle, hero?.subtitle_so) || t("updates.subtitle")}
               </p>
             </div>
             <Button 
@@ -92,16 +100,16 @@ export default function Updates() {
               <Filter className="h-4 w-4 text-muted-foreground shrink-0" />
               {categories.map((category) => (
                 <button
-                  key={category}
-                  onClick={() => setSelectedCategory(category)}
+                  key={category.key}
+                  onClick={() => setSelectedCategory(category.key)}
                   className={cn(
                     "px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors",
-                    selectedCategory === category
+                    selectedCategory === category.key
                       ? "bg-primary text-primary-foreground"
                       : "bg-muted text-muted-foreground hover:bg-muted/80"
                   )}
                 >
-                  {category === "All" ? t("updates.allCategories") : category}
+                  {getText(category.label, category.label_so)}
                 </button>
               ))}
             </div>
@@ -115,8 +123,8 @@ export default function Updates() {
                 className="bg-muted text-foreground text-sm rounded-lg px-3 py-1.5 border-0 focus:ring-2 focus:ring-primary"
               >
                 {regions.map((region) => (
-                  <option key={region} value={region}>
-                    {region === "All Regions" ? t("updates.allRegions") : region}
+                  <option key={region.key} value={region.key}>
+                    {getText(region.label, region.label_so)}
                   </option>
                 ))}
               </select>
