@@ -7,10 +7,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Edit, Trash2, FolderTree, Loader2 } from "lucide-react";
-import { useCategories, useCreateCategory, useUpdateCategory, useDeleteCategory, type Category, type ContentType } from "@/hooks/useCategories";
+import { Plus, FolderTree, Loader2 } from "lucide-react";
+import { useCategories, useCreateCategory, useUpdateCategory, useDeleteCategory, useReorderCategories, type Category, type ContentType } from "@/hooks/useCategories";
+import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { SortableCategoryItem } from "@/components/admin/categories/SortableCategoryItem";
 
 const CONTENT_TYPES: { value: ContentType; label: string }[] = [
   { value: "news", label: "News" },
@@ -179,61 +181,74 @@ function CategoryForm({
 function CategoryList({ contentType }: { contentType: ContentType }) {
   const { data: categories = [], isLoading } = useCategories(contentType);
   const deleteMutation = useDeleteCategory();
+  const reorderMutation = useReorderCategories();
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
 
   const topLevelCategories = categories.filter((c) => !c.parent_id);
   const getChildren = (parentId: string) => categories.filter((c) => c.parent_id === parentId);
 
-  const renderCategory = (category: Category, level = 0) => (
-    <div key={category.id}>
-      <div
-        className="flex items-center justify-between p-3 hover:bg-muted/50 rounded-lg transition-colors"
-        style={{ paddingLeft: `${level * 24 + 12}px` }}
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    
+    if (!over || active.id === over.id) return;
+
+    const activeCategory = categories.find((c) => c.id === active.id);
+    const overCategory = categories.find((c) => c.id === over.id);
+    
+    if (!activeCategory || !overCategory) return;
+
+    // Only allow reordering within same parent level
+    if (activeCategory.parent_id !== overCategory.parent_id) return;
+
+    const siblings = activeCategory.parent_id
+      ? getChildren(activeCategory.parent_id)
+      : topLevelCategories;
+
+    const oldIndex = siblings.findIndex((c) => c.id === active.id);
+    const newIndex = siblings.findIndex((c) => c.id === over.id);
+
+    if (oldIndex === -1 || newIndex === -1) return;
+
+    // Create new order
+    const reordered = [...siblings];
+    const [moved] = reordered.splice(oldIndex, 1);
+    reordered.splice(newIndex, 0, moved);
+
+    // Update sort_order for all affected items
+    const updates = reordered.map((cat, index) => ({
+      id: cat.id,
+      sort_order: index,
+    }));
+
+    reorderMutation.mutate(updates);
+  };
+
+  const renderCategoryWithChildren = (category: Category, level = 0): React.ReactNode => {
+    const children = getChildren(category.id);
+    return (
+      <SortableCategoryItem
+        key={category.id}
+        category={category}
+        level={level}
+        onEdit={setEditingCategory}
+        onDelete={(id) => deleteMutation.mutate(id)}
       >
-        <div className="flex items-center gap-3">
-          <FolderTree className="h-4 w-4 text-muted-foreground" />
-          <div>
-            <p className="font-medium">{category.name}</p>
-            {category.name_so && (
-              <p className="text-sm text-muted-foreground">{category.name_so}</p>
-            )}
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" onClick={() => setEditingCategory(category)}>
-            <Edit className="h-4 w-4" />
-          </Button>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="ghost" size="icon">
-                <Trash2 className="h-4 w-4 text-destructive" />
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Delete Category</AlertDialogTitle>
-                <AlertDialogDescription>
-                  Are you sure you want to delete "{category.name}"? This action cannot be undone.
-                  Child categories will become top-level categories.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() => deleteMutation.mutate(category.id)}
-                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                >
-                  Delete
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </div>
-      </div>
-      {getChildren(category.id).map((child) => renderCategory(child, level + 1))}
-    </div>
-  );
+        {children.length > 0 && (
+          <SortableContext items={children.map((c) => c.id)} strategy={verticalListSortingStrategy}>
+            {children.map((child) => renderCategoryWithChildren(child, level + 1))}
+          </SortableContext>
+        )}
+      </SortableCategoryItem>
+    );
+  };
 
   if (isLoading) {
     return (
@@ -278,7 +293,15 @@ function CategoryList({ contentType }: { contentType: ContentType }) {
       ) : (
         <Card>
           <CardContent className="p-2">
-            {topLevelCategories.map((category) => renderCategory(category))}
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleDragEnd}
+            >
+              <SortableContext items={topLevelCategories.map((c) => c.id)} strategy={verticalListSortingStrategy}>
+                {topLevelCategories.map((category) => renderCategoryWithChildren(category))}
+              </SortableContext>
+            </DndContext>
           </CardContent>
         </Card>
       )}

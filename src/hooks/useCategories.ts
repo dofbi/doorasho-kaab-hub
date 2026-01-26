@@ -112,3 +112,32 @@ export function useDeleteCategory() {
     },
   });
 }
+
+export function useReorderCategories() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (updates: { id: string; sort_order: number }[]) => {
+      // Update each category's sort_order
+      const promises = updates.map(({ id, sort_order }) =>
+        supabase
+          .from("categories")
+          .update({ sort_order })
+          .eq("id", id)
+      );
+      
+      const results = await Promise.all(promises);
+      const errors = results.filter((r) => r.error);
+      if (errors.length > 0) {
+        throw new Error(errors[0].error?.message || "Failed to reorder categories");
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["categories"] });
+      toast({ title: "Categories reordered successfully" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Failed to reorder categories", description: error.message, variant: "destructive" });
+    },
+  });
+}
