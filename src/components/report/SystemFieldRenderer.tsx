@@ -394,7 +394,7 @@ export function SystemFieldRenderer({
         </div>
       );
 
-    case "anonymous_toggle":
+    case "is_anonymous":
       return (
         <div className="flex items-center gap-2">
           <input
@@ -408,7 +408,7 @@ export function SystemFieldRenderer({
         </div>
       );
 
-    case "contact_name":
+    case "reporter_name":
       if (formData.anonymous) return null;
       return (
         <div className="space-y-2">
@@ -423,7 +423,7 @@ export function SystemFieldRenderer({
         </div>
       );
 
-    case "contact_phone":
+    case "reporter_phone":
       if (formData.anonymous) return null;
       return (
         <div className="space-y-2">
@@ -438,7 +438,7 @@ export function SystemFieldRenderer({
         </div>
       );
 
-    case "contact_email":
+    case "reporter_email":
       if (formData.anonymous) return null;
       return (
         <div className="space-y-2">
