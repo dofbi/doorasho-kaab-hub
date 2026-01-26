@@ -1,0 +1,260 @@
+import { Button } from "@/components/ui/button";
+import { Link } from "react-router-dom";
+import { WidgetRenderer } from "@/components/widgets/WidgetRenderer";
+import { useSectionWidgets } from "@/hooks/useWidgets";
+import type { Widget } from "@/hooks/useWidgets";
+import type { PageSection } from "@/hooks/usePages";
+import { useLanguage } from "@/contexts/LanguageContext";
+
+interface SectionSettings {
+  background_image?: string;
+  background_color?: string;
+  cta_text?: string;
+  cta_link?: string;
+  button_text?: string;
+  button_link?: string;
+  video_url?: string;
+  images?: string;
+}
+
+function HeroSection({ 
+  title, 
+  content, 
+  settings 
+}: { 
+  title: string | null; 
+  content: string | null; 
+  settings: SectionSettings;
+}) {
+  const style: React.CSSProperties = {
+    backgroundColor: settings.background_color || 'hsl(var(--primary))',
+    backgroundImage: settings.background_image ? `url(${settings.background_image})` : undefined,
+    backgroundSize: 'cover',
+    backgroundPosition: 'center',
+  };
+
+  return (
+    <section className="relative py-20 md:py-32 text-primary-foreground" style={style}>
+      {settings.background_image && (
+        <div className="absolute inset-0 bg-black/50" />
+      )}
+      <div className="max-w-7xl mx-auto px-4 relative z-10 text-center">
+        {title && <h1 className="text-4xl md:text-6xl font-bold mb-6">{title}</h1>}
+        {content && <p className="text-xl md:text-2xl max-w-3xl mx-auto mb-8 opacity-90">{content}</p>}
+        {settings.cta_text && settings.cta_link && (
+          <Button size="lg" variant="secondary" asChild>
+            <Link to={settings.cta_link}>{settings.cta_text}</Link>
+          </Button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function ContentSection({ 
+  title, 
+  content 
+}: { 
+  title: string | null; 
+  content: string | null; 
+}) {
+  return (
+    <section className="py-16 md:py-24">
+      <div className="max-w-7xl mx-auto px-4">
+        {title && <h2 className="text-3xl font-bold mb-8 text-center">{title}</h2>}
+        {content && (
+          <div 
+            className="prose prose-lg max-w-none dark:prose-invert"
+            dangerouslySetInnerHTML={{ __html: content }}
+          />
+        )}
+      </div>
+    </section>
+  );
+}
+
+function CTASection({ 
+  title, 
+  content, 
+  settings 
+}: { 
+  title: string | null; 
+  content: string | null; 
+  settings: SectionSettings;
+}) {
+  return (
+    <section 
+      className="py-16 md:py-24 text-primary-foreground"
+      style={{ backgroundColor: settings.background_color || 'hsl(var(--primary))' }}
+    >
+      <div className="max-w-7xl mx-auto px-4 text-center">
+        {title && <h2 className="text-3xl font-bold mb-4">{title}</h2>}
+        {content && <p className="text-xl mb-8 opacity-90 max-w-2xl mx-auto">{content}</p>}
+        {settings.button_text && settings.button_link && (
+          <Button size="lg" variant="secondary" asChild>
+            <Link to={settings.button_link}>{settings.button_text}</Link>
+          </Button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function VideoSection({ 
+  title, 
+  settings 
+}: { 
+  title: string | null; 
+  settings: SectionSettings;
+}) {
+  const getEmbedUrl = (url: string) => {
+    if (url.includes('youtube.com/watch')) {
+      const videoId = new URL(url).searchParams.get('v');
+      return `https://www.youtube.com/embed/${videoId}`;
+    }
+    if (url.includes('youtu.be/')) {
+      const videoId = url.split('youtu.be/')[1];
+      return `https://www.youtube.com/embed/${videoId}`;
+    }
+    if (url.includes('vimeo.com/')) {
+      const videoId = url.split('vimeo.com/')[1];
+      return `https://player.vimeo.com/video/${videoId}`;
+    }
+    return url;
+  };
+
+  if (!settings.video_url) return null;
+
+  return (
+    <section className="py-16 md:py-24 bg-muted/30">
+      <div className="max-w-7xl mx-auto px-4">
+        {title && <h2 className="text-3xl font-bold mb-8 text-center">{title}</h2>}
+        <div className="aspect-video max-w-4xl mx-auto rounded-lg overflow-hidden shadow-lg">
+          <iframe
+            src={getEmbedUrl(settings.video_url)}
+            className="w-full h-full"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function GallerySection({ 
+  title, 
+  settings 
+}: { 
+  title: string | null; 
+  settings: SectionSettings;
+}) {
+  const images = (settings.images || '').split('\n').filter(Boolean);
+
+  if (images.length === 0) return null;
+
+  return (
+    <section className="py-16 md:py-24">
+      <div className="max-w-7xl mx-auto px-4">
+        {title && <h2 className="text-3xl font-bold mb-8 text-center">{title}</h2>}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          {images.map((src, index) => (
+            <div key={index} className="aspect-square rounded-lg overflow-hidden">
+              <img
+                src={src}
+                alt={`Gallery image ${index + 1}`}
+                className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function SectionWidgets({ sectionId }: { sectionId: string }) {
+  const { data: pageWidgets = [], isLoading } = useSectionWidgets(sectionId);
+  
+  if (isLoading || pageWidgets.length === 0) return null;
+  
+  return (
+    <div className="max-w-7xl mx-auto px-4 py-8">
+      <div className="space-y-6">
+        {pageWidgets.map((pw) => {
+          const widget = pw.widget as unknown as Widget;
+          if (!widget) return null;
+          return (
+            <div key={pw.id}>
+              <WidgetRenderer widget={widget} />
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+interface PagePreviewProps {
+  sections: PageSection[];
+  pageTitle: string;
+  pageDescription?: string;
+}
+
+export function PagePreview({ sections, pageTitle, pageDescription }: PagePreviewProps) {
+  const { language } = useLanguage();
+
+  const getLocalizedText = (en: string | null, so: string | null) => {
+    if (language === 'so' && so) return so;
+    return en;
+  };
+
+  const visibleSections = sections.filter((s) => s.is_visible);
+
+  return (
+    <div className="bg-background min-h-[500px] rounded-lg border overflow-hidden">
+      {visibleSections.map((section) => {
+        const title = getLocalizedText(section.title, section.title_so);
+        const content = getLocalizedText(section.content, section.content_so);
+        const settings = (section.settings as SectionSettings) || {};
+
+        let sectionContent = null;
+        switch (section.section_type) {
+          case 'hero':
+            sectionContent = <HeroSection title={title} content={content} settings={settings} />;
+            break;
+          case 'content':
+            sectionContent = <ContentSection title={title} content={content} />;
+            break;
+          case 'cta':
+            sectionContent = <CTASection title={title} content={content} settings={settings} />;
+            break;
+          case 'video':
+            sectionContent = <VideoSection title={title} settings={settings} />;
+            break;
+          case 'gallery':
+            sectionContent = <GallerySection title={title} settings={settings} />;
+            break;
+          default:
+            sectionContent = null;
+        }
+
+        return (
+          <div key={section.id}>
+            {sectionContent}
+            <SectionWidgets sectionId={section.id} />
+          </div>
+        );
+      })}
+      
+      {visibleSections.length === 0 && (
+        <div className="py-24 text-center">
+          <h1 className="text-4xl font-bold mb-4">{pageTitle}</h1>
+          {pageDescription && (
+            <p className="text-muted-foreground">{pageDescription}</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

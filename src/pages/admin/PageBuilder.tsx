@@ -41,6 +41,7 @@ import {
 } from "@/hooks/usePages";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { SectionWidgetManager } from "@/components/admin/SectionWidgetManager";
+import { PagePreview } from "@/components/admin/PagePreview";
 import type { Json } from "@/integrations/supabase/types";
 
 const SECTION_TYPES = [
@@ -361,6 +362,7 @@ export default function PageBuilder() {
 
   const [addSectionType, setAddSectionType] = useState("");
   const [isAddSectionOpen, setIsAddSectionOpen] = useState(false);
+  const [isPreviewMode, setIsPreviewMode] = useState(false);
 
   useEffect(() => {
     if (page) {
@@ -459,11 +461,18 @@ export default function PageBuilder() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <Button
+              variant={isPreviewMode ? "default" : "outline"}
+              onClick={() => setIsPreviewMode(!isPreviewMode)}
+            >
+              <Eye className="mr-2 h-4 w-4" />
+              {isPreviewMode ? "Edit" : "Preview"}
+            </Button>
             {page.is_published && (
               <Button variant="outline" asChild>
                 <a href={`/page/${page.slug}`} target="_blank" rel="noopener noreferrer">
                   <ExternalLink className="mr-2 h-4 w-4" />
-                  View
+                  View Live
                 </a>
               </Button>
             )}
@@ -478,6 +487,19 @@ export default function PageBuilder() {
           </div>
         </div>
 
+        {isPreviewMode ? (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold">Page Preview</h2>
+              <Badge variant="outline">Preview Mode</Badge>
+            </div>
+            <PagePreview 
+              sections={orderedSections} 
+              pageTitle={pageData.title}
+              pageDescription={pageData.description}
+            />
+          </div>
+        ) : (
         <div className="grid lg:grid-cols-3 gap-6">
           {/* Page Settings */}
           <div className="lg:col-span-1 space-y-6">
@@ -633,6 +655,7 @@ export default function PageBuilder() {
             )}
           </div>
         </div>
+        )}
       </div>
     </AdminLayout>
   );
