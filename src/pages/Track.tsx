@@ -21,8 +21,28 @@ import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import type { Tables } from "@/integrations/supabase/types";
 
-type Incident = Tables<"incidents">;
-type IncidentStatus = Incident["status"];
+type IncidentStatus = Tables<"incidents">["status"];
+
+// Public incident type - excludes sensitive reporter information
+type PublicIncident = {
+  id: string;
+  tracking_code: string;
+  incident_type: Tables<"incidents">["incident_type"];
+  title: string;
+  description: string;
+  location: string;
+  region: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  incident_date: string | null;
+  incident_time: string | null;
+  status: IncidentStatus;
+  resolution: string | null;
+  evidence_files: string[] | null;
+  is_anonymous: boolean | null;
+  created_at: string;
+  updated_at: string;
+};
 
 type EvidenceFile = {
   path: string;
@@ -53,14 +73,14 @@ const statusSteps: IncidentStatus[] = ["submitted", "verified", "assigned", "inv
 
 export default function Track() {
   const [trackingCode, setTrackingCode] = useState("");
-  const [incident, setIncident] = useState<Incident | null>(null);
+  const [incident, setIncident] = useState<PublicIncident | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
   const [evidenceFiles, setEvidenceFiles] = useState<EvidenceFile[]>([]);
   const [loadingEvidence, setLoadingEvidence] = useState(false);
 
-  // Load evidence files when incident is found
+  // Load evidence files when incident is found (using secure edge function)
   useEffect(() => {
     const loadEvidenceFiles = async () => {
       if (!incident?.evidence_files || incident.evidence_files.length === 0) {
@@ -73,19 +93,33 @@ export default function Track() {
         const files: EvidenceFile[] = [];
         
         for (const filePath of incident.evidence_files) {
-          const { data } = await supabase.storage
-            .from('evidence')
-            .createSignedUrl(filePath, 3600); // 1 hour expiry
+          // Use edge function to get signed URL with tracking code verification
+          const response = await fetch(
+            'https://xclymrsgvnenmdndratd.supabase.co/functions/v1/get-evidence-url',
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                trackingCode: incident.tracking_code,
+                filePath: filePath,
+              }),
+            }
+          );
           
-          if (data?.signedUrl) {
-            const ext = filePath.split('.').pop()?.toLowerCase() || '';
-            const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(ext);
-            
-            files.push({
-              path: filePath,
-              url: data.signedUrl,
-              isImage,
-            });
+          if (response.ok) {
+            const data = await response.json();
+            if (data.signedUrl) {
+              const ext = filePath.split('.').pop()?.toLowerCase() || '';
+              const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(ext);
+              
+              files.push({
+                path: filePath,
+                url: data.signedUrl,
+                isImage,
+              });
+            }
           }
         }
         
@@ -118,8 +152,9 @@ export default function Track() {
     setHasSearched(true);
 
     try {
+      // Query the public view which excludes sensitive reporter information
       const { data, error: queryError } = await supabase
-        .from("incidents")
+        .from("incidents_public")
         .select("*")
         .eq("tracking_code", code)
         .maybeSingle();
