@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CSVUserImport } from "@/components/admin/users/CSVUserImport";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -284,10 +285,12 @@ export default function AdminUsers() {
             </p>
           </div>
           {isAdmin && (
-            <Dialog open={addDialogOpen} onOpenChange={(open) => {
-              setAddDialogOpen(open);
-              if (!open) resetForm();
-            }}>
+            <div className="flex items-center gap-2">
+              <CSVUserImport />
+              <Dialog open={addDialogOpen} onOpenChange={(open) => {
+                setAddDialogOpen(open);
+                if (!open) resetForm();
+              }}>
               <DialogTrigger asChild>
                 <Button>
                   <UserPlus className="mr-2 h-4 w-4" />
@@ -415,6 +418,7 @@ export default function AdminUsers() {
                 </DialogFooter>
               </DialogContent>
             </Dialog>
+            </div>
           )}
         </div>
 
