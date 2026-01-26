@@ -1,141 +1,169 @@
 
-# Change User Management from Invitations to Direct Admin Addition
+# Add Current City and Poll Station to User Profiles
 
 ## Overview
 
-Currently, the admin user management works via an **invitation-based system**:
-1. Admin sends an email invitation with a unique token
-2. User clicks the link and creates their own password
-3. Account is created with the assigned role
+This feature will add two new fields to user profiles:
+1. **Current City** - A text field for the user's city
+2. **Poll Station** - A dropdown to select from existing polling stations
 
-You want to change this to a **direct addition model** where:
-1. Admin fills in email, password, name, and role directly
-2. User account is created immediately
-3. User can log in right away with the provided credentials
-
----
-
-## Changes Required
-
-### 1. Create New Edge Function: `create-admin-user`
-
-Replace the invitation flow with a new edge function that:
-- Accepts email, password, full name, and role
-- Verifies the calling user is an admin
-- Creates the user account directly using Supabase Admin API
-- Assigns the role to the `user_roles` table
-- Returns success/failure status
-
-**Key functionality:**
-```
-POST /functions/v1/create-admin-user
-Body: { email, password, fullName, role }
-```
-
-### 2. Update `src/pages/admin/Users.tsx`
-
-Modify the UI to:
-- Change dialog title from "Invite Member" to "Add Team Member"
-- Add password field (with show/hide toggle)
-- Add full name field
-- Update button text from "Send Invitation" to "Create User"
-- Remove the "Pending Invitations" section (no longer needed)
-- Update the mutation to call the new edge function
-
-**New dialog fields:**
-| Field | Type | Required |
-|-------|------|----------|
-| Full Name | text | Yes |
-| Email | email | Yes |
-| Password | password | Yes |
-| Role | select | Yes |
-
-### 3. Cleanup (Optional)
-
-The following can be removed or kept for historical purposes:
-- `supabase/functions/send-admin-invite/index.ts` - Delete
-- `supabase/functions/accept-admin-invite/index.ts` - Delete
-- `src/pages/admin/AcceptInvite.tsx` - Delete
-- Route `/admin/accept-invite` in `App.tsx` - Remove
-- `admin_invitations` table - Can be kept for audit trail or deleted
-
----
-
-## Technical Implementation
-
-### New Edge Function: `create-admin-user/index.ts`
-
-```text
-1. Verify Authorization header (Bearer token)
-2. Verify calling user has admin role
-3. Validate input (email, password >= 6 chars, role)
-4. Check if user already exists
-5. Create user via supabaseAdmin.auth.admin.createUser()
-6. Insert role into user_roles table
-7. Return success with created user info
-```
-
-### Updated Users.tsx Dialog
-
-The form will collect:
-- Full Name (text input)
-- Email Address (email input)
-- Password (password input with visibility toggle)
-- Role (select: viewer, moderator, admin)
-
-### Password Requirements
-- Minimum 6 characters (matching existing validation)
-- Show password strength indicator (optional enhancement)
-
----
-
-## Files to Create
-
-| File | Purpose |
-|------|---------|
-| `supabase/functions/create-admin-user/index.ts` | New edge function for direct user creation |
-
-## Files to Modify
-
-| File | Changes |
-|------|---------|
-| `src/pages/admin/Users.tsx` | Replace invite dialog with add user dialog, remove pending invitations section |
-| `src/App.tsx` | Remove AcceptInvite route |
-
-## Files to Delete
-
-| File | Reason |
-|------|--------|
-| `supabase/functions/send-admin-invite/index.ts` | No longer needed |
-| `supabase/functions/accept-admin-invite/index.ts` | No longer needed |
-| `src/pages/admin/AcceptInvite.tsx` | No longer needed |
-
----
-
-## Security Considerations
-
-- The new edge function uses `SUPABASE_SERVICE_ROLE_KEY` to create users
-- Admin role verification happens server-side before user creation
-- Password is sent over HTTPS and never logged
-- User's email is automatically confirmed (`email_confirm: true`)
-
----
-
-## User Experience
-
-**Before (Invitation Flow):**
-1. Admin enters email and role → clicks "Send Invitation"
-2. User receives email → clicks link
-3. User enters name and password → clicks "Create Account"
-4. User redirected to login
-
-**After (Direct Addition):**
-1. Admin enters name, email, password, and role → clicks "Create User"
-2. User can immediately log in with provided credentials
-3. Admin can optionally share credentials via their preferred method
+These fields will be available when creating new users and displayed in the team members table.
 
 ---
 
 ## Database Changes
 
-No schema changes required. The `admin_invitations` table can remain for audit purposes or be cleaned up separately if desired.
+Add two new columns to the `profiles` table:
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `current_city` | text | User's current city (nullable) |
+| `polling_station_id` | uuid | Reference to polling_stations table (nullable) |
+
+The `polling_station_id` will have a foreign key relationship to the `polling_stations` table.
+
+---
+
+## Changes Required
+
+### 1. Database Migration
+
+Add the new columns to the `profiles` table:
+- `current_city` (text, nullable)
+- `polling_station_id` (uuid, nullable, references polling_stations)
+
+Update the `handle_new_user` trigger to include these fields from user metadata.
+
+### 2. Update Edge Function: `create-admin-user`
+
+Modify the function to:
+- Accept `currentCity` and `pollingStationId` in the request body
+- Include these in the `user_metadata` when creating the user
+- The trigger will automatically populate the profiles table
+
+### 3. Update Users.tsx - Add Team Member Dialog
+
+Add two new form fields:
+- **Current City**: Text input field
+- **Poll Station**: Select dropdown populated from `polling_stations` table
+
+New form fields will appear after the Role selector.
+
+### 4. Update CSVUserImport Component
+
+Update CSV parsing to recognize new columns:
+- `current_city` - User's city
+- `polling_station_id` - UUID of the polling station (optional)
+
+Update the download template to include example values.
+
+### 5. Update Users Table Display
+
+Add new columns to the team members table:
+- City column showing `current_city`
+- Station column showing the polling station name (with a join to polling_stations)
+
+### 6. Update Edit Functionality
+
+Allow admins to edit user's city and polling station (future enhancement or can be included).
+
+---
+
+## UI Preview
+
+### Add Team Member Dialog
+
+```text
++----------------------------------------+
+|  Add Team Member                       |
++----------------------------------------+
+|  Full Name     [________________]      |
+|  Email Address [________________]      |
+|  Password      [________] [🔄] [📋]    |
+|  Role          [Viewer        ▼]       |
+|  Current City  [________________]      |
+|  Poll Station  [Select station ▼]      |
+|                                        |
+|         [Cancel]  [Create User]        |
++----------------------------------------+
+```
+
+### Team Members Table
+
+```text
+| Name | Email | Role | City | Station | Joined | Actions |
+|------|-------|------|------|---------|--------|---------|
+| John | j@... | Admin| Garowe| Xaafada | Jan 26 | ✏️ 🗑️  |
+```
+
+---
+
+## Files to Modify
+
+| File | Changes |
+|------|---------|
+| `supabase/functions/create-admin-user/index.ts` | Accept and pass currentCity, pollingStationId |
+| `src/pages/admin/Users.tsx` | Add form fields, fetch polling stations, display in table |
+| `src/components/admin/users/CSVUserImport.tsx` | Support new CSV columns |
+
+---
+
+## Technical Details
+
+### Edge Function Update
+
+The `create-admin-user` function will be updated to:
+1. Accept `currentCity` and `pollingStationId` in the request body
+2. Pass these to `user_metadata` when creating the user
+3. The `handle_new_user` trigger will be updated to copy these to the profiles table
+
+### Database Trigger Update
+
+The `handle_new_user` function will be modified:
+```sql
+INSERT INTO public.profiles (id, email, full_name, current_city, polling_station_id)
+VALUES (
+  NEW.id,
+  NEW.email,
+  COALESCE(NEW.raw_user_meta_data->>'full_name', ''),
+  NEW.raw_user_meta_data->>'current_city',
+  (NEW.raw_user_meta_data->>'polling_station_id')::uuid
+);
+```
+
+### Fetching Polling Stations
+
+A new query will fetch active polling stations for the dropdown:
+```typescript
+const { data: stations } = await supabase
+  .from("polling_stations")
+  .select("id, name, region")
+  .eq("is_active", true)
+  .order("name");
+```
+
+### Profile Query Update
+
+The users query will be updated to include the polling station name:
+```typescript
+const { data: profiles } = await supabase
+  .from("profiles")
+  .select(`
+    id, email, full_name, current_city,
+    polling_station:polling_stations(id, name)
+  `)
+  .in("id", userIds);
+```
+
+---
+
+## CSV Template Update
+
+New template format:
+```csv
+full_name,email,password,role,current_city,polling_station_id
+John Doe,john@example.com,SecurePass123!,viewer,Garowe,03127d84-3897-4f64-b9e9-0b0bba10218b
+Jane Smith,jane@example.com,AnotherPass456!,moderator,Mogadishu,
+```
+
+Poll station ID is optional - if not provided, the field will be null.
