@@ -5,6 +5,8 @@ type IncidentType = Database["public"]["Enums"]["incident_type"];
 
 interface TypeChartProps {
   data: { type: IncidentType; count: number }[];
+  selectedType?: IncidentType | null;
+  onTypeClick?: (type: IncidentType | null) => void;
 }
 
 const TYPE_LABELS: Record<IncidentType, string> = {
@@ -27,13 +29,14 @@ const TYPE_COLORS: Record<IncidentType, string> = {
   other: "hsl(215, 14%, 50%)",
 };
 
-export function TypeChart({ data }: TypeChartProps) {
+export function TypeChart({ data, selectedType, onTypeClick }: TypeChartProps) {
   const chartData = data
     .map((item) => ({
       name: TYPE_LABELS[item.type],
       shortName: TYPE_LABELS[item.type].split(" ")[0],
       value: item.count,
       color: TYPE_COLORS[item.type],
+      type: item.type,
     }))
     .filter((item) => item.value > 0)
     .sort((a, b) => b.value - a.value);
@@ -45,6 +48,16 @@ export function TypeChart({ data }: TypeChartProps) {
       </div>
     );
   }
+
+  const handleClick = (data: any) => {
+    if (onTypeClick) {
+      if (selectedType === data.type) {
+        onTypeClick(null);
+      } else {
+        onTypeClick(data.type);
+      }
+    }
+  };
 
   return (
     <ResponsiveContainer width="100%" height={300}>
@@ -66,9 +79,18 @@ export function TypeChart({ data }: TypeChartProps) {
           }}
           formatter={(value, name, props) => [value, props.payload.name]}
         />
-        <Bar dataKey="value" radius={[0, 4, 4, 0]}>
+        <Bar
+          dataKey="value"
+          radius={[0, 4, 4, 0]}
+          onClick={handleClick}
+          style={{ cursor: onTypeClick ? "pointer" : "default" }}
+        >
           {chartData.map((entry, index) => (
-            <Cell key={`cell-${index}`} fill={entry.color} />
+            <Cell
+              key={`cell-${index}`}
+              fill={entry.color}
+              opacity={selectedType && entry.type !== selectedType ? 0.4 : 1}
+            />
           ))}
         </Bar>
       </BarChart>

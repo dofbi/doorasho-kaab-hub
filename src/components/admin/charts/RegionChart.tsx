@@ -1,10 +1,12 @@
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
 
 interface RegionChartProps {
   data: { region: string; count: number }[];
+  selectedRegion?: string | null;
+  onRegionClick?: (region: string | null) => void;
 }
 
-export function RegionChart({ data }: RegionChartProps) {
+export function RegionChart({ data, selectedRegion, onRegionClick }: RegionChartProps) {
   const chartData = data
     .filter((item) => item.region && item.count > 0)
     .sort((a, b) => b.count - a.count)
@@ -17,6 +19,16 @@ export function RegionChart({ data }: RegionChartProps) {
       </div>
     );
   }
+
+  const handleClick = (data: any) => {
+    if (onRegionClick) {
+      if (selectedRegion === data.region) {
+        onRegionClick(null);
+      } else {
+        onRegionClick(data.region);
+      }
+    }
+  };
 
   return (
     <ResponsiveContainer width="100%" height={300}>
@@ -38,7 +50,20 @@ export function RegionChart({ data }: RegionChartProps) {
             borderRadius: "8px",
           }}
         />
-        <Bar dataKey="count" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+        <Bar
+          dataKey="count"
+          radius={[4, 4, 0, 0]}
+          onClick={handleClick}
+          style={{ cursor: onRegionClick ? "pointer" : "default" }}
+        >
+          {chartData.map((entry, index) => (
+            <Cell
+              key={`cell-${index}`}
+              fill="hsl(var(--primary))"
+              opacity={selectedRegion && entry.region !== selectedRegion ? 0.4 : 1}
+            />
+          ))}
+        </Bar>
       </BarChart>
     </ResponsiveContainer>
   );
