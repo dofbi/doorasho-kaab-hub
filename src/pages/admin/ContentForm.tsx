@@ -19,6 +19,7 @@ import {
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { ArticlePreview } from "@/components/admin/ArticlePreview";
+import { VersionHistory } from "@/components/admin/VersionHistory";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -223,7 +224,34 @@ export default function ContentForm() {
         created_by: user?.id,
       };
 
-      if (isEditing) {
+      if (isEditing && existingContent) {
+        // Save current state as a version before updating
+        const { data: latestVersion } = await supabase
+          .from("content_versions")
+          .select("version_number")
+          .eq("content_id", id!)
+          .order("version_number", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        const nextVersionNumber = (latestVersion?.version_number || 0) + 1;
+
+        // Create version from existing content
+        await supabase.from("content_versions").insert({
+          content_id: id!,
+          version_number: nextVersionNumber,
+          title: existingContent.title,
+          excerpt: existingContent.excerpt,
+          body: existingContent.body,
+          category: existingContent.category,
+          tags: existingContent.tags,
+          featured_image: existingContent.featured_image,
+          metadata: existingContent.metadata as Record<string, string | number | boolean | null>,
+          created_by: user?.id,
+          change_summary: `Saved before update`,
+        });
+
+        // Now update the content
         const { error } = await supabase
           .from("content_items")
           .update(payload)
@@ -236,6 +264,7 @@ export default function ContentForm() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["content-items"] });
+      queryClient.invalidateQueries({ queryKey: ["content-versions"] });
       toast({
         title: isEditing ? "Content updated" : "Content created",
         description: `Your ${config.label.toLowerCase()} has been saved.`,
@@ -250,6 +279,35 @@ export default function ContentForm() {
       });
     },
   });
+
+  // Handle reverting to a previous version
+  const handleRevertToVersion = (version: {
+    title: string;
+    excerpt: string | null;
+    body: string | null;
+    category: string | null;
+    tags: string[] | null;
+    featured_image: string | null;
+    metadata: Record<string, unknown> | null;
+  }) => {
+    const metadata = version.metadata;
+    form.reset({
+      title: version.title,
+      excerpt: version.excerpt || "",
+      body: version.body || "",
+      category: version.category || "",
+      tags: version.tags?.join(", ") || "",
+      is_published: form.getValues("is_published"), // Keep current publish state
+      featured_image: version.featured_image || "",
+      file_url: (metadata?.file_url as string) || "",
+      file_size: (metadata?.file_size as string) || "",
+      file_type: (metadata?.file_type as string) || "",
+      region: (metadata?.region as string) || "National",
+      featured: (metadata?.featured as boolean) || false,
+      duration: (metadata?.duration as string) || "",
+      lessons: (metadata?.lessons as number) || 0,
+    });
+  };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, field: "file" | "image") => {
     const file = e.target.files?.[0];
@@ -729,6 +787,14 @@ export default function ContentForm() {
                   </div>
                 </CardContent>
               </Card>
+            )}
+
+            {/* Version History - Only when editing */}
+            {isEditing && id && (
+              <VersionHistory
+                contentId={id}
+                onRevert={handleRevertToVersion}
+              />
             )}
 
             {/* Publishing Options */}
