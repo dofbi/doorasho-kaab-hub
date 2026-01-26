@@ -25,9 +25,16 @@ import AdminSettings from "./pages/admin/Settings";
 import AdminContent from "./pages/admin/Content";
 import AdminContentForm from "./pages/admin/ContentForm";
 import AdminPollingStations from "./pages/admin/PollingStations";
+import AdminCategories from "./pages/admin/Categories";
+import AdminTags from "./pages/admin/Tags";
+import AdminPages from "./pages/admin/Pages";
+import AdminPageBuilder from "./pages/admin/PageBuilder";
+import AdminWidgets from "./pages/admin/Widgets";
+import AdminSiteSettings from "./pages/admin/SiteSettings";
 import AcceptInvite from "./pages/admin/AcceptInvite";
 import ForgotPassword from "./pages/admin/ForgotPassword";
 import ResetPassword from "./pages/admin/ResetPassword";
+import DynamicPage from "./pages/DynamicPage";
 
 const queryClient = new QueryClient();
 
@@ -129,6 +136,57 @@ const App = () => {
                 </ProtectedRoute>
               }
             />
+            <Route
+              path="/admin/categories"
+              element={
+                <ProtectedRoute>
+                  <AdminCategories />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/tags"
+              element={
+                <ProtectedRoute>
+                  <AdminTags />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/pages"
+              element={
+                <ProtectedRoute>
+                  <AdminPages />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/pages/:id"
+              element={
+                <ProtectedRoute>
+                  <AdminPageBuilder />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/widgets"
+              element={
+                <ProtectedRoute>
+                  <AdminWidgets />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/site-settings"
+              element={
+                <ProtectedRoute>
+                  <AdminSiteSettings />
+                </ProtectedRoute>
+              }
+            />
+            
+            {/* Dynamic Custom Pages */}
+            <Route path="/page/:slug" element={<DynamicPage />} />
             
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
