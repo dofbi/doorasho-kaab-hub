@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, Suspense, lazy } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { 
   MapPin, 
@@ -11,11 +11,21 @@ import {
   Users,
   CheckCircle2,
   Loader2,
+  List,
+  Map,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Layout } from "@/components/layout/Layout";
 import { supabase } from "@/integrations/supabase/client";
+
+// Lazy load the map component to avoid SSR issues with Leaflet
+const PollingStationMap = lazy(() => 
+  import("@/components/voter-guide/PollingStationMap").then(module => ({
+    default: module.PollingStationMap
+  }))
+);
 
 interface PollingStation {
   id: string;
@@ -45,6 +55,8 @@ export default function VoterGuide() {
   const [searchLocation, setSearchLocation] = useState("");
   const [showResults, setShowResults] = useState(false);
   const [checkedItems, setCheckedItems] = useState<Set<string>>(new Set());
+  const [viewMode, setViewMode] = useState<"list" | "map">("list");
+  const [selectedStation, setSelectedStation] = useState<PollingStation | null>(null);
 
   // Fetch voter guide documents
   const { data: documents, isLoading: loadingDocs } = useQuery({
@@ -119,6 +131,10 @@ export default function VoterGuide() {
     }
   };
 
+  const handleStationSelect = (station: PollingStation) => {
+    setSelectedStation(station);
+  };
+
   // Filter stations based on search
   const filteredStations = pollingStations?.filter((station) => {
     if (!searchLocation || searchLocation === "Current Location") return true;
@@ -145,17 +161,33 @@ export default function VoterGuide() {
       {/* Polling Station Finder */}
       <section className="container-app py-8 lg:py-12">
         <div className="card-elevated p-6 lg:p-8">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="h-12 w-12 rounded-xl bg-info/10 text-info flex items-center justify-center">
-              <MapPin className="h-6 w-6" />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div className="flex items-center gap-3">
+              <div className="h-12 w-12 rounded-xl bg-info/10 text-info flex items-center justify-center">
+                <MapPin className="h-6 w-6" />
+              </div>
+              <div>
+                <h2 className="text-xl font-bold text-foreground">Find Your Polling Station</h2>
+                <p className="text-sm text-muted-foreground">Enter your address or browse the map</p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-xl font-bold text-foreground">Find Your Polling Station</h2>
-              <p className="text-sm text-muted-foreground">Enter your address or use GPS</p>
-            </div>
+            
+            {/* View Toggle */}
+            <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as "list" | "map")}>
+              <TabsList>
+                <TabsTrigger value="list" className="gap-2">
+                  <List className="h-4 w-4" />
+                  List
+                </TabsTrigger>
+                <TabsTrigger value="map" className="gap-2">
+                  <Map className="h-4 w-4" />
+                  Map
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className="flex flex-col sm:flex-row gap-3 mb-6">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
               <Input
@@ -175,9 +207,26 @@ export default function VoterGuide() {
             </Button>
           </div>
 
-          {/* Results */}
-          {showResults && (
-            <div className="mt-8 space-y-4 animate-fade-in">
+          {/* Map View */}
+          {viewMode === "map" && (
+            <div className="h-[500px] rounded-lg overflow-hidden border border-border">
+              <Suspense fallback={
+                <div className="h-full flex items-center justify-center bg-muted/50">
+                  <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                </div>
+              }>
+                <PollingStationMap 
+                  stations={filteredStations || []} 
+                  selectedStation={selectedStation}
+                  onStationSelect={handleStationSelect}
+                />
+              </Suspense>
+            </div>
+          )}
+
+          {/* List View */}
+          {viewMode === "list" && showResults && (
+            <div className="space-y-4 animate-fade-in">
               <h3 className="font-semibold text-foreground">
                 {filteredStations?.length === 0 
                   ? "No polling stations found" 
@@ -193,7 +242,12 @@ export default function VoterGuide() {
                 filteredStations?.map((station) => (
                   <div 
                     key={station.id} 
-                    className="border border-border rounded-lg p-4 hover:border-primary/50 transition-colors"
+                    className={`border rounded-lg p-4 transition-colors cursor-pointer ${
+                      selectedStation?.id === station.id 
+                        ? "border-primary bg-primary/5" 
+                        : "border-border hover:border-primary/50"
+                    }`}
+                    onClick={() => setSelectedStation(station)}
                   >
                     <div className="flex items-start justify-between">
                       <div>
@@ -238,10 +292,13 @@ export default function VoterGuide() {
                         <Button 
                           variant="outline" 
                           size="sm"
-                          onClick={() => window.open(
-                            `https://www.google.com/maps/dir/?api=1&destination=${station.latitude},${station.longitude}`,
-                            "_blank"
-                          )}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            window.open(
+                              `https://www.google.com/maps/dir/?api=1&destination=${station.latitude},${station.longitude}`,
+                              "_blank"
+                            );
+                          }}
                         >
                           Get Directions
                         </Button>
@@ -250,6 +307,14 @@ export default function VoterGuide() {
                   </div>
                 ))
               )}
+            </div>
+          )}
+
+          {/* Initial state for list view */}
+          {viewMode === "list" && !showResults && (
+            <div className="text-center py-8 text-muted-foreground">
+              <MapPin className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <p>Search for a location or switch to Map view to see all polling stations</p>
             </div>
           )}
         </div>
