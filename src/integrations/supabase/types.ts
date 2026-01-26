@@ -192,6 +192,65 @@ export type Database = {
           },
         ]
       }
+      course_lessons: {
+        Row: {
+          audio_size: string | null
+          audio_url: string | null
+          content: string | null
+          course_id: string
+          created_at: string
+          description: string | null
+          duration: string | null
+          id: string
+          is_published: boolean | null
+          lesson_number: number
+          title: string
+          updated_at: string
+          video_size: string | null
+          video_url: string | null
+        }
+        Insert: {
+          audio_size?: string | null
+          audio_url?: string | null
+          content?: string | null
+          course_id: string
+          created_at?: string
+          description?: string | null
+          duration?: string | null
+          id?: string
+          is_published?: boolean | null
+          lesson_number: number
+          title: string
+          updated_at?: string
+          video_size?: string | null
+          video_url?: string | null
+        }
+        Update: {
+          audio_size?: string | null
+          audio_url?: string | null
+          content?: string | null
+          course_id?: string
+          created_at?: string
+          description?: string | null
+          duration?: string | null
+          id?: string
+          is_published?: boolean | null
+          lesson_number?: number
+          title?: string
+          updated_at?: string
+          video_size?: string | null
+          video_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_lessons_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "content_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       incident_notes: {
         Row: {
           content: string

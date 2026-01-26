@@ -30,10 +30,11 @@ import { useToast } from "@/hooks/use-toast";
 interface RichTextEditorProps {
   content: string;
   onChange: (content: string) => void;
+  onBlur?: (content: string) => void;
   placeholder?: string;
 }
 
-export function RichTextEditor({ content, onChange, placeholder = "Start writing..." }: RichTextEditorProps) {
+export function RichTextEditor({ content, onChange, onBlur, placeholder = "Start writing..." }: RichTextEditorProps) {
   const { toast } = useToast();
   const [uploading, setUploading] = useState(false);
 
@@ -68,6 +69,9 @@ export function RichTextEditor({ content, onChange, placeholder = "Start writing
     },
     onUpdate: ({ editor }) => {
       onChange(editor.getHTML());
+    },
+    onBlur: ({ editor }) => {
+      onBlur?.(editor.getHTML());
     },
   });
 
