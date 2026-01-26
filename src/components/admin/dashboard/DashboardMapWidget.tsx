@@ -1,3 +1,4 @@
+// Force rebuild with react-leaflet v4.2.1 for React 18 compatibility  
 import { useRef } from "react";
 import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import L from "leaflet";
