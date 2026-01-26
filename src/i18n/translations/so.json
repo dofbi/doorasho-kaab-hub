@@ -76,54 +76,58 @@
   },
   "report": {
     "title": "Warbixin Dhacdada",
-    "subtitle": "Codkaaga waa muhiim. Warbixin walaacyada doorashada si ammaan ah oo gacan ka geyso ilaalinta daacadnimada nidaamkeena dimuqraadiyadda.",
+    "subtitle": "Ka caawi ilaalinta daacadnimada doorashada adiga oo warbixinaya wixii khaladaad ah ama dhibaato aad markhaati ka ahaatay.",
     "secure": "Ammaan",
     "anonymous": "Qarsoodi",
     "tracked": "La Raadiyay",
-    "whatToReport": {
-      "title": "Maxaad Warbixin Kartaa?",
-      "voterIntimidation": {
-        "title": "Cabsi Gelinta Codbixiyaha",
-        "description": "Hanjabaad, dhibaateyn, ama ku khasbashada goobaha codbixinta"
-      },
-      "ballotIssues": {
-        "title": "Dhibaatooyinka Warqadda Codbixinta",
-        "description": "Dhibaatooyinka warqadda codaynta, tirinta, ama beddelka codka"
-      },
-      "accessProblems": {
-        "title": "Dhibaatooyinka Helitaanka",
-        "description": "Caqabadaha ka hor istaaga codbixiyayaasha u qalma inay codkooda dhiibtaan"
-      },
-      "campaignViolations": {
-        "title": "Ku Xadgudubka Ololaha",
-        "description": "Hawlaha ololaha ee sharci darada ah ama ku xadgudubka xeerarka"
-      }
+    "infoBanner": {
+      "title": "Warbixin Qarsoodi ah",
+      "description": "Warbixintaada waxaa loo maaraynayaa si qarsoodi ah. Waxaad si qarsoodi ah u soo gudbin kartaa ama waxaad bixin kartaa macluumaadka xiriirka ee la socoshada."
+    },
+    "success": {
+      "title": "Warbixinta Si Guul leh Ayaa Loo Gudbiyay",
+      "message": "Warbixintaada dhacdadu waa la gudbiyay lagana wareegay kooxda baarista.",
+      "trackingCode": "Koodhkaaga Raadraaca",
+      "saveCode": "Kaydi koodkan si aad u raadiso xaaladda kiiskaaga",
+      "trackCase": "Raadi Kiiskaaga",
+      "submitAnother": "Gudbi Warbixin Kale"
     },
     "form": {
       "incidentType": "Nooca Dhacdada",
       "selectType": "Dooro nooca dhacdada",
-      "title": "Cinwaan",
-      "titlePlaceholder": "Cinwaan kooban oo sharaxaya dhacdada",
-      "description": "Sharaxaad",
-      "descriptionPlaceholder": "Bixii macluumaad faahfaahsan oo ku saabsan waxa dhacay...",
-      "location": "Goobta",
-      "locationPlaceholder": "Halkee ayay ku dhacday dhacdadani?",
-      "region": "Gobolka",
+      "regionState": "Gobolka/Dowladda",
       "selectRegion": "Dooro gobol",
-      "dateTime": "Taariikhda iyo Waqtiga",
-      "selectDate": "Dooro taariikh",
-      "time": "Waqtiga",
-      "evidence": "Caddayn (Ikhtiyaari)",
-      "evidenceDescription": "Soo rar sawirro, muuqaalo, ama dukumiintiyo (ugu badnaan 5 fayl, 10MB mid kasta)",
-      "uploadFiles": "Soo Rar Faylal",
+      "specificLocation": "Goobta Gaarka ah",
+      "locationPlaceholder": "Geli goobta codbixinta, degmada, ama cinwaanka",
+      "description": "Sharaxaad",
+      "descriptionPlaceholder": "Sharax waxa dhacay si faahfaahsan...",
+      "date": "Taariikhda",
+      "time": "Waqtiga (qiyaas ahaan)",
+      "evidence": "Caddayn (Sawirro/Muuqaalo)",
+      "dragDrop": "Jiid oo dhig ama guji si aad u soo geliso",
+      "dropHere": "Halkan ku dhig faylalka",
+      "fileLimit": "PNG, JPG, MP4 ilaa 10MB mid kasta",
+      "filesSelected": "fayl(al) ayaa la doortay:",
       "contactInfo": "Macluumaadka Xiriirka (Ikhtiyaari)",
-      "contactDescription": "Bixinta macluumaadka xiriirka ayaa noo oggolaanaysa inaan la socono warbixintaada",
-      "anonymousReport": "U gudbi si qarsoodi ah",
-      "fullName": "Magaca Buuxa",
-      "email": "Iimaylka",
+      "submitAnonymously": "U Gudbi Si Qarsoodi ah",
+      "name": "Magaca",
+      "namePlaceholder": "Magacaaga buuxa",
       "phone": "Telefoonka",
-      "submitReport": "Gudbi Warbixinta",
-      "submitting": "Waa la soo gudbinayaa..."
+      "email": "Iimaylka",
+      "submitReport": "Gudbi Warbixinta Dhacdada",
+      "submitting": "Waa La Soo Gudbinayaa Warbixinta...",
+      "required": "*"
+    },
+    "gps": {
+      "useCurrentLocation": "Isticmaal Goobta Hadda",
+      "gettingLocation": "Goobta waa la helayaa...",
+      "locationCaptured": "Goobta GPS Waa La Qabsaday",
+      "locationHint": "Ikhtiyaari: La wadaag iskoordiyeetkaaga GPS si aad u caawiso jawaab celiyayaasha inay si dhaqso ah u helaan goobta dhacdada.",
+      "permissionDenied": "Ogolaanshaha goobtu waa la diiday. Fadlan shid helitaanka goobta.",
+      "unavailable": "Macluumaadka goobtu ma jiro.",
+      "timeout": "Codsiga goobtu wuu ka soo dhamaatay waqtiga.",
+      "error": "Khalad ayaa ka dhacay markii la helayay goobta.",
+      "notSupported": "Goobta ma taageero browserkaaga"
     },
     "types": {
       "voter_intimidation": "Cabsi Gelinta Codbixiyaha",
@@ -133,6 +137,44 @@
       "campaign_violations": "Ku Xadgudubka Ololaha",
       "accessibility_issues": "Dhibaatooyinka Helitaanka",
       "other": "Kuwa Kale"
+    },
+    "regions": {
+      "banadir": "Banaadir (Muqdisho)",
+      "hirshabelle": "Hirshabeele",
+      "galmudug": "Galmudug",
+      "south_west": "Koonfur Galbeed",
+      "jubaland": "Jubbaland",
+      "puntland": "Puntland",
+      "somaliland": "Somaliland",
+      "other": "Mid Kale / Aan La Garanayn"
+    },
+    "validation": {
+      "incidentTypeRequired": "Fadlan dooro nooca dhacdada",
+      "regionRequired": "Fadlan dooro gobol",
+      "locationMin": "Goobta waa inay ka badataa 3 xaraf",
+      "locationMax": "Goobtu way dheer tahay",
+      "descriptionMin": "Fadlan bixii faahfaahin dheeraad ah (ugu yaraan 10 xaraf)",
+      "descriptionMax": "Sharaxaadu way dheer tahay",
+      "nameMax": "Magacu wuu dheer yahay",
+      "phoneMax": "Nambarka telefoonku wuu dheer yahay",
+      "emailInvalid": "Cinwaanka iimaylku ma sax ahayn",
+      "emailMax": "Iimaylku wuu dheer yahay"
+    },
+    "toast": {
+      "locationCaptured": "Goobta waa la qabsaday",
+      "locationCapturedDesc": "Iskoordiyeetkaaga GPS waxaa lagu kaydiyay warbixintan.",
+      "validationError": "Khaladka Xaqiijinta",
+      "validationErrorDesc": "Fadlan sax khaladaadka foomka ku jira.",
+      "fileTooLarge": "Faylku Aad Buu U Weyn Yahay",
+      "fileTooLargeDesc": "Faylal qaarkood waxay ka badan yihiin xadka 10MB mana lagu darin.",
+      "filesSkipped": "Faylal Qaarkood Waa La Dhaafay",
+      "filesSkippedDesc": "fayl(al) ayaa la dhaafay (nooc aan sax ahayn ama ka badan xadka 10MB).",
+      "fileUploadWarning": "Digniinta Soo Gelinta Faylka",
+      "fileUploadWarningDesc": "Ma suurtogelin {filename} in la soo geliyo. Warbixintaada weli waa la soo gudbinayaa.",
+      "reportSubmitted": "Warbixinta Waa La Gudbiyay",
+      "reportSubmittedDesc": "Warbixintaada dhacdadu si guul leh ayaa loo gudbiyay.",
+      "submissionFailed": "Gudbintu Way Fashilantay",
+      "submissionFailedDesc": "Khalad ayaa ka dhacay gudbinta warbixintaada. Fadlan isku day mar kale."
     }
   },
   "track": {

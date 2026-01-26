@@ -76,54 +76,58 @@
   },
   "report": {
     "title": "Report an Incident",
-    "subtitle": "Your voice matters. Report election-related concerns securely and help protect the integrity of our democratic process.",
+    "subtitle": "Help maintain election integrity by reporting any irregularities or issues you witness.",
     "secure": "Secure",
     "anonymous": "Anonymous",
     "tracked": "Tracked",
-    "whatToReport": {
-      "title": "What Can You Report?",
-      "voterIntimidation": {
-        "title": "Voter Intimidation",
-        "description": "Threats, harassment, or coercion at polling stations"
-      },
-      "ballotIssues": {
-        "title": "Ballot Issues",
-        "description": "Problems with ballots, counting, or vote tampering"
-      },
-      "accessProblems": {
-        "title": "Access Problems",
-        "description": "Barriers preventing eligible voters from casting ballots"
-      },
-      "campaignViolations": {
-        "title": "Campaign Violations",
-        "description": "Illegal campaign activities or rule violations"
-      }
+    "infoBanner": {
+      "title": "Confidential Reporting",
+      "description": "Your report will be handled confidentially. You can submit anonymously or provide contact information for follow-up."
+    },
+    "success": {
+      "title": "Report Submitted Successfully",
+      "message": "Your incident report has been submitted and assigned to our investigation team.",
+      "trackingCode": "Your Tracking Code",
+      "saveCode": "Save this code to track your case status",
+      "trackCase": "Track Your Case",
+      "submitAnother": "Submit Another Report"
     },
     "form": {
       "incidentType": "Incident Type",
       "selectType": "Select incident type",
-      "title": "Title",
-      "titlePlaceholder": "Brief title describing the incident",
-      "description": "Description",
-      "descriptionPlaceholder": "Provide detailed information about what happened...",
-      "location": "Location",
-      "locationPlaceholder": "Where did this incident occur?",
-      "region": "Region",
+      "regionState": "Region/State",
       "selectRegion": "Select a region",
-      "dateTime": "Date and Time",
-      "selectDate": "Select date",
-      "time": "Time",
-      "evidence": "Evidence (Optional)",
-      "evidenceDescription": "Upload photos, videos, or documents (max 5 files, 10MB each)",
-      "uploadFiles": "Upload Files",
+      "specificLocation": "Specific Location",
+      "locationPlaceholder": "Enter polling station, district, or address",
+      "description": "Description",
+      "descriptionPlaceholder": "Describe what happened in detail...",
+      "date": "Date",
+      "time": "Time (approx)",
+      "evidence": "Evidence (Photos/Videos)",
+      "dragDrop": "Drag & drop or click to upload",
+      "dropHere": "Drop files here",
+      "fileLimit": "PNG, JPG, MP4 up to 10MB each",
+      "filesSelected": "file(s) selected:",
       "contactInfo": "Contact Information (Optional)",
-      "contactDescription": "Providing contact information allows us to follow up on your report",
-      "anonymousReport": "Submit anonymously",
-      "fullName": "Full Name",
-      "email": "Email",
+      "submitAnonymously": "Submit Anonymously",
+      "name": "Name",
+      "namePlaceholder": "Your full name",
       "phone": "Phone",
-      "submitReport": "Submit Report",
-      "submitting": "Submitting..."
+      "email": "Email",
+      "submitReport": "Submit Incident Report",
+      "submitting": "Submitting Report...",
+      "required": "*"
+    },
+    "gps": {
+      "useCurrentLocation": "Use Current Location",
+      "gettingLocation": "Getting location...",
+      "locationCaptured": "GPS Location Captured",
+      "locationHint": "Optional: Share your GPS coordinates to help responders locate the incident faster.",
+      "permissionDenied": "Location permission denied. Please enable location access.",
+      "unavailable": "Location information unavailable.",
+      "timeout": "Location request timed out.",
+      "error": "An error occurred getting your location.",
+      "notSupported": "Geolocation is not supported by your browser"
     },
     "types": {
       "voter_intimidation": "Voter Intimidation",
@@ -133,6 +137,44 @@
       "campaign_violations": "Campaign Violations",
       "accessibility_issues": "Accessibility Issues",
       "other": "Other"
+    },
+    "regions": {
+      "banadir": "Banadir (Mogadishu)",
+      "hirshabelle": "Hirshabelle",
+      "galmudug": "Galmudug",
+      "south_west": "South West",
+      "jubaland": "Jubaland",
+      "puntland": "Puntland",
+      "somaliland": "Somaliland",
+      "other": "Other / Unknown"
+    },
+    "validation": {
+      "incidentTypeRequired": "Please select an incident type",
+      "regionRequired": "Please select a region",
+      "locationMin": "Location must be at least 3 characters",
+      "locationMax": "Location too long",
+      "descriptionMin": "Please provide more details (at least 10 characters)",
+      "descriptionMax": "Description too long",
+      "nameMax": "Name too long",
+      "phoneMax": "Phone number too long",
+      "emailInvalid": "Invalid email address",
+      "emailMax": "Email too long"
+    },
+    "toast": {
+      "locationCaptured": "Location captured",
+      "locationCapturedDesc": "Your GPS coordinates have been saved with this report.",
+      "validationError": "Validation Error",
+      "validationErrorDesc": "Please fix the errors in the form.",
+      "fileTooLarge": "File Too Large",
+      "fileTooLargeDesc": "Some files exceed the 10MB limit and were not added.",
+      "filesSkipped": "Some Files Skipped",
+      "filesSkippedDesc": "file(s) were skipped (invalid type or exceeds 10MB limit).",
+      "fileUploadWarning": "File Upload Warning",
+      "fileUploadWarningDesc": "Could not upload {filename}. Your report will still be submitted.",
+      "reportSubmitted": "Report Submitted",
+      "reportSubmittedDesc": "Your incident report has been submitted successfully.",
+      "submissionFailed": "Submission Failed",
+      "submissionFailedDesc": "There was an error submitting your report. Please try again."
     }
   },
   "track": {
