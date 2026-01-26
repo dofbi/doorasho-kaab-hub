@@ -23,6 +23,8 @@ interface CSVUser {
   email: string;
   password: string;
   role: AppRole;
+  current_city?: string;
+  polling_station_id?: string;
 }
 
 interface ImportResult {
@@ -50,6 +52,8 @@ export function CSVUserImport() {
     const emailIdx = headers.findIndex(h => h === "email");
     const passwordIdx = headers.findIndex(h => h === "password");
     const roleIdx = headers.findIndex(h => h === "role");
+    const cityIdx = headers.findIndex(h => h === "current_city" || h === "city");
+    const stationIdx = headers.findIndex(h => h === "polling_station_id" || h === "station_id");
 
     if (emailIdx === -1) {
       toast({
@@ -73,6 +77,8 @@ export function CSVUserImport() {
         email: values[emailIdx] || "",
         password: passwordIdx !== -1 ? values[passwordIdx] || "" : generatePassword(),
         role: validRole,
+        current_city: cityIdx !== -1 ? values[cityIdx] || undefined : undefined,
+        polling_station_id: stationIdx !== -1 ? values[stationIdx] || undefined : undefined,
       });
     }
 
@@ -129,7 +135,14 @@ export function CSVUserImport() {
               "Content-Type": "application/json",
               Authorization: `Bearer ${session?.access_token}`,
             },
-            body: JSON.stringify(user),
+            body: JSON.stringify({
+              email: user.email,
+              password: user.password,
+              fullName: user.full_name,
+              role: user.role,
+              currentCity: user.current_city,
+              pollingStationId: user.polling_station_id,
+            }),
           }
         );
 
@@ -158,7 +171,7 @@ export function CSVUserImport() {
   };
 
   const downloadTemplate = () => {
-    const template = "full_name,email,password,role\nJohn Doe,john@example.com,SecurePass123!,viewer\nJane Smith,jane@example.com,AnotherPass456!,moderator";
+    const template = "full_name,email,password,role,current_city,polling_station_id\nJohn Doe,john@example.com,SecurePass123!,viewer,Garowe,\nJane Smith,jane@example.com,AnotherPass456!,moderator,Mogadishu,";
     const blob = new Blob([template], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -203,7 +216,7 @@ export function CSVUserImport() {
               Download Template
             </Button>
             <span className="text-xs text-muted-foreground">
-              Columns: full_name, email, password, role
+              Columns: full_name, email, password, role, current_city, polling_station_id
             </span>
           </div>
 

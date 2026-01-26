@@ -741,28 +741,42 @@ export type Database = {
         Row: {
           avatar_url: string | null
           created_at: string
+          current_city: string | null
           email: string
           full_name: string | null
           id: string
+          polling_station_id: string | null
           updated_at: string
         }
         Insert: {
           avatar_url?: string | null
           created_at?: string
+          current_city?: string | null
           email: string
           full_name?: string | null
           id: string
+          polling_station_id?: string | null
           updated_at?: string
         }
         Update: {
           avatar_url?: string | null
           created_at?: string
+          current_city?: string | null
           email?: string
           full_name?: string | null
           id?: string
+          polling_station_id?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_polling_station_id_fkey"
+            columns: ["polling_station_id"]
+            isOneToOne: false
+            referencedRelation: "polling_stations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       site_settings: {
         Row: {

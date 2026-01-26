@@ -39,6 +39,12 @@ import type { Database } from "@/integrations/supabase/types";
 
 type AppRole = Database["public"]["Enums"]["app_role"];
 
+interface PollingStation {
+  id: string;
+  name: string;
+  region: string | null;
+}
+
 interface UserWithRole {
   id: string;
   user_id: string;
@@ -47,6 +53,8 @@ interface UserWithRole {
   profile: {
     email: string;
     full_name: string | null;
+    current_city: string | null;
+    polling_station: PollingStation | null;
   } | null;
 }
 
@@ -61,9 +69,25 @@ export default function AdminUsers() {
   const [showPassword, setShowPassword] = useState(false);
   const [copied, setCopied] = useState(false);
   const [role, setRole] = useState<AppRole>("viewer");
+  const [currentCity, setCurrentCity] = useState("");
+  const [pollingStationId, setPollingStationId] = useState("");
   const { toast } = useToast();
   const { session, isAdmin } = useAuth();
   const queryClient = useQueryClient();
+
+  // Fetch polling stations for dropdown
+  const { data: pollingStations } = useQuery({
+    queryKey: ["polling-stations-list"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("polling_stations")
+        .select("id, name, region")
+        .eq("is_active", true)
+        .order("name");
+      if (error) throw error;
+      return data as PollingStation[];
+    },
+  });
 
   // Fetch team members
   const { data: users, isLoading: usersLoading } = useQuery({
@@ -75,11 +99,11 @@ export default function AdminUsers() {
 
       if (rolesError) throw rolesError;
 
-      // Fetch profiles for each user
+      // Fetch profiles for each user with polling station
       const userIds = roles.map((r) => r.user_id);
       const { data: profiles, error: profilesError } = await supabase
         .from("profiles")
-        .select("id, email, full_name")
+        .select("id, email, full_name, current_city, polling_station:polling_stations(id, name, region)")
         .in("id", userIds);
 
       if (profilesError) throw profilesError;
@@ -99,12 +123,16 @@ export default function AdminUsers() {
       email, 
       password, 
       fullName, 
-      role 
+      role,
+      currentCity,
+      pollingStationId,
     }: { 
       email: string; 
       password: string; 
       fullName: string; 
-      role: AppRole 
+      role: AppRole;
+      currentCity?: string;
+      pollingStationId?: string;
     }) => {
       const { data: { session: currentSession } } = await supabase.auth.getSession();
       
@@ -116,7 +144,7 @@ export default function AdminUsers() {
             "Content-Type": "application/json",
             Authorization: `Bearer ${currentSession?.access_token}`,
           },
-          body: JSON.stringify({ email, password, fullName, role }),
+          body: JSON.stringify({ email, password, fullName, role, currentCity, pollingStationId }),
         }
       );
 
@@ -199,6 +227,8 @@ export default function AdminUsers() {
     setPassword("");
     setShowPassword(false);
     setRole("viewer");
+    setCurrentCity("");
+    setPollingStationId("");
   };
 
   const generatePassword = () => {
@@ -248,7 +278,9 @@ export default function AdminUsers() {
       email: email.trim(), 
       password, 
       fullName: fullName.trim(), 
-      role 
+      role,
+      currentCity: currentCity.trim() || undefined,
+      pollingStationId: pollingStationId || undefined,
     });
   };
 
@@ -395,6 +427,34 @@ export default function AdminUsers() {
                       Viewers can view incidents. Moderators can update them. Admins have full access.
                     </p>
                   </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="currentCity">Current City</Label>
+                    <Input
+                      id="currentCity"
+                      type="text"
+                      placeholder="e.g. Mogadishu"
+                      value={currentCity}
+                      onChange={(e) => setCurrentCity(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="pollingStation">Poll Station</Label>
+                    <Select
+                      value={pollingStationId}
+                      onValueChange={setPollingStationId}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a polling station" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {pollingStations?.map((station) => (
+                          <SelectItem key={station.id} value={station.id}>
+                            {station.name} {station.region && `(${station.region})`}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
                 <DialogFooter>
                   <Button
@@ -502,6 +562,8 @@ export default function AdminUsers() {
                   <TableHead>Name</TableHead>
                   <TableHead>Email</TableHead>
                   <TableHead>Role</TableHead>
+                  <TableHead>City</TableHead>
+                  <TableHead>Station</TableHead>
                   <TableHead>Joined</TableHead>
                   {isAdmin && <TableHead className="w-[100px]">Actions</TableHead>}
                 </TableRow>
@@ -518,6 +580,8 @@ export default function AdminUsers() {
                         {user.role}
                       </Badge>
                     </TableCell>
+                    <TableCell>{user.profile?.current_city || "—"}</TableCell>
+                    <TableCell>{user.profile?.polling_station?.name || "—"}</TableCell>
                     <TableCell>
                       {format(new Date(user.created_at), "MMM d, yyyy")}
                     </TableCell>
@@ -552,7 +616,7 @@ export default function AdminUsers() {
                 ))}
                 {!users?.length && (
                   <TableRow>
-                    <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
+                    <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
                       No team members found
                     </TableCell>
                   </TableRow>
