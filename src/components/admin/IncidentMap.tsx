@@ -4,12 +4,17 @@ import MarkerClusterGroup from "react-leaflet-cluster";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "leaflet.heat";
-import { MapPin, Calendar, AlertTriangle, ExternalLink, Layers, Flame } from "lucide-react";
+import { MapPin, Calendar, AlertTriangle, ExternalLink, Layers, Flame, CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
-import { format } from "date-fns";
+import { format, subDays, isAfter, isBefore, startOfDay, endOfDay } from "date-fns";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
+import { cn } from "@/lib/utils";
 import type { Database } from "@/integrations/supabase/types";
+import type { DateRange } from "react-day-picker";
 
 // Extend L with heat layer
 declare module "leaflet" {
@@ -199,6 +204,8 @@ function MapController({ selectedIncident }: { selectedIncident?: Incident | nul
   return null;
 }
 
+type TimeRange = "all" | "7d" | "30d" | "90d" | "custom";
+
 export function IncidentMap({ 
   incidents, 
   selectedIncident,
@@ -206,9 +213,41 @@ export function IncidentMap({
 }: IncidentMapProps) {
   const mapRef = useRef<L.Map | null>(null);
   const [layerMode, setLayerMode] = useState<"markers" | "heatmap">("markers");
+  const [timeRange, setTimeRange] = useState<TimeRange>("all");
+  const [customDateRange, setCustomDateRange] = useState<DateRange | undefined>();
+
+  // Filter incidents by time range
+  const getFilteredIncidents = () => {
+    if (timeRange === "all") return incidents;
+    
+    const now = new Date();
+    let startDate: Date;
+    let endDate: Date = endOfDay(now);
+
+    if (timeRange === "custom" && customDateRange?.from) {
+      startDate = startOfDay(customDateRange.from);
+      endDate = customDateRange.to ? endOfDay(customDateRange.to) : endOfDay(now);
+    } else {
+      const daysMap: Record<TimeRange, number> = {
+        "7d": 7,
+        "30d": 30,
+        "90d": 90,
+        all: 0,
+        custom: 0,
+      };
+      startDate = startOfDay(subDays(now, daysMap[timeRange] || 30));
+    }
+
+    return incidents.filter((inc) => {
+      const incidentDate = new Date(inc.created_at);
+      return isAfter(incidentDate, startDate) && isBefore(incidentDate, endDate);
+    });
+  };
+
+  const filteredIncidents = getFilteredIncidents();
 
   // Filter incidents with valid coordinates
-  const mappableIncidents = incidents.filter(
+  const mappableIncidents = filteredIncidents.filter(
     (inc) => inc.latitude !== null && inc.longitude !== null
   );
 
@@ -219,6 +258,22 @@ export function IncidentMap({
         mappableIncidents.reduce((sum, inc) => sum + Number(inc.longitude || 0), 0) / mappableIncidents.length,
       ]
     : [2.0469, 45.3182]; // Mogadishu default
+
+  const timeRangeLabel = () => {
+    switch (timeRange) {
+      case "7d": return "Last 7 days";
+      case "30d": return "Last 30 days";
+      case "90d": return "Last 90 days";
+      case "custom": 
+        if (customDateRange?.from) {
+          const from = format(customDateRange.from, "MMM d");
+          const to = customDateRange.to ? format(customDateRange.to, "MMM d") : "Now";
+          return `${from} - ${to}`;
+        }
+        return "Custom range";
+      default: return "All time";
+    }
+  };
 
   if (mappableIncidents.length === 0) {
     return (
@@ -335,8 +390,8 @@ export function IncidentMap({
         )}
       </MapContainer>
 
-      {/* Layer Toggle */}
-      <div className="absolute top-4 left-4 z-[1000]">
+      {/* Layer Toggle and Time Filter */}
+      <div className="absolute top-4 left-4 z-[1000] flex flex-col gap-2">
         <Tabs value={layerMode} onValueChange={(v) => setLayerMode(v as "markers" | "heatmap")}>
           <TabsList className="bg-card/95 backdrop-blur-sm shadow-lg border border-border">
             <TabsTrigger value="markers" className="gap-1.5">
@@ -349,6 +404,60 @@ export function IncidentMap({
             </TabsTrigger>
           </TabsList>
         </Tabs>
+
+        {/* Time Range Filter */}
+        <div className="flex gap-2">
+          <Select value={timeRange} onValueChange={(v) => setTimeRange(v as TimeRange)}>
+            <SelectTrigger className="w-[140px] bg-card/95 backdrop-blur-sm shadow-lg border-border">
+              <CalendarDays className="h-4 w-4 mr-2" />
+              <SelectValue placeholder="Time range" />
+            </SelectTrigger>
+            <SelectContent className="bg-card border-border z-[1001]">
+              <SelectItem value="all">All time</SelectItem>
+              <SelectItem value="7d">Last 7 days</SelectItem>
+              <SelectItem value="30d">Last 30 days</SelectItem>
+              <SelectItem value="90d">Last 90 days</SelectItem>
+              <SelectItem value="custom">Custom range</SelectItem>
+            </SelectContent>
+          </Select>
+
+          {timeRange === "custom" && (
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className={cn(
+                    "justify-start text-left font-normal bg-card/95 backdrop-blur-sm shadow-lg border-border",
+                    !customDateRange?.from && "text-muted-foreground"
+                  )}
+                >
+                  <Calendar className="h-4 w-4 mr-2" />
+                  {customDateRange?.from ? (
+                    customDateRange.to ? (
+                      <>
+                        {format(customDateRange.from, "MMM d")} - {format(customDateRange.to, "MMM d")}
+                      </>
+                    ) : (
+                      format(customDateRange.from, "MMM d, yyyy")
+                    )
+                  ) : (
+                    <span>Pick dates</span>
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0 z-[1001]" align="start">
+                <CalendarComponent
+                  mode="range"
+                  selected={customDateRange}
+                  onSelect={setCustomDateRange}
+                  numberOfMonths={2}
+                  disabled={(date) => date > new Date()}
+                  className="p-3 pointer-events-auto"
+                />
+              </PopoverContent>
+            </Popover>
+          )}
+        </div>
       </div>
       
       {/* Map Legend */}
@@ -426,8 +535,13 @@ export function IncidentMap({
         <p className="text-muted-foreground text-xs">Incidents on map</p>
         <p className="text-2xl font-bold text-foreground">{mappableIncidents.length}</p>
         <p className="text-xs text-muted-foreground">
-          of {incidents.length} total
+          of {filteredIncidents.length} filtered
         </p>
+        {timeRange !== "all" && (
+          <p className="text-xs text-primary mt-1 font-medium">
+            {timeRangeLabel()}
+          </p>
+        )}
       </div>
     </div>
   );
