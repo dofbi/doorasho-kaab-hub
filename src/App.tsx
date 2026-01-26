@@ -7,6 +7,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { ProtectedRoute } from "@/components/admin/ProtectedRoute";
 import Index from "./pages/Index";
 import Learn from "./pages/Learn";
+import CourseDetail from "./pages/CourseDetail";
 import VoterGuide from "./pages/VoterGuide";
 import Updates from "./pages/Updates";
 import Report from "./pages/Report";
@@ -38,6 +39,7 @@ const App = () => (
             {/* Public Routes */}
             <Route path="/" element={<Index />} />
             <Route path="/learn" element={<Learn />} />
+            <Route path="/learn/:courseId" element={<CourseDetail />} />
             <Route path="/voter-guide" element={<VoterGuide />} />
             <Route path="/updates" element={<Updates />} />
             <Route path="/report" element={<Report />} />

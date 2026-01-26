@@ -15,6 +15,8 @@ import {
   Image as ImageIcon,
   Eye,
   Edit,
+  Video,
+  Headphones,
 } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
@@ -80,6 +82,10 @@ const courseSchema = baseSchema.extend({
   lessons: z.coerce.number().optional(),
   featured: z.boolean().default(false),
   featured_image: z.string().optional(),
+  video_url: z.string().optional(),
+  video_size: z.string().optional(),
+  audio_url: z.string().optional(),
+  audio_size: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof baseSchema> & {
@@ -91,6 +97,10 @@ type FormValues = z.infer<typeof baseSchema> & {
   featured_image?: string;
   duration?: string;
   lessons?: number;
+  video_url?: string;
+  video_size?: string;
+  audio_url?: string;
+  audio_size?: string;
 };
 
 const contentTypeConfig: Record<
@@ -141,6 +151,10 @@ export default function ContentForm() {
       region: "National",
       duration: "",
       lessons: 0,
+      video_url: "",
+      video_size: "",
+      audio_url: "",
+      audio_size: "",
     },
   });
 
@@ -179,6 +193,10 @@ export default function ContentForm() {
         featured: (metadata?.featured as boolean) || false,
         duration: (metadata?.duration as string) || "",
         lessons: (metadata?.lessons as number) || 0,
+        video_url: (metadata?.video_url as string) || "",
+        video_size: (metadata?.video_size as string) || "",
+        audio_url: (metadata?.audio_url as string) || "",
+        audio_size: (metadata?.audio_size as string) || "",
       });
     }
   }, [existingContent, form]);
@@ -207,6 +225,10 @@ export default function ContentForm() {
           duration: values.duration,
           lessons: values.lessons,
           featured: values.featured,
+          video_url: values.video_url,
+          video_size: values.video_size,
+          audio_url: values.audio_url,
+          audio_size: values.audio_size,
         };
       }
 
@@ -306,40 +328,71 @@ export default function ContentForm() {
       featured: (metadata?.featured as boolean) || false,
       duration: (metadata?.duration as string) || "",
       lessons: (metadata?.lessons as number) || 0,
+      video_url: (metadata?.video_url as string) || "",
+      video_size: (metadata?.video_size as string) || "",
+      audio_url: (metadata?.audio_url as string) || "",
+      audio_size: (metadata?.audio_size as string) || "",
     });
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, field: "file" | "image") => {
+  const formatFileSize = (bytes: number): string => {
+    const sizeInMB = (bytes / (1024 * 1024)).toFixed(2);
+    return parseFloat(sizeInMB) < 1 
+      ? `${(bytes / 1024).toFixed(0)} KB` 
+      : `${sizeInMB} MB`;
+  };
+
+  const handleFileUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>, 
+    field: "file" | "image" | "video" | "audio"
+  ) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    // Check file size limits for media files
+    const isMedia = field === "video" || field === "audio";
+    const maxSize = field === "video" ? 500 * 1024 * 1024 : 100 * 1024 * 1024; // 500MB video, 100MB audio
+
+    if (isMedia && file.size > maxSize) {
+      toast({
+        title: "File too large",
+        description: `Maximum file size is ${field === "video" ? "500MB" : "100MB"}`,
+        variant: "destructive",
+      });
+      return;
+    }
 
     setUploading(true);
     try {
       const fileExt = file.name.split(".").pop();
       const fileName = `${crypto.randomUUID()}.${fileExt}`;
-      const filePath = `${contentType}/${fileName}`;
+      const bucket = isMedia ? "course-media" : "content-files";
+      const filePath = isMedia ? `course/${field}/${fileName}` : `${contentType}/${fileName}`;
 
       const { error: uploadError } = await supabase.storage
-        .from("content-files")
+        .from(bucket)
         .upload(filePath, file);
 
       if (uploadError) throw uploadError;
 
       const { data: urlData } = supabase.storage
-        .from("content-files")
+        .from(bucket)
         .getPublicUrl(filePath);
 
+      const sizeStr = formatFileSize(file.size);
+
       if (field === "file") {
-        const sizeInMB = (file.size / (1024 * 1024)).toFixed(2);
-        const sizeStr = parseFloat(sizeInMB) < 1 
-          ? `${(file.size / 1024).toFixed(0)} KB` 
-          : `${sizeInMB} MB`;
-        
         form.setValue("file_url", urlData.publicUrl);
         form.setValue("file_size", sizeStr);
         form.setValue("file_type", fileExt?.toUpperCase() || "FILE");
-      } else {
+      } else if (field === "image") {
         form.setValue("featured_image", urlData.publicUrl);
+      } else if (field === "video") {
+        form.setValue("video_url", urlData.publicUrl);
+        form.setValue("video_size", sizeStr);
+      } else if (field === "audio") {
+        form.setValue("audio_url", urlData.publicUrl);
+        form.setValue("audio_size", sizeStr);
       }
 
       toast({ title: "File uploaded", description: "File uploaded successfully." });
@@ -745,6 +798,116 @@ export default function ContentForm() {
                         </FormItem>
                       )}
                     />
+                  </div>
+
+                  {/* Video Upload */}
+                  <div>
+                    <FormLabel>Course Video</FormLabel>
+                    <div className="mt-2">
+                      {form.watch("video_url") ? (
+                        <div className="rounded-lg border border-border overflow-hidden">
+                          <div className="flex items-center gap-3 p-3 bg-muted">
+                            <Video className="h-8 w-8 text-primary" />
+                            <div className="flex-1">
+                              <p className="font-medium text-sm">Video Uploaded</p>
+                              <p className="text-xs text-muted-foreground">
+                                {form.watch("video_size")}
+                              </p>
+                            </div>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => {
+                                form.setValue("video_url", "");
+                                form.setValue("video_size", "");
+                              }}
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                          <video 
+                            src={form.watch("video_url")} 
+                            controls 
+                            className="w-full max-h-48"
+                            preload="metadata"
+                          />
+                        </div>
+                      ) : (
+                        <label className="flex flex-col items-center justify-center h-32 border-2 border-dashed border-border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors">
+                          <Video className="h-8 w-8 text-muted-foreground mb-2" />
+                          <span className="text-sm text-muted-foreground">
+                            {uploading ? "Uploading..." : "Click to upload video"}
+                          </span>
+                          <span className="text-xs text-muted-foreground mt-1">
+                            MP4, WebM, MOV (max 500MB)
+                          </span>
+                          <input
+                            type="file"
+                            accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+                            className="hidden"
+                            onChange={(e) => handleFileUpload(e, "video")}
+                            disabled={uploading}
+                          />
+                        </label>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Audio Upload */}
+                  <div>
+                    <FormLabel>Course Audio</FormLabel>
+                    <div className="mt-2">
+                      {form.watch("audio_url") ? (
+                        <div className="rounded-lg border border-border overflow-hidden">
+                          <div className="flex items-center gap-3 p-3 bg-muted">
+                            <Headphones className="h-8 w-8 text-secondary" />
+                            <div className="flex-1">
+                              <p className="font-medium text-sm">Audio Uploaded</p>
+                              <p className="text-xs text-muted-foreground">
+                                {form.watch("audio_size")}
+                              </p>
+                            </div>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => {
+                                form.setValue("audio_url", "");
+                                form.setValue("audio_size", "");
+                              }}
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                          <div className="p-3">
+                            <audio 
+                              src={form.watch("audio_url")} 
+                              controls 
+                              className="w-full"
+                              preload="metadata"
+                            />
+                          </div>
+                        </div>
+                      ) : (
+                        <label className="flex flex-col items-center justify-center h-32 border-2 border-dashed border-border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors">
+                          <Headphones className="h-8 w-8 text-muted-foreground mb-2" />
+                          <span className="text-sm text-muted-foreground">
+                            {uploading ? "Uploading..." : "Click to upload audio"}
+                          </span>
+                          <span className="text-xs text-muted-foreground mt-1">
+                            MP3, WAV, M4A (max 100MB)
+                          </span>
+                          <input
+                            type="file"
+                            accept="audio/mpeg,audio/wav,audio/x-m4a,audio/mp4,.mp3,.wav,.m4a"
+                            className="hidden"
+                            onChange={(e) => handleFileUpload(e, "audio")}
+                            disabled={uploading}
+                          />
+                        </label>
+                      )}
+                    </div>
                   </div>
 
                   {/* Course Thumbnail */}
