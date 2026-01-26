@@ -621,6 +621,13 @@ export default function AdminIncidents() {
                         <span className="px-2 py-0.5 bg-muted rounded text-xs">
                           {incidentTypeLabels[incident.incident_type]}
                         </span>
+                        {incident.priority && priorityConfig[incident.priority] && (
+                          <span
+                            className={`px-2 py-0.5 rounded text-xs font-medium ${priorityConfig[incident.priority].color}`}
+                          >
+                            {priorityConfig[incident.priority].label}
+                          </span>
+                        )}
                         {incident.region && somaliRegions[incident.region] && (
                           <span
                             className={`px-2 py-0.5 rounded text-xs font-medium ${somaliRegions[incident.region].color}`}
