@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { 
   MapPin, 
   Download, 
@@ -9,84 +9,88 @@ import {
   Clock,
   Phone,
   Users,
-  CheckCircle2
+  CheckCircle2,
+  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Layout } from "@/components/layout/Layout";
+import { supabase } from "@/integrations/supabase/client";
 
-const documents = [
-  {
-    id: 1,
-    title: "Voter Registration Form",
-    description: "Official form for new voter registration",
-    type: "PDF",
-    size: "245 KB",
-  },
-  {
-    id: 2,
-    title: "Voter ID Requirements Guide",
-    description: "Acceptable forms of identification for voting",
-    type: "PDF",
-    size: "180 KB",
-  },
-  {
-    id: 3,
-    title: "Absentee Voting Application",
-    description: "Form for requesting absentee ballot",
-    type: "PDF",
-    size: "320 KB",
-  },
-  {
-    id: 4,
-    title: "Election Day Procedures",
-    description: "What to expect at the polling station",
-    type: "PDF",
-    size: "410 KB",
-  },
-];
+interface PollingStation {
+  id: string;
+  name: string;
+  address: string;
+  region: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  hours: string | null;
+  phone: string | null;
+  capacity: string | null;
+}
 
-const pollingStations = [
-  {
-    id: 1,
-    name: "Central Community Center",
-    address: "123 Main Street, District 1",
-    distance: "0.8 km",
-    hours: "6:00 AM - 8:00 PM",
-    phone: "+252 123 456 001",
-    capacity: "High",
-  },
-  {
-    id: 2,
-    name: "Eastern District School",
-    address: "456 School Road, District 2",
-    distance: "1.2 km",
-    hours: "6:00 AM - 8:00 PM",
-    phone: "+252 123 456 002",
-    capacity: "Medium",
-  },
-  {
-    id: 3,
-    name: "Northern Civic Hall",
-    address: "789 Civic Avenue, District 3",
-    distance: "2.5 km",
-    hours: "6:00 AM - 8:00 PM",
-    phone: "+252 123 456 003",
-    capacity: "Low",
-  },
-];
-
-const checklist = [
-  "Valid voter ID or registration card",
-  "Know your polling station location",
-  "Check polling hours",
-  "Review candidate information",
-  "Understand voting procedures",
-];
+interface VoterGuideItem {
+  id: string;
+  title: string;
+  excerpt: string | null;
+  category: string | null;
+  metadata: {
+    file_url?: string;
+    file_size?: string;
+    file_type?: string;
+  } | null;
+}
 
 export default function VoterGuide() {
   const [searchLocation, setSearchLocation] = useState("");
   const [showResults, setShowResults] = useState(false);
+  const [checkedItems, setCheckedItems] = useState<Set<string>>(new Set());
+
+  // Fetch voter guide documents
+  const { data: documents, isLoading: loadingDocs } = useQuery({
+    queryKey: ["voter-guide-documents"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("content_items")
+        .select("id, title, excerpt, category, metadata")
+        .eq("content_type", "voter_guide")
+        .eq("category", "Documents")
+        .eq("is_published", true)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data as VoterGuideItem[];
+    },
+  });
+
+  // Fetch checklist items
+  const { data: checklistItems, isLoading: loadingChecklist } = useQuery({
+    queryKey: ["voter-guide-checklist"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("content_items")
+        .select("id, title, excerpt, category, metadata")
+        .eq("content_type", "voter_guide")
+        .eq("category", "Checklist")
+        .eq("is_published", true)
+        .order("created_at", { ascending: true });
+      if (error) throw error;
+      return data as VoterGuideItem[];
+    },
+  });
+
+  // Fetch polling stations
+  const { data: pollingStations, isLoading: loadingStations } = useQuery({
+    queryKey: ["polling-stations-public"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("polling_stations")
+        .select("id, name, address, region, latitude, longitude, hours, phone, capacity")
+        .eq("is_active", true)
+        .order("name", { ascending: true });
+      if (error) throw error;
+      return data as PollingStation[];
+    },
+  });
 
   const handleSearch = () => {
     if (searchLocation.trim()) {
@@ -98,6 +102,33 @@ export default function VoterGuide() {
     setSearchLocation("Current Location");
     setShowResults(true);
   };
+
+  const toggleCheckItem = (id: string) => {
+    const newChecked = new Set(checkedItems);
+    if (newChecked.has(id)) {
+      newChecked.delete(id);
+    } else {
+      newChecked.add(id);
+    }
+    setCheckedItems(newChecked);
+  };
+
+  const handleDownload = (url: string | undefined) => {
+    if (url) {
+      window.open(url, "_blank");
+    }
+  };
+
+  // Filter stations based on search
+  const filteredStations = pollingStations?.filter((station) => {
+    if (!searchLocation || searchLocation === "Current Location") return true;
+    const query = searchLocation.toLowerCase();
+    return (
+      station.name.toLowerCase().includes(query) ||
+      station.address.toLowerCase().includes(query) ||
+      station.region?.toLowerCase().includes(query)
+    );
+  });
 
   return (
     <Layout>
@@ -147,43 +178,78 @@ export default function VoterGuide() {
           {/* Results */}
           {showResults && (
             <div className="mt-8 space-y-4 animate-fade-in">
-              <h3 className="font-semibold text-foreground">Nearby Polling Stations</h3>
-              {pollingStations.map((station) => (
-                <div 
-                  key={station.id} 
-                  className="border border-border rounded-lg p-4 hover:border-primary/50 transition-colors"
-                >
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <h4 className="font-semibold text-foreground">{station.name}</h4>
-                      <p className="text-sm text-muted-foreground mt-1">{station.address}</p>
-                      <div className="flex flex-wrap items-center gap-4 mt-3 text-sm">
-                        <span className="flex items-center gap-1 text-info">
-                          <MapPin className="h-4 w-4" />
-                          {station.distance}
-                        </span>
-                        <span className="flex items-center gap-1 text-muted-foreground">
-                          <Clock className="h-4 w-4" />
-                          {station.hours}
-                        </span>
-                        <span className="flex items-center gap-1 text-muted-foreground">
-                          <Phone className="h-4 w-4" />
-                          {station.phone}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Users className="h-4 w-4" />
-                          <span className={station.capacity === "Low" ? "text-success" : station.capacity === "Medium" ? "text-warning" : "text-destructive"}>
-                            {station.capacity} Capacity
-                          </span>
-                        </span>
-                      </div>
-                    </div>
-                    <Button variant="outline" size="sm">
-                      Get Directions
-                    </Button>
-                  </div>
+              <h3 className="font-semibold text-foreground">
+                {filteredStations?.length === 0 
+                  ? "No polling stations found" 
+                  : `Nearby Polling Stations (${filteredStations?.length})`}
+              </h3>
+              {loadingStations ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                 </div>
-              ))}
+              ) : filteredStations?.length === 0 ? (
+                <p className="text-muted-foreground">No polling stations match your search. Try a different location.</p>
+              ) : (
+                filteredStations?.map((station) => (
+                  <div 
+                    key={station.id} 
+                    className="border border-border rounded-lg p-4 hover:border-primary/50 transition-colors"
+                  >
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <h4 className="font-semibold text-foreground">{station.name}</h4>
+                        <p className="text-sm text-muted-foreground mt-1">{station.address}</p>
+                        <div className="flex flex-wrap items-center gap-4 mt-3 text-sm">
+                          {station.region && (
+                            <span className="flex items-center gap-1 text-info">
+                              <MapPin className="h-4 w-4" />
+                              {station.region}
+                            </span>
+                          )}
+                          {station.hours && (
+                            <span className="flex items-center gap-1 text-muted-foreground">
+                              <Clock className="h-4 w-4" />
+                              {station.hours}
+                            </span>
+                          )}
+                          {station.phone && (
+                            <span className="flex items-center gap-1 text-muted-foreground">
+                              <Phone className="h-4 w-4" />
+                              {station.phone}
+                            </span>
+                          )}
+                          {station.capacity && (
+                            <span className="flex items-center gap-1">
+                              <Users className="h-4 w-4" />
+                              <span className={
+                                station.capacity === "Low" 
+                                  ? "text-success" 
+                                  : station.capacity === "Medium" 
+                                  ? "text-warning" 
+                                  : "text-destructive"
+                              }>
+                                {station.capacity} Capacity
+                              </span>
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      {station.latitude && station.longitude && (
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => window.open(
+                            `https://www.google.com/maps/dir/?api=1&destination=${station.latitude},${station.longitude}`,
+                            "_blank"
+                          )}
+                        >
+                          Get Directions
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           )}
         </div>
@@ -195,42 +261,84 @@ export default function VoterGuide() {
           {/* Checklist */}
           <div className="card-elevated p-6">
             <h2 className="text-xl font-bold text-foreground mb-6">Election Day Checklist</h2>
-            <div className="space-y-3">
-              {checklist.map((item, index) => (
-                <label key={index} className="flex items-center gap-3 cursor-pointer group">
-                  <div className="h-6 w-6 rounded-full border-2 border-border group-hover:border-primary transition-colors flex items-center justify-center">
-                    <CheckCircle2 className="h-4 w-4 text-primary opacity-0 group-hover:opacity-50 transition-opacity" />
-                  </div>
-                  <span className="text-foreground">{item}</span>
-                </label>
-              ))}
-            </div>
+            {loadingChecklist ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : checklistItems?.length === 0 ? (
+              <p className="text-muted-foreground">No checklist items available.</p>
+            ) : (
+              <div className="space-y-3">
+                {checklistItems?.map((item) => (
+                  <label 
+                    key={item.id} 
+                    className="flex items-center gap-3 cursor-pointer group"
+                    onClick={() => toggleCheckItem(item.id)}
+                  >
+                    <div className={`h-6 w-6 rounded-full border-2 transition-colors flex items-center justify-center ${
+                      checkedItems.has(item.id) 
+                        ? "border-primary bg-primary" 
+                        : "border-border group-hover:border-primary"
+                    }`}>
+                      <CheckCircle2 className={`h-4 w-4 transition-opacity ${
+                        checkedItems.has(item.id) 
+                          ? "text-primary-foreground opacity-100" 
+                          : "text-primary opacity-0 group-hover:opacity-50"
+                      }`} />
+                    </div>
+                    <span className={`text-foreground ${
+                      checkedItems.has(item.id) ? "line-through text-muted-foreground" : ""
+                    }`}>
+                      {item.title}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Documents */}
           <div className="card-elevated p-6">
             <h2 className="text-xl font-bold text-foreground mb-6">Downloadable Documents</h2>
-            <div className="space-y-3">
-              {documents.map((doc) => (
-                <div 
-                  key={doc.id}
-                  className="flex items-center justify-between p-3 rounded-lg border border-border hover:border-primary/50 transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-lg bg-destructive/10 text-destructive flex items-center justify-center">
-                      <FileText className="h-5 w-5" />
+            {loadingDocs ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : documents?.length === 0 ? (
+              <p className="text-muted-foreground">No documents available.</p>
+            ) : (
+              <div className="space-y-3">
+                {documents?.map((doc) => {
+                  const metadata = doc.metadata as VoterGuideItem["metadata"];
+                  return (
+                    <div 
+                      key={doc.id}
+                      className="flex items-center justify-between p-3 rounded-lg border border-border hover:border-primary/50 transition-colors"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-lg bg-destructive/10 text-destructive flex items-center justify-center">
+                          <FileText className="h-5 w-5" />
+                        </div>
+                        <div>
+                          <h4 className="font-medium text-foreground text-sm">{doc.title}</h4>
+                          <p className="text-xs text-muted-foreground">
+                            {metadata?.file_type || "PDF"} • {metadata?.file_size || "—"}
+                          </p>
+                        </div>
+                      </div>
+                      <Button 
+                        variant="ghost" 
+                        size="icon"
+                        onClick={() => handleDownload(metadata?.file_url)}
+                        disabled={!metadata?.file_url}
+                      >
+                        <Download className="h-4 w-4" />
+                      </Button>
                     </div>
-                    <div>
-                      <h4 className="font-medium text-foreground text-sm">{doc.title}</h4>
-                      <p className="text-xs text-muted-foreground">{doc.type} • {doc.size}</p>
-                    </div>
-                  </div>
-                  <Button variant="ghost" size="icon">
-                    <Download className="h-4 w-4" />
-                  </Button>
-                </div>
-              ))}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       </section>

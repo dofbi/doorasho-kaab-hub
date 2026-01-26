@@ -1,0 +1,567 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  Plus,
+  Search,
+  MapPin,
+  MoreHorizontal,
+  Edit,
+  Trash2,
+  Loader2,
+  X,
+  Check,
+} from "lucide-react";
+import { AdminLayout } from "@/components/admin/AdminLayout";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
+
+interface PollingStation {
+  id: string;
+  name: string;
+  address: string;
+  region: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  hours: string | null;
+  phone: string | null;
+  capacity: string | null;
+  is_active: boolean | null;
+  created_at: string;
+}
+
+const regions = ["Mogadishu", "Hargeisa", "Kismayo", "Bosaso", "Baidoa", "Garowe", "Beledweyne"];
+const capacityOptions = ["Low", "Medium", "High"];
+
+const defaultFormData = {
+  name: "",
+  address: "",
+  region: "",
+  hours: "6:00 AM - 8:00 PM",
+  phone: "",
+  capacity: "Medium",
+  latitude: "",
+  longitude: "",
+  is_active: true,
+};
+
+export default function PollingStations() {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingStation, setEditingStation] = useState<PollingStation | null>(null);
+  const [deleteStation, setDeleteStation] = useState<PollingStation | null>(null);
+  const [formData, setFormData] = useState(defaultFormData);
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: stations, isLoading } = useQuery({
+    queryKey: ["polling-stations"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("polling_stations")
+        .select("*")
+        .order("name", { ascending: true });
+      if (error) throw error;
+      return data as PollingStation[];
+    },
+  });
+
+  const saveMutation = useMutation({
+    mutationFn: async (data: typeof formData & { id?: string }) => {
+      const payload = {
+        name: data.name,
+        address: data.address,
+        region: data.region || null,
+        hours: data.hours || null,
+        phone: data.phone || null,
+        capacity: data.capacity || null,
+        latitude: data.latitude ? parseFloat(data.latitude) : null,
+        longitude: data.longitude ? parseFloat(data.longitude) : null,
+        is_active: data.is_active,
+        created_by: user?.id,
+      };
+
+      if (data.id) {
+        const { error } = await supabase
+          .from("polling_stations")
+          .update(payload)
+          .eq("id", data.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("polling_stations").insert(payload);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["polling-stations"] });
+      toast({
+        title: editingStation ? "Station updated" : "Station created",
+        description: "Polling station has been saved successfully.",
+      });
+      handleCloseForm();
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to save polling station.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("polling_stations").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["polling-stations"] });
+      toast({
+        title: "Deleted",
+        description: "Polling station has been deleted.",
+      });
+      setDeleteStation(null);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete polling station.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const toggleActiveMutation = useMutation({
+    mutationFn: async ({ id, isActive }: { id: string; isActive: boolean }) => {
+      const { error } = await supabase
+        .from("polling_stations")
+        .update({ is_active: !isActive })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["polling-stations"] });
+    },
+  });
+
+  const handleOpenCreate = () => {
+    setEditingStation(null);
+    setFormData(defaultFormData);
+    setIsFormOpen(true);
+  };
+
+  const handleOpenEdit = (station: PollingStation) => {
+    setEditingStation(station);
+    setFormData({
+      name: station.name,
+      address: station.address,
+      region: station.region || "",
+      hours: station.hours || "6:00 AM - 8:00 PM",
+      phone: station.phone || "",
+      capacity: station.capacity || "Medium",
+      latitude: station.latitude?.toString() || "",
+      longitude: station.longitude?.toString() || "",
+      is_active: station.is_active ?? true,
+    });
+    setIsFormOpen(true);
+  };
+
+  const handleCloseForm = () => {
+    setIsFormOpen(false);
+    setEditingStation(null);
+    setFormData(defaultFormData);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    saveMutation.mutate({
+      ...formData,
+      id: editingStation?.id,
+    });
+  };
+
+  const filteredStations = stations?.filter((station) => {
+    if (!searchQuery) return true;
+    const query = searchQuery.toLowerCase();
+    return (
+      station.name.toLowerCase().includes(query) ||
+      station.address.toLowerCase().includes(query) ||
+      station.region?.toLowerCase().includes(query)
+    );
+  });
+
+  return (
+    <AdminLayout>
+      <div className="p-6 lg:p-8">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h1 className="text-2xl font-bold text-foreground">Polling Stations</h1>
+            <p className="text-muted-foreground mt-1">
+              Manage voting locations for election day
+            </p>
+          </div>
+
+          <Button onClick={handleOpenCreate}>
+            <Plus className="h-4 w-4 mr-2" />
+            Add Station
+          </Button>
+        </div>
+
+        {/* Search */}
+        <div className="mb-6">
+          <div className="relative max-w-sm">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search stations..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+        </div>
+
+        {/* Table */}
+        <div className="bg-card rounded-lg border border-border">
+          {isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            </div>
+          ) : filteredStations?.length === 0 ? (
+            <div className="text-center py-12">
+              <MapPin className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <p className="text-lg font-medium text-foreground">No polling stations found</p>
+              <p className="text-muted-foreground mt-1">
+                {searchQuery ? "Try adjusting your search" : "Add your first polling station"}
+              </p>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Address</TableHead>
+                  <TableHead>Region</TableHead>
+                  <TableHead>Hours</TableHead>
+                  <TableHead>Capacity</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="w-[50px]"></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredStations?.map((station) => (
+                  <TableRow key={station.id}>
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                          <MapPin className="h-4 w-4 text-primary" />
+                        </div>
+                        <span className="font-medium">{station.name}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground max-w-[200px] truncate">
+                      {station.address}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="secondary">{station.region || "—"}</Badge>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {station.hours || "—"}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={
+                          station.capacity === "Low"
+                            ? "default"
+                            : station.capacity === "Medium"
+                            ? "secondary"
+                            : "outline"
+                        }
+                        className={
+                          station.capacity === "Low"
+                            ? "bg-success/20 text-success"
+                            : station.capacity === "High"
+                            ? "bg-destructive/20 text-destructive"
+                            : ""
+                        }
+                      >
+                        {station.capacity || "—"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={station.is_active ? "default" : "outline"}>
+                        {station.is_active ? "Active" : "Inactive"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon">
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="bg-background z-50">
+                          <DropdownMenuItem onClick={() => handleOpenEdit(station)}>
+                            <Edit className="h-4 w-4 mr-2" />
+                            Edit
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() =>
+                              toggleActiveMutation.mutate({
+                                id: station.id,
+                                isActive: station.is_active ?? false,
+                              })
+                            }
+                          >
+                            {station.is_active ? (
+                              <>
+                                <X className="h-4 w-4 mr-2" />
+                                Deactivate
+                              </>
+                            ) : (
+                              <>
+                                <Check className="h-4 w-4 mr-2" />
+                                Activate
+                              </>
+                            )}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => setDeleteStation(station)}
+                            className="text-destructive focus:text-destructive"
+                          >
+                            <Trash2 className="h-4 w-4 mr-2" />
+                            Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </div>
+      </div>
+
+      {/* Create/Edit Dialog */}
+      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>
+              {editingStation ? "Edit Polling Station" : "Add Polling Station"}
+            </DialogTitle>
+            <DialogDescription>
+              {editingStation
+                ? "Update the polling station details"
+                : "Enter the details for the new polling station"}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmit}>
+            <div className="grid gap-4 py-4">
+              <div className="grid gap-2">
+                <Label htmlFor="name">Station Name *</Label>
+                <Input
+                  id="name"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  placeholder="Central Community Center"
+                  required
+                />
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="address">Address *</Label>
+                <Input
+                  id="address"
+                  value={formData.address}
+                  onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                  placeholder="123 Main Street, District 1"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="region">Region</Label>
+                  <Select
+                    value={formData.region}
+                    onValueChange={(value) => setFormData({ ...formData, region: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select region" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {regions.map((r) => (
+                        <SelectItem key={r} value={r}>
+                          {r}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="grid gap-2">
+                  <Label htmlFor="capacity">Capacity</Label>
+                  <Select
+                    value={formData.capacity}
+                    onValueChange={(value) => setFormData({ ...formData, capacity: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select capacity" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {capacityOptions.map((c) => (
+                        <SelectItem key={c} value={c}>
+                          {c}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="hours">Operating Hours</Label>
+                  <Input
+                    id="hours"
+                    value={formData.hours}
+                    onChange={(e) => setFormData({ ...formData, hours: e.target.value })}
+                    placeholder="6:00 AM - 8:00 PM"
+                  />
+                </div>
+
+                <div className="grid gap-2">
+                  <Label htmlFor="phone">Phone</Label>
+                  <Input
+                    id="phone"
+                    value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    placeholder="+252 123 456 789"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="latitude">Latitude</Label>
+                  <Input
+                    id="latitude"
+                    type="number"
+                    step="any"
+                    value={formData.latitude}
+                    onChange={(e) => setFormData({ ...formData, latitude: e.target.value })}
+                    placeholder="2.0469"
+                  />
+                </div>
+
+                <div className="grid gap-2">
+                  <Label htmlFor="longitude">Longitude</Label>
+                  <Input
+                    id="longitude"
+                    type="number"
+                    step="any"
+                    value={formData.longitude}
+                    onChange={(e) => setFormData({ ...formData, longitude: e.target.value })}
+                    placeholder="45.3182"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between rounded-lg border p-3">
+                <div>
+                  <Label>Active Status</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Only active stations are shown publicly
+                  </p>
+                </div>
+                <Switch
+                  checked={formData.is_active}
+                  onCheckedChange={(checked) =>
+                    setFormData({ ...formData, is_active: checked })
+                  }
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={handleCloseForm}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={saveMutation.isPending}>
+                {saveMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                {editingStation ? "Update" : "Create"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!deleteStation} onOpenChange={() => setDeleteStation(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Polling Station</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete "{deleteStation?.name}"? This action cannot be
+              undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => deleteStation && deleteMutation.mutate(deleteStation.id)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </AdminLayout>
+  );
+}

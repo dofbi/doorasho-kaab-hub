@@ -12,6 +12,7 @@ import {
   FileText,
   Newspaper,
   BookOpen,
+  ClipboardCheck,
   Image as ImageIcon,
   Eye,
   Edit,
@@ -55,6 +56,7 @@ type ContentType = Database["public"]["Enums"]["content_type"];
 const resourceCategories = ["Laws", "Guidelines", "Policies", "Reports", "Manuals"];
 const newsCategories = ["National", "Regional", "Registration", "Campaigns", "Results"];
 const courseCategories = ["Voting Rights", "Electoral Process", "Civic Duty", "Constitution"];
+const voterGuideCategories = ["Documents", "Checklist"];
 const regions = ["National", "Mogadishu", "Hargeisa", "Kismayo", "Bosaso", "Baidoa"];
 
 const baseSchema = z.object({
@@ -89,6 +91,12 @@ const courseSchema = baseSchema.extend({
   audio_size: z.string().optional(),
 });
 
+const voterGuideSchema = baseSchema.extend({
+  file_url: z.string().optional(),
+  file_size: z.string().optional(),
+  file_type: z.string().optional(),
+});
+
 type FormValues = z.infer<typeof baseSchema> & {
   file_url?: string;
   file_size?: string;
@@ -111,6 +119,7 @@ const contentTypeConfig: Record<
   resource: { label: "Resource Document", icon: FileText, categories: resourceCategories },
   news: { label: "News Article", icon: Newspaper, categories: newsCategories },
   course: { label: "Course", icon: BookOpen, categories: courseCategories },
+  voter_guide: { label: "Voter Guide Item", icon: ClipboardCheck, categories: voterGuideCategories },
 };
 
 export default function ContentForm() {
@@ -134,6 +143,8 @@ export default function ContentForm() {
         return newsSchema;
       case "course":
         return courseSchema;
+      case "voter_guide":
+        return voterGuideSchema;
       default:
         return baseSchema;
     }
@@ -227,6 +238,15 @@ export default function ContentForm() {
           lessons: values.lessons,
           featured: values.featured,
           video_url: values.video_url,
+          video_size: values.video_size,
+          audio_url: values.audio_url,
+          audio_size: values.audio_size,
+        };
+      } else if (contentType === "voter_guide") {
+        metadata = {
+          file_url: values.file_url,
+          file_size: values.file_size,
+          file_type: values.file_type,
           video_size: values.video_size,
           audio_url: values.audio_url,
           audio_size: values.audio_size,
@@ -949,6 +969,70 @@ export default function ContentForm() {
                       )}
                     </div>
                   </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Voter Guide specific fields */}
+            {contentType === "voter_guide" && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>
+                    {form.watch("category") === "Documents" ? "Document Upload" : "Checklist Item"}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {form.watch("category") === "Documents" ? (
+                    <div>
+                      <FormLabel>Upload File (PDF, DOCX)</FormLabel>
+                      <div className="mt-2">
+                        {form.watch("file_url") ? (
+                          <div className="flex items-center gap-3 p-3 bg-muted rounded-lg">
+                            <FileText className="h-8 w-8 text-primary" />
+                            <div className="flex-1">
+                              <p className="font-medium text-sm">
+                                {form.watch("file_type")} Document
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {form.watch("file_size")}
+                              </p>
+                            </div>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => {
+                                form.setValue("file_url", "");
+                                form.setValue("file_size", "");
+                                form.setValue("file_type", "");
+                              }}
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <label className="flex flex-col items-center justify-center h-32 border-2 border-dashed border-border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors">
+                            <Upload className="h-8 w-8 text-muted-foreground mb-2" />
+                            <span className="text-sm text-muted-foreground">
+                              {uploading ? "Uploading..." : "Click to upload document"}
+                            </span>
+                            <input
+                              type="file"
+                              accept=".pdf,.doc,.docx"
+                              className="hidden"
+                              onChange={(e) => handleFileUpload(e, "file")}
+                              disabled={uploading}
+                            />
+                          </label>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="text-sm text-muted-foreground bg-muted/50 rounded-lg p-4">
+                      <p>Checklist items use the <strong>Title</strong> field above as the checklist text that voters will see.</p>
+                      <p className="mt-2">Use the <strong>Description</strong> field to add any additional context for admins.</p>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             )}

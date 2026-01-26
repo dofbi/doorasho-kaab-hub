@@ -355,6 +355,54 @@ export type Database = {
         }
         Relationships: []
       }
+      polling_stations: {
+        Row: {
+          address: string
+          capacity: string | null
+          created_at: string | null
+          created_by: string | null
+          hours: string | null
+          id: string
+          is_active: boolean | null
+          latitude: number | null
+          longitude: number | null
+          name: string
+          phone: string | null
+          region: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          address: string
+          capacity?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          hours?: string | null
+          id?: string
+          is_active?: boolean | null
+          latitude?: number | null
+          longitude?: number | null
+          name: string
+          phone?: string | null
+          region?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          address?: string
+          capacity?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          hours?: string | null
+          id?: string
+          is_active?: boolean | null
+          latitude?: number | null
+          longitude?: number | null
+          name?: string
+          phone?: string | null
+          region?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -468,7 +516,7 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "moderator" | "viewer"
-      content_type: "course" | "news" | "resource"
+      content_type: "course" | "news" | "resource" | "voter_guide"
       incident_status:
         | "submitted"
         | "verified"
@@ -612,7 +660,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "moderator", "viewer"],
-      content_type: ["course", "news", "resource"],
+      content_type: ["course", "news", "resource", "voter_guide"],
       incident_status: [
         "submitted",
         "verified",
