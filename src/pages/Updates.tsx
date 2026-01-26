@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { 
   Newspaper, 
   Calendar,
@@ -6,96 +7,54 @@ import {
   Globe,
   Filter,
   Bell,
-  ChevronRight
+  ChevronRight,
+  Loader2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Layout } from "@/components/layout/Layout";
+import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
+import { formatDistanceToNow } from "date-fns";
 
 const categories = ["All", "National", "Regional", "Registration", "Campaigns", "Results"];
-const regions = ["All Regions", "Mogadishu", "Hargeisa", "Kismayo", "Bosaso", "Baidoa"];
-
-const updates = [
-  {
-    id: 1,
-    title: "National Election Commission Announces Updated Voter Registration Deadline",
-    excerpt: "The commission has extended the voter registration deadline by two weeks to ensure all eligible citizens can register...",
-    date: "January 23, 2026",
-    time: "2 hours ago",
-    category: "Registration",
-    region: "National",
-    featured: true,
-    image: true,
-  },
-  {
-    id: 2,
-    title: "New Polling Stations Added in Rural Areas to Improve Accessibility",
-    excerpt: "Over 150 new polling stations have been established in remote areas to reduce travel distance for voters...",
-    date: "January 22, 2026",
-    time: "1 day ago",
-    category: "National",
-    region: "National",
-    featured: true,
-    image: true,
-  },
-  {
-    id: 3,
-    title: "Campaign Period Officially Begins Next Week",
-    excerpt: "Political parties and candidates will begin official campaigning activities starting Monday...",
-    date: "January 21, 2026",
-    time: "2 days ago",
-    category: "Campaigns",
-    region: "National",
-    featured: false,
-    image: false,
-  },
-  {
-    id: 4,
-    title: "Mogadishu District 5 Voter Registration Update",
-    excerpt: "Registration numbers in District 5 have reached 85% of the target...",
-    date: "January 20, 2026",
-    time: "3 days ago",
-    category: "Regional",
-    region: "Mogadishu",
-    featured: false,
-    image: false,
-  },
-  {
-    id: 5,
-    title: "Election Security Measures Announced",
-    excerpt: "Enhanced security protocols will be in place for all polling stations during the election period...",
-    date: "January 19, 2026",
-    time: "4 days ago",
-    category: "National",
-    region: "National",
-    featured: false,
-    image: false,
-  },
-  {
-    id: 6,
-    title: "Civic Education Workshops Schedule Released",
-    excerpt: "Free workshops on voter rights and responsibilities will be held across all regions...",
-    date: "January 18, 2026",
-    time: "5 days ago",
-    category: "Registration",
-    region: "National",
-    featured: false,
-    image: false,
-  },
-];
+const regions = ["All Regions", "National", "Mogadishu", "Hargeisa", "Kismayo", "Bosaso", "Baidoa"];
 
 export default function Updates() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedRegion, setSelectedRegion] = useState("All Regions");
 
-  const filteredUpdates = updates.filter(update => {
-    const categoryMatch = selectedCategory === "All" || update.category === selectedCategory;
-    const regionMatch = selectedRegion === "All Regions" || update.region === selectedRegion || update.region === "National";
-    return categoryMatch && regionMatch;
+  const { data: updates, isLoading } = useQuery({
+    queryKey: ["public-news"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("content_items")
+        .select("*")
+        .eq("content_type", "news")
+        .eq("is_published", true)
+        .order("published_at", { ascending: false });
+      
+      if (error) throw error;
+      return data;
+    },
   });
 
-  const featuredUpdates = filteredUpdates.filter(u => u.featured);
-  const regularUpdates = filteredUpdates.filter(u => !u.featured);
+  const getMetadata = (item: typeof updates extends (infer T)[] | null | undefined ? T : never) => {
+    const metadata = item.metadata as Record<string, string | number | boolean | null> | null;
+    return {
+      region: (metadata?.region as string) || "National",
+      featured: (metadata?.featured as boolean) || false,
+    };
+  };
+
+  const filteredUpdates = updates?.filter(update => {
+    const meta = getMetadata(update);
+    const categoryMatch = selectedCategory === "All" || update.category === selectedCategory;
+    const regionMatch = selectedRegion === "All Regions" || meta.region === selectedRegion || meta.region === "National";
+    return categoryMatch && regionMatch;
+  }) ?? [];
+
+  const featuredUpdates = filteredUpdates.filter(u => getMetadata(u).featured);
+  const regularUpdates = filteredUpdates.filter(u => !getMetadata(u).featured);
 
   return (
     <Layout>
@@ -159,71 +118,110 @@ export default function Updates() {
 
       {/* Content */}
       <section className="container-app py-8 lg:py-12">
-        {/* Featured */}
-        {featuredUpdates.length > 0 && (
-          <div className="mb-10">
-            <h2 className="text-lg font-semibold text-foreground mb-4">Featured</h2>
-            <div className="grid gap-6 md:grid-cols-2">
-              {featuredUpdates.map((update) => (
-                <article key={update.id} className="card-elevated overflow-hidden group cursor-pointer">
-                  <div className="aspect-video bg-gradient-to-br from-primary/20 to-secondary/20 relative">
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <Newspaper className="h-12 w-12 text-primary/40" />
-                    </div>
-                  </div>
-                  <div className="p-5">
-                    <div className="flex items-center gap-2 text-xs">
-                      <span className="status-chip status-verified">{update.category}</span>
-                      <span className="text-muted-foreground">{update.time}</span>
-                    </div>
-                    <h3 className="mt-3 font-semibold text-foreground text-lg line-clamp-2 group-hover:text-primary transition-colors">
-                      {update.title}
-                    </h3>
-                    <p className="mt-2 text-sm text-muted-foreground line-clamp-2">{update.excerpt}</p>
-                    <div className="mt-4 flex items-center text-sm font-medium text-primary">
-                      Read More
-                      <ChevronRight className="h-4 w-4 ml-1 group-hover:ml-2 transition-all" />
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
+        {isLoading ? (
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
+        ) : filteredUpdates.length === 0 ? (
+          <div className="text-center py-12">
+            <Newspaper className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+            <p className="text-lg font-medium text-foreground">No updates found</p>
+            <p className="text-muted-foreground mt-1">Check back later for new updates</p>
+          </div>
+        ) : (
+          <>
+            {/* Featured */}
+            {featuredUpdates.length > 0 && (
+              <div className="mb-10">
+                <h2 className="text-lg font-semibold text-foreground mb-4">Featured</h2>
+                <div className="grid gap-6 md:grid-cols-2">
+                  {featuredUpdates.map((update) => (
+                    <article key={update.id} className="card-elevated overflow-hidden group cursor-pointer">
+                      <div className="aspect-video bg-gradient-to-br from-primary/20 to-secondary/20 relative">
+                        {update.featured_image ? (
+                          <img 
+                            src={update.featured_image} 
+                            alt={update.title}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <Newspaper className="h-12 w-12 text-primary/40" />
+                          </div>
+                        )}
+                      </div>
+                      <div className="p-5">
+                        <div className="flex items-center gap-2 text-xs">
+                          <span className="status-chip status-verified">{update.category}</span>
+                          <span className="text-muted-foreground">
+                            {update.published_at 
+                              ? formatDistanceToNow(new Date(update.published_at), { addSuffix: true })
+                              : formatDistanceToNow(new Date(update.created_at), { addSuffix: true })
+                            }
+                          </span>
+                        </div>
+                        <h3 className="mt-3 font-semibold text-foreground text-lg line-clamp-2 group-hover:text-primary transition-colors">
+                          {update.title}
+                        </h3>
+                        <p className="mt-2 text-sm text-muted-foreground line-clamp-2">{update.excerpt}</p>
+                        <div className="mt-4 flex items-center text-sm font-medium text-primary">
+                          Read More
+                          <ChevronRight className="h-4 w-4 ml-1 group-hover:ml-2 transition-all" />
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Regular Updates */}
+            {regularUpdates.length > 0 && (
+              <div>
+                <h2 className="text-lg font-semibold text-foreground mb-4">Recent Updates</h2>
+                <div className="space-y-4">
+                  {regularUpdates.map((update) => {
+                    const meta = getMetadata(update);
+                    return (
+                      <article 
+                        key={update.id} 
+                        className="card-elevated p-5 flex gap-4 group cursor-pointer"
+                      >
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 text-xs mb-2">
+                            <span className="status-chip status-verified">{update.category}</span>
+                            <span className="flex items-center gap-1 text-muted-foreground">
+                              <MapPin className="h-3 w-3" />
+                              {meta.region}
+                            </span>
+                            <span className="text-muted-foreground">
+                              {update.published_at 
+                                ? formatDistanceToNow(new Date(update.published_at), { addSuffix: true })
+                                : formatDistanceToNow(new Date(update.created_at), { addSuffix: true })
+                              }
+                            </span>
+                          </div>
+                          <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors">
+                            {update.title}
+                          </h3>
+                          <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{update.excerpt}</p>
+                        </div>
+                        <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-primary shrink-0 self-center" />
+                      </article>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </>
         )}
 
-        {/* Regular Updates */}
-        <div>
-          <h2 className="text-lg font-semibold text-foreground mb-4">Recent Updates</h2>
-          <div className="space-y-4">
-            {regularUpdates.map((update) => (
-              <article 
-                key={update.id} 
-                className="card-elevated p-5 flex gap-4 group cursor-pointer"
-              >
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 text-xs mb-2">
-                    <span className="status-chip status-verified">{update.category}</span>
-                    <span className="flex items-center gap-1 text-muted-foreground">
-                      <MapPin className="h-3 w-3" />
-                      {update.region}
-                    </span>
-                    <span className="text-muted-foreground">{update.time}</span>
-                  </div>
-                  <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors">
-                    {update.title}
-                  </h3>
-                  <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{update.excerpt}</p>
-                </div>
-                <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-primary shrink-0 self-center" />
-              </article>
-            ))}
-          </div>
-        </div>
-
         {/* Load More */}
-        <div className="mt-8 text-center">
-          <Button variant="outline">Load More Updates</Button>
-        </div>
+        {filteredUpdates.length > 0 && (
+          <div className="mt-8 text-center">
+            <Button variant="outline">Load More Updates</Button>
+          </div>
+        )}
       </section>
     </Layout>
   );

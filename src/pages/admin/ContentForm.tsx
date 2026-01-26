@@ -1,0 +1,738 @@
+import { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import {
+  ArrowLeft,
+  Loader2,
+  Upload,
+  X,
+  FileText,
+  Newspaper,
+  BookOpen,
+  Image as ImageIcon,
+} from "lucide-react";
+import { AdminLayout } from "@/components/admin/AdminLayout";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
+import type { Database } from "@/integrations/supabase/types";
+
+type ContentType = Database["public"]["Enums"]["content_type"];
+
+const resourceCategories = ["Laws", "Guidelines", "Policies", "Reports", "Manuals"];
+const newsCategories = ["National", "Regional", "Registration", "Campaigns", "Results"];
+const courseCategories = ["Voting Rights", "Electoral Process", "Civic Duty", "Constitution"];
+const regions = ["National", "Mogadishu", "Hargeisa", "Kismayo", "Bosaso", "Baidoa"];
+
+const baseSchema = z.object({
+  title: z.string().min(3, "Title must be at least 3 characters").max(200),
+  excerpt: z.string().max(500).optional(),
+  body: z.string().optional(),
+  category: z.string().min(1, "Category is required"),
+  tags: z.string().optional(),
+  is_published: z.boolean().default(false),
+});
+
+const resourceSchema = baseSchema.extend({
+  file_url: z.string().optional(),
+  file_size: z.string().optional(),
+  file_type: z.string().optional(),
+});
+
+const newsSchema = baseSchema.extend({
+  region: z.string().optional(),
+  featured: z.boolean().default(false),
+  featured_image: z.string().optional(),
+});
+
+const courseSchema = baseSchema.extend({
+  duration: z.string().optional(),
+  lessons: z.coerce.number().optional(),
+  featured: z.boolean().default(false),
+  featured_image: z.string().optional(),
+});
+
+type FormValues = z.infer<typeof baseSchema> & {
+  file_url?: string;
+  file_size?: string;
+  file_type?: string;
+  region?: string;
+  featured?: boolean;
+  featured_image?: string;
+  duration?: string;
+  lessons?: number;
+};
+
+const contentTypeConfig: Record<
+  ContentType,
+  { label: string; icon: React.ElementType; categories: string[] }
+> = {
+  resource: { label: "Resource Document", icon: FileText, categories: resourceCategories },
+  news: { label: "News Article", icon: Newspaper, categories: newsCategories },
+  course: { label: "Course", icon: BookOpen, categories: courseCategories },
+};
+
+export default function ContentForm() {
+  const { type, id } = useParams<{ type: ContentType; id: string }>();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [uploading, setUploading] = useState(false);
+
+  const isEditing = id !== "new";
+  const contentType = type as ContentType;
+  const config = contentTypeConfig[contentType];
+
+  const getSchema = () => {
+    switch (contentType) {
+      case "resource":
+        return resourceSchema;
+      case "news":
+        return newsSchema;
+      case "course":
+        return courseSchema;
+      default:
+        return baseSchema;
+    }
+  };
+
+  const form = useForm<FormValues>({
+    resolver: zodResolver(getSchema()),
+    defaultValues: {
+      title: "",
+      excerpt: "",
+      body: "",
+      category: "",
+      tags: "",
+      is_published: false,
+      featured: false,
+      region: "National",
+      duration: "",
+      lessons: 0,
+    },
+  });
+
+  // Fetch existing content if editing
+  const { data: existingContent, isLoading: loadingContent } = useQuery({
+    queryKey: ["content-item", id],
+    queryFn: async () => {
+      if (!isEditing) return null;
+      const { data, error } = await supabase
+        .from("content_items")
+        .select("*")
+        .eq("id", id)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    enabled: isEditing,
+  });
+
+  // Populate form when editing
+  useEffect(() => {
+    if (existingContent) {
+      const metadata = existingContent.metadata as Record<string, unknown> | null;
+      form.reset({
+        title: existingContent.title,
+        excerpt: existingContent.excerpt || "",
+        body: existingContent.body || "",
+        category: existingContent.category || "",
+        tags: existingContent.tags?.join(", ") || "",
+        is_published: existingContent.is_published ?? false,
+        featured_image: existingContent.featured_image || "",
+        // Type-specific fields from metadata
+        file_url: (metadata?.file_url as string) || "",
+        file_size: (metadata?.file_size as string) || "",
+        file_type: (metadata?.file_type as string) || "",
+        region: (metadata?.region as string) || "National",
+        featured: (metadata?.featured as boolean) || false,
+        duration: (metadata?.duration as string) || "",
+        lessons: (metadata?.lessons as number) || 0,
+      });
+    }
+  }, [existingContent, form]);
+
+  const saveMutation = useMutation({
+    mutationFn: async (values: FormValues) => {
+      const tags = values.tags
+        ? values.tags.split(",").map((t) => t.trim()).filter(Boolean)
+        : null;
+
+      // Build metadata based on content type
+      let metadata: Record<string, string | number | boolean | null | undefined> = {};
+      if (contentType === "resource") {
+        metadata = {
+          file_url: values.file_url,
+          file_size: values.file_size,
+          file_type: values.file_type,
+        };
+      } else if (contentType === "news") {
+        metadata = {
+          region: values.region,
+          featured: values.featured,
+        };
+      } else if (contentType === "course") {
+        metadata = {
+          duration: values.duration,
+          lessons: values.lessons,
+          featured: values.featured,
+        };
+      }
+
+      const payload = {
+        title: values.title,
+        excerpt: values.excerpt || null,
+        body: values.body || null,
+        category: values.category,
+        tags,
+        content_type: contentType,
+        is_published: values.is_published,
+        published_at: values.is_published ? new Date().toISOString() : null,
+        featured_image: values.featured_image || null,
+        metadata: metadata as Record<string, string | number | boolean | null>,
+        created_by: user?.id,
+      };
+
+      if (isEditing) {
+        const { error } = await supabase
+          .from("content_items")
+          .update(payload)
+          .eq("id", id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("content_items").insert(payload);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["content-items"] });
+      toast({
+        title: isEditing ? "Content updated" : "Content created",
+        description: `Your ${config.label.toLowerCase()} has been saved.`,
+      });
+      navigate("/admin/content");
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to save content.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, field: "file" | "image") => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    try {
+      const fileExt = file.name.split(".").pop();
+      const fileName = `${crypto.randomUUID()}.${fileExt}`;
+      const filePath = `${contentType}/${fileName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("content-files")
+        .upload(filePath, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data: urlData } = supabase.storage
+        .from("content-files")
+        .getPublicUrl(filePath);
+
+      if (field === "file") {
+        const sizeInMB = (file.size / (1024 * 1024)).toFixed(2);
+        const sizeStr = parseFloat(sizeInMB) < 1 
+          ? `${(file.size / 1024).toFixed(0)} KB` 
+          : `${sizeInMB} MB`;
+        
+        form.setValue("file_url", urlData.publicUrl);
+        form.setValue("file_size", sizeStr);
+        form.setValue("file_type", fileExt?.toUpperCase() || "FILE");
+      } else {
+        form.setValue("featured_image", urlData.publicUrl);
+      }
+
+      toast({ title: "File uploaded", description: "File uploaded successfully." });
+    } catch (error) {
+      toast({
+        title: "Upload failed",
+        description: "Failed to upload file. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  if (loadingContent) {
+    return (
+      <AdminLayout>
+        <div className="flex items-center justify-center h-96">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </AdminLayout>
+    );
+  }
+
+  const Icon = config.icon;
+
+  return (
+    <AdminLayout>
+      <div className="p-6 lg:p-8 max-w-4xl">
+        {/* Header */}
+        <div className="flex items-center gap-4 mb-6">
+          <Button variant="ghost" size="icon" onClick={() => navigate("/admin/content")}>
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
+              <Icon className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-foreground">
+                {isEditing ? "Edit" : "New"} {config.label}
+              </h1>
+              <p className="text-muted-foreground">
+                {isEditing ? "Update the content details" : "Create a new content item"}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit((v) => saveMutation.mutate(v))} className="space-y-6">
+            {/* Basic Info */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Basic Information</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="title"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Title *</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Enter title..." {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="excerpt"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        {contentType === "resource" ? "Description" : "Excerpt"}
+                      </FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Brief description..."
+                          className="resize-none"
+                          rows={3}
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="category"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Category *</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select category" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {config.categories.map((cat) => (
+                              <SelectItem key={cat} value={cat}>
+                                {cat}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="tags"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Tags</FormLabel>
+                        <FormControl>
+                          <Input placeholder="tag1, tag2, tag3" {...field} />
+                        </FormControl>
+                        <FormDescription>Comma-separated</FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Type-specific fields */}
+            {contentType === "resource" && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Document Upload</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div>
+                    <FormLabel>Upload File (PDF, DOCX)</FormLabel>
+                    <div className="mt-2">
+                      {form.watch("file_url") ? (
+                        <div className="flex items-center gap-3 p-3 bg-muted rounded-lg">
+                          <FileText className="h-8 w-8 text-primary" />
+                          <div className="flex-1">
+                            <p className="font-medium text-sm">
+                              {form.watch("file_type")} Document
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {form.watch("file_size")}
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => {
+                              form.setValue("file_url", "");
+                              form.setValue("file_size", "");
+                              form.setValue("file_type", "");
+                            }}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <label className="flex flex-col items-center justify-center h-32 border-2 border-dashed border-border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors">
+                          <Upload className="h-8 w-8 text-muted-foreground mb-2" />
+                          <span className="text-sm text-muted-foreground">
+                            {uploading ? "Uploading..." : "Click to upload document"}
+                          </span>
+                          <input
+                            type="file"
+                            accept=".pdf,.doc,.docx"
+                            className="hidden"
+                            onChange={(e) => handleFileUpload(e, "file")}
+                            disabled={uploading}
+                          />
+                        </label>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {contentType === "news" && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Article Details</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="body"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Article Content</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Write your article content..."
+                            className="resize-none min-h-[200px]"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <FormField
+                      control={form.control}
+                      name="region"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Region</FormLabel>
+                          <Select onValueChange={field.onChange} value={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select region" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {regions.map((r) => (
+                                <SelectItem key={r} value={r}>
+                                  {r}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="featured"
+                      render={({ field }) => (
+                        <FormItem className="flex items-center justify-between rounded-lg border p-3">
+                          <div>
+                            <FormLabel>Featured Article</FormLabel>
+                            <FormDescription className="text-xs">
+                              Show in featured section
+                            </FormDescription>
+                          </div>
+                          <FormControl>
+                            <Switch checked={field.value} onCheckedChange={field.onChange} />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  {/* Featured Image Upload */}
+                  <div>
+                    <FormLabel>Featured Image</FormLabel>
+                    <div className="mt-2">
+                      {form.watch("featured_image") ? (
+                        <div className="relative">
+                          <img
+                            src={form.watch("featured_image")}
+                            alt="Featured"
+                            className="w-full h-48 object-cover rounded-lg"
+                          />
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="icon"
+                            className="absolute top-2 right-2"
+                            onClick={() => form.setValue("featured_image", "")}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <label className="flex flex-col items-center justify-center h-32 border-2 border-dashed border-border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors">
+                          <ImageIcon className="h-8 w-8 text-muted-foreground mb-2" />
+                          <span className="text-sm text-muted-foreground">
+                            {uploading ? "Uploading..." : "Click to upload image"}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => handleFileUpload(e, "image")}
+                            disabled={uploading}
+                          />
+                        </label>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {contentType === "course" && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Course Details</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="body"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Course Description</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Detailed course description..."
+                            className="resize-none min-h-[150px]"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    <FormField
+                      control={form.control}
+                      name="duration"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Duration</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g., 25 min" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="lessons"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Number of Lessons</FormLabel>
+                          <FormControl>
+                            <Input type="number" placeholder="5" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="featured"
+                      render={({ field }) => (
+                        <FormItem className="flex items-center justify-between rounded-lg border p-3 h-fit">
+                          <div>
+                            <FormLabel>Featured</FormLabel>
+                          </div>
+                          <FormControl>
+                            <Switch checked={field.value} onCheckedChange={field.onChange} />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  {/* Course Thumbnail */}
+                  <div>
+                    <FormLabel>Course Thumbnail</FormLabel>
+                    <div className="mt-2">
+                      {form.watch("featured_image") ? (
+                        <div className="relative">
+                          <img
+                            src={form.watch("featured_image")}
+                            alt="Thumbnail"
+                            className="w-full h-48 object-cover rounded-lg"
+                          />
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="icon"
+                            className="absolute top-2 right-2"
+                            onClick={() => form.setValue("featured_image", "")}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <label className="flex flex-col items-center justify-center h-32 border-2 border-dashed border-border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors">
+                          <ImageIcon className="h-8 w-8 text-muted-foreground mb-2" />
+                          <span className="text-sm text-muted-foreground">
+                            {uploading ? "Uploading..." : "Click to upload thumbnail"}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => handleFileUpload(e, "image")}
+                            disabled={uploading}
+                          />
+                        </label>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Publishing Options */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Publishing</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <FormField
+                  control={form.control}
+                  name="is_published"
+                  render={({ field }) => (
+                    <FormItem className="flex items-center justify-between rounded-lg border p-4">
+                      <div>
+                        <FormLabel className="text-base">Publish Now</FormLabel>
+                        <FormDescription>
+                          Make this content visible to the public
+                        </FormDescription>
+                      </div>
+                      <FormControl>
+                        <Switch checked={field.value} onCheckedChange={field.onChange} />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              </CardContent>
+            </Card>
+
+            {/* Actions */}
+            <div className="flex gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => navigate("/admin/content")}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={saveMutation.isPending}>
+                {saveMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                {isEditing ? "Update" : "Create"} {config.label}
+              </Button>
+            </div>
+          </form>
+        </Form>
+      </div>
+    </AdminLayout>
+  );
+}

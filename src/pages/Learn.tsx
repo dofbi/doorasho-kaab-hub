@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { 
   Play, 
   Clock, 
@@ -8,83 +9,15 @@ import {
   BookOpen,
   Users,
   Award,
-  Filter
+  Filter,
+  Loader2
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Layout } from "@/components/layout/Layout";
 import { Progress } from "@/components/ui/progress";
+import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
 const categories = ["All", "Voting Rights", "Electoral Process", "Civic Duty", "Constitution"];
-
-const courses = [
-  {
-    id: "1",
-    title: "Understanding Your Voting Rights",
-    description: "Learn about your fundamental rights as a voter and how to exercise them effectively.",
-    category: "Voting Rights",
-    duration: "25 min",
-    lessons: 5,
-    progress: 60,
-    thumbnail: "voting-rights",
-    featured: true,
-  },
-  {
-    id: "2",
-    title: "The Electoral Process Explained",
-    description: "A comprehensive guide to how elections work from start to finish.",
-    category: "Electoral Process",
-    duration: "40 min",
-    lessons: 8,
-    progress: 0,
-    thumbnail: "electoral-process",
-    featured: true,
-  },
-  {
-    id: "3",
-    title: "Civic Responsibilities of Citizens",
-    description: "Understand your duties as a citizen beyond voting.",
-    category: "Civic Duty",
-    duration: "30 min",
-    lessons: 6,
-    progress: 100,
-    thumbnail: "civic-duty",
-    featured: false,
-  },
-  {
-    id: "4",
-    title: "Know Your Constitution",
-    description: "Essential constitutional knowledge every citizen should have.",
-    category: "Constitution",
-    duration: "45 min",
-    lessons: 10,
-    progress: 30,
-    thumbnail: "constitution",
-    featured: false,
-  },
-  {
-    id: "5",
-    title: "How to Register to Vote",
-    description: "Step-by-step guide to voter registration process.",
-    category: "Voting Rights",
-    duration: "15 min",
-    lessons: 3,
-    progress: 0,
-    thumbnail: "registration",
-    featured: false,
-  },
-  {
-    id: "6",
-    title: "Understanding Election Day Procedures",
-    description: "What to expect when you go to vote on election day.",
-    category: "Electoral Process",
-    duration: "20 min",
-    lessons: 4,
-    progress: 0,
-    thumbnail: "election-day",
-    featured: false,
-  },
-];
 
 const stats = [
   { icon: BookOpen, label: "Total Courses", value: "12" },
@@ -95,9 +28,36 @@ const stats = [
 export default function Learn() {
   const [selectedCategory, setSelectedCategory] = useState("All");
 
+  const { data: courses, isLoading } = useQuery({
+    queryKey: ["public-courses"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("content_items")
+        .select("*")
+        .eq("content_type", "course")
+        .eq("is_published", true)
+        .order("created_at", { ascending: false });
+      
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const getMetadata = (course: typeof courses extends (infer T)[] | null | undefined ? T : never) => {
+    const metadata = course.metadata as Record<string, string | number | boolean | null> | null;
+    return {
+      duration: (metadata?.duration as string) || "30 min",
+      lessons: (metadata?.lessons as number) || 5,
+      featured: (metadata?.featured as boolean) || false,
+    };
+  };
+
   const filteredCourses = selectedCategory === "All" 
     ? courses 
-    : courses.filter(course => course.category === selectedCategory);
+    : courses?.filter(course => course.category === selectedCategory);
+
+  // Placeholder for progress tracking (would require user_progress table)
+  const getCourseProgress = (_courseId: string) => 0;
 
   return (
     <Layout>
@@ -149,61 +109,86 @@ export default function Learn() {
 
       {/* Course Grid */}
       <section className="container-app py-8 lg:py-12">
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filteredCourses.map((course) => (
-            <Link
-              key={course.id}
-              to={`/learn/${course.id}`}
-              className="card-elevated overflow-hidden group"
-            >
-              {/* Thumbnail */}
-              <div className="aspect-video bg-gradient-to-br from-primary/20 to-secondary/20 relative flex items-center justify-center">
-                <div className="h-16 w-16 rounded-full bg-primary/20 flex items-center justify-center group-hover:scale-110 transition-transform">
-                  <Play className="h-8 w-8 text-primary" />
-                </div>
-                {course.progress === 100 && (
-                  <div className="absolute top-3 right-3 bg-success text-success-foreground px-2 py-1 rounded-full text-xs font-medium flex items-center gap-1">
-                    <CheckCircle2 className="h-3 w-3" />
-                    Completed
+        {isLoading ? (
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          </div>
+        ) : !filteredCourses || filteredCourses.length === 0 ? (
+          <div className="text-center py-12">
+            <BookOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+            <p className="text-lg font-medium text-foreground">No courses found</p>
+            <p className="text-muted-foreground mt-1">Check back later for new courses</p>
+          </div>
+        ) : (
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {filteredCourses.map((course) => {
+              const meta = getMetadata(course);
+              const progress = getCourseProgress(course.id);
+
+              return (
+                <Link
+                  key={course.id}
+                  to={`/learn/${course.id}`}
+                  className="card-elevated overflow-hidden group"
+                >
+                  {/* Thumbnail */}
+                  <div className="aspect-video bg-gradient-to-br from-primary/20 to-secondary/20 relative flex items-center justify-center">
+                    {course.featured_image ? (
+                      <img 
+                        src={course.featured_image} 
+                        alt={course.title}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="h-16 w-16 rounded-full bg-primary/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <Play className="h-8 w-8 text-primary" />
+                      </div>
+                    )}
+                    {progress === 100 && (
+                      <div className="absolute top-3 right-3 bg-success text-success-foreground px-2 py-1 rounded-full text-xs font-medium flex items-center gap-1">
+                        <CheckCircle2 className="h-3 w-3" />
+                        Completed
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
 
-              {/* Content */}
-              <div className="p-5">
-                <span className="text-xs font-medium text-secondary">{course.category}</span>
-                <h3 className="mt-1 font-semibold text-foreground line-clamp-2">{course.title}</h3>
-                <p className="mt-2 text-sm text-muted-foreground line-clamp-2">{course.description}</p>
-                
-                {/* Meta */}
-                <div className="mt-4 flex items-center gap-4 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1">
-                    <Clock className="h-3.5 w-3.5" />
-                    {course.duration}
-                  </span>
-                  <span>{course.lessons} lessons</span>
-                </div>
-
-                {/* Progress */}
-                {course.progress > 0 && course.progress < 100 && (
-                  <div className="mt-4">
-                    <div className="flex items-center justify-between text-xs mb-1">
-                      <span className="text-muted-foreground">Progress</span>
-                      <span className="font-medium text-foreground">{course.progress}%</span>
+                  {/* Content */}
+                  <div className="p-5">
+                    <span className="text-xs font-medium text-secondary">{course.category}</span>
+                    <h3 className="mt-1 font-semibold text-foreground line-clamp-2">{course.title}</h3>
+                    <p className="mt-2 text-sm text-muted-foreground line-clamp-2">{course.excerpt}</p>
+                    
+                    {/* Meta */}
+                    <div className="mt-4 flex items-center gap-4 text-xs text-muted-foreground">
+                      <span className="flex items-center gap-1">
+                        <Clock className="h-3.5 w-3.5" />
+                        {meta.duration}
+                      </span>
+                      <span>{meta.lessons} lessons</span>
                     </div>
-                    <Progress value={course.progress} className="h-1.5" />
-                  </div>
-                )}
 
-                {/* CTA */}
-                <div className="mt-4 flex items-center text-sm font-medium text-primary group-hover:gap-2 transition-all">
-                  {course.progress === 0 ? "Start Course" : course.progress === 100 ? "Review Course" : "Continue Learning"}
-                  <ChevronRight className="h-4 w-4" />
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
+                    {/* Progress */}
+                    {progress > 0 && progress < 100 && (
+                      <div className="mt-4">
+                        <div className="flex items-center justify-between text-xs mb-1">
+                          <span className="text-muted-foreground">Progress</span>
+                          <span className="font-medium text-foreground">{progress}%</span>
+                        </div>
+                        <Progress value={progress} className="h-1.5" />
+                      </div>
+                    )}
+
+                    {/* CTA */}
+                    <div className="mt-4 flex items-center text-sm font-medium text-primary group-hover:gap-2 transition-all">
+                      {progress === 0 ? "Start Course" : progress === 100 ? "Review Course" : "Continue Learning"}
+                      <ChevronRight className="h-4 w-4" />
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
       </section>
     </Layout>
   );
