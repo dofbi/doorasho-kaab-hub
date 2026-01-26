@@ -275,5 +275,19 @@
     "english": "Ingiriisi",
     "somali": "Soomaali",
     "selectLanguage": "Dooro Luqadda"
+  },
+  "search": {
+    "placeholder": "Raadi maqaalada, koorsooyin, ilaha...",
+    "noResults": "Natiijo lama helin",
+    "startTyping": "Bilow qorista si aad u raadiso...",
+    "title": "Raadi",
+    "typeCourse": "Koorsooyin",
+    "typeNews": "Warar & Cusbooneysiin",
+    "typeResource": "Ilaha",
+    "typeVoterGuide": "Hagayaasha Codbixiyaha"
+  },
+  "notifications": {
+    "comingSoon": "Ogeysiisyadu way imanayaan dhawaan!",
+    "title": "Ogeysiisyo"
   }
 }

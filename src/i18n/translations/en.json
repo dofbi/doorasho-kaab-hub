@@ -275,5 +275,19 @@
     "english": "English",
     "somali": "Somali",
     "selectLanguage": "Select Language"
+  },
+  "search": {
+    "placeholder": "Search articles, courses, resources...",
+    "noResults": "No results found",
+    "startTyping": "Start typing to search...",
+    "title": "Search",
+    "typeCourse": "Courses",
+    "typeNews": "News & Updates",
+    "typeResource": "Resources",
+    "typeVoterGuide": "Voter Guides"
+  },
+  "notifications": {
+    "comingSoon": "Notifications coming soon!",
+    "title": "Notifications"
   }
 }
