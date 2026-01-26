@@ -18,6 +18,8 @@ import {
   Edit,
   Video,
   Headphones,
+  Check,
+  ChevronsUpDown,
 } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
@@ -29,6 +31,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
 import {
   Form,
   FormControl,
@@ -45,18 +48,30 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { useCategories, type ContentType as CategoryContentType } from "@/hooks/useCategories";
+import { useTags } from "@/hooks/useTags";
+import { cn } from "@/lib/utils";
 import type { Database } from "@/integrations/supabase/types";
 
 type ContentType = Database["public"]["Enums"]["content_type"];
 
-const resourceCategories = ["Laws", "Guidelines", "Policies", "Reports", "Manuals"];
-const newsCategories = ["National", "Regional", "Registration", "Campaigns", "Results"];
-const courseCategories = ["Voting Rights", "Electoral Process", "Civic Duty", "Constitution"];
-const voterGuideCategories = ["Documents", "Checklist"];
 const regions = ["National", "Mogadishu", "Hargeisa", "Kismayo", "Bosaso", "Baidoa"];
 
 const baseSchema = z.object({
@@ -114,12 +129,12 @@ type FormValues = z.infer<typeof baseSchema> & {
 
 const contentTypeConfig: Record<
   ContentType,
-  { label: string; icon: React.ElementType; categories: string[] }
+  { label: string; icon: React.ElementType }
 > = {
-  resource: { label: "Resource Document", icon: FileText, categories: resourceCategories },
-  news: { label: "News Article", icon: Newspaper, categories: newsCategories },
-  course: { label: "Course", icon: BookOpen, categories: courseCategories },
-  voter_guide: { label: "Voter Guide Item", icon: ClipboardCheck, categories: voterGuideCategories },
+  resource: { label: "Resource Document", icon: FileText },
+  news: { label: "News Article", icon: Newspaper },
+  course: { label: "Course", icon: BookOpen },
+  voter_guide: { label: "Voter Guide Item", icon: ClipboardCheck },
 };
 
 export default function ContentForm() {
@@ -130,10 +145,16 @@ export default function ContentForm() {
   const queryClient = useQueryClient();
   const [uploading, setUploading] = useState(false);
   const [viewMode, setViewMode] = useState<"edit" | "preview">("edit");
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [tagPopoverOpen, setTagPopoverOpen] = useState(false);
 
   const isEditing = id !== "new";
   const contentType = type as ContentType;
   const config = contentTypeConfig[contentType];
+
+  // Fetch dynamic categories and tags for this content type
+  const { data: categories = [], isLoading: loadingCategories } = useCategories(contentType as CategoryContentType);
+  const { data: tags = [], isLoading: loadingTags } = useTags(contentType as CategoryContentType);
 
   const getSchema = () => {
     switch (contentType) {
@@ -189,6 +210,10 @@ export default function ContentForm() {
   useEffect(() => {
     if (existingContent) {
       const metadata = existingContent.metadata as Record<string, unknown> | null;
+      // Set selected tags from existing content
+      if (existingContent.tags) {
+        setSelectedTags(existingContent.tags);
+      }
       form.reset({
         title: existingContent.title,
         excerpt: existingContent.excerpt || "",
@@ -552,15 +577,21 @@ export default function ContentForm() {
                         <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl>
                             <SelectTrigger>
-                              <SelectValue placeholder="Select category" />
+                              <SelectValue placeholder={loadingCategories ? "Loading..." : "Select category"} />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            {config.categories.map((cat) => (
-                              <SelectItem key={cat} value={cat}>
-                                {cat}
-                              </SelectItem>
-                            ))}
+                            {categories.length === 0 && !loadingCategories ? (
+                              <div className="p-2 text-sm text-muted-foreground text-center">
+                                No categories found. Create some in Categories settings.
+                              </div>
+                            ) : (
+                              categories.map((cat) => (
+                                <SelectItem key={cat.id} value={cat.name}>
+                                  {cat.name}
+                                </SelectItem>
+                              ))
+                            )}
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -572,12 +603,90 @@ export default function ContentForm() {
                     control={form.control}
                     name="tags"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="flex flex-col">
                         <FormLabel>Tags</FormLabel>
-                        <FormControl>
-                          <Input placeholder="tag1, tag2, tag3" {...field} />
-                        </FormControl>
-                        <FormDescription>Comma-separated</FormDescription>
+                        <Popover open={tagPopoverOpen} onOpenChange={setTagPopoverOpen}>
+                          <PopoverTrigger asChild>
+                            <FormControl>
+                              <Button
+                                variant="outline"
+                                role="combobox"
+                                className={cn(
+                                  "justify-between font-normal",
+                                  selectedTags.length === 0 && "text-muted-foreground"
+                                )}
+                              >
+                                {selectedTags.length === 0
+                                  ? (loadingTags ? "Loading..." : "Select tags")
+                                  : `${selectedTags.length} tag(s) selected`}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              </Button>
+                            </FormControl>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-[300px] p-0" align="start">
+                            <Command>
+                              <CommandInput placeholder="Search tags..." />
+                              <CommandList>
+                                <CommandEmpty>
+                                  {tags.length === 0 
+                                    ? "No tags found. Create some in Tags settings."
+                                    : "No matching tags."
+                                  }
+                                </CommandEmpty>
+                                <CommandGroup>
+                                  {tags.map((tag) => {
+                                    const isSelected = selectedTags.includes(tag.name);
+                                    return (
+                                      <CommandItem
+                                        key={tag.id}
+                                        value={tag.name}
+                                        onSelect={() => {
+                                          const newTags = isSelected
+                                            ? selectedTags.filter((t) => t !== tag.name)
+                                            : [...selectedTags, tag.name];
+                                          setSelectedTags(newTags);
+                                          field.onChange(newTags.join(", "));
+                                        }}
+                                      >
+                                        <div
+                                          className={cn(
+                                            "mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary",
+                                            isSelected
+                                              ? "bg-primary text-primary-foreground"
+                                              : "opacity-50 [&_svg]:invisible"
+                                          )}
+                                        >
+                                          <Check className="h-3 w-3" />
+                                        </div>
+                                        {tag.name}
+                                      </CommandItem>
+                                    );
+                                  })}
+                                </CommandGroup>
+                              </CommandList>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
+                        {selectedTags.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-2">
+                            {selectedTags.map((tagName) => (
+                              <Badge
+                                key={tagName}
+                                variant="secondary"
+                                className="cursor-pointer"
+                                onClick={() => {
+                                  const newTags = selectedTags.filter((t) => t !== tagName);
+                                  setSelectedTags(newTags);
+                                  field.onChange(newTags.join(", "));
+                                }}
+                              >
+                                {tagName}
+                                <X className="ml-1 h-3 w-3" />
+                              </Badge>
+                            ))}
+                          </div>
+                        )}
+                        <FormDescription>Click to select multiple tags</FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}
