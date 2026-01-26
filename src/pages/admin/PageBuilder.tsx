@@ -28,6 +28,10 @@ import {
   Image,
   Video,
   MousePointer,
+  Quote,
+  Users,
+  Sparkles,
+  BarChart3,
 } from "lucide-react";
 import { 
   usePage, 
@@ -42,6 +46,7 @@ import {
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { SectionWidgetManager } from "@/components/admin/SectionWidgetManager";
 import { PagePreview } from "@/components/admin/PagePreview";
+import { TestimonialsEditor, TeamEditor, FeaturesEditor, StatsEditor } from "@/components/admin/section-editors";
 import type { Json } from "@/integrations/supabase/types";
 
 const SECTION_TYPES = [
@@ -50,6 +55,10 @@ const SECTION_TYPES = [
   { value: "cta", label: "Call to Action", icon: <MousePointer className="h-4 w-4" /> },
   { value: "gallery", label: "Image Gallery", icon: <Image className="h-4 w-4" /> },
   { value: "video", label: "Video Embed", icon: <Video className="h-4 w-4" /> },
+  { value: "testimonials", label: "Testimonials", icon: <Quote className="h-4 w-4" /> },
+  { value: "team", label: "Team Members", icon: <Users className="h-4 w-4" /> },
+  { value: "features", label: "Features Grid", icon: <Sparkles className="h-4 w-4" /> },
+  { value: "stats", label: "Statistics", icon: <BarChart3 className="h-4 w-4" /> },
 ];
 
 interface SectionEditorProps {
@@ -163,6 +172,34 @@ function SectionEditor({ section, pageId, onUpdate, onDelete, dragControls }: Se
               rows={4}
             />
           </div>
+        );
+      case "testimonials":
+        return (
+          <TestimonialsEditor
+            testimonials={(settings.testimonials as Array<{ quote: string; author: string; role?: string; image?: string }>) || []}
+            onChange={(testimonials) => updateSettings("testimonials", testimonials)}
+          />
+        );
+      case "team":
+        return (
+          <TeamEditor
+            members={(settings.members as Array<{ name: string; role: string; image?: string; bio?: string }>) || []}
+            onChange={(members) => updateSettings("members", members)}
+          />
+        );
+      case "features":
+        return (
+          <FeaturesEditor
+            features={(settings.features as Array<{ title: string; description: string; icon?: string }>) || []}
+            onChange={(features) => updateSettings("features", features)}
+          />
+        );
+      case "stats":
+        return (
+          <StatsEditor
+            stats={(settings.stats as Array<{ value: string; label: string }>) || []}
+            onChange={(stats) => updateSettings("stats", stats)}
+          />
         );
       default:
         return null;
