@@ -13,13 +13,17 @@ import {
   Newspaper,
   BookOpen,
   Image as ImageIcon,
+  Eye,
+  Edit,
 } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
+import { ArticlePreview } from "@/components/admin/ArticlePreview";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Form,
   FormControl,
@@ -104,6 +108,7 @@ export default function ContentForm() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [uploading, setUploading] = useState(false);
+  const [viewMode, setViewMode] = useState<"edit" | "preview">("edit");
 
   const isEditing = id !== "new";
   const contentType = type as ContentType;
@@ -303,31 +308,67 @@ export default function ContentForm() {
 
   const Icon = config.icon;
 
+  const watchedValues = form.watch();
+
   return (
     <AdminLayout>
-      <div className="p-6 lg:p-8 max-w-4xl">
+      <div className="p-6 lg:p-8">
         {/* Header */}
-        <div className="flex items-center gap-4 mb-6">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/admin/content")}>
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-              <Icon className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-foreground">
-                {isEditing ? "Edit" : "New"} {config.label}
-              </h1>
-              <p className="text-muted-foreground">
-                {isEditing ? "Update the content details" : "Create a new content item"}
-              </p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 max-w-4xl">
+          <div className="flex items-center gap-4">
+            <Button variant="ghost" size="icon" onClick={() => navigate("/admin/content")}>
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                <Icon className="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold text-foreground">
+                  {isEditing ? "Edit" : "New"} {config.label}
+                </h1>
+                <p className="text-muted-foreground">
+                  {isEditing ? "Update the content details" : "Create a new content item"}
+                </p>
+              </div>
             </div>
           </div>
+
+          {/* Edit/Preview Toggle - Only for news articles */}
+          {contentType === "news" && (
+            <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as "edit" | "preview")}>
+              <TabsList>
+                <TabsTrigger value="edit" className="gap-2">
+                  <Edit className="h-4 w-4" />
+                  Edit
+                </TabsTrigger>
+                <TabsTrigger value="preview" className="gap-2">
+                  <Eye className="h-4 w-4" />
+                  Preview
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+          )}
         </div>
 
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit((v) => saveMutation.mutate(v))} className="space-y-6">
+        {/* Preview Mode */}
+        {viewMode === "preview" && contentType === "news" ? (
+          <div className="border border-border rounded-lg overflow-hidden bg-card">
+            <ArticlePreview
+              title={watchedValues.title}
+              excerpt={watchedValues.excerpt}
+              body={watchedValues.body}
+              category={watchedValues.category}
+              region={watchedValues.region}
+              featured_image={watchedValues.featured_image}
+              published_at={existingContent?.published_at || undefined}
+            />
+          </div>
+        ) : (
+          /* Edit Mode */
+          <div className="max-w-4xl">
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit((v) => saveMutation.mutate(v))} className="space-y-6">
             {/* Basic Info */}
             <Card>
               <CardHeader>
@@ -730,8 +771,10 @@ export default function ContentForm() {
                 {isEditing ? "Update" : "Create"} {config.label}
               </Button>
             </div>
-          </form>
-        </Form>
+              </form>
+            </Form>
+          </div>
+        )}
       </div>
     </AdminLayout>
   );
