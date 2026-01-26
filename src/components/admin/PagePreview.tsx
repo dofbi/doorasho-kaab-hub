@@ -5,6 +5,7 @@ import { useSectionWidgets } from "@/hooks/useWidgets";
 import type { Widget } from "@/hooks/useWidgets";
 import type { PageSection } from "@/hooks/usePages";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { TestimonialsSection, TeamSection, FeaturesSection, StatsSection } from "@/components/sections";
 
 interface SectionSettings {
   background_image?: string;
@@ -15,6 +16,11 @@ interface SectionSettings {
   button_link?: string;
   video_url?: string;
   images?: string;
+  testimonials?: Array<{ quote: string; author: string; role?: string; image?: string }>;
+  members?: Array<{ name: string; role: string; image?: string; bio?: string }>;
+  features?: Array<{ title: string; description: string; icon?: string }>;
+  stats?: Array<{ value: string; label: string }>;
+  columns?: number;
 }
 
 function HeroSection({ 
@@ -234,6 +240,18 @@ export function PagePreview({ sections, pageTitle, pageDescription }: PagePrevie
             break;
           case 'gallery':
             sectionContent = <GallerySection title={title} settings={settings} />;
+            break;
+          case 'testimonials':
+            sectionContent = <TestimonialsSection title={title} content={content} settings={settings} />;
+            break;
+          case 'team':
+            sectionContent = <TeamSection title={title} content={content} settings={settings} />;
+            break;
+          case 'features':
+            sectionContent = <FeaturesSection title={title} content={content} settings={settings} />;
+            break;
+          case 'stats':
+            sectionContent = <StatsSection title={title} content={content} settings={settings} />;
             break;
           default:
             sectionContent = null;
