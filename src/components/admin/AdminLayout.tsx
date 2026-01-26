@@ -2,13 +2,21 @@ import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
-  FileText,
   LogOut,
   Menu,
   X,
   Shield,
   ChevronDown,
   User,
+  Users,
+  Settings,
+  Newspaper,
+  MapPin,
+  FolderTree,
+  Tag,
+  FileText,
+  LayoutGrid,
+  Palette,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
@@ -24,13 +32,17 @@ interface AdminLayoutProps {
   children: React.ReactNode;
 }
 
-import { Users, Settings, Newspaper, MapPin } from "lucide-react";
 
 const navItems = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
   { label: "Incidents", href: "/admin/incidents", icon: FileText },
   { label: "Content", href: "/admin/content", icon: Newspaper },
+  { label: "Pages", href: "/admin/pages", icon: FileText },
+  { label: "Widgets", href: "/admin/widgets", icon: LayoutGrid },
+  { label: "Categories", href: "/admin/categories", icon: FolderTree },
+  { label: "Tags", href: "/admin/tags", icon: Tag },
   { label: "Polling Stations", href: "/admin/polling-stations", icon: MapPin },
+  { label: "Site Settings", href: "/admin/site-settings", icon: Palette },
   { label: "Team", href: "/admin/users", icon: Users },
   { label: "Settings", href: "/admin/settings", icon: Settings },
 ];

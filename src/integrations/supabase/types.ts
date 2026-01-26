@@ -89,10 +89,58 @@ export type Database = {
         }
         Relationships: []
       }
+      categories: {
+        Row: {
+          content_type: Database["public"]["Enums"]["content_type"]
+          created_at: string | null
+          description: string | null
+          id: string
+          name: string
+          name_so: string | null
+          parent_id: string | null
+          slug: string
+          sort_order: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          content_type: Database["public"]["Enums"]["content_type"]
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          name: string
+          name_so?: string | null
+          parent_id?: string | null
+          slug: string
+          sort_order?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          content_type?: Database["public"]["Enums"]["content_type"]
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          name?: string
+          name_so?: string | null
+          parent_id?: string | null
+          slug?: string
+          sort_order?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "categories_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       content_items: {
         Row: {
           body: string | null
           category: string | null
+          category_id: string | null
           content_type: Database["public"]["Enums"]["content_type"]
           created_at: string
           created_by: string | null
@@ -110,6 +158,7 @@ export type Database = {
         Insert: {
           body?: string | null
           category?: string | null
+          category_id?: string | null
           content_type: Database["public"]["Enums"]["content_type"]
           created_at?: string
           created_by?: string | null
@@ -127,6 +176,7 @@ export type Database = {
         Update: {
           body?: string | null
           category?: string | null
+          category_id?: string | null
           content_type?: Database["public"]["Enums"]["content_type"]
           created_at?: string
           created_by?: string | null
@@ -141,7 +191,15 @@ export type Database = {
           title?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "content_items_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       content_versions: {
         Row: {
@@ -375,6 +433,159 @@ export type Database = {
         }
         Relationships: []
       }
+      page_sections: {
+        Row: {
+          content: string | null
+          content_so: string | null
+          created_at: string | null
+          id: string
+          is_visible: boolean | null
+          page_id: string
+          section_type: string
+          settings: Json | null
+          sort_order: number | null
+          title: string | null
+          title_so: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          content?: string | null
+          content_so?: string | null
+          created_at?: string | null
+          id?: string
+          is_visible?: boolean | null
+          page_id: string
+          section_type: string
+          settings?: Json | null
+          sort_order?: number | null
+          title?: string | null
+          title_so?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          content?: string | null
+          content_so?: string | null
+          created_at?: string | null
+          id?: string
+          is_visible?: boolean | null
+          page_id?: string
+          section_type?: string
+          settings?: Json | null
+          sort_order?: number | null
+          title?: string | null
+          title_so?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "page_sections_page_id_fkey"
+            columns: ["page_id"]
+            isOneToOne: false
+            referencedRelation: "pages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      page_widgets: {
+        Row: {
+          created_at: string | null
+          id: string
+          page_id: string
+          position: string | null
+          section_id: string | null
+          sort_order: number | null
+          widget_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          page_id: string
+          position?: string | null
+          section_id?: string | null
+          sort_order?: number | null
+          widget_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          page_id?: string
+          position?: string | null
+          section_id?: string | null
+          sort_order?: number | null
+          widget_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "page_widgets_page_id_fkey"
+            columns: ["page_id"]
+            isOneToOne: false
+            referencedRelation: "pages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "page_widgets_section_id_fkey"
+            columns: ["section_id"]
+            isOneToOne: false
+            referencedRelation: "page_sections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "page_widgets_widget_id_fkey"
+            columns: ["widget_id"]
+            isOneToOne: false
+            referencedRelation: "widgets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pages: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          description_so: string | null
+          id: string
+          is_published: boolean | null
+          meta_description: string | null
+          meta_title: string | null
+          published_at: string | null
+          slug: string
+          title: string
+          title_so: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          description_so?: string | null
+          id?: string
+          is_published?: boolean | null
+          meta_description?: string | null
+          meta_title?: string | null
+          published_at?: string | null
+          slug: string
+          title: string
+          title_so?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          description_so?: string | null
+          id?: string
+          is_published?: boolean | null
+          meta_description?: string | null
+          meta_title?: string | null
+          published_at?: string | null
+          slug?: string
+          title?: string
+          title_so?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       polling_stations: {
         Row: {
           address: string
@@ -450,6 +661,30 @@ export type Database = {
         }
         Relationships: []
       }
+      site_settings: {
+        Row: {
+          id: string
+          setting_key: string
+          setting_value: Json
+          updated_at: string | null
+          updated_by: string | null
+        }
+        Insert: {
+          id?: string
+          setting_key: string
+          setting_value: Json
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Update: {
+          id?: string
+          setting_key?: string
+          setting_value?: Json
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       status_history: {
         Row: {
           changed_by: string
@@ -495,6 +730,33 @@ export type Database = {
           },
         ]
       }
+      tags: {
+        Row: {
+          content_type: Database["public"]["Enums"]["content_type"]
+          created_at: string | null
+          id: string
+          name: string
+          name_so: string | null
+          slug: string
+        }
+        Insert: {
+          content_type: Database["public"]["Enums"]["content_type"]
+          created_at?: string | null
+          id?: string
+          name: string
+          name_so?: string | null
+          slug: string
+        }
+        Update: {
+          content_type?: Database["public"]["Enums"]["content_type"]
+          created_at?: string | null
+          id?: string
+          name?: string
+          name_so?: string | null
+          slug?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -516,6 +778,39 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
+        }
+        Relationships: []
+      }
+      widgets: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          settings: Json | null
+          updated_at: string | null
+          widget_type: string
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          settings?: Json | null
+          updated_at?: string | null
+          widget_type: string
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          settings?: Json | null
+          updated_at?: string | null
+          widget_type?: string
         }
         Relationships: []
       }
