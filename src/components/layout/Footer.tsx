@@ -1,29 +1,59 @@
 import { Link } from "react-router-dom";
-import { Vote, Facebook, Twitter, Mail, Phone } from "lucide-react";
+import { Vote, Facebook, Twitter, Instagram, Youtube, Mail, Phone, MapPin } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useFooterSettings, useBrandingSettings, type NavLink, type SocialLinks } from "@/hooks/useSiteSettings";
+
+const defaultSocialLinks: SocialLinks = {
+  facebook: "",
+  twitter: "",
+  instagram: "",
+  youtube: "",
+};
+// Default footer links as fallback
+const defaultQuickLinks: NavLink[] = [
+  { key: "nav.learn", label: "Learn", label_so: "Baro", href: "/learn", visible: true, sort_order: 0 },
+  { key: "nav.voterGuide", label: "Voter Guide", label_so: "Hagaha Codkaaga", href: "/voter-guide", visible: true, sort_order: 1 },
+  { key: "nav.report", label: "Report", label_so: "Warbixin", href: "/report", visible: true, sort_order: 2 },
+  { key: "nav.trackCase", label: "Track Case", label_so: "Raadi Kiiska", href: "/track", visible: true, sort_order: 3 },
+];
+
+const defaultResourceLinks: NavLink[] = [
+  { key: "nav.resources", label: "Resources", label_so: "Ilaha", href: "/resources", visible: true, sort_order: 0 },
+  { key: "nav.updates", label: "Updates", label_so: "Wararka", href: "/updates", visible: true, sort_order: 1 },
+];
 
 export function Footer() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const { data: footerSettings } = useFooterSettings();
+  const { data: brandingSettings } = useBrandingSettings();
 
-  const footerLinks = {
-    platform: [
-      { key: "nav.learn", href: "/learn" },
-      { key: "nav.voterGuide", href: "/voter-guide" },
-      { key: "nav.report", href: "/report" },
-      { key: "nav.trackCase", href: "/track" },
-    ],
-    resources: [
-      { key: "nav.resources", href: "/resources" },
-      { key: "voterGuide.pollingStations.title", href: "/voter-guide" },
-      { key: "nav.updates", href: "/updates" },
-      { key: "footer.faqs", href: "/resources" },
-    ],
-    legal: [
-      { key: "footer.privacyPolicy", href: "/policies/privacy" },
-      { key: "footer.termsOfService", href: "/policies/terms" },
-      { key: "footer.accessibility", href: "/policies/accessibility" },
-    ],
+  // Get values from settings or use defaults
+  const logoText = brandingSettings?.site_name || "Doorasho Kaab";
+  const description = language === "so" 
+    ? (footerSettings?.description_so || t("footer.description"))
+    : (footerSettings?.description || t("footer.description"));
+  const contactPhone = footerSettings?.contact_phone || "+252 123 456 789";
+  const contactEmail = footerSettings?.contact_email || "info@doorashokaab.so";
+  const contactAddress = footerSettings?.contact_address;
+  const socialLinks: SocialLinks = footerSettings?.social_links || defaultSocialLinks;
+  const copyrightText = language === "so"
+    ? (footerSettings?.copyright_text_so || t("footer.copyright"))
+    : (footerSettings?.copyright_text || t("footer.copyright"));
+
+  // Get navigation links
+  const quickLinks = footerSettings?.quick_links?.filter(link => link.visible)?.sort((a, b) => a.sort_order - b.sort_order) || defaultQuickLinks;
+  const resourceLinks = footerSettings?.resource_links?.filter(link => link.visible)?.sort((a, b) => a.sort_order - b.sort_order) || defaultResourceLinks;
+
+  // Get localized label for nav link
+  const getNavLabel = (link: NavLink) => {
+    if (link.key) {
+      return t(link.key);
+    }
+    return language === "so" ? (link.label_so || link.label) : link.label;
   };
+
+  // Check if any social links are configured
+  const hasSocialLinks = socialLinks.facebook || socialLinks.twitter || socialLinks.instagram || socialLinks.youtube;
 
   return (
     <footer className="bg-primary text-primary-foreground">
@@ -35,35 +65,68 @@ export function Footer() {
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-foreground/10">
                 <Vote className="h-6 w-6" />
               </div>
-              <span className="text-xl font-bold">Doorasho Kaab</span>
+              <span className="text-xl font-bold">{logoText}</span>
             </Link>
             <p className="text-sm text-primary-foreground/70 max-w-xs">
-              {t("footer.description")}
+              {description}
             </p>
-            <div className="flex gap-3">
-              <a href="#" className="p-2 rounded-lg bg-primary-foreground/10 hover:bg-primary-foreground/20 transition-colors">
-                <Facebook className="h-5 w-5" />
-              </a>
-              <a href="#" className="p-2 rounded-lg bg-primary-foreground/10 hover:bg-primary-foreground/20 transition-colors">
-                <Twitter className="h-5 w-5" />
-              </a>
-              <a href="#" className="p-2 rounded-lg bg-primary-foreground/10 hover:bg-primary-foreground/20 transition-colors">
-                <Mail className="h-5 w-5" />
-              </a>
-            </div>
+            {hasSocialLinks && (
+              <div className="flex gap-3">
+                {socialLinks.facebook && (
+                  <a 
+                    href={socialLinks.facebook} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="p-2 rounded-lg bg-primary-foreground/10 hover:bg-primary-foreground/20 transition-colors"
+                  >
+                    <Facebook className="h-5 w-5" />
+                  </a>
+                )}
+                {socialLinks.twitter && (
+                  <a 
+                    href={socialLinks.twitter} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="p-2 rounded-lg bg-primary-foreground/10 hover:bg-primary-foreground/20 transition-colors"
+                  >
+                    <Twitter className="h-5 w-5" />
+                  </a>
+                )}
+                {socialLinks.instagram && (
+                  <a 
+                    href={socialLinks.instagram} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="p-2 rounded-lg bg-primary-foreground/10 hover:bg-primary-foreground/20 transition-colors"
+                  >
+                    <Instagram className="h-5 w-5" />
+                  </a>
+                )}
+                {socialLinks.youtube && (
+                  <a 
+                    href={socialLinks.youtube} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="p-2 rounded-lg bg-primary-foreground/10 hover:bg-primary-foreground/20 transition-colors"
+                  >
+                    <Youtube className="h-5 w-5" />
+                  </a>
+                )}
+              </div>
+            )}
           </div>
 
-          {/* Platform Links */}
+          {/* Quick Links */}
           <div>
             <h3 className="text-sm font-semibold uppercase tracking-wider mb-4">{t("footer.quickLinks")}</h3>
             <ul className="space-y-3">
-              {footerLinks.platform.map((link) => (
-                <li key={link.key}>
+              {quickLinks.map((link) => (
+                <li key={link.href}>
                   <Link
                     to={link.href}
                     className="text-sm text-primary-foreground/70 hover:text-primary-foreground transition-colors"
                   >
-                    {t(link.key)}
+                    {getNavLabel(link)}
                   </Link>
                 </li>
               ))}
@@ -74,13 +137,13 @@ export function Footer() {
           <div>
             <h3 className="text-sm font-semibold uppercase tracking-wider mb-4">{t("footer.resources")}</h3>
             <ul className="space-y-3">
-              {footerLinks.resources.map((link) => (
-                <li key={link.key}>
+              {resourceLinks.map((link) => (
+                <li key={link.href}>
                   <Link
                     to={link.href}
                     className="text-sm text-primary-foreground/70 hover:text-primary-foreground transition-colors"
                   >
-                    {t(link.key)}
+                    {getNavLabel(link)}
                   </Link>
                 </li>
               ))}
@@ -91,32 +154,55 @@ export function Footer() {
           <div>
             <h3 className="text-sm font-semibold uppercase tracking-wider mb-4">{t("footer.contactUs")}</h3>
             <ul className="space-y-3">
-              <li className="flex items-center gap-2 text-sm text-primary-foreground/70">
-                <Phone className="h-4 w-4" />
-                <span>+252 123 456 789</span>
-              </li>
-              <li className="flex items-center gap-2 text-sm text-primary-foreground/70">
-                <Mail className="h-4 w-4" />
-                <span>info@doorashokaab.so</span>
-              </li>
+              {contactPhone && (
+                <li className="flex items-center gap-2 text-sm text-primary-foreground/70">
+                  <Phone className="h-4 w-4 flex-shrink-0" />
+                  <a href={`tel:${contactPhone}`} className="hover:text-primary-foreground transition-colors">
+                    {contactPhone}
+                  </a>
+                </li>
+              )}
+              {contactEmail && (
+                <li className="flex items-center gap-2 text-sm text-primary-foreground/70">
+                  <Mail className="h-4 w-4 flex-shrink-0" />
+                  <a href={`mailto:${contactEmail}`} className="hover:text-primary-foreground transition-colors">
+                    {contactEmail}
+                  </a>
+                </li>
+              )}
+              {contactAddress && (
+                <li className="flex items-start gap-2 text-sm text-primary-foreground/70">
+                  <MapPin className="h-4 w-4 flex-shrink-0 mt-0.5" />
+                  <span>{contactAddress}</span>
+                </li>
+              )}
             </ul>
             <div className="mt-6 space-y-2">
-              {footerLinks.legal.map((link) => (
-                <Link
-                  key={link.key}
-                  to={link.href}
-                  className="block text-sm text-primary-foreground/70 hover:text-primary-foreground transition-colors"
-                >
-                  {t(link.key)}
-                </Link>
-              ))}
+              <Link
+                to="/policies/privacy"
+                className="block text-sm text-primary-foreground/70 hover:text-primary-foreground transition-colors"
+              >
+                {t("footer.privacyPolicy")}
+              </Link>
+              <Link
+                to="/policies/terms"
+                className="block text-sm text-primary-foreground/70 hover:text-primary-foreground transition-colors"
+              >
+                {t("footer.termsOfService")}
+              </Link>
+              <Link
+                to="/policies/accessibility"
+                className="block text-sm text-primary-foreground/70 hover:text-primary-foreground transition-colors"
+              >
+                {t("footer.accessibility")}
+              </Link>
             </div>
           </div>
         </div>
 
         <div className="mt-12 pt-8 border-t border-primary-foreground/10">
           <p className="text-center text-sm text-primary-foreground/60">
-            {t("footer.copyright")}
+            {copyrightText}
           </p>
         </div>
       </div>
