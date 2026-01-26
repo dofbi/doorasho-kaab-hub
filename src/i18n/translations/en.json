@@ -158,8 +158,14 @@
       "nameMax": "Name too long",
       "phoneMax": "Phone number too long",
       "emailInvalid": "Invalid email address",
-      "emailMax": "Email too long"
+      "emailMax": "Email too long",
+      "fieldRequired": "This field is required"
     },
+    "step": "Step",
+    "of": "of",
+    "stepDefault": "Information",
+    "next": "Next",
+    "previous": "Previous",
     "toast": {
       "locationCaptured": "Location captured",
       "locationCapturedDesc": "Your GPS coordinates have been saved with this report.",

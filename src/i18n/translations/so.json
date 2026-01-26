@@ -158,8 +158,14 @@
       "nameMax": "Magacu wuu dheer yahay",
       "phoneMax": "Nambarka telefoonku wuu dheer yahay",
       "emailInvalid": "Cinwaanka iimaylku ma sax ahayn",
-      "emailMax": "Iimaylku wuu dheer yahay"
+      "emailMax": "Iimaylku wuu dheer yahay",
+      "fieldRequired": "Goobtan waa lagama maarmaan"
     },
+    "step": "Tallaabada",
+    "of": "ka mid ah",
+    "stepDefault": "Macluumaad",
+    "next": "Xiga",
+    "previous": "Hore",
     "toast": {
       "locationCaptured": "Goobta waa la qabsaday",
       "locationCapturedDesc": "Iskoordiyeetkaaga GPS waxaa lagu kaydiyay warbixintan.",
