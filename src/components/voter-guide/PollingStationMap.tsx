@@ -1,0 +1,213 @@
+import { useEffect, useRef } from "react";
+import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import { MapPin, Clock, Phone, Users, Navigation } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+// Fix for default marker icons in Leaflet with Vite
+delete (L.Icon.Default.prototype as unknown as { _getIconUrl?: unknown })._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon-2x.png",
+  iconUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png",
+  shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
+});
+
+// Custom marker icon
+const createCustomIcon = (capacity: string | null) => {
+  const color = capacity === "Low" ? "#22c55e" : capacity === "Medium" ? "#eab308" : "#ef4444";
+  return L.divIcon({
+    className: "custom-marker",
+    html: `
+      <div style="
+        background-color: ${color};
+        width: 32px;
+        height: 32px;
+        border-radius: 50% 50% 50% 0;
+        transform: rotate(-45deg);
+        border: 3px solid white;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      ">
+        <svg 
+          style="transform: rotate(45deg); width: 16px; height: 16px; color: white;"
+          xmlns="http://www.w3.org/2000/svg" 
+          viewBox="0 0 24 24" 
+          fill="none" 
+          stroke="currentColor" 
+          stroke-width="2"
+        >
+          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+          <circle cx="12" cy="10" r="3"/>
+        </svg>
+      </div>
+    `,
+    iconSize: [32, 32],
+    iconAnchor: [16, 32],
+    popupAnchor: [0, -32],
+  });
+};
+
+interface PollingStation {
+  id: string;
+  name: string;
+  address: string;
+  region: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  hours: string | null;
+  phone: string | null;
+  capacity: string | null;
+}
+
+interface PollingStationMapProps {
+  stations: PollingStation[];
+  selectedStation?: PollingStation | null;
+  onStationSelect?: (station: PollingStation) => void;
+}
+
+// Component to handle map centering when a station is selected
+function MapController({ selectedStation }: { selectedStation?: PollingStation | null }) {
+  const map = useMap();
+  
+  useEffect(() => {
+    if (selectedStation?.latitude && selectedStation?.longitude) {
+      map.flyTo([selectedStation.latitude, selectedStation.longitude], 15, {
+        duration: 0.5,
+      });
+    }
+  }, [selectedStation, map]);
+  
+  return null;
+}
+
+export function PollingStationMap({ 
+  stations, 
+  selectedStation,
+  onStationSelect 
+}: PollingStationMapProps) {
+  const mapRef = useRef<L.Map | null>(null);
+
+  // Filter stations with valid coordinates
+  const mappableStations = stations.filter(
+    (s) => s.latitude !== null && s.longitude !== null
+  );
+
+  // Calculate center from stations or default to Somalia
+  const center: [number, number] = mappableStations.length > 0
+    ? [
+        mappableStations.reduce((sum, s) => sum + (s.latitude || 0), 0) / mappableStations.length,
+        mappableStations.reduce((sum, s) => sum + (s.longitude || 0), 0) / mappableStations.length,
+      ]
+    : [2.0469, 45.3182]; // Mogadishu default
+
+  const handleGetDirections = (station: PollingStation) => {
+    if (station.latitude && station.longitude) {
+      window.open(
+        `https://www.google.com/maps/dir/?api=1&destination=${station.latitude},${station.longitude}`,
+        "_blank"
+      );
+    }
+  };
+
+  if (mappableStations.length === 0) {
+    return (
+      <div className="h-full flex items-center justify-center bg-muted/50 rounded-lg">
+        <div className="text-center p-8">
+          <MapPin className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+          <p className="text-muted-foreground">
+            No polling stations with coordinates available.
+          </p>
+          <p className="text-sm text-muted-foreground mt-1">
+            Add GPS coordinates to stations to display them on the map.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <MapContainer
+      center={center}
+      zoom={mappableStations.length === 1 ? 14 : 10}
+      className="h-full w-full rounded-lg"
+      ref={mapRef}
+      scrollWheelZoom={true}
+    >
+      <TileLayer
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+      />
+      
+      <MapController selectedStation={selectedStation} />
+      
+      {mappableStations.map((station) => (
+        <Marker
+          key={station.id}
+          position={[station.latitude!, station.longitude!]}
+          icon={createCustomIcon(station.capacity)}
+          eventHandlers={{
+            click: () => onStationSelect?.(station),
+          }}
+        >
+          <Popup>
+            <div className="min-w-[200px] p-1">
+              <h4 className="font-semibold text-foreground text-base mb-2">
+                {station.name}
+              </h4>
+              <p className="text-sm text-muted-foreground mb-3">
+                {station.address}
+              </p>
+              
+              <div className="space-y-1.5 text-sm mb-3">
+                {station.region && (
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    <MapPin className="h-3.5 w-3.5" />
+                    <span>{station.region}</span>
+                  </div>
+                )}
+                {station.hours && (
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    <Clock className="h-3.5 w-3.5" />
+                    <span>{station.hours}</span>
+                  </div>
+                )}
+                {station.phone && (
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    <Phone className="h-3.5 w-3.5" />
+                    <span>{station.phone}</span>
+                  </div>
+                )}
+                {station.capacity && (
+                  <div className="flex items-center gap-2">
+                    <Users className="h-3.5 w-3.5" />
+                    <span className={
+                      station.capacity === "Low" 
+                        ? "text-green-600" 
+                        : station.capacity === "Medium" 
+                        ? "text-yellow-600" 
+                        : "text-red-600"
+                    }>
+                      {station.capacity} Capacity
+                    </span>
+                  </div>
+                )}
+              </div>
+              
+              <Button 
+                size="sm" 
+                className="w-full"
+                onClick={() => handleGetDirections(station)}
+              >
+                <Navigation className="h-3.5 w-3.5 mr-1.5" />
+                Get Directions
+              </Button>
+            </div>
+          </Popup>
+        </Marker>
+      ))}
+    </MapContainer>
+  );
+}
