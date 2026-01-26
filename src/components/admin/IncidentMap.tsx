@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
-import MarkerClusterGroup from "react-leaflet-cluster";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "leaflet.heat";
@@ -73,27 +72,6 @@ const priorityWeights: Record<string, number> = {
   medium: 0.5,
   high: 0.8,
   critical: 1.0,
-};
-
-// Custom cluster icon
-const createClusterCustomIcon = (cluster: { getChildCount: () => number }) => {
-  const count = cluster.getChildCount();
-  let size = "small";
-  let dimensions = 36;
-  
-  if (count >= 10 && count < 50) {
-    size = "medium";
-    dimensions = 44;
-  } else if (count >= 50) {
-    size = "large";
-    dimensions = 52;
-  }
-
-  return L.divIcon({
-    html: `<div class="cluster-icon cluster-icon-${size}">${count}</div>`,
-    className: "custom-cluster-marker",
-    iconSize: L.point(dimensions, dimensions, true),
-  });
 };
 
 // Custom marker icon based on priority
@@ -311,83 +289,72 @@ export function IncidentMap({
           <HeatmapLayer incidents={mappableIncidents} />
         )}
 
-        {layerMode === "markers" && (
-          <MarkerClusterGroup
-            chunkedLoading
-            iconCreateFunction={createClusterCustomIcon}
-            maxClusterRadius={60}
-            spiderfyOnMaxZoom={true}
-            showCoverageOnHover={false}
-            zoomToBoundsOnClick={true}
+        {layerMode === "markers" && mappableIncidents.map((incident) => (
+          <Marker
+            key={incident.id}
+            position={[Number(incident.latitude!), Number(incident.longitude!)]}
+            icon={createIncidentIcon(incident.priority)}
+            eventHandlers={{
+              click: () => onIncidentSelect?.(incident),
+            }}
           >
-            {mappableIncidents.map((incident) => (
-              <Marker
-                key={incident.id}
-                position={[Number(incident.latitude!), Number(incident.longitude!)]}
-                icon={createIncidentIcon(incident.priority)}
-                eventHandlers={{
-                  click: () => onIncidentSelect?.(incident),
-                }}
-              >
-                <Popup>
-                  <div className="min-w-[220px] p-1">
-                    <div className="flex items-center gap-2 mb-2">
-                      <span className="font-mono text-sm text-primary font-medium">
-                        {incident.tracking_code}
-                      </span>
-                      <span
-                        className={`px-2 py-0.5 rounded text-xs font-medium ${
-                          statusConfig[incident.status].color
-                        }`}
-                      >
-                        {statusConfig[incident.status].label}
-                      </span>
-                    </div>
-                    
-                    <h4 className="font-semibold text-foreground text-base mb-2 line-clamp-2">
-                      {incident.title}
-                    </h4>
-                    
-                    <div className="space-y-1.5 text-sm mb-3">
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <AlertTriangle className="h-3.5 w-3.5" />
-                        <span>{incidentTypeLabels[incident.incident_type]}</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <MapPin className="h-3.5 w-3.5" />
-                        <span className="line-clamp-1">{incident.location}</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Calendar className="h-3.5 w-3.5" />
-                        <span>{format(new Date(incident.created_at), "MMM d, yyyy")}</span>
-                      </div>
-                      {incident.priority && (
-                        <div className="flex items-center gap-2">
-                          <span 
-                            className="w-3 h-3 rounded-full" 
-                            style={{ backgroundColor: priorityColors[incident.priority] }}
-                          />
-                          <span className="capitalize">{incident.priority} Priority</span>
-                        </div>
-                      )}
-                    </div>
-                    
-                    <Button 
-                      size="sm" 
-                      className="w-full"
-                      asChild
-                    >
-                      <Link to={`/admin/incidents/${incident.id}`}>
-                        <ExternalLink className="h-3.5 w-3.5 mr-1.5" />
-                        View Details
-                      </Link>
-                    </Button>
+            <Popup>
+              <div className="min-w-[220px] p-1">
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="font-mono text-sm text-primary font-medium">
+                    {incident.tracking_code}
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded text-xs font-medium ${
+                      statusConfig[incident.status].color
+                    }`}
+                  >
+                    {statusConfig[incident.status].label}
+                  </span>
+                </div>
+                
+                <h4 className="font-semibold text-foreground text-base mb-2 line-clamp-2">
+                  {incident.title}
+                </h4>
+                
+                <div className="space-y-1.5 text-sm mb-3">
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    <AlertTriangle className="h-3.5 w-3.5" />
+                    <span>{incidentTypeLabels[incident.incident_type]}</span>
                   </div>
-                </Popup>
-              </Marker>
-            ))}
-          </MarkerClusterGroup>
-        )}
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    <MapPin className="h-3.5 w-3.5" />
+                    <span className="line-clamp-1">{incident.location}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    <Calendar className="h-3.5 w-3.5" />
+                    <span>{format(new Date(incident.created_at), "MMM d, yyyy")}</span>
+                  </div>
+                  {incident.priority && (
+                    <div className="flex items-center gap-2">
+                      <span 
+                        className="w-3 h-3 rounded-full" 
+                        style={{ backgroundColor: priorityColors[incident.priority] }}
+                      />
+                      <span className="capitalize">{incident.priority} Priority</span>
+                    </div>
+                  )}
+                </div>
+                
+                <Button 
+                  size="sm" 
+                  className="w-full"
+                  asChild
+                >
+                  <Link to={`/admin/incidents/${incident.id}`}>
+                    <ExternalLink className="h-3.5 w-3.5 mr-1.5" />
+                    View Details
+                  </Link>
+                </Button>
+              </div>
+            </Popup>
+          </Marker>
+        ))}
       </MapContainer>
 
       {/* Layer Toggle and Time Filter */}
