@@ -51,12 +51,27 @@ interface VoterGuideItem {
   } | null;
 }
 
+// Haversine formula to calculate distance between two points in km
+const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
+  const R = 6371; // Earth's radius in km
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = 
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+};
+
 export default function VoterGuide() {
   const [searchLocation, setSearchLocation] = useState("");
   const [showResults, setShowResults] = useState(false);
   const [checkedItems, setCheckedItems] = useState<Set<string>>(new Set());
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
   const [selectedStation, setSelectedStation] = useState<PollingStation | null>(null);
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [isLocating, setIsLocating] = useState(false);
 
   // Fetch voter guide documents
   const { data: documents, isLoading: loadingDocs } = useQuery({
@@ -111,8 +126,29 @@ export default function VoterGuide() {
   };
 
   const handleUseLocation = () => {
-    setSearchLocation("Current Location");
-    setShowResults(true);
+    if (!navigator.geolocation) {
+      alert("Geolocation is not supported by your browser");
+      return;
+    }
+
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setUserLocation({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        });
+        setSearchLocation("Current Location");
+        setShowResults(true);
+        setIsLocating(false);
+      },
+      (error) => {
+        console.error("Geolocation error:", error);
+        alert("Unable to get your location. Please check your browser permissions.");
+        setIsLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
   };
 
   const toggleCheckItem = (id: string) => {
@@ -135,16 +171,41 @@ export default function VoterGuide() {
     setSelectedStation(station);
   };
 
-  // Filter stations based on search
-  const filteredStations = pollingStations?.filter((station) => {
-    if (!searchLocation || searchLocation === "Current Location") return true;
-    const query = searchLocation.toLowerCase();
-    return (
-      station.name.toLowerCase().includes(query) ||
-      station.address.toLowerCase().includes(query) ||
-      station.region?.toLowerCase().includes(query)
-    );
-  });
+  // Filter and sort stations based on search and user location
+  const filteredStations = pollingStations
+    ?.filter((station) => {
+      if (!searchLocation || searchLocation === "Current Location") return true;
+      const query = searchLocation.toLowerCase();
+      return (
+        station.name.toLowerCase().includes(query) ||
+        station.address.toLowerCase().includes(query) ||
+        station.region?.toLowerCase().includes(query)
+      );
+    })
+    ?.map((station) => {
+      // Calculate distance if user location and station coordinates are available
+      let distance: number | null = null;
+      if (userLocation && station.latitude && station.longitude) {
+        distance = calculateDistance(
+          userLocation.lat,
+          userLocation.lng,
+          station.latitude,
+          station.longitude
+        );
+      }
+      return { ...station, distance };
+    })
+    ?.sort((a, b) => {
+      // Sort by distance if both have distances
+      if (a.distance !== null && b.distance !== null) {
+        return a.distance - b.distance;
+      }
+      // Stations with distance come first
+      if (a.distance !== null) return -1;
+      if (b.distance !== null) return 1;
+      // Fall back to alphabetical
+      return a.name.localeCompare(b.name);
+    });
 
   return (
     <Layout>
@@ -201,9 +262,13 @@ export default function VoterGuide() {
             <Button onClick={handleSearch} size="lg">
               Search
             </Button>
-            <Button onClick={handleUseLocation} variant="outline" size="lg">
-              <Navigation className="h-4 w-4 mr-2" />
-              Use GPS
+            <Button onClick={handleUseLocation} variant="outline" size="lg" disabled={isLocating}>
+              {isLocating ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Navigation className="h-4 w-4 mr-2" />
+              )}
+              {isLocating ? "Locating..." : "Use GPS"}
             </Button>
           </div>
 
@@ -254,6 +319,15 @@ export default function VoterGuide() {
                         <h4 className="font-semibold text-foreground">{station.name}</h4>
                         <p className="text-sm text-muted-foreground mt-1">{station.address}</p>
                         <div className="flex flex-wrap items-center gap-4 mt-3 text-sm">
+                          {station.distance !== null && (
+                            <span className="flex items-center gap-1 text-primary font-medium">
+                              <Navigation className="h-4 w-4" />
+                              {station.distance < 1 
+                                ? `${Math.round(station.distance * 1000)}m away`
+                                : `${station.distance.toFixed(1)}km away`
+                              }
+                            </span>
+                          )}
                           {station.region && (
                             <span className="flex items-center gap-1 text-info">
                               <MapPin className="h-4 w-4" />
