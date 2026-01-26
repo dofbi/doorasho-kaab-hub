@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Slider } from "@/components/ui/slider";
 import { Layout } from "@/components/layout/Layout";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -72,6 +73,11 @@ export default function VoterGuide() {
   const [selectedStation, setSelectedStation] = useState<PollingStation | null>(null);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [isLocating, setIsLocating] = useState(false);
+  const [maxDistance, setMaxDistance] = useState<number>(0); // 0 means no limit
+
+  // Distance filter options in km
+  const distanceOptions = [0, 5, 10, 25, 50, 100];
+  const getDistanceLabel = (value: number) => value === 0 ? "All" : `${value}km`;
 
   // Fetch voter guide documents
   const { data: documents, isLoading: loadingDocs } = useQuery({
@@ -195,6 +201,13 @@ export default function VoterGuide() {
       }
       return { ...station, distance };
     })
+    ?.filter((station) => {
+      // Apply distance filter if user has set a max distance
+      if (maxDistance > 0 && station.distance !== null) {
+        return station.distance <= maxDistance;
+      }
+      return true;
+    })
     ?.sort((a, b) => {
       // Sort by distance if both have distances
       if (a.distance !== null && b.distance !== null) {
@@ -271,6 +284,40 @@ export default function VoterGuide() {
               {isLocating ? "Locating..." : "Use GPS"}
             </Button>
           </div>
+
+          {/* Distance Filter - only show when user location is available */}
+          {userLocation && (
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4 mb-6 p-4 rounded-lg bg-muted/50 border border-border">
+              <div className="flex items-center gap-2 min-w-fit">
+                <Navigation className="h-4 w-4 text-primary" />
+                <span className="text-sm font-medium text-foreground">Max Distance:</span>
+                <span className="text-sm font-bold text-primary min-w-[50px]">
+                  {getDistanceLabel(maxDistance)}
+                </span>
+              </div>
+              <div className="flex-1 flex items-center gap-3">
+                <span className="text-xs text-muted-foreground">All</span>
+                <Slider
+                  value={[distanceOptions.indexOf(maxDistance)]}
+                  onValueChange={(value) => setMaxDistance(distanceOptions[value[0]])}
+                  max={distanceOptions.length - 1}
+                  step={1}
+                  className="flex-1"
+                />
+                <span className="text-xs text-muted-foreground">100km</span>
+              </div>
+              {maxDistance > 0 && (
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => setMaxDistance(0)}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  Clear
+                </Button>
+              )}
+            </div>
+          )}
 
           {/* Map View */}
           {viewMode === "map" && (
