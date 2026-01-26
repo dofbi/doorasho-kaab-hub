@@ -136,6 +136,62 @@ export type Database = {
         }
         Relationships: []
       }
+      content_versions: {
+        Row: {
+          body: string | null
+          category: string | null
+          change_summary: string | null
+          content_id: string
+          created_at: string
+          created_by: string | null
+          excerpt: string | null
+          featured_image: string | null
+          id: string
+          metadata: Json | null
+          tags: string[] | null
+          title: string
+          version_number: number
+        }
+        Insert: {
+          body?: string | null
+          category?: string | null
+          change_summary?: string | null
+          content_id: string
+          created_at?: string
+          created_by?: string | null
+          excerpt?: string | null
+          featured_image?: string | null
+          id?: string
+          metadata?: Json | null
+          tags?: string[] | null
+          title: string
+          version_number: number
+        }
+        Update: {
+          body?: string | null
+          category?: string | null
+          change_summary?: string | null
+          content_id?: string
+          created_at?: string
+          created_by?: string | null
+          excerpt?: string | null
+          featured_image?: string | null
+          id?: string
+          metadata?: Json | null
+          tags?: string[] | null
+          title?: string
+          version_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "content_versions_content_id_fkey"
+            columns: ["content_id"]
+            isOneToOne: false
+            referencedRelation: "content_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       incident_notes: {
         Row: {
           content: string
