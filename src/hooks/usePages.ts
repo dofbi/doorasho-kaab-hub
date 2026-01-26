@@ -265,3 +265,32 @@ export function useDeletePageSection() {
     },
   });
 }
+
+export function useReorderPageSections() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ pageId, sections }: { pageId: string; sections: { id: string; sort_order: number }[] }) => {
+      // Update each section's sort_order
+      const updates = sections.map((section) =>
+        supabase
+          .from("page_sections")
+          .update({ sort_order: section.sort_order })
+          .eq("id", section.id)
+      );
+      
+      const results = await Promise.all(updates);
+      const errors = results.filter((r) => r.error);
+      if (errors.length > 0) {
+        throw new Error(errors[0].error?.message || "Failed to reorder sections");
+      }
+      return pageId;
+    },
+    onSuccess: (pageId) => {
+      queryClient.invalidateQueries({ queryKey: ["page-sections", pageId] });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Failed to reorder sections", description: error.message, variant: "destructive" });
+    },
+  });
+}

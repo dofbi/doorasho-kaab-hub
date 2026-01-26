@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { Reorder, useDragControls } from "framer-motion";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,6 +36,7 @@ import {
   useCreatePageSection, 
   useUpdatePageSection, 
   useDeletePageSection,
+  useReorderPageSections,
   type PageSection,
 } from "@/hooks/usePages";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
@@ -52,9 +54,10 @@ interface SectionEditorProps {
   section: PageSection;
   onUpdate: (updates: Partial<PageSection>) => void;
   onDelete: () => void;
+  dragControls: ReturnType<typeof useDragControls>;
 }
 
-function SectionEditor({ section, onUpdate, onDelete }: SectionEditorProps) {
+function SectionEditor({ section, onUpdate, onDelete, dragControls }: SectionEditorProps) {
   const settings = (section.settings as Record<string, unknown>) || {};
 
   const updateSettings = (key: string, value: unknown) => {
@@ -168,7 +171,12 @@ function SectionEditor({ section, onUpdate, onDelete }: SectionEditorProps) {
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <GripVertical className="h-5 w-5 text-muted-foreground cursor-move" />
+            <div
+              className="cursor-grab active:cursor-grabbing touch-none"
+              onPointerDown={(e) => dragControls.start(e)}
+            >
+              <GripVertical className="h-5 w-5 text-muted-foreground" />
+            </div>
             <Badge variant="outline">
               {SECTION_TYPES.find((t) => t.value === section.section_type)?.label || section.section_type}
             </Badge>
@@ -286,6 +294,32 @@ function SectionEditor({ section, onUpdate, onDelete }: SectionEditorProps) {
   );
 }
 
+// Wrapper component to provide drag controls for each section
+function DraggableSectionEditor({ 
+  section, 
+  onUpdate, 
+  onDelete 
+}: Omit<SectionEditorProps, 'dragControls'>) {
+  const dragControls = useDragControls();
+  
+  return (
+    <Reorder.Item
+      value={section}
+      id={section.id}
+      dragListener={false}
+      dragControls={dragControls}
+      className="list-none"
+    >
+      <SectionEditor
+        section={section}
+        onUpdate={onUpdate}
+        onDelete={onDelete}
+        dragControls={dragControls}
+      />
+    </Reorder.Item>
+  );
+}
+
 export default function PageBuilder() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -295,6 +329,17 @@ export default function PageBuilder() {
   const createSectionMutation = useCreatePageSection();
   const updateSectionMutation = useUpdatePageSection();
   const deleteSectionMutation = useDeletePageSection();
+  const reorderSectionsMutation = useReorderPageSections();
+
+  // Local state for optimistic reordering
+  const [orderedSections, setOrderedSections] = useState<PageSection[]>([]);
+
+  // Sync local state with fetched sections
+  useEffect(() => {
+    if (sections.length > 0) {
+      setOrderedSections(sections);
+    }
+  }, [sections]);
 
   const [pageData, setPageData] = useState({
     title: "",
@@ -352,6 +397,18 @@ export default function PageBuilder() {
   const handleDeleteSection = async (sectionId: string) => {
     if (!id) return;
     await deleteSectionMutation.mutateAsync({ id: sectionId, pageId: id });
+  };
+
+  const handleReorder = (newOrder: PageSection[]) => {
+    setOrderedSections(newOrder);
+    
+    // Debounce the save - save after drag ends
+    if (!id) return;
+    const sectionUpdates = newOrder.map((section, index) => ({
+      id: section.id,
+      sort_order: index,
+    }));
+    reorderSectionsMutation.mutate({ pageId: id, sections: sectionUpdates });
   };
 
   if (pageLoading || sectionsLoading) {
@@ -541,7 +598,7 @@ export default function PageBuilder() {
               </Dialog>
             </div>
 
-            {sections.length === 0 ? (
+            {orderedSections.length === 0 ? (
               <Card>
                 <CardContent className="py-12 text-center text-muted-foreground">
                   <Layout className="h-12 w-12 mx-auto mb-4 opacity-50" />
@@ -550,16 +607,21 @@ export default function PageBuilder() {
                 </CardContent>
               </Card>
             ) : (
-              <div className="space-y-4">
-                {sections.map((section) => (
-                  <SectionEditor
+              <Reorder.Group
+                axis="y"
+                values={orderedSections}
+                onReorder={handleReorder}
+                className="space-y-4"
+              >
+                {orderedSections.map((section) => (
+                  <DraggableSectionEditor
                     key={section.id}
                     section={section}
                     onUpdate={(updates) => handleUpdateSection(section.id, updates)}
                     onDelete={() => handleDeleteSection(section.id)}
                   />
                 ))}
-              </div>
+              </Reorder.Group>
             )}
           </div>
         </div>
