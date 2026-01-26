@@ -32,7 +32,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
-import { Loader2, UserPlus, Trash2, Eye, EyeOff, Pencil, RefreshCw } from "lucide-react";
+import { Loader2, UserPlus, Trash2, Eye, EyeOff, Pencil, RefreshCw, Copy, Check } from "lucide-react";
 import { format } from "date-fns";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -58,6 +58,7 @@ export default function AdminUsers() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [role, setRole] = useState<AppRole>("viewer");
   const { toast } = useToast();
   const { session, isAdmin } = useAuth();
@@ -207,6 +208,14 @@ export default function AdminUsers() {
     }
     setPassword(password);
     setShowPassword(true);
+    setCopied(false);
+  };
+
+  const copyPassword = async () => {
+    if (!password) return;
+    await navigator.clipboard.writeText(password);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   const handleCreateUser = () => {
@@ -347,6 +356,20 @@ export default function AdminUsers() {
                         title="Generate secure password"
                       >
                         <RefreshCw className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        onClick={copyPassword}
+                        disabled={!password}
+                        title="Copy password"
+                      >
+                        {copied ? (
+                          <Check className="h-4 w-4 text-green-500" />
+                        ) : (
+                          <Copy className="h-4 w-4" />
+                        )}
                       </Button>
                     </div>
                   </div>
