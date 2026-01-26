@@ -10,8 +10,11 @@ import {
   Users,
   Award,
   Filter,
-  Loader2
+  Loader2,
+  Video,
+  Headphones
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Layout } from "@/components/layout/Layout";
 import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
@@ -49,6 +52,10 @@ export default function Learn() {
       duration: (metadata?.duration as string) || "30 min",
       lessons: (metadata?.lessons as number) || 5,
       featured: (metadata?.featured as boolean) || false,
+      video_url: (metadata?.video_url as string) || null,
+      audio_url: (metadata?.audio_url as string) || null,
+      hasVideo: !!(metadata?.video_url),
+      hasAudio: !!(metadata?.audio_url),
     };
   };
 
@@ -144,6 +151,21 @@ export default function Learn() {
                         <Play className="h-8 w-8 text-primary" />
                       </div>
                     )}
+                    {/* Media type badges */}
+                    <div className="absolute top-3 left-3 flex gap-1.5">
+                      {meta.hasVideo && (
+                        <Badge className="bg-primary/90 text-primary-foreground border-0 text-xs px-2 py-0.5">
+                          <Video className="h-3 w-3 mr-1" />
+                          Video
+                        </Badge>
+                      )}
+                      {meta.hasAudio && (
+                        <Badge className="bg-secondary/90 text-secondary-foreground border-0 text-xs px-2 py-0.5">
+                          <Headphones className="h-3 w-3 mr-1" />
+                          Audio
+                        </Badge>
+                      )}
+                    </div>
                     {progress === 100 && (
                       <div className="absolute top-3 right-3 bg-success text-success-foreground px-2 py-1 rounded-full text-xs font-medium flex items-center gap-1">
                         <CheckCircle2 className="h-3 w-3" />
