@@ -4,7 +4,7 @@ import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -23,9 +23,17 @@ import {
   Copy,
   Trash2,
   PenLine,
+  Layout,
+  Home,
+  Info,
+  Phone,
+  Users,
+  FileQuestion,
+  Sparkles,
 } from "lucide-react";
-import { usePages, useCreatePage, useDeletePage, useUpdatePage, useDuplicatePage, type Page, type PageInsert } from "@/hooks/usePages";
+import { usePages, useCreatePage, useDeletePage, useUpdatePage, useDuplicatePage, useCreatePageSection, type Page, type PageInsert, type PageSectionInsert } from "@/hooks/usePages";
 import { format } from "date-fns";
+import { cn } from "@/lib/utils";
 
 function slugify(text: string): string {
   return text
@@ -54,6 +62,78 @@ const initialFormData: PageFormData = {
   meta_description: "",
 };
 
+interface PageTemplate {
+  id: string;
+  name: string;
+  description: string;
+  icon: React.ReactNode;
+  sections: Omit<PageSectionInsert, "page_id">[];
+}
+
+const PAGE_TEMPLATES: PageTemplate[] = [
+  {
+    id: "blank",
+    name: "Blank Page",
+    description: "Start with an empty page",
+    icon: <FileText className="h-6 w-6" />,
+    sections: [],
+  },
+  {
+    id: "landing",
+    name: "Landing Page",
+    description: "Hero, features, CTA sections",
+    icon: <Layout className="h-6 w-6" />,
+    sections: [
+      { section_type: "hero", title: "Welcome", content: "Add your headline here", sort_order: 0, is_visible: true, settings: {} },
+      { section_type: "content", title: "Features", content: "Describe your features", sort_order: 1, is_visible: true, settings: {} },
+      { section_type: "cta", title: "Get Started", content: "Call to action", sort_order: 2, is_visible: true, settings: {} },
+    ],
+  },
+  {
+    id: "about",
+    name: "About Us",
+    description: "Team, mission, and story sections",
+    icon: <Info className="h-6 w-6" />,
+    sections: [
+      { section_type: "hero", title: "About Us", content: "Our story begins here", sort_order: 0, is_visible: true, settings: {} },
+      { section_type: "content", title: "Our Mission", content: "What we stand for", sort_order: 1, is_visible: true, settings: {} },
+      { section_type: "content", title: "Our Team", content: "Meet the people behind our work", sort_order: 2, is_visible: true, settings: {} },
+    ],
+  },
+  {
+    id: "contact",
+    name: "Contact Page",
+    description: "Contact form and information",
+    icon: <Phone className="h-6 w-6" />,
+    sections: [
+      { section_type: "hero", title: "Contact Us", content: "Get in touch with us", sort_order: 0, is_visible: true, settings: {} },
+      { section_type: "content", title: "Contact Information", content: "Email, phone, and address", sort_order: 1, is_visible: true, settings: {} },
+    ],
+  },
+  {
+    id: "faq",
+    name: "FAQ Page",
+    description: "Frequently asked questions",
+    icon: <FileQuestion className="h-6 w-6" />,
+    sections: [
+      { section_type: "hero", title: "Frequently Asked Questions", content: "Find answers to common questions", sort_order: 0, is_visible: true, settings: {} },
+      { section_type: "content", title: "General Questions", content: "Common inquiries answered", sort_order: 1, is_visible: true, settings: {} },
+    ],
+  },
+  {
+    id: "services",
+    name: "Services Page",
+    description: "Showcase your services",
+    icon: <Sparkles className="h-6 w-6" />,
+    sections: [
+      { section_type: "hero", title: "Our Services", content: "What we offer", sort_order: 0, is_visible: true, settings: {} },
+      { section_type: "content", title: "Service 1", content: "Description of first service", sort_order: 1, is_visible: true, settings: {} },
+      { section_type: "content", title: "Service 2", content: "Description of second service", sort_order: 2, is_visible: true, settings: {} },
+      { section_type: "cta", title: "Get Started", content: "Ready to work together?", sort_order: 3, is_visible: true, settings: {} },
+    ],
+  },
+];
+
 function CreatePageDialog({ 
   open, 
   onOpenChange 
@@ -62,113 +142,188 @@ function CreatePageDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const navigate = useNavigate();
+  const [step, setStep] = useState<"template" | "details">("template");
+  const [selectedTemplate, setSelectedTemplate] = useState<PageTemplate | null>(null);
   const [formData, setFormData] = useState<PageFormData>(initialFormData);
   const createMutation = useCreatePage();
+  const createSectionMutation = useCreatePageSection();
+  const [isCreating, setIsCreating] = useState(false);
+
+  const handleTemplateSelect = (template: PageTemplate) => {
+    setSelectedTemplate(template);
+    setStep("details");
+  };
+
+  const handleBack = () => {
+    setStep("template");
+  };
+
+  const handleClose = () => {
+    setFormData(initialFormData);
+    setSelectedTemplate(null);
+    setStep("template");
+    onOpenChange(false);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    const data: PageInsert = {
-      title: formData.title,
-      title_so: formData.title_so || undefined,
-      slug: formData.slug || slugify(formData.title),
-      description: formData.description || undefined,
-      description_so: formData.description_so || undefined,
-      meta_title: formData.meta_title || undefined,
-      meta_description: formData.meta_description || undefined,
-    };
+    if (!selectedTemplate) return;
 
-    const result = await createMutation.mutateAsync(data);
-    setFormData(initialFormData);
-    onOpenChange(false);
-    navigate(`/admin/pages/${result.id}`);
+    setIsCreating(true);
+    try {
+      const data: PageInsert = {
+        title: formData.title,
+        title_so: formData.title_so || undefined,
+        slug: formData.slug || slugify(formData.title),
+        description: formData.description || undefined,
+        description_so: formData.description_so || undefined,
+        meta_title: formData.meta_title || undefined,
+        meta_description: formData.meta_description || undefined,
+      };
+
+      const result = await createMutation.mutateAsync(data);
+
+      // Create sections from template
+      if (selectedTemplate.sections.length > 0) {
+        for (const section of selectedTemplate.sections) {
+          await createSectionMutation.mutateAsync({
+            ...section,
+            page_id: result.id,
+          });
+        }
+      }
+
+      handleClose();
+      navigate(`/admin/pages/${result.id}`);
+    } finally {
+      setIsCreating(false);
+    }
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Create New Page</DialogTitle>
-          <DialogDescription>
-            Create a new custom landing page. You can add sections after creating the page.
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="title">Title (English)</Label>
-              <Input
-                id="title"
-                value={formData.title}
-                onChange={(e) => {
-                  setFormData({
-                    ...formData,
-                    title: e.target.value,
-                    slug: formData.slug || slugify(e.target.value),
-                  });
-                }}
-                placeholder="Page title"
-                required
-              />
+    <Dialog open={open} onOpenChange={handleClose}>
+      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
+        {step === "template" ? (
+          <>
+            <DialogHeader>
+              <DialogTitle>Choose a Template</DialogTitle>
+              <DialogDescription>
+                Select a template to start with, or create a blank page.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 py-4">
+              {PAGE_TEMPLATES.map((template) => (
+                <button
+                  key={template.id}
+                  onClick={() => handleTemplateSelect(template)}
+                  className={cn(
+                    "flex flex-col items-center gap-2 p-4 rounded-lg border-2 border-border bg-card text-card-foreground hover:border-primary hover:bg-accent transition-colors text-center"
+                  )}
+                >
+                  <div className="p-3 rounded-full bg-muted">
+                    {template.icon}
+                  </div>
+                  <span className="font-medium text-sm">{template.name}</span>
+                  <span className="text-xs text-muted-foreground line-clamp-2">
+                    {template.description}
+                  </span>
+                </button>
+              ))}
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="title_so">Title (Somali)</Label>
-              <Input
-                id="title_so"
-                value={formData.title_so}
-                onChange={(e) => setFormData({ ...formData, title_so: e.target.value })}
-                placeholder="Cinwaanka bogga"
-              />
-            </div>
-          </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={handleClose}>
+                Cancel
+              </Button>
+            </DialogFooter>
+          </>
+        ) : (
+          <>
+            <DialogHeader>
+              <DialogTitle>
+                Create {selectedTemplate?.name || "New Page"}
+              </DialogTitle>
+              <DialogDescription>
+                Enter the page details. You can edit sections after creating the page.
+              </DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="title">Title (English)</Label>
+                  <Input
+                    id="title"
+                    value={formData.title}
+                    onChange={(e) => {
+                      setFormData({
+                        ...formData,
+                        title: e.target.value,
+                        slug: formData.slug || slugify(e.target.value),
+                      });
+                    }}
+                    placeholder="Page title"
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="title_so">Title (Somali)</Label>
+                  <Input
+                    id="title_so"
+                    value={formData.title_so}
+                    onChange={(e) => setFormData({ ...formData, title_so: e.target.value })}
+                    placeholder="Cinwaanka bogga"
+                  />
+                </div>
+              </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="slug">URL Slug</Label>
-            <div className="flex items-center gap-2">
-              <span className="text-muted-foreground">/page/</span>
-              <Input
-                id="slug"
-                value={formData.slug}
-                onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
-                placeholder="page-url-slug"
-                className="flex-1"
-              />
-            </div>
-          </div>
+              <div className="space-y-2">
+                <Label htmlFor="slug">URL Slug</Label>
+                <div className="flex items-center gap-2">
+                  <span className="text-muted-foreground">/page/</span>
+                  <Input
+                    id="slug"
+                    value={formData.slug}
+                    onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
+                    placeholder="page-url-slug"
+                    className="flex-1"
+                  />
+                </div>
+              </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="description">Description (English)</Label>
-              <Textarea
-                id="description"
-                value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                placeholder="Brief description..."
-                rows={2}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="description_so">Description (Somali)</Label>
-              <Textarea
-                id="description_so"
-                value={formData.description_so}
-                onChange={(e) => setFormData({ ...formData, description_so: e.target.value })}
-                placeholder="Sharaxaad kooban..."
-                rows={2}
-              />
-            </div>
-          </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="description">Description (English)</Label>
+                  <Textarea
+                    id="description"
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    placeholder="Brief description..."
+                    rows={2}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="description_so">Description (Somali)</Label>
+                  <Textarea
+                    id="description_so"
+                    value={formData.description_so}
+                    onChange={(e) => setFormData({ ...formData, description_so: e.target.value })}
+                    placeholder="Sharaxaad kooban..."
+                    rows={2}
+                  />
+                </div>
+              </div>
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={createMutation.isPending}>
-              {createMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Create Page
-            </Button>
-          </DialogFooter>
-        </form>
+              <DialogFooter className="gap-2">
+                <Button type="button" variant="outline" onClick={handleBack}>
+                  Back
+                </Button>
+                <Button type="submit" disabled={isCreating}>
+                  {isCreating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Create Page
+                </Button>
+              </DialogFooter>
+            </form>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );
