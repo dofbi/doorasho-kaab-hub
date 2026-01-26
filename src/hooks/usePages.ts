@@ -294,3 +294,110 @@ export function useReorderPageSections() {
     },
   });
 }
+
+export function useDuplicatePage() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (pageId: string) => {
+      // 1. Fetch the original page
+      const { data: originalPage, error: pageError } = await supabase
+        .from("pages")
+        .select("*")
+        .eq("id", pageId)
+        .single();
+      
+      if (pageError || !originalPage) {
+        throw new Error(pageError?.message || "Page not found");
+      }
+
+      // 2. Fetch all sections for the original page
+      const { data: originalSections, error: sectionsError } = await supabase
+        .from("page_sections")
+        .select("*")
+        .eq("page_id", pageId)
+        .order("sort_order", { ascending: true });
+      
+      if (sectionsError) {
+        throw new Error(sectionsError.message);
+      }
+
+      // 3. Generate new title and slug
+      const newTitle = `${originalPage.title} (Copy)`;
+      const newTitleSo = originalPage.title_so ? `${originalPage.title_so} (Copy)` : null;
+      
+      // Generate unique slug
+      let baseSlug = `${originalPage.slug}-copy`;
+      let newSlug = baseSlug;
+      let counter = 1;
+      
+      // Check if slug exists and increment counter if needed
+      while (true) {
+        const { data: existingPage } = await supabase
+          .from("pages")
+          .select("id")
+          .eq("slug", newSlug)
+          .maybeSingle();
+        
+        if (!existingPage) break;
+        counter++;
+        newSlug = `${baseSlug}-${counter}`;
+      }
+
+      // 4. Create the new page (as draft)
+      const { data: newPage, error: createError } = await supabase
+        .from("pages")
+        .insert({
+          title: newTitle,
+          title_so: newTitleSo,
+          slug: newSlug,
+          description: originalPage.description,
+          description_so: originalPage.description_so,
+          meta_title: originalPage.meta_title,
+          meta_description: originalPage.meta_description,
+          is_published: false,
+          published_at: null,
+        })
+        .select()
+        .single();
+      
+      if (createError || !newPage) {
+        throw new Error(createError?.message || "Failed to create page copy");
+      }
+
+      // 5. Copy all sections to the new page
+      if (originalSections && originalSections.length > 0) {
+        const newSections = originalSections.map((section) => ({
+          page_id: newPage.id,
+          section_type: section.section_type,
+          title: section.title,
+          title_so: section.title_so,
+          content: section.content,
+          content_so: section.content_so,
+          settings: section.settings,
+          sort_order: section.sort_order,
+          is_visible: section.is_visible,
+        }));
+
+        const { error: sectionsInsertError } = await supabase
+          .from("page_sections")
+          .insert(newSections);
+        
+        if (sectionsInsertError) {
+          // Rollback: delete the new page if sections failed
+          await supabase.from("pages").delete().eq("id", newPage.id);
+          throw new Error(sectionsInsertError.message);
+        }
+      }
+
+      return newPage as Page;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["pages"] });
+      toast({ title: "Page duplicated successfully" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Failed to duplicate page", description: error.message, variant: "destructive" });
+    },
+  });
+}

@@ -5,22 +5,26 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { 
   Plus, 
-  Edit, 
-  Trash2, 
   FileText, 
   Loader2, 
   Search,
   ExternalLink,
   Eye,
   EyeOff,
+  MoreVertical,
+  Settings,
+  Copy,
+  Trash2,
+  PenLine,
 } from "lucide-react";
-import { usePages, useCreatePage, useDeletePage, useUpdatePage, type Page, type PageInsert } from "@/hooks/usePages";
+import { usePages, useCreatePage, useDeletePage, useUpdatePage, useDuplicatePage, type Page, type PageInsert } from "@/hooks/usePages";
 import { format } from "date-fns";
 
 function slugify(text: string): string {
@@ -82,7 +86,7 @@ function CreatePageDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px]">
+      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Create New Page</DialogTitle>
           <DialogDescription>
@@ -170,13 +174,264 @@ function CreatePageDialog({
   );
 }
 
+function EditPageDialog({ 
+  page,
+  open, 
+  onOpenChange 
+}: { 
+  page: Page;
+  open: boolean; 
+  onOpenChange: (open: boolean) => void;
+}) {
+  const [formData, setFormData] = useState<PageFormData>({
+    title: page.title,
+    title_so: page.title_so || "",
+    slug: page.slug,
+    description: page.description || "",
+    description_so: page.description_so || "",
+    meta_title: page.meta_title || "",
+    meta_description: page.meta_description || "",
+  });
+  const updateMutation = useUpdatePage();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    await updateMutation.mutateAsync({
+      id: page.id,
+      title: formData.title,
+      title_so: formData.title_so || null,
+      slug: formData.slug || slugify(formData.title),
+      description: formData.description || null,
+      description_so: formData.description_so || null,
+      meta_title: formData.meta_title || null,
+      meta_description: formData.meta_description || null,
+    });
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Edit Page Settings</DialogTitle>
+          <DialogDescription>
+            Update page metadata and SEO settings.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-title">Title (English)</Label>
+              <Input
+                id="edit-title"
+                value={formData.title}
+                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                placeholder="Page title"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-title_so">Title (Somali)</Label>
+              <Input
+                id="edit-title_so"
+                value={formData.title_so}
+                onChange={(e) => setFormData({ ...formData, title_so: e.target.value })}
+                placeholder="Cinwaanka bogga"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="edit-slug">URL Slug</Label>
+            <div className="flex items-center gap-2">
+              <span className="text-muted-foreground">/page/</span>
+              <Input
+                id="edit-slug"
+                value={formData.slug}
+                onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
+                placeholder="page-url-slug"
+                className="flex-1"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-description">Description (English)</Label>
+              <Textarea
+                id="edit-description"
+                value={formData.description}
+                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                placeholder="Brief description..."
+                rows={2}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-description_so">Description (Somali)</Label>
+              <Textarea
+                id="edit-description_so"
+                value={formData.description_so}
+                onChange={(e) => setFormData({ ...formData, description_so: e.target.value })}
+                placeholder="Sharaxaad kooban..."
+                rows={2}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="edit-meta_title">Meta Title (SEO)</Label>
+            <Input
+              id="edit-meta_title"
+              value={formData.meta_title}
+              onChange={(e) => setFormData({ ...formData, meta_title: e.target.value })}
+              placeholder="SEO meta title"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="edit-meta_description">Meta Description (SEO)</Label>
+            <Textarea
+              id="edit-meta_description"
+              value={formData.meta_description}
+              onChange={(e) => setFormData({ ...formData, meta_description: e.target.value })}
+              placeholder="SEO meta description..."
+              rows={2}
+            />
+          </div>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={updateMutation.isPending}>
+              {updateMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Save Changes
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function PageActionsDropdown({ 
+  page, 
+  onEditSettings,
+  onDuplicate,
+  onTogglePublish,
+  onDelete,
+  isDeleting,
+  isDuplicating,
+}: { 
+  page: Page;
+  onEditSettings: () => void;
+  onDuplicate: () => void;
+  onTogglePublish: () => void;
+  onDelete: () => void;
+  isDeleting: boolean;
+  isDuplicating: boolean;
+}) {
+  const navigate = useNavigate();
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon">
+            <MoreVertical className="h-4 w-4" />
+            <span className="sr-only">Open menu</span>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-48">
+          <DropdownMenuItem onClick={() => navigate(`/admin/pages/${page.id}`)}>
+            <PenLine className="mr-2 h-4 w-4" />
+            Edit Content
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={onEditSettings}>
+            <Settings className="mr-2 h-4 w-4" />
+            Edit Settings
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={onDuplicate} disabled={isDuplicating}>
+            {isDuplicating ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Copy className="mr-2 h-4 w-4" />
+            )}
+            Duplicate
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          {page.is_published && (
+            <DropdownMenuItem asChild>
+              <a href={`/page/${page.slug}`} target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="mr-2 h-4 w-4" />
+                View Page
+              </a>
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onClick={onTogglePublish}>
+            {page.is_published ? (
+              <>
+                <EyeOff className="mr-2 h-4 w-4" />
+                Unpublish
+              </>
+            ) : (
+              <>
+                <Eye className="mr-2 h-4 w-4" />
+                Publish
+              </>
+            )}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem 
+            onClick={() => setDeleteDialogOpen(true)}
+            className="text-destructive focus:text-destructive"
+          >
+            <Trash2 className="mr-2 h-4 w-4" />
+            Delete
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Page</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete "{page.title}"? This action cannot be
+              undone and will also delete all sections on this page.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                onDelete();
+                setDeleteDialogOpen(false);
+              }}
+              disabled={isDeleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {isDeleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
 export default function Pages() {
   const navigate = useNavigate();
   const { data: pages = [], isLoading } = usePages();
   const deleteMutation = useDeletePage();
   const updateMutation = useUpdatePage();
+  const duplicateMutation = useDuplicatePage();
   const [searchQuery, setSearchQuery] = useState("");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [editingPage, setEditingPage] = useState<Page | null>(null);
 
   const filteredPages = pages.filter(
     (page) =>
@@ -190,6 +445,11 @@ export default function Pages() {
       is_published: !page.is_published,
       published_at: !page.is_published ? new Date().toISOString() : null,
     });
+  };
+
+  const handleDuplicate = async (page: Page) => {
+    const newPage = await duplicateMutation.mutateAsync(page.id);
+    navigate(`/admin/pages/${newPage.id}`);
   };
 
   if (isLoading) {
@@ -261,65 +521,15 @@ export default function Pages() {
                         Last updated: {format(new Date(page.updated_at), "MMM d, yyyy h:mm a")}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => togglePublish(page)}
-                        title={page.is_published ? "Unpublish" : "Publish"}
-                      >
-                        {page.is_published ? (
-                          <EyeOff className="h-4 w-4" />
-                        ) : (
-                          <Eye className="h-4 w-4" />
-                        )}
-                      </Button>
-                      {page.is_published && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          asChild
-                          title="View page"
-                        >
-                          <a href={`/page/${page.slug}`} target="_blank" rel="noopener noreferrer">
-                            <ExternalLink className="h-4 w-4" />
-                          </a>
-                        </Button>
-                      )}
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => navigate(`/admin/pages/${page.id}`)}
-                        title="Edit page"
-                      >
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button variant="ghost" size="icon" title="Delete page">
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Delete Page</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              Are you sure you want to delete "{page.title}"? This action cannot be
-                              undone and will also delete all sections on this page.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction
-                              onClick={() => deleteMutation.mutate(page.id)}
-                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                            >
-                              Delete
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </div>
+                    <PageActionsDropdown
+                      page={page}
+                      onEditSettings={() => setEditingPage(page)}
+                      onDuplicate={() => handleDuplicate(page)}
+                      onTogglePublish={() => togglePublish(page)}
+                      onDelete={() => deleteMutation.mutate(page.id)}
+                      isDeleting={deleteMutation.isPending}
+                      isDuplicating={duplicateMutation.isPending}
+                    />
                   </div>
                 </CardContent>
               </Card>
@@ -328,6 +538,14 @@ export default function Pages() {
         )}
 
         <CreatePageDialog open={isCreateOpen} onOpenChange={setIsCreateOpen} />
+        
+        {editingPage && (
+          <EditPageDialog 
+            page={editingPage} 
+            open={!!editingPage} 
+            onOpenChange={(open) => !open && setEditingPage(null)} 
+          />
+        )}
       </div>
     </AdminLayout>
   );
