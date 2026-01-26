@@ -40,6 +40,7 @@ import {
   type PageSection,
 } from "@/hooks/usePages";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
+import { SectionWidgetManager } from "@/components/admin/SectionWidgetManager";
 import type { Json } from "@/integrations/supabase/types";
 
 const SECTION_TYPES = [
@@ -52,12 +53,13 @@ const SECTION_TYPES = [
 
 interface SectionEditorProps {
   section: PageSection;
+  pageId: string;
   onUpdate: (updates: Partial<PageSection>) => void;
   onDelete: () => void;
   dragControls: ReturnType<typeof useDragControls>;
 }
 
-function SectionEditor({ section, onUpdate, onDelete, dragControls }: SectionEditorProps) {
+function SectionEditor({ section, pageId, onUpdate, onDelete, dragControls }: SectionEditorProps) {
   const settings = (section.settings as Record<string, unknown>) || {};
 
   const updateSettings = (key: string, value: unknown) => {
@@ -289,6 +291,9 @@ function SectionEditor({ section, onUpdate, onDelete, dragControls }: SectionEdi
         </Tabs>
 
         {renderSettingsEditor()}
+
+        {/* Widget Manager */}
+        <SectionWidgetManager pageId={pageId} sectionId={section.id} />
       </CardContent>
     </Card>
   );
@@ -297,6 +302,7 @@ function SectionEditor({ section, onUpdate, onDelete, dragControls }: SectionEdi
 // Wrapper component to provide drag controls for each section
 function DraggableSectionEditor({ 
   section, 
+  pageId,
   onUpdate, 
   onDelete 
 }: Omit<SectionEditorProps, 'dragControls'>) {
@@ -312,6 +318,7 @@ function DraggableSectionEditor({
     >
       <SectionEditor
         section={section}
+        pageId={pageId}
         onUpdate={onUpdate}
         onDelete={onDelete}
         dragControls={dragControls}
@@ -617,6 +624,7 @@ export default function PageBuilder() {
                   <DraggableSectionEditor
                     key={section.id}
                     section={section}
+                    pageId={id!}
                     onUpdate={(updates) => handleUpdateSection(section.id, updates)}
                     onDelete={() => handleDeleteSection(section.id)}
                   />
