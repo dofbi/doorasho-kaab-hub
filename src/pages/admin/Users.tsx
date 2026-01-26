@@ -32,7 +32,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
-import { Loader2, UserPlus, Trash2, Eye, EyeOff } from "lucide-react";
+import { Loader2, UserPlus, Trash2, Eye, EyeOff, Pencil } from "lucide-react";
 import { format } from "date-fns";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -51,6 +51,9 @@ interface UserWithRole {
 
 export default function AdminUsers() {
   const [addDialogOpen, setAddDialogOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<UserWithRole | null>(null);
+  const [editRole, setEditRole] = useState<AppRole>("viewer");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -139,6 +142,33 @@ export default function AdminUsers() {
     },
   });
 
+  // Update user role mutation
+  const updateRoleMutation = useMutation({
+    mutationFn: async ({ roleId, newRole }: { roleId: string; newRole: AppRole }) => {
+      const { error } = await supabase
+        .from("user_roles")
+        .update({ role: newRole })
+        .eq("id", roleId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Role updated",
+        description: `User role has been changed to ${editRole}`,
+      });
+      setEditDialogOpen(false);
+      setEditingUser(null);
+      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+    },
+    onError: () => {
+      toast({
+        title: "Failed to update role",
+        variant: "destructive",
+      });
+    },
+  });
+
   // Delete user role mutation
   const deleteUserMutation = useMutation({
     mutationFn: async (roleId: string) => {
@@ -200,6 +230,17 @@ export default function AdminUsers() {
       fullName: fullName.trim(), 
       role 
     });
+  };
+
+  const handleEditRole = (user: UserWithRole) => {
+    setEditingUser(user);
+    setEditRole(user.role);
+    setEditDialogOpen(true);
+  };
+
+  const handleUpdateRole = () => {
+    if (!editingUser) return;
+    updateRoleMutation.mutate({ roleId: editingUser.id, newRole: editRole });
   };
 
   const getRoleBadgeVariant = (role: AppRole) => {
@@ -333,6 +374,70 @@ export default function AdminUsers() {
           )}
         </div>
 
+        {/* Edit Role Dialog */}
+        <Dialog open={editDialogOpen} onOpenChange={(open) => {
+          setEditDialogOpen(open);
+          if (!open) setEditingUser(null);
+        }}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Edit User Role</DialogTitle>
+              <DialogDescription>
+                Change the role for {editingUser?.profile?.full_name || editingUser?.profile?.email}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label>Current Role</Label>
+                <div>
+                  <Badge variant={getRoleBadgeVariant(editingUser?.role || "viewer")}>
+                    {editingUser?.role}
+                  </Badge>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="editRole">New Role</Label>
+                <Select
+                  value={editRole}
+                  onValueChange={(v) => setEditRole(v as AppRole)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="viewer">Viewer</SelectItem>
+                    <SelectItem value="moderator">Moderator</SelectItem>
+                    <SelectItem value="admin">Admin</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  Viewers can view incidents. Moderators can update them. Admins have full access.
+                </p>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setEditDialogOpen(false);
+                  setEditingUser(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleUpdateRole}
+                disabled={updateRoleMutation.isPending || editRole === editingUser?.role}
+              >
+                {updateRoleMutation.isPending && (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                )}
+                Update Role
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
         {/* Current Team Members */}
         <div className="rounded-lg border bg-card">
           <div className="p-4 border-b">
@@ -350,7 +455,7 @@ export default function AdminUsers() {
                   <TableHead>Email</TableHead>
                   <TableHead>Role</TableHead>
                   <TableHead>Joined</TableHead>
-                  {isAdmin && <TableHead className="w-[80px]">Actions</TableHead>}
+                  {isAdmin && <TableHead className="w-[100px]">Actions</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -370,16 +475,29 @@ export default function AdminUsers() {
                     </TableCell>
                     {isAdmin && (
                       <TableCell>
-                        {user.user_id !== session?.user?.id && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => deleteUserMutation.mutate(user.id)}
-                            disabled={deleteUserMutation.isPending}
-                          >
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                          </Button>
-                        )}
+                        <div className="flex items-center gap-1">
+                          {user.user_id !== session?.user?.id && (
+                            <>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleEditRole(user)}
+                                title="Edit role"
+                              >
+                                <Pencil className="h-4 w-4 text-muted-foreground" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => deleteUserMutation.mutate(user.id)}
+                                disabled={deleteUserMutation.isPending}
+                                title="Remove user"
+                              >
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                              </Button>
+                            </>
+                          )}
+                        </div>
                       </TableCell>
                     )}
                   </TableRow>
