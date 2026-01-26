@@ -11,6 +11,7 @@ import {
   X,
   Check,
   Upload,
+  Download,
 } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { CSVImportDialog } from "@/components/admin/CSVImportDialog";
@@ -275,6 +276,43 @@ export default function PollingStations() {
     );
   });
 
+  const handleExportCSV = () => {
+    if (!stations?.length) return;
+
+    const headers = ["name", "address", "region", "hours", "phone", "capacity", "latitude", "longitude", "is_active"];
+    const csvRows = [
+      headers.join(","),
+      ...stations.map((station) => {
+        const values = [
+          `"${(station.name || "").replace(/"/g, '""')}"`,
+          `"${(station.address || "").replace(/"/g, '""')}"`,
+          `"${(station.region || "").replace(/"/g, '""')}"`,
+          `"${(station.hours || "").replace(/"/g, '""')}"`,
+          `"${(station.phone || "").replace(/"/g, '""')}"`,
+          station.capacity || "",
+          station.latitude?.toString() || "",
+          station.longitude?.toString() || "",
+          station.is_active ? "true" : "false",
+        ];
+        return values.join(",");
+      }),
+    ];
+
+    const csvContent = csvRows.join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `polling_stations_${new Date().toISOString().split("T")[0]}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+
+    toast({
+      title: "Export complete",
+      description: `${stations.length} polling stations exported to CSV.`,
+    });
+  };
+
   return (
     <AdminLayout>
       <div className="p-6 lg:p-8">
@@ -288,6 +326,10 @@ export default function PollingStations() {
           </div>
 
           <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={handleExportCSV} disabled={!stations?.length}>
+              <Download className="h-4 w-4 mr-2" />
+              Export CSV
+            </Button>
             <Button variant="outline" onClick={() => setIsImportOpen(true)}>
               <Upload className="h-4 w-4 mr-2" />
               Import CSV
