@@ -346,6 +346,14 @@ export function SystemFieldRenderer({
               id="file-upload"
             />
             <label htmlFor="file-upload" className="cursor-pointer">
+              <div className="flex justify-center gap-4 mb-3">
+                <div className={cn("h-10 w-10 rounded-full flex items-center justify-center transition-colors", isDragging ? "bg-primary/20" : "bg-muted")}>
+                  <Upload className={cn("h-5 w-5", isDragging ? "text-primary" : "text-muted-foreground")} />
+                </div>
+                <div className={cn("h-10 w-10 rounded-full flex items-center justify-center transition-colors", isDragging ? "bg-primary/20" : "bg-muted")}>
+                  <Camera className={cn("h-5 w-5", isDragging ? "text-primary" : "text-muted-foreground")} />
+                </div>
+              </div>
               <p className={cn("text-sm font-medium transition-colors", isDragging ? "text-primary" : "text-foreground")}>
                 {isDragging ? t('report.form.dropHere') : t('report.form.dragDrop')}
               </p>
