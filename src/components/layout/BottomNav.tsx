@@ -3,6 +3,7 @@ import { Home, GraduationCap, Vote, Newspaper, AlertTriangle, Search, FileText }
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useHeaderSettings, type NavLink } from "@/hooks/useSiteSettings";
+import { useHaptic } from "@/hooks/useHaptic";
 
 // Icon mapping for navigation items
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -28,6 +29,7 @@ export function BottomNav() {
   const location = useLocation();
   const { language } = useLanguage();
   const { data: headerSettings } = useHeaderSettings();
+  const { trigger: haptic } = useHaptic();
 
   // Get navigation links - limit to 5 for bottom nav
   const allNavLinks = headerSettings?.nav_links?.filter(link => link.visible)?.sort((a, b) => a.sort_order - b.sort_order) || defaultNavLinks;
@@ -51,8 +53,9 @@ export function BottomNav() {
             <Link
               key={link.href}
               to={link.href}
+              onClick={() => haptic("selection")}
               className={cn(
-                "flex flex-col items-center justify-center flex-1 h-full px-1 py-2 transition-colors",
+                "flex flex-col items-center justify-center flex-1 h-full px-1 py-2 transition-all duration-200 active:scale-95",
                 isActive
                   ? "text-primary"
                   : "text-muted-foreground hover:text-foreground"
