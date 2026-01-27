@@ -46,12 +46,12 @@ export function Header() {
   const showLanguageSwitcher = headerSettings?.show_language_switcher ?? true;
   const logoText = headerSettings?.logo_text || "Doorasho Kaab";
 
-  // Get localized label for nav link
+  // Get localized label for nav link - prioritize database values
   const getNavLabel = (link: NavLink) => {
-    if (link.key) {
-      return t(link.key);
+    if (language === "so") {
+      return link.label_so || link.label;
     }
-    return language === "so" ? (link.label_so || link.label) : link.label;
+    return link.label;
   };
 
   // Keyboard shortcut for search (Ctrl+K or Cmd+K)
