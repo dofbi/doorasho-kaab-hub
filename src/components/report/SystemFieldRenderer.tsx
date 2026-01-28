@@ -46,6 +46,13 @@ const regionValues = [
   "other",
 ] as const;
 
+const priorityValues = [
+  { value: "low", labelKey: "low" },
+  { value: "medium", labelKey: "medium" },
+  { value: "high", labelKey: "high" },
+  { value: "critical", labelKey: "critical" },
+] as const;
+
 interface SystemFieldRendererProps {
   field: IncidentFormField;
   formData: Record<string, unknown>;
@@ -162,6 +169,8 @@ export function SystemFieldRenderer({
     processFiles(droppedFiles);
   };
 
+  const placeholder = language === "so" && field.placeholder_so ? field.placeholder_so : field.placeholder;
+
   switch (field.system_field_key) {
     case "incident_type":
       return (
@@ -188,6 +197,52 @@ export function SystemFieldRenderer({
           </div>
           {errors.incidentType && (
             <p className="text-sm text-destructive">{errors.incidentType}</p>
+          )}
+        </div>
+      );
+
+    case "priority":
+      return (
+        <div className="space-y-2">
+          <Label className={cn(field.is_required && "after:content-['*'] after:ml-0.5 after:text-destructive")}>
+            {label}
+          </Label>
+          <Select
+            value={(formData.priority as string) || ""}
+            onValueChange={(value) => setFormData({ ...formData, priority: value })}
+          >
+            <SelectTrigger className="w-full bg-background">
+              <SelectValue placeholder={t('report.form.selectPriority')} />
+            </SelectTrigger>
+            <SelectContent className="bg-background z-50">
+              {priorityValues.map((p) => (
+                <SelectItem key={p.value} value={p.value}>
+                  {t(`report.priority.${p.labelKey}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {errors.priority && (
+            <p className="text-sm text-destructive">{errors.priority}</p>
+          )}
+        </div>
+      );
+
+    case "city":
+      return (
+        <div className="space-y-2">
+          <Label className={cn(field.is_required && "after:content-['*'] after:ml-0.5 after:text-destructive")}>
+            {label}
+          </Label>
+          <Input
+            type="text"
+            placeholder={placeholder || t('report.form.cityPlaceholder')}
+            value={(formData.city as string) || ""}
+            onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+            maxLength={100}
+          />
+          {errors.city && (
+            <p className="text-sm text-destructive">{errors.city}</p>
           )}
         </div>
       );

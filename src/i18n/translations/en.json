@@ -116,7 +116,15 @@
       "email": "Email",
       "submitReport": "Submit Incident Report",
       "submitting": "Submitting Report...",
-      "required": "*"
+      "required": "*",
+      "selectPriority": "Select priority level",
+      "cityPlaceholder": "e.g. Mogadishu, Garoowe"
+    },
+    "priority": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "critical": "Critical"
     },
     "gps": {
       "useCurrentLocation": "Use Current Location",
