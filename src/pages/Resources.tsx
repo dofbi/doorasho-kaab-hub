@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { 
   BookOpen, 
@@ -149,7 +150,8 @@ export default function Resources() {
               const meta = getMetadata(resource);
 
               return (
-                <div 
+                <Link
+                  to={`/resources/${resource.id}`}
                   key={resource.id}
                   className="card-elevated p-5 flex gap-4 group"
                 >
@@ -192,7 +194,7 @@ export default function Resources() {
                       </div>
                     </div>
                   </div>
-                </div>
+                </Link>
               );
             })}
           </div>
