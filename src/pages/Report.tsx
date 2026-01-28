@@ -138,9 +138,6 @@ export default function Report() {
           if (key === "description" && (!formData.description || (formData.description as string).length < 10)) {
             newErrors.description = t('report.validation.descriptionMin');
           }
-          if (key === "gps_coordinates" && !coordinates) {
-            newErrors.gps_coordinates = t('report.validation.gpsRequired');
-          }
         } else {
           const value = customFieldValues[field.id];
           if (!value || (typeof value === "string" && value.trim() === "")) {

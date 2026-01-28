@@ -167,8 +167,7 @@
       "phoneMax": "Nambarka telefoonku wuu dheer yahay",
       "emailInvalid": "Cinwaanka iimaylku ma sax ahayn",
       "emailMax": "Iimaylku wuu dheer yahay",
-      "fieldRequired": "Goobtan waa lagama maarmaan",
-      "gpsRequired": "Goobta GPS waa loo baahan yahay. Fadlan isticmaal batoonka si aad u qabato goobta."
+      "fieldRequired": "Goobtan waa lagama maarmaan"
     },
     "step": "Tallaabada",
     "of": "ka mid ah",
