@@ -167,7 +167,8 @@
       "phoneMax": "Phone number too long",
       "emailInvalid": "Invalid email address",
       "emailMax": "Email too long",
-      "fieldRequired": "This field is required"
+      "fieldRequired": "This field is required",
+      "gpsRequired": "GPS location is required. Please use the button to capture your location."
     },
     "step": "Step",
     "of": "of",
