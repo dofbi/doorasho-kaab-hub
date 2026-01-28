@@ -32,6 +32,14 @@ import {
   Users,
   Sparkles,
   BarChart3,
+  HelpCircle,
+  DollarSign,
+  Clock,
+  Building2,
+  LayoutGrid,
+  Timer,
+  Phone,
+  ImageIcon,
 } from "lucide-react";
 import { 
   usePage, 
@@ -46,7 +54,20 @@ import {
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { SectionWidgetManager } from "@/components/admin/SectionWidgetManager";
 import { PagePreview } from "@/components/admin/PagePreview";
-import { TestimonialsEditor, TeamEditor, FeaturesEditor, StatsEditor } from "@/components/admin/section-editors";
+import { 
+  TestimonialsEditor, 
+  TeamEditor, 
+  FeaturesEditor, 
+  StatsEditor,
+  AccordionEditor,
+  TimelineEditor,
+  PricingEditor,
+  LogoCarouselEditor,
+  CardGridEditor,
+  CountdownEditor,
+  ContactInfoEditor,
+  ImageTextEditor,
+} from "@/components/admin/section-editors";
 import type { Json } from "@/integrations/supabase/types";
 
 const SECTION_TYPES = [
@@ -59,6 +80,14 @@ const SECTION_TYPES = [
   { value: "team", label: "Team Members", icon: <Users className="h-4 w-4" /> },
   { value: "features", label: "Features Grid", icon: <Sparkles className="h-4 w-4" /> },
   { value: "stats", label: "Statistics", icon: <BarChart3 className="h-4 w-4" /> },
+  { value: "accordion", label: "FAQ/Accordion", icon: <HelpCircle className="h-4 w-4" /> },
+  { value: "timeline", label: "Timeline", icon: <Clock className="h-4 w-4" /> },
+  { value: "pricing", label: "Pricing Table", icon: <DollarSign className="h-4 w-4" /> },
+  { value: "logos", label: "Logo Carousel", icon: <Building2 className="h-4 w-4" /> },
+  { value: "cards", label: "Card Grid", icon: <LayoutGrid className="h-4 w-4" /> },
+  { value: "countdown", label: "Countdown Timer", icon: <Timer className="h-4 w-4" /> },
+  { value: "contact", label: "Contact Info", icon: <Phone className="h-4 w-4" /> },
+  { value: "imagetext", label: "Image + Text", icon: <ImageIcon className="h-4 w-4" /> },
 ];
 
 interface SectionEditorProps {
@@ -231,6 +260,106 @@ function SectionEditor({ section, pageId, onUpdate, onDelete, dragControls }: Se
           <StatsEditor
             stats={(settings.stats as Array<{ value: string; label: string }>) || []}
             onChange={(stats) => updateSettings("stats", stats)}
+          />
+        );
+      case "accordion":
+        return (
+          <AccordionEditor
+            items={(settings.items as Array<{ question: string; question_so?: string; answer: string; answer_so?: string }>) || []}
+            onChange={(items) => updateSettings("items", items)}
+            allowMultiple={(settings.allow_multiple as boolean) || false}
+            onAllowMultipleChange={(value) => updateSettings("allow_multiple", value)}
+          />
+        );
+      case "timeline":
+        return (
+          <TimelineEditor
+            events={(settings.events as Array<{ date: string; title: string; description: string; icon?: string }>) || []}
+            onChange={(events) => updateSettings("events", events)}
+            layout={(settings.layout as 'vertical' | 'horizontal') || 'vertical'}
+            onLayoutChange={(layout) => updateSettings("layout", layout)}
+          />
+        );
+      case "pricing":
+        return (
+          <PricingEditor
+            tiers={(settings.tiers as Array<{ name: string; price: string; description: string; features: string[]; button_text: string; button_link: string; is_featured?: boolean }>) || []}
+            onChange={(tiers) => updateSettings("tiers", tiers)}
+          />
+        );
+      case "logos":
+        return (
+          <LogoCarouselEditor
+            logos={(settings.logos as Array<{ url: string; alt: string; link?: string }>) || []}
+            onChange={(logos) => updateSettings("logos", logos)}
+            grayscale={(settings.grayscale as boolean) || false}
+            onGrayscaleChange={(value) => updateSettings("grayscale", value)}
+          />
+        );
+      case "cards":
+        return (
+          <CardGridEditor
+            cards={(settings.cards as Array<{ title: string; description: string; image?: string; link?: string }>) || []}
+            onChange={(cards) => updateSettings("cards", cards)}
+            columns={(settings.columns as number) || 3}
+            onColumnsChange={(columns) => updateSettings("columns", columns)}
+            cardStyle={(settings.card_style as 'shadow' | 'border' | 'flat') || 'shadow'}
+            onCardStyleChange={(style) => updateSettings("card_style", style)}
+          />
+        );
+      case "countdown":
+        return (
+          <CountdownEditor
+            targetDate={(settings.target_date as string) || ""}
+            onTargetDateChange={(date) => updateSettings("target_date", date)}
+            eventName={(settings.event_name as string) || ""}
+            eventNameSo={(settings.event_name_so as string) || ""}
+            onEventNameChange={(name) => updateSettings("event_name", name)}
+            onEventNameSoChange={(name) => updateSettings("event_name_so", name)}
+            showSeconds={(settings.show_seconds as boolean) !== false}
+            onShowSecondsChange={(show) => updateSettings("show_seconds", show)}
+          />
+        );
+      case "contact":
+        return (
+          <ContactInfoEditor
+            email={(settings.email as string) || ""}
+            onEmailChange={(value) => updateSettings("email", value)}
+            phone={(settings.phone as string) || ""}
+            onPhoneChange={(value) => updateSettings("phone", value)}
+            address={(settings.address as string) || ""}
+            onAddressChange={(value) => updateSettings("address", value)}
+            addressSo={(settings.address_so as string) || ""}
+            onAddressSoChange={(value) => updateSettings("address_so", value)}
+            hours={(settings.hours as string) || ""}
+            onHoursChange={(value) => updateSettings("hours", value)}
+            hoursSo={(settings.hours_so as string) || ""}
+            onHoursSoChange={(value) => updateSettings("hours_so", value)}
+            website={(settings.website as string) || ""}
+            onWebsiteChange={(value) => updateSettings("website", value)}
+            mapEmbedUrl={(settings.map_embed_url as string) || ""}
+            onMapEmbedUrlChange={(value) => updateSettings("map_embed_url", value)}
+            layout={(settings.layout as 'side-by-side' | 'stacked') || 'side-by-side'}
+            onLayoutChange={(layout) => updateSettings("layout", layout)}
+          />
+        );
+      case "imagetext":
+        return (
+          <ImageTextEditor
+            imageUrl={(settings.image_url as string) || ""}
+            onImageUrlChange={(value) => updateSettings("image_url", value)}
+            imageAlt={(settings.image_alt as string) || ""}
+            onImageAltChange={(value) => updateSettings("image_alt", value)}
+            imageAltSo={(settings.image_alt_so as string) || ""}
+            onImageAltSoChange={(value) => updateSettings("image_alt_so", value)}
+            imagePosition={(settings.image_position as 'left' | 'right') || 'left'}
+            onImagePositionChange={(value) => updateSettings("image_position", value)}
+            buttonText={(settings.button_text as string) || ""}
+            onButtonTextChange={(value) => updateSettings("button_text", value)}
+            buttonTextSo={(settings.button_text_so as string) || ""}
+            onButtonTextSoChange={(value) => updateSettings("button_text_so", value)}
+            buttonLink={(settings.button_link as string) || ""}
+            onButtonLinkChange={(value) => updateSettings("button_link", value)}
           />
         );
       default:
