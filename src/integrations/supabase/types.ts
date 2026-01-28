@@ -649,6 +649,7 @@ export type Database = {
           description_so: string | null
           id: string
           is_published: boolean | null
+          is_system_page: boolean | null
           meta_description: string | null
           meta_title: string | null
           published_at: string | null
@@ -664,6 +665,7 @@ export type Database = {
           description_so?: string | null
           id?: string
           is_published?: boolean | null
+          is_system_page?: boolean | null
           meta_description?: string | null
           meta_title?: string | null
           published_at?: string | null
@@ -679,6 +681,7 @@ export type Database = {
           description_so?: string | null
           id?: string
           is_published?: boolean | null
+          is_system_page?: boolean | null
           meta_description?: string | null
           meta_title?: string | null
           published_at?: string | null

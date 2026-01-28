@@ -18,12 +18,15 @@ import { formatDistanceToNow } from "date-fns";
 import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useUpdatesPageSettings } from "@/hooks/useSiteSettings";
+import { useSystemPageSections, SYSTEM_PAGE_SLUGS } from "@/hooks/useSystemPageSections";
+import { SectionRenderer } from "@/components/sections";
 
 export default function Updates() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedRegion, setSelectedRegion] = useState("All Regions");
   const { t, language } = useLanguage();
   const { data: pageSettings } = useUpdatesPageSettings();
+  const { data: additionalSections = [] } = useSystemPageSections(SYSTEM_PAGE_SLUGS.updates);
 
   // Get localized text helper
   const getText = (en: string | undefined, so: string | undefined) => {
@@ -241,6 +244,11 @@ export default function Updates() {
           </div>
         )}
       </section>
+
+      {/* Additional Sections */}
+      {additionalSections.map(section => (
+        <SectionRenderer key={section.id} section={section} />
+      ))}
     </Layout>
   );
 }

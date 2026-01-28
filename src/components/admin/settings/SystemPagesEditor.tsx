@@ -22,6 +22,7 @@ import {
   Eye,
   EyeOff,
 } from "lucide-react";
+import { SystemPageSectionManager } from "./SystemPageSectionManager";
 import {
   useSiteSettings,
   useUpdateSiteSetting,
@@ -454,6 +455,7 @@ function HomePageEditor() {
           Save Home Page Settings
         </Button>
       </div>
+      <SystemPageSectionManager pageKey="home" />
     </div>
   );
 }
@@ -488,6 +490,7 @@ function LearnPageEditor() {
           Save Learn Page Settings
         </Button>
       </div>
+      <SystemPageSectionManager pageKey="learn" />
     </div>
   );
 }
@@ -520,6 +523,7 @@ function VoterGuidePageEditor() {
           Save Voter Guide Settings
         </Button>
       </div>
+      <SystemPageSectionManager pageKey="voter-guide" />
     </div>
   );
 }
@@ -554,6 +558,7 @@ function UpdatesPageEditor() {
           Save Updates Page Settings
         </Button>
       </div>
+      <SystemPageSectionManager pageKey="updates" />
     </div>
   );
 }
@@ -587,6 +592,7 @@ function ReportPageEditor() {
           Save Report Page Settings
         </Button>
       </div>
+      <SystemPageSectionManager pageKey="report" />
     </div>
   );
 }
@@ -619,6 +625,7 @@ function TrackPageEditor() {
           Save Track Page Settings
         </Button>
       </div>
+      <SystemPageSectionManager pageKey="track" />
     </div>
   );
 }
@@ -652,6 +659,7 @@ function ResourcesPageEditor() {
           Save Resources Page Settings
         </Button>
       </div>
+      <SystemPageSectionManager pageKey="resources" />
     </div>
   );
 }

@@ -11,6 +11,8 @@ import { SystemFieldRenderer } from "@/components/report/SystemFieldRenderer";
 import { StepProgress } from "@/components/report/StepProgress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useReportPageSettings } from "@/hooks/useSiteSettings";
+import { useSystemPageSections, SYSTEM_PAGE_SLUGS } from "@/hooks/useSystemPageSections";
+import { SectionRenderer } from "@/components/sections";
 import type { IncidentFormField } from "@/hooks/useIncidentForm";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -28,6 +30,7 @@ export default function Report() {
   const { data: formFields, isLoading: isLoadingFields } = useActiveFormFields();
   const saveFormResponses = useSaveFormResponses();
   const { data: pageSettings } = useReportPageSettings();
+  const { data: additionalSections = [] } = useSystemPageSections(SYSTEM_PAGE_SLUGS.report);
 
   // Get localized text helper
   const getText = (en: string | undefined, so: string | undefined) => {
@@ -415,10 +418,15 @@ export default function Report() {
                   )}
                 </div>
               </form>
-            </>
+          </>
           )}
         </div>
       </section>
+
+      {/* Additional Sections */}
+      {additionalSections.map(section => (
+        <SectionRenderer key={section.id} section={section} />
+      ))}
     </Layout>
   );
 }

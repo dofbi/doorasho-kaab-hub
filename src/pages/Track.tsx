@@ -21,6 +21,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useTrackPageSettings } from "@/hooks/useSiteSettings";
+import { useSystemPageSections, SYSTEM_PAGE_SLUGS } from "@/hooks/useSystemPageSections";
+import { SectionRenderer } from "@/components/sections";
 import type { Tables } from "@/integrations/supabase/types";
 
 type IncidentStatus = Tables<"incidents">["status"];
@@ -75,6 +77,7 @@ const statusSteps: IncidentStatus[] = ["submitted", "verified", "assigned", "inv
 export default function Track() {
   const { language } = useLanguage();
   const { data: pageSettings } = useTrackPageSettings();
+  const { data: additionalSections = [] } = useSystemPageSections(SYSTEM_PAGE_SLUGS.track);
   const [trackingCode, setTrackingCode] = useState("");
   const [incident, setIncident] = useState<PublicIncident | null>(null);
   const [isSearching, setIsSearching] = useState(false);
