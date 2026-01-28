@@ -1,13 +1,13 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { Resend } from "https://esm.sh/resend@2.0.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { 
+  getCorsHeaders, 
+  handleCorsPreflightRequest,
+  isValidEmail
+} from "../_shared/security.ts";
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
 
 interface ResetRequest {
   email: string;
@@ -15,9 +15,11 @@ interface ResetRequest {
 }
 
 const handler = async (req: Request): Promise<Response> => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
+  // Handle CORS preflight
+  const preflightResponse = handleCorsPreflightRequest(req);
+  if (preflightResponse) return preflightResponse;
+
+  const corsHeaders = getCorsHeaders(req);
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -34,13 +36,24 @@ const handler = async (req: Request): Promise<Response> => {
       });
     }
 
+    // Validate email format
+    if (!isValidEmail(email)) {
+      return new Response(JSON.stringify({ error: "Invalid email format" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Always return the same response to prevent user enumeration
+    const successResponse = { success: true, message: "If an account exists, a reset email has been sent" };
+
     // Check if user exists and has an admin role
     const { data: userData } = await supabaseAdmin.auth.admin.listUsers();
     const user = userData?.users?.find((u) => u.email === email);
 
     if (!user) {
       // Don't reveal if user exists or not for security
-      return new Response(JSON.stringify({ success: true, message: "If an account exists, a reset email has been sent" }), {
+      return new Response(JSON.stringify(successResponse), {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -55,7 +68,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     if (!roleData) {
       // User exists but no admin role - still return success for security
-      return new Response(JSON.stringify({ success: true, message: "If an account exists, a reset email has been sent" }), {
+      return new Response(JSON.stringify(successResponse), {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -71,9 +84,11 @@ const handler = async (req: Request): Promise<Response> => {
     });
 
     if (resetError || !resetData) {
+      // Log error server-side but don't expose details
       console.error("Error generating reset link:", resetError);
-      return new Response(JSON.stringify({ error: "Failed to generate reset link" }), {
-        status: 500,
+      // Still return success to prevent information disclosure
+      return new Response(JSON.stringify(successResponse), {
+        status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -106,14 +121,16 @@ const handler = async (req: Request): Promise<Response> => {
 
     console.log("Password reset email sent:", emailResponse);
 
-    return new Response(JSON.stringify({ success: true, message: "If an account exists, a reset email has been sent" }), {
+    return new Response(JSON.stringify(successResponse), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error: unknown) {
+    // Log error server-side for debugging
     console.error("Error in send-password-reset:", error);
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
-    return new Response(JSON.stringify({ error: errorMessage }), {
+    
+    // Return generic error - never expose internal details
+    return new Response(JSON.stringify({ error: "An error occurred. Please try again later." }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

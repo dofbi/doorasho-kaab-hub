@@ -1,12 +1,15 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { Resend } from "https://esm.sh/resend@2.0.0";
+import { 
+  getCorsHeaders, 
+  handleCorsPreflightRequest, 
+  createErrorResponse,
+  createSuccessResponse,
+  escapeHtml,
+  isValidEmail 
+} from "../_shared/security.ts";
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
 
 interface NotificationRequest {
   reporterEmail: string;
@@ -17,22 +20,6 @@ interface NotificationRequest {
   newStatus: string;
   resolution?: string;
 }
-
-// HTML escape function to prevent XSS in email content
-const escapeHtml = (text: string): string => {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-};
-
-// Email format validation
-const isValidEmail = (email: string): boolean => {
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  return emailRegex.test(email);
-};
 
 const statusLabels: Record<string, string> = {
   submitted: "Submitted",
@@ -68,9 +55,11 @@ const getStatusMessage = (status: string, resolution?: string): string => {
 };
 
 const handler = async (req: Request): Promise<Response> => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
+  // Handle CORS preflight
+  const preflightResponse = handleCorsPreflightRequest(req);
+  if (preflightResponse) return preflightResponse;
+
+  const corsHeaders = getCorsHeaders(req);
 
   try {
     const { 
@@ -99,12 +88,12 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     const statusMessage = getStatusMessage(newStatus, resolution);
-    const greeting = reporterName ? `Hello ${reporterName}` : "Hello";
+    const greeting = reporterName ? `Hello ${escapeHtml(reporterName)}` : "Hello";
 
     const emailResponse = await resend.emails.send({
       from: "Election Monitor <noreply@resend.dev>",
       to: [reporterEmail],
-      subject: `Update on your report ${trackingCode}: ${statusLabels[newStatus] || newStatus}`,
+      subject: `Update on your report ${escapeHtml(trackingCode)}: ${statusLabels[newStatus] || newStatus}`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
           <div style="background-color: #1a365d; color: white; padding: 20px; border-radius: 8px 8px 0 0;">
@@ -122,15 +111,15 @@ const handler = async (req: Request): Promise<Response> => {
             <div style="background-color: #f7fafc; border-radius: 8px; padding: 20px; margin: 20px 0;">
               <p style="margin: 0 0 10px 0;">
                 <strong>Tracking Code:</strong> 
-                <span style="font-family: monospace; background: #e2e8f0; padding: 4px 8px; border-radius: 4px;">${trackingCode}</span>
+                <span style="font-family: monospace; background: #e2e8f0; padding: 4px 8px; border-radius: 4px;">${escapeHtml(trackingCode)}</span>
               </p>
-              <p style="margin: 0 0 10px 0;"><strong>Incident:</strong> ${incidentTitle}</p>
+              <p style="margin: 0 0 10px 0;"><strong>Incident:</strong> ${escapeHtml(incidentTitle)}</p>
               <p style="margin: 0 0 10px 0;">
-                <strong>Previous Status:</strong> ${statusLabels[oldStatus] || oldStatus}
+                <strong>Previous Status:</strong> ${statusLabels[oldStatus] || escapeHtml(oldStatus)}
               </p>
               <p style="margin: 0;">
                 <strong>New Status:</strong> 
-                <span style="color: #2563eb; font-weight: bold;">${statusLabels[newStatus] || newStatus}</span>
+                <span style="color: #2563eb; font-weight: bold;">${statusLabels[newStatus] || escapeHtml(newStatus)}</span>
               </p>
             </div>
             
@@ -155,17 +144,9 @@ const handler = async (req: Request): Promise<Response> => {
 
     console.log("Status notification email sent:", emailResponse);
 
-    return new Response(
-      JSON.stringify({ success: true, message: "Notification sent successfully" }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return createSuccessResponse({ success: true, message: "Notification sent successfully" }, req);
   } catch (error: unknown) {
-    console.error("Error in send-status-notification:", error);
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
-    return new Response(
-      JSON.stringify({ error: errorMessage }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return createErrorResponse(error, "send-status-notification", req);
   }
 };
 
