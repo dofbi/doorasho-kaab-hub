@@ -715,57 +715,87 @@ export default function ContentForm() {
 
             {/* Type-specific fields */}
             {contentType === "resource" && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Document Upload</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div>
-                    <FormLabel>Upload File (PDF, DOCX)</FormLabel>
-                    <div className="mt-2">
-                      {form.watch("file_url") ? (
-                        <div className="flex items-center gap-3 p-3 bg-muted rounded-lg">
-                          <FileText className="h-8 w-8 text-primary" />
-                          <div className="flex-1">
-                            <p className="font-medium text-sm">
-                              {form.watch("file_type")} Document
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {form.watch("file_size")}
-                            </p>
+              <>
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Document Upload</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div>
+                      <FormLabel>Upload File (PDF, DOCX)</FormLabel>
+                      <div className="mt-2">
+                        {form.watch("file_url") ? (
+                          <div className="flex items-center gap-3 p-3 bg-muted rounded-lg">
+                            <FileText className="h-8 w-8 text-primary" />
+                            <div className="flex-1">
+                              <p className="font-medium text-sm">
+                                {form.watch("file_type")} Document
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {form.watch("file_size")}
+                              </p>
+                            </div>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => {
+                                form.setValue("file_url", "");
+                                form.setValue("file_size", "");
+                                form.setValue("file_type", "");
+                              }}
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
                           </div>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => {
-                              form.setValue("file_url", "");
-                              form.setValue("file_size", "");
-                              form.setValue("file_type", "");
-                            }}
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      ) : (
-                        <label className="flex flex-col items-center justify-center h-32 border-2 border-dashed border-border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors">
-                          <Upload className="h-8 w-8 text-muted-foreground mb-2" />
-                          <span className="text-sm text-muted-foreground">
-                            {uploading ? "Uploading..." : "Click to upload document"}
-                          </span>
-                          <input
-                            type="file"
-                            accept=".pdf,.doc,.docx"
-                            className="hidden"
-                            onChange={(e) => handleFileUpload(e, "file")}
-                            disabled={uploading}
-                          />
-                        </label>
-                      )}
+                        ) : (
+                          <label className="flex flex-col items-center justify-center h-32 border-2 border-dashed border-border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors">
+                            <Upload className="h-8 w-8 text-muted-foreground mb-2" />
+                            <span className="text-sm text-muted-foreground">
+                              {uploading ? "Uploading..." : "Click to upload document"}
+                            </span>
+                            <input
+                              type="file"
+                              accept=".pdf,.doc,.docx"
+                              className="hidden"
+                              onChange={(e) => handleFileUpload(e, "file")}
+                              disabled={uploading}
+                            />
+                          </label>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Resource Details</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <FormField
+                      control={form.control}
+                      name="body"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Detailed Content</FormLabel>
+                          <FormDescription>
+                            Optional. Add additional information, summaries, or key points about this resource.
+                          </FormDescription>
+                          <FormControl>
+                            <RichTextEditor
+                              content={field.value || ""}
+                              onChange={field.onChange}
+                              placeholder="Add detailed resource information..."
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </CardContent>
+                </Card>
+              </>
             )}
 
             {contentType === "news" && (
