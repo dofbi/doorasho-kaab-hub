@@ -258,7 +258,9 @@
     "electionDayChecklist": "Election Day Checklist",
     "downloadableDocuments": "Downloadable Documents",
     "noDocuments": "No documents available yet.",
-    "noChecklistItems": "No checklist items available."
+    "noChecklistItems": "No checklist items available.",
+    "checklistProgress": "{checked} of {total} completed",
+    "checklistComplete": "All items completed!"
   },
   "resources": {
     "title": "Resources",
