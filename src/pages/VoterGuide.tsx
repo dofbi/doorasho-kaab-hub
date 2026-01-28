@@ -93,21 +93,25 @@ export default function VoterGuide() {
   const distanceOptions = [0, 5, 10, 25, 50, 100];
   const getDistanceLabel = (value: number) => value === 0 ? "All" : `${value}km`;
 
-  // Fetch voter guide documents
-  const { data: documents, isLoading: loadingDocs } = useQuery({
-    queryKey: ["voter-guide-documents"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("content_items")
-        .select("id, title, excerpt, category, metadata")
-        .eq("content_type", "voter_guide")
-        .eq("category", "Documents")
-        .eq("is_published", true)
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return data as VoterGuideItem[];
-    },
-  });
+  // Extract documents from page sections (documents added via System Page Section Manager)
+  const sectionDocuments = additionalSections
+    .filter(section => section.section_type === 'documents')
+    .flatMap(section => {
+      const settings = section.settings as Record<string, any>;
+      return (settings?.documents || []).map((doc: any, index: number) => ({
+        id: `${section.id}-${index}`,
+        title: doc.title || '',
+        title_so: doc.title_so,
+        description: doc.description,
+        description_so: doc.description_so,
+        file_url: doc.file_url,
+        file_type: doc.file_type,
+        file_size: doc.file_size,
+        source: doc.source,
+        source_so: doc.source_so,
+        source_url: doc.source_url,
+      }));
+    });
 
   // Fetch checklist items
   const { data: checklistItems, isLoading: loadingChecklist } = useQuery({
@@ -501,16 +505,13 @@ export default function VoterGuide() {
           {/* Documents */}
           <div className="card-elevated p-6">
             <h2 className="text-xl font-bold text-foreground mb-6">Downloadable Documents</h2>
-            {loadingDocs ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-              </div>
-            ) : documents?.length === 0 ? (
+            {sectionDocuments.length === 0 ? (
               <p className="text-muted-foreground">No documents available.</p>
             ) : (
               <div className="space-y-3">
-                {documents?.map((doc) => {
-                  const metadata = doc.metadata as VoterGuideItem["metadata"];
+                {sectionDocuments.map((doc) => {
+                  const docTitle = getText(doc.title, doc.title_so);
+                  const docSource = getText(doc.source, doc.source_so);
                   return (
                     <div 
                       key={doc.id}
@@ -521,17 +522,31 @@ export default function VoterGuide() {
                           <FileText className="h-5 w-5" />
                         </div>
                         <div>
-                          <h4 className="font-medium text-foreground text-sm">{doc.title}</h4>
+                          <h4 className="font-medium text-foreground text-sm">{docTitle}</h4>
                           <p className="text-xs text-muted-foreground">
-                            {metadata?.file_type || "PDF"} • {metadata?.file_size || "—"}
+                            {doc.file_type || "PDF"} {doc.file_size ? `• ${doc.file_size}` : ""}
                           </p>
+                          {docSource && (
+                            <p className="text-xs text-muted-foreground mt-0.5">
+                              Source: {doc.source_url ? (
+                                <a 
+                                  href={doc.source_url} 
+                                  target="_blank" 
+                                  rel="noopener noreferrer"
+                                  className="text-primary hover:underline"
+                                >
+                                  {docSource}
+                                </a>
+                              ) : docSource}
+                            </p>
+                          )}
                         </div>
                       </div>
                       <Button 
                         variant="ghost" 
                         size="icon"
-                        onClick={() => handleDownload(metadata?.file_url)}
-                        disabled={!metadata?.file_url}
+                        onClick={() => handleDownload(doc.file_url)}
+                        disabled={!doc.file_url}
                       >
                         <Download className="h-4 w-4" />
                       </Button>
@@ -544,10 +559,12 @@ export default function VoterGuide() {
         </div>
       </section>
 
-      {/* Additional Sections from Page Builder */}
-      {additionalSections.map(section => (
-        <SectionRenderer key={section.id} section={section} />
-      ))}
+      {/* Additional Sections from Page Builder (excluding documents which are shown in the card above) */}
+      {additionalSections
+        .filter(section => section.section_type !== 'documents')
+        .map(section => (
+          <SectionRenderer key={section.id} section={section} />
+        ))}
     </Layout>
   );
 }
