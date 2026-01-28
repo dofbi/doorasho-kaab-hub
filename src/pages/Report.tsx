@@ -207,9 +207,13 @@ export default function Report() {
       const incidentTypeLabel = t(`report.types.${formData.incidentType}`);
       const title = `${incidentTypeLabel} - ${(formData.location as string).substring(0, 50)}`;
       
-      const { data: incident, error } = await supabase
+      // Generate ID client-side to avoid needing SELECT after INSERT
+      const incidentId = crypto.randomUUID();
+      
+      const { error } = await supabase
         .from("incidents")
         .insert({
+          id: incidentId,
           tracking_code: code,
           incident_type: formData.incidentType as IncidentType,
           title: title,
@@ -226,13 +230,12 @@ export default function Report() {
           evidence_files: uploadedFilePaths.length > 0 ? uploadedFilePaths : null,
           latitude: coordinates?.latitude || null,
           longitude: coordinates?.longitude || null,
-        })
-        .select("id")
-        .single();
+        });
 
       if (error) throw error;
 
-      if (incident && formFields) {
+      // Save custom form responses using the client-generated ID
+      if (formFields) {
         const customFields = formFields.filter(f => !f.is_system_field && f.field_type !== "page_break");
         const responses = customFields
           .filter(f => customFieldValues[f.id] !== undefined)
@@ -243,7 +246,7 @@ export default function Report() {
 
         if (responses.length > 0) {
           await saveFormResponses.mutateAsync({
-            incidentId: incident.id,
+            incidentId: incidentId,
             responses,
           });
         }
