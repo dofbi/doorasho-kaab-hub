@@ -1,71 +1,243 @@
 
-
-# Add More Sections, Quick Action Cards, Incident Charts & Recent News
+# Extend Page Builder Sections to System Dynamic Pages
 
 ## Overview
 
-This plan extends the Page Builder with additional dynamic sections that admins can add to any page. We'll create new section types that pull live data from the database, including incident analytics charts and recent news feeds.
+This plan enables admins to add the full range of Page Builder sections (Quick Actions, Recent News, Incident Charts, Features, Testimonials, etc.) to **system pages** like Home, Learn, Voter Guide, Updates, Report, Track, and Resources - not just custom pages created through the Page Builder.
 
 ---
 
-## New Section Types to Add
+## Current Architecture
 
-| Section Type | Description | Data Source |
-|--------------|-------------|-------------|
-| **Quick Actions** | Grid of action cards with icons, titles, and links | Admin-configured |
-| **Recent News** | Dynamic news feed section | `content_items` table |
-| **Incident Status Chart** | Pie chart showing incident status distribution | `incidents` table |
-| **Incident Type Chart** | Bar chart showing incidents by type | `incidents` table |
-| **Incident Region Chart** | Bar chart showing incidents by region | `incidents` table |
-| **Incident Priority Chart** | Donut chart showing priority levels | `incidents` table |
-| **Incident Trend Chart** | Area chart showing incidents over time | `incidents` table |
+### Two Separate Systems
+
+| System | Pages | How Content is Stored | Editor Location |
+|--------|-------|----------------------|-----------------|
+| **System Pages** | Home, Learn, Updates, etc. | `site_settings` table (JSONB) | Site Settings → System Pages |
+| **Custom Pages** | Any page created in Page Builder | `pages` + `page_sections` tables | Admin → Pages → Page Builder |
+
+### The Gap
+
+Currently, system pages have limited, hardcoded section types (Hero, Stats, Quick Actions for Home). Custom pages have access to 20+ section types via the Page Builder. This creates inconsistency where admins can't add features like:
+- Recent News feeds to the Home page
+- Incident Charts to the Learn page
+- Testimonials to system pages
+- FAQ/Accordion to any system page
 
 ---
 
-## Technical Architecture
+## Proposed Solution
 
-### Approach 1: New Section Types (Recommended)
+### Approach: Unified Section System for System Pages
 
-Create dedicated section types that can be added to any page through the Page Builder. This approach:
-- Uses existing `page_sections` table with `settings` JSONB
-- Follows the established pattern from Testimonials, Features, etc.
-- No database schema changes required
-- Full admin control over configuration
+Create a **System Page Section Manager** that allows admins to add any Page Builder section type to system pages while preserving existing functionality.
 
-### Data Flow for Chart Sections
+### How It Works
 
 ```text
-Page Builder -> Section Settings (chart type, filters, display options)
-      |
-      v
-DynamicPage -> ChartSection Component
-      |
-      v
-useQuery -> Fetch incidents data from Supabase
-      |
-      v
-Render existing chart components (StatusChart, TypeChart, etc.)
+System Pages Editor
+        |
+        v
++------------------+     +-------------------+
+| Existing Hero,   |  +  | Additional        |
+| Stats, Quick     |     | Sections (any     |
+| Actions editors  |     | section type)     |
++------------------+     +-------------------+
+        |                        |
+        v                        v
+  site_settings           page_sections
+  (page_home, etc.)       (system_page_id)
+```
+
+### Key Changes
+
+1. **Create virtual page entries** for each system page in the `pages` table (flagged as `is_system_page = true`)
+2. **Enable section management** using existing `page_sections` infrastructure
+3. **Render sections** in system page components after the hardcoded content
+
+---
+
+## Technical Implementation
+
+### Phase 1: Database Setup
+
+Add a migration to create system page entries in the `pages` table:
+
+```sql
+-- Add column to identify system pages
+ALTER TABLE pages ADD COLUMN IF NOT EXISTS is_system_page boolean DEFAULT false;
+
+-- Insert system page entries (if they don't exist)
+INSERT INTO pages (title, slug, is_system_page, is_published)
+VALUES 
+  ('Home', '__system_home', true, true),
+  ('Learn', '__system_learn', true, true),
+  ('Voter Guide', '__system_voter_guide', true, true),
+  ('Updates', '__system_updates', true, true),
+  ('Report', '__system_report', true, true),
+  ('Track', '__system_track', true, true),
+  ('Resources', '__system_resources', true, true)
+ON CONFLICT (slug) DO NOTHING;
+```
+
+This allows us to use the existing `page_sections` table to store sections for system pages.
+
+### Phase 2: New Hooks
+
+Create hooks to fetch sections for system pages:
+
+**File: `src/hooks/useSystemPageSections.ts`**
+
+```typescript
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import type { PageSection } from "./usePages";
+
+export function useSystemPageId(systemSlug: string) {
+  return useQuery({
+    queryKey: ["system-page", systemSlug],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("pages")
+        .select("id")
+        .eq("slug", systemSlug)
+        .eq("is_system_page", true)
+        .maybeSingle();
+      return data?.id || null;
+    },
+  });
+}
+
+export function useSystemPageSections(systemSlug: string) {
+  const { data: pageId } = useSystemPageId(systemSlug);
+  
+  return useQuery({
+    queryKey: ["page-sections", pageId],
+    queryFn: async () => {
+      if (!pageId) return [];
+      const { data } = await supabase
+        .from("page_sections")
+        .select("*")
+        .eq("page_id", pageId)
+        .order("sort_order", { ascending: true });
+      return (data || []) as PageSection[];
+    },
+    enabled: !!pageId,
+  });
+}
+```
+
+### Phase 3: Update System Pages Editor
+
+Add a section manager to the System Pages Editor that allows adding Page Builder sections.
+
+**File: `src/components/admin/settings/SystemPageSectionManager.tsx`**
+
+This component will:
+- Display existing sections for the system page
+- Allow adding new sections using the same SECTION_TYPES as Page Builder
+- Provide section editors (reusing existing editors from `section-editors/`)
+- Support drag-and-drop reordering
+
+### Phase 4: Update System Page Components
+
+Update each system page to render additional sections after the hardcoded content.
+
+**Example: `src/pages/Index.tsx` (Home page)**
+
+```typescript
+import { useSystemPageSections } from "@/hooks/useSystemPageSections";
+import { SectionRenderer } from "@/components/sections/SectionRenderer";
+
+export default function Index() {
+  // ... existing code ...
+  const { data: additionalSections = [] } = useSystemPageSections("__system_home");
+
+  return (
+    <Layout>
+      {/* Existing Hero Section */}
+      {/* Existing Stats Section */}
+      {/* Existing Quick Actions */}
+      
+      {/* Additional Sections from Page Builder */}
+      {additionalSections
+        .filter(s => s.is_visible)
+        .map(section => (
+          <SectionRenderer key={section.id} section={section} />
+        ))
+      }
+      
+      {/* Existing CTA Section */}
+    </Layout>
+  );
+}
+```
+
+### Phase 5: Create Section Renderer Component
+
+Create a reusable component that renders any section type:
+
+**File: `src/components/sections/SectionRenderer.tsx`**
+
+```typescript
+import type { PageSection } from "@/hooks/usePages";
+import { useLanguage } from "@/contexts/LanguageContext";
+import {
+  TestimonialsSection,
+  TeamSection,
+  FeaturesSection,
+  StatsSection,
+  AccordionSection,
+  TimelineSection,
+  PricingSection,
+  LogoCarouselSection,
+  CardGridSection,
+  CountdownSection,
+  ContactInfoSection,
+  ImageTextSection,
+  QuickActionsSection,
+  RecentNewsSection,
+  IncidentChartSection,
+} from "@/components/sections";
+
+interface SectionRendererProps {
+  section: PageSection;
+}
+
+export function SectionRenderer({ section }: SectionRendererProps) {
+  const { language } = useLanguage();
+  
+  const title = language === 'so' && section.title_so 
+    ? section.title_so 
+    : section.title;
+  const content = language === 'so' && section.content_so 
+    ? section.content_so 
+    : section.content;
+  const settings = (section.settings as Record<string, unknown>) || {};
+
+  switch (section.section_type) {
+    case 'testimonials':
+      return <TestimonialsSection title={title} content={content} settings={settings} />;
+    case 'team':
+      return <TeamSection title={title} content={content} settings={settings} />;
+    case 'features':
+      return <FeaturesSection title={title} content={content} settings={settings} />;
+    // ... all other section types
+    default:
+      return null;
+  }
+}
 ```
 
 ---
 
 ## Files to Create
 
-### Section Display Components
-
 | File | Purpose |
 |------|---------|
-| `src/components/sections/QuickActionsSection.tsx` | Grid of action cards |
-| `src/components/sections/RecentNewsSection.tsx` | Dynamic news feed |
-| `src/components/sections/IncidentChartSection.tsx` | Embeddable incident charts |
-
-### Section Editor Components
-
-| File | Purpose |
-|------|---------|
-| `src/components/admin/section-editors/QuickActionsEditor.tsx` | Manage action cards |
-| `src/components/admin/section-editors/RecentNewsEditor.tsx` | Configure news display |
-| `src/components/admin/section-editors/IncidentChartEditor.tsx` | Choose chart type and options |
+| `src/hooks/useSystemPageSections.ts` | Hooks for system page sections |
+| `src/components/sections/SectionRenderer.tsx` | Universal section renderer |
+| `src/components/admin/settings/SystemPageSectionManager.tsx` | Admin UI for managing system page sections |
 
 ---
 
@@ -73,344 +245,110 @@ Render existing chart components (StatusChart, TypeChart, etc.)
 
 | File | Changes |
 |------|---------|
-| `src/pages/admin/PageBuilder.tsx` | Add 3 new section types to `SECTION_TYPES` array |
-| `src/pages/DynamicPage.tsx` | Add rendering cases for new sections |
-| `src/components/admin/PagePreview.tsx` | Add preview cases for new sections |
-| `src/components/sections/index.ts` | Export new section components |
-| `src/components/admin/section-editors/index.ts` | Export new editor components |
+| `src/pages/Index.tsx` | Add additional sections rendering |
+| `src/pages/Learn.tsx` | Add additional sections rendering |
+| `src/pages/VoterGuide.tsx` | Add additional sections rendering |
+| `src/pages/Updates.tsx` | Add additional sections rendering |
+| `src/pages/Report.tsx` | Add additional sections rendering |
+| `src/pages/Track.tsx` | Add additional sections rendering |
+| `src/pages/Resources.tsx` | Add additional sections rendering |
+| `src/components/admin/settings/SystemPagesEditor.tsx` | Add section manager UI |
 
 ---
 
-## Section Details
+## Database Migration
 
-### 1. Quick Actions Section
+```sql
+-- Add is_system_page column
+ALTER TABLE pages ADD COLUMN IF NOT EXISTS is_system_page boolean DEFAULT false;
 
-A grid of action cards perfect for home pages and landing pages.
+-- Create index for system page lookups
+CREATE INDEX IF NOT EXISTS idx_pages_is_system_page ON pages(is_system_page) WHERE is_system_page = true;
 
-**Settings Structure:**
-```typescript
-interface QuickAction {
-  icon: string;           // Lucide icon name (e.g., "FileText", "Vote")
-  title: string;
-  title_so?: string;
-  description?: string;
-  description_so?: string;
-  link: string;
-  color?: string;         // Optional accent color
-}
-
-interface QuickActionsSectionSettings {
-  actions: QuickAction[];
-  columns: 2 | 3 | 4;
-  style: 'cards' | 'minimal' | 'outlined';
-}
-```
-
-**Display:**
-- Responsive grid (2-4 columns)
-- Icon + title + optional description
-- Clickable cards linking to internal/external pages
-- Localized text support
-
----
-
-### 2. Recent News Section
-
-A section that dynamically displays latest news articles.
-
-**Settings Structure:**
-```typescript
-interface RecentNewsSectionSettings {
-  count: number;           // Number of articles (3-12)
-  category?: string;       // Optional category filter
-  layout: 'grid' | 'list' | 'featured';
-  show_images: boolean;
-  show_excerpt: boolean;
-  show_date: boolean;
-  cta_text?: string;
-  cta_text_so?: string;
-  cta_link?: string;
-}
-```
-
-**Display:**
-- Fetches from `content_items` table where `content_type = 'news'`
-- Multiple layout options
-- Optional "View All" CTA button
-- Fully localized
-
----
-
-### 3. Incident Chart Section
-
-Embed live incident analytics charts on any page.
-
-**Settings Structure:**
-```typescript
-interface IncidentChartSectionSettings {
-  chart_type: 'status' | 'type' | 'region' | 'priority' | 'trend';
-  title?: string;
-  title_so?: string;
-  days?: number;           // For trend chart (default 30)
-  show_legend: boolean;
-  height: number;          // Chart height in pixels
-}
-```
-
-**Available Charts:**
-| Chart Type | Description | Existing Component |
-|------------|-------------|-------------------|
-| `status` | Status distribution pie chart | `StatusChart` |
-| `type` | Incidents by type bar chart | `TypeChart` |
-| `region` | Incidents by region bar chart | `RegionChart` |
-| `priority` | Priority distribution donut | `PriorityChart` |
-| `trend` | 30-day trend line | `TrendChart` |
-
-**Security Note:**
-- Charts show aggregate/summary data only
-- No PII or sensitive incident details exposed
-- Uses existing RLS policies (admin view for full data, public view for summaries)
-
----
-
-## Implementation Details
-
-### QuickActionsSection.tsx
-
-```typescript
-export function QuickActionsSection({ title, content, settings }: Props) {
-  const { language } = useLanguage();
-  const actions = settings.actions || [];
-  const columns = settings.columns || 3;
-  
-  const getIcon = (iconName: string) => {
-    const icons: Record<string, LucideIcon> = {
-      FileText, Vote, GraduationCap, MapPin, AlertTriangle, Phone, ...
-    };
-    return icons[iconName] || FileText;
-  };
-  
-  return (
-    <section className="py-16">
-      <div className="container-app">
-        {title && <h2>...</h2>}
-        <div className={`grid grid-cols-2 md:grid-cols-${columns} gap-4`}>
-          {actions.map((action, i) => {
-            const Icon = getIcon(action.icon);
-            const actionTitle = language === 'so' 
-              ? action.title_so || action.title 
-              : action.title;
-            return (
-              <Link to={action.link} key={i}>
-                <Card className="hover:shadow-lg transition-shadow">
-                  <CardContent className="p-6 text-center">
-                    <Icon className="h-10 w-10 mx-auto mb-4" />
-                    <h3>{actionTitle}</h3>
-                    {action.description && <p>...</p>}
-                  </CardContent>
-                </Card>
-              </Link>
-            );
-          })}
-        </div>
-      </div>
-    </section>
-  );
-}
-```
-
-### RecentNewsSection.tsx
-
-```typescript
-export function RecentNewsSection({ title, content, settings }: Props) {
-  const { language } = useLanguage();
-  const count = settings.count || 6;
-  
-  const { data: news = [] } = useQuery({
-    queryKey: ["section-news", count, settings.category],
-    queryFn: async () => {
-      let query = supabase
-        .from("content_items")
-        .select("id, title, excerpt, featured_image, published_at, slug")
-        .eq("content_type", "news")
-        .eq("is_published", true)
-        .order("published_at", { ascending: false })
-        .limit(count);
-      
-      if (settings.category) {
-        query = query.eq("category", settings.category);
-      }
-      
-      const { data } = await query;
-      return data || [];
-    },
-  });
-  
-  // Render news cards in grid/list/featured layout
-}
-```
-
-### IncidentChartSection.tsx
-
-```typescript
-export function IncidentChartSection({ title, settings }: Props) {
-  const { language } = useLanguage();
-  
-  const { data: incidents = [] } = useQuery({
-    queryKey: ["section-incidents-chart"],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("incidents")
-        .select("id, status, incident_type, region, priority, created_at");
-      return data || [];
-    },
-  });
-  
-  // Compute chart data based on settings.chart_type
-  const renderChart = () => {
-    switch (settings.chart_type) {
-      case 'status':
-        return <StatusChart data={statusCounts} />;
-      case 'type':
-        return <TypeChart data={typeCounts} />;
-      case 'region':
-        return <RegionChart data={regionCounts} />;
-      case 'priority':
-        return <PriorityChart data={priorityCounts} />;
-      case 'trend':
-        return <TrendChart incidents={incidents} days={settings.days || 30} />;
-    }
-  };
-  
-  return (
-    <section className="py-16">
-      <div className="container-app">
-        {title && <h2>...</h2>}
-        <div className="max-w-4xl mx-auto">
-          {renderChart()}
-        </div>
-      </div>
-    </section>
-  );
-}
+-- Insert system page entries
+INSERT INTO pages (title, title_so, slug, is_system_page, is_published)
+VALUES 
+  ('Home', 'Bogga Hore', '__system_home', true, true),
+  ('Learn', 'Baro', '__system_learn', true, true),
+  ('Voter Guide', 'Hagaha Doorashada', '__system_voter_guide', true, true),
+  ('Updates', 'Wararka', '__system_updates', true, true),
+  ('Report', 'Warbixin', '__system_report', true, true),
+  ('Track', 'Raadi', '__system_track', true, true),
+  ('Resources', 'Kheyraadka', '__system_resources', true, true)
+ON CONFLICT (slug) DO NOTHING;
 ```
 
 ---
 
-## Editor Components
+## Admin UI Flow
 
-### QuickActionsEditor.tsx
-
-- Add/remove/reorder action cards
-- Icon picker dropdown (common Lucide icons)
-- English/Somali tabs for title and description
-- Link field for each action
-- Column count selector (2-4)
-- Style selector (cards/minimal/outlined)
-
-### RecentNewsEditor.tsx
-
-- Article count slider (3-12)
-- Category dropdown (from categories table)
-- Layout selector (grid/list/featured)
-- Toggle switches for images, excerpts, dates
-- Optional CTA text and link fields
-
-### IncidentChartEditor.tsx
-
-- Chart type dropdown (status/type/region/priority/trend)
-- Title field with localization
-- Days selector for trend chart
-- Height input
-- Legend toggle
-
----
-
-## PageBuilder.tsx Updates
-
-Add to `SECTION_TYPES` array:
-
-```typescript
-{ value: "quickactions", label: "Quick Actions", icon: <Grid className="h-4 w-4" /> },
-{ value: "recentnews", label: "Recent News", icon: <Newspaper className="h-4 w-4" /> },
-{ value: "incidentchart", label: "Incident Chart", icon: <BarChart2 className="h-4 w-4" /> },
-```
-
-Add editor cases in `renderSettingsEditor()`:
-
-```typescript
-case "quickactions":
-  return <QuickActionsEditor settings={settings} onUpdate={updateSettings} />;
-case "recentnews":
-  return <RecentNewsEditor settings={settings} onUpdate={updateSettings} />;
-case "incidentchart":
-  return <IncidentChartEditor settings={settings} onUpdate={updateSettings} />;
+```text
+Admin Dashboard
+      |
+      v
+Site Settings
+      |
+      v
+System Pages Tab
+      |
+      +---> Home Page
+      |        |
+      |        +---> Hero Editor (existing)
+      |        +---> Stats Editor (existing)
+      |        +---> Quick Actions Editor (existing)
+      |        +---> [+ Add Section] <-- NEW!
+      |               |
+      |               +---> Testimonials
+      |               +---> Features Grid
+      |               +---> Recent News
+      |               +---> Incident Chart
+      |               +---> FAQ/Accordion
+      |               +---> ... (all 20+ section types)
+      |
+      +---> Learn Page
+      +---> Voter Guide Page
+      +---> ...
 ```
 
 ---
 
-## Security Considerations
+## Section Insertion Points
 
-### Incident Chart Section
+Each system page will have a designated insertion point for additional sections:
 
-The chart section will need appropriate RLS handling:
-
-**Option A: Public Summary View (Recommended)**
-- Create a database view or function that returns only aggregate counts
-- No individual incident data exposed to public
-- Shows general statistics without PII
-
-**Option B: Admin-Only Section**
-- Chart sections only visible when user is authenticated
-- Section renders placeholder for public visitors
-- Full data available for admin users
-
-I recommend **Option A** for transparency, showing aggregate data like:
-- Total incidents by status
-- Incidents by region (counts only)
-- Daily trend (counts only)
-
-No incident titles, descriptions, or reporter information would be exposed.
+| Page | Insertion Point |
+|------|-----------------|
+| Home | After Quick Actions, before CTA |
+| Learn | After Stats, before course grid |
+| Voter Guide | After hero, before map |
+| Updates | After hero, before news list |
+| Report | After hero, before form |
+| Track | After hero, before tracking form |
+| Resources | After hero, before resource list |
 
 ---
 
-## Database Considerations
+## Benefits
 
-No schema changes required. All settings stored in existing `settings` JSONB column of `page_sections` table.
-
-For public incident chart access, we may need to:
-1. Use the existing `incidents_public` view
-2. Or create aggregate-only functions that return counts
-
----
-
-## Localization
-
-All new sections follow the established pattern:
-- `title` / `title_so` for section titles
-- Individual items have `_so` variants
-- Editors use English/Somali tabs
-- Rendering uses `useLanguage()` context
+| Feature | Benefit |
+|---------|---------|
+| **Unified Section System** | All 20+ section types available on all pages |
+| **No Code Changes for Admins** | Visual editor for adding sections |
+| **Preserves Existing Structure** | Original system page content remains intact |
+| **Full Localization** | English/Somali support for all sections |
+| **Consistent Experience** | Same section editors as Page Builder |
+| **Flexible Positioning** | Admins control section order |
 
 ---
 
 ## Summary
 
-| Feature | Section Type | Data Source |
-|---------|--------------|-------------|
-| Quick Action Cards | `quickactions` | Admin-configured |
-| Recent News Feed | `recentnews` | `content_items` |
-| Status Distribution | `incidentchart` (status) | `incidents` |
-| Incidents by Type | `incidentchart` (type) | `incidents` |
-| Incidents by Region | `incidentchart` (region) | `incidents` |
-| Priority Breakdown | `incidentchart` (priority) | `incidents` |
-| 30-Day Trend | `incidentchart` (trend) | `incidents` |
-
 This implementation:
-- Adds 3 new section types to the Page Builder
-- Reuses existing chart components from the admin dashboard
-- Supports full English/Somali localization
-- Requires no database schema changes
-- Follows established patterns for consistency
-- Provides admins full control over page content
 
+1. **Extends the existing Page Builder section system** to work with system pages
+2. **Creates virtual page entries** for each system page to store sections
+3. **Adds a Section Manager** to the System Pages Editor
+4. **Updates all 7 system page components** to render additional sections
+5. **Creates a reusable SectionRenderer** component for consistent rendering
+6. **Requires one database migration** to add the `is_system_page` column and entries
+7. **Maintains backward compatibility** with existing system page settings
