@@ -10,3 +10,6 @@ export { CardGridSection } from "./CardGridSection";
 export { CountdownSection } from "./CountdownSection";
 export { ContactInfoSection } from "./ContactInfoSection";
 export { ImageTextSection } from "./ImageTextSection";
+export { QuickActionsSection } from "./QuickActionsSection";
+export { RecentNewsSection } from "./RecentNewsSection";
+export { IncidentChartSection } from "./IncidentChartSection";

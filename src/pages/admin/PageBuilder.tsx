@@ -40,6 +40,9 @@ import {
   Timer,
   Phone,
   ImageIcon,
+  Grid3X3,
+  Newspaper,
+  PieChart,
 } from "lucide-react";
 import { 
   usePage, 
@@ -67,6 +70,9 @@ import {
   CountdownEditor,
   ContactInfoEditor,
   ImageTextEditor,
+  QuickActionsEditor,
+  RecentNewsEditor,
+  IncidentChartEditor,
 } from "@/components/admin/section-editors";
 import type { Json } from "@/integrations/supabase/types";
 
@@ -88,6 +94,9 @@ const SECTION_TYPES = [
   { value: "countdown", label: "Countdown Timer", icon: <Timer className="h-4 w-4" /> },
   { value: "contact", label: "Contact Info", icon: <Phone className="h-4 w-4" /> },
   { value: "imagetext", label: "Image + Text", icon: <ImageIcon className="h-4 w-4" /> },
+  { value: "quickactions", label: "Quick Actions", icon: <Grid3X3 className="h-4 w-4" /> },
+  { value: "recentnews", label: "Recent News", icon: <Newspaper className="h-4 w-4" /> },
+  { value: "incidentchart", label: "Incident Chart", icon: <PieChart className="h-4 w-4" /> },
 ];
 
 interface SectionEditorProps {
@@ -360,6 +369,53 @@ function SectionEditor({ section, pageId, onUpdate, onDelete, dragControls }: Se
             onButtonTextSoChange={(value) => updateSettings("button_text_so", value)}
             buttonLink={(settings.button_link as string) || ""}
             onButtonLinkChange={(value) => updateSettings("button_link", value)}
+          />
+        );
+      case "quickactions":
+        return (
+          <QuickActionsEditor
+            actions={(settings.actions as Array<{ icon: string; title: string; title_so?: string; description?: string; description_so?: string; link: string; color?: string }>) || []}
+            onChange={(actions) => updateSettings("actions", actions)}
+            columns={(settings.columns as 2 | 3 | 4) || 3}
+            onColumnsChange={(columns) => updateSettings("columns", columns)}
+            style={(settings.style as 'cards' | 'minimal' | 'outlined') || 'cards'}
+            onStyleChange={(style) => updateSettings("style", style)}
+          />
+        );
+      case "recentnews":
+        return (
+          <RecentNewsEditor
+            count={(settings.count as number) || 6}
+            onCountChange={(count) => updateSettings("count", count)}
+            category={(settings.category as string) || ""}
+            onCategoryChange={(category) => updateSettings("category", category)}
+            layout={(settings.layout as 'grid' | 'list' | 'featured') || 'grid'}
+            onLayoutChange={(layout) => updateSettings("layout", layout)}
+            showImages={(settings.show_images as boolean) !== false}
+            onShowImagesChange={(show) => updateSettings("show_images", show)}
+            showExcerpt={(settings.show_excerpt as boolean) !== false}
+            onShowExcerptChange={(show) => updateSettings("show_excerpt", show)}
+            showDate={(settings.show_date as boolean) !== false}
+            onShowDateChange={(show) => updateSettings("show_date", show)}
+            ctaText={(settings.cta_text as string) || ""}
+            onCtaTextChange={(text) => updateSettings("cta_text", text)}
+            ctaTextSo={(settings.cta_text_so as string) || ""}
+            onCtaTextSoChange={(text) => updateSettings("cta_text_so", text)}
+            ctaLink={(settings.cta_link as string) || ""}
+            onCtaLinkChange={(link) => updateSettings("cta_link", link)}
+          />
+        );
+      case "incidentchart":
+        return (
+          <IncidentChartEditor
+            chartType={(settings.chart_type as 'status' | 'type' | 'region' | 'priority' | 'trend') || 'status'}
+            onChartTypeChange={(type) => updateSettings("chart_type", type)}
+            days={(settings.days as number) || 30}
+            onDaysChange={(days) => updateSettings("days", days)}
+            height={(settings.height as number) || 300}
+            onHeightChange={(height) => updateSettings("height", height)}
+            showLegend={(settings.show_legend as boolean) !== false}
+            onShowLegendChange={(show) => updateSettings("show_legend", show)}
           />
         );
       default:
