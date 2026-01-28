@@ -1,89 +1,88 @@
 
-# Display Documents from Page Builder Sections in Voter Guide Card
+# Display Checklist Items from Page Builder Sections in Voter Guide Card
 
 ## Problem
 
-The "Downloadable Documents" card on the Voter Guide page shows "No documents available" even though an admin has uploaded a document via the System Page Section Manager.
+The "Election Day Checklist" card on the Voter Guide page shows "No checklist items available" even though an admin has added checklist items via the System Page Section Manager.
 
-**Root Cause**: The card is querying the `content_items` table (which has no voter_guide documents), but the actual documents are stored in the `page_sections` table as part of a "documents" section type.
+**Root Cause**: The card is querying the `content_items` table (which has no voter_guide checklist items), but the actual checklist is stored in the `page_sections` table as a "checklist" section type.
 
 **Current Data**:
-- `content_items` with `content_type = 'voter_guide'` and `category = 'Documents'`: **0 records**
-- `page_sections` with `section_type = 'documents'` for voter-guide: **1 record** containing a PDF document
+- `content_items` with `content_type = 'voter_guide'` and `category = 'Checklist'`: **0 records**
+- `page_sections` with `section_type = 'checklist'` for voter-guide: **1 record** containing 3 checklist items:
+  - "Valid ID Required"
+  - "Know Your Polling Station"
+  - "Voting Hours"
 
 ---
 
 ## Solution
 
-Modify `VoterGuide.tsx` to fetch and display documents from the system page sections instead of (or in addition to) content_items.
+Modify `VoterGuide.tsx` to extract checklist items from the system page sections instead of querying `content_items`.
 
 ---
 
 ## Implementation
 
-### Option A: Use Documents from Page Builder Sections (Recommended)
-
-The `additionalSections` already contains the documents section data. We should:
-
-1. Extract documents from the documents-type sections in `additionalSections`
-2. Display them in the existing card component
-3. Remove the documents section from `SectionRenderer` output to avoid duplication
-
 ### Changes to VoterGuide.tsx
 
-**1. Extract documents from page sections:**
+**1. Extract checklist items from page sections:**
+
+Similar to how we fixed documents, we'll extract checklist data from `additionalSections`:
 
 ```typescript
-// Extract documents from page sections
-const sectionDocuments = additionalSections
-  .filter(section => section.section_type === 'documents')
+// Extract checklist items from page sections
+const sectionChecklist = additionalSections
+  .filter(section => section.section_type === 'checklist')
   .flatMap(section => {
     const settings = section.settings as Record<string, any>;
-    return (settings?.documents || []).map((doc: any) => ({
-      id: `${section.id}-${doc.title}`,
-      title: doc.title || '',
-      title_so: doc.title_so,
-      description: doc.description,
-      description_so: doc.description_so,
-      file_url: doc.file_url,
-      file_type: doc.file_type,
-      file_size: doc.file_size,
-      source: doc.source,
-      source_so: doc.source_so,
-      source_url: doc.source_url,
+    return (settings?.items || []).map((item: any, index: number) => ({
+      id: `${section.id}-${index}`,
+      text: item.text || '',
+      text_so: item.text_so,
+      description: item.description,
+      description_so: item.description_so,
+      is_required: item.is_required,
     }));
   });
 ```
 
-**2. Update the documents card to use section documents:**
+**2. Update the checklist card to use section data:**
 
-Replace the existing `documents` query usage with `sectionDocuments`:
-- Use `sectionDocuments.length === 0` for empty state
-- Map over `sectionDocuments` for display
-- Add source attribution display below each document
+- Replace `checklistItems` (from query) with `sectionChecklist`
+- Update `checkedItems` state to use index-based keys (matching the extracted IDs)
+- Update progress calculation to use `sectionChecklist.length`
+- Display localized text using `getText()` helper
 
-**3. Filter out documents sections from SectionRenderer:**
+**3. Remove the old content_items query for checklist:**
+
+Delete the `useQuery` for `voter-guide-checklist` since it's no longer needed.
+
+**4. Filter out checklist sections from SectionRenderer:**
+
+Update the filter to exclude both `documents` and `checklist` section types:
 
 ```typescript
 {additionalSections
-  .filter(section => section.section_type !== 'documents')
+  .filter(section => 
+    section.section_type !== 'documents' && 
+    section.section_type !== 'checklist'
+  )
   .map(section => (
     <SectionRenderer key={section.id} section={section} />
   ))}
 ```
 
-**4. Remove the old content_items query for documents** (or keep it as fallback)
-
 ---
 
-## Updated Documents Card Display
+## Updated Checklist Card Display
 
 The card will show:
-- Document icon based on file type
-- Document title (localized)
-- File type and size
-- Source attribution (if provided)
-- Download button
+- Localized checklist item text
+- Optional description below each item
+- Checkbox with check/uncheck interaction
+- Progress bar with completion count
+- Required/important indicator (amber warning icon)
 
 ---
 
@@ -91,7 +90,7 @@ The card will show:
 
 | File | Changes |
 |------|---------|
-| `src/pages/VoterGuide.tsx` | Extract documents from page sections, update card display, filter SectionRenderer |
+| `src/pages/VoterGuide.tsx` | Extract checklist from page sections, update card display, remove old query, filter SectionRenderer |
 
 ---
 
@@ -99,12 +98,14 @@ The card will show:
 
 ```text
 +------------------------------------------+
-| Downloadable Documents                    |
+| Election Day Checklist     2 of 3 completed |
+| [============================--------]    |
 +------------------------------------------+
-| [PDF] Downloadable Documents             |
-| PDF - 643.38 KB                          |
-| Source: PEC                              |
-|                              [Download]  |
+| [✓] Valid ID Required                     |
+| [✓] Know Your Polling Station            |
+|     Find your designated polling station |
+|     using our interactive map...         |
+| [ ] Voting Hours                          |
 +------------------------------------------+
 ```
 
@@ -114,5 +115,5 @@ The card will show:
 
 - **Single file change**: `VoterGuide.tsx`
 - **No database changes**: Uses existing `page_sections` data
-- **Integrates with admin workflow**: Documents added via System Page Section Manager will appear in the card
-- **Optional**: Keep content_items query as fallback for backward compatibility
+- **Integrates with admin workflow**: Checklist items added via System Page Section Manager will appear in the card
+- **Consistent pattern**: Same approach as the documents fix
