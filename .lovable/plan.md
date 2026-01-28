@@ -1,108 +1,210 @@
 
 
-# Enable Public Users to Submit Incidents
+# Add City and Priority Fields to Incident Form
 
-## Problem
+## Overview
 
-Public (unauthenticated) users currently cannot submit incidents through the `/report` page. The submission fails with an RLS policy violation.
+This implementation adds two missing system fields to the incident reporting form:
 
-**Root Cause**: The INSERT operation itself is allowed (via the "Anyone can submit incidents" policy), but the frontend code uses `.select("id")` after insert to retrieve the inserted row's ID. PostgreSQL's RLS blocks this SELECT operation because there's no policy allowing anonymous users to read from the `incidents` table.
-
-```typescript
-// Report.tsx line 210-231
-const { data: incident, error } = await supabase
-  .from("incidents")
-  .insert({ ... })
-  .select("id")  // <-- This SELECT fails due to RLS!
-  .single();
-```
-
-**Evidence from logs**:
-- Error: "new row violates row-level security policy for table 'incidents'"
-- The query shows `RETURNING "public"."incidents"."id"` which requires SELECT privileges
+| Field | Database Column | Form Field Record | Status |
+|-------|-----------------|-------------------|--------|
+| **Priority** | Exists (`priority text DEFAULT 'medium'`) | Missing | Needs form field + renderer |
+| **City** | Missing | Missing | Needs column + form field + renderer |
 
 ---
 
-## Solution
+## Implementation Steps
 
-We have two options:
+### 1. Database Migration
 
-### Option A: Add a SELECT policy for submitted rows (Recommended)
-Allow users to read back rows they just inserted based on tracking code. This is cleaner as it keeps the pattern of returning data from inserts.
-
-### Option B: Modify frontend to not require SELECT after INSERT
-Remove the `.select("id")` call and rely on local tracking code generation. This works but loses the ability to verify the insert succeeded on the server.
-
-**Recommendation**: Option A provides better data integrity and allows the existing code pattern to work.
-
----
-
-## Implementation
-
-### Database Migration
-
-Create an RLS policy that allows anonymous users to SELECT their own submission immediately after inserting. Since we can't identify the user (they're anonymous), we'll allow SELECT for any row by the anon role, but this is safe because:
-1. Public users should use the `incidents_public` view (which excludes PII)
-2. The frontend only needs the `id` field after insert
-3. We can restrict the policy to only allow selecting specific columns
-
-Actually, the cleanest solution is to allow the `RETURNING` clause to work by adding a policy that permits reading the row during the same transaction. However, since PostgreSQL evaluates RLS on the resulting rows, we need a different approach.
-
-**Best approach**: Allow public users to SELECT incidents they just created by using a narrow window. Since we generate tracking codes client-side, we can't use that for RLS. The safest option is:
-
-Add a permissive SELECT policy for anonymous users that allows reading only the `id` column of rows with status 'submitted' that were created very recently (within the last few seconds). But this is complex.
-
-**Simplest secure approach**: Remove `.select()` from the frontend insert and handle it differently.
+Add the `city` column to the `incidents` table and update the `incidents_public` view to include it:
 
 ```sql
--- No database migration needed - we'll modify the frontend instead
+-- Add city column to incidents table
+ALTER TABLE public.incidents
+ADD COLUMN city text;
+
+-- Recreate the public view to include city
+DROP VIEW IF EXISTS public.incidents_public;
+
+CREATE VIEW public.incidents_public AS
+SELECT 
+  id, tracking_code, incident_type, title, description,
+  location, city, region, latitude, longitude,
+  incident_date, incident_time, status, resolution,
+  evidence_files, is_anonymous, created_at, updated_at
+FROM public.incidents;
+
+GRANT SELECT ON public.incidents_public TO anon, authenticated;
 ```
 
-### Frontend Changes
+### 2. Insert System Field Records
 
-Modify `Report.tsx` to not require a SELECT after INSERT:
+Add form field entries for both priority and city to `incident_form_fields`:
 
-1. Generate the incident ID client-side using `crypto.randomUUID()` or remove the need for the ID entirely
-2. Use the tracking code (which is already generated client-side) as the primary reference
-3. For saving form responses, we need the incident ID - we can pass it from the client
+```sql
+-- Priority field (sort_order 2, after incident_type)
+INSERT INTO incident_form_fields (
+  field_type, label, label_so, is_required, is_active, 
+  sort_order, is_system_field, system_field_key, options
+) VALUES (
+  'select', 'Priority', 'Mudnaanta', false, true,
+  2, true, 'priority',
+  '[
+    {"value": "low", "label": "Low", "label_so": "Hoose"},
+    {"value": "medium", "label": "Medium", "label_so": "Dhexe"},
+    {"value": "high", "label": "High", "label_so": "Sare"},
+    {"value": "critical", "label": "Critical", "label_so": "Aad u degdeg ah"}
+  ]'::jsonb
+);
 
-**Updated approach**:
+-- City field (sort_order 4, after region/state)
+INSERT INTO incident_form_fields (
+  field_type, label, label_so, placeholder, placeholder_so,
+  is_required, is_active, sort_order, is_system_field, system_field_key
+) VALUES (
+  'text', 'City', 'Magaalada', 'e.g. Mogadishu, Garoowe', 'Tusaale: Muqdisho, Garoowe',
+  false, true, 4, true, 'city'
+);
+```
 
+### 3. Update SystemFieldRenderer.tsx
+
+Add handlers for both new system fields:
+
+**Priority field** - Select dropdown with 4 priority levels:
 ```typescript
-// Before
-const { data: incident, error } = await supabase
-  .from("incidents")
-  .insert({ ... })
-  .select("id")
-  .single();
+case "priority":
+  return (
+    <div className="space-y-2">
+      <Label>{label}</Label>
+      <Select
+        value={(formData.priority as string) || ""}
+        onValueChange={(value) => setFormData({ ...formData, priority: value })}
+      >
+        <SelectTrigger>
+          <SelectValue placeholder={t('report.form.selectPriority')} />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="low">{t('report.priority.low')}</SelectItem>
+          <SelectItem value="medium">{t('report.priority.medium')}</SelectItem>
+          <SelectItem value="high">{t('report.priority.high')}</SelectItem>
+          <SelectItem value="critical">{t('report.priority.critical')}</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  );
+```
 
-// After - generate ID client-side
-const incidentId = crypto.randomUUID();
+**City field** - Text input:
+```typescript
+case "city":
+  return (
+    <div className="space-y-2">
+      <Label>{label}</Label>
+      <Input
+        type="text"
+        placeholder={t('report.form.cityPlaceholder')}
+        value={(formData.city as string) || ""}
+        onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+        maxLength={100}
+      />
+    </div>
+  );
+```
+
+### 4. Update Report.tsx
+
+**Form state** - Add city and priority to initial state:
+```typescript
+const [formData, setFormData] = useState<Record<string, unknown>>({
+  incidentType: "",
+  priority: "",      // Add
+  city: "",          // Add
+  region: "",
+  location: "",
+  // ... rest unchanged
+});
+```
+
+**Insert statement** - Include new fields:
+```typescript
 const { error } = await supabase
   .from("incidents")
-  .insert({ 
-    id: incidentId,  // Pass client-generated ID
-    ... 
+  .insert({
+    // ... existing fields
+    city: (formData.city as string) || null,
+    priority: (formData.priority as string) || null,
   });
 ```
 
-This works because:
-1. The `incidents` table uses `uuid` for `id` with a default of `gen_random_uuid()`
-2. Passing an explicit `id` will use that instead of generating one
-3. The INSERT policy allows anyone to insert
-4. No SELECT is needed after insert
+**Reset function** - Clear new fields:
+```typescript
+const resetForm = () => {
+  setFormData({
+    // ... existing fields
+    priority: "",
+    city: "",
+  });
+};
+```
+
+### 5. Add Translations
+
+**English (en.json):**
+```json
+{
+  "report": {
+    "form": {
+      "selectPriority": "Select priority level",
+      "cityPlaceholder": "e.g. Mogadishu, Garoowe"
+    },
+    "priority": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "critical": "Critical"
+    }
+  }
+}
+```
+
+**Somali (so.json):**
+```json
+{
+  "report": {
+    "form": {
+      "selectPriority": "Dooro heerka mudnaanta",
+      "cityPlaceholder": "Tusaale: Muqdisho, Garoowe"
+    },
+    "priority": {
+      "low": "Hoose",
+      "medium": "Dhexe",
+      "high": "Sare",
+      "critical": "Aad u degdeg ah"
+    }
+  }
+}
+```
 
 ---
 
-## Security Considerations
+## Updated Form Field Order
 
-| Aspect | Impact |
-|--------|--------|
-| INSERT to incidents | Already allowed via existing policy |
-| Evidence file uploads | Already allowed via existing storage policy |
-| Form responses INSERT | Already allowed via existing policy |
-| No PII exposure | Maintained - public view excludes sensitive fields |
-| No SELECT on base table | Maintained - frontend uses `incidents_public` for lookups |
+| Order | Field | System Key | Type |
+|-------|-------|------------|------|
+| 1 | Incident Type | `incident_type` | System |
+| 2 | **Priority** | `priority` | System (new) |
+| 3 | State | `region` | System |
+| 4 | **City** | `city` | System (new) |
+| 6 | Location/Address | `location` | System |
+| 7 | GPS Location | `gps_coordinates` | System |
+| 8 | Incident Date | `incident_date` | System |
+| 9 | Incident Time | `incident_time` | System |
+| 10 | Description | `description` | System |
+| 11 | Evidence/Photos | `evidence_files` | System |
+| 13 | Submit Anonymously | `is_anonymous` | System |
+| 14-16 | Reporter fields | `reporter_*` | System |
 
 ---
 
@@ -110,16 +212,23 @@ This works because:
 
 | File | Change |
 |------|--------|
-| `src/pages/Report.tsx` | Generate client-side UUID, remove `.select()` from insert |
+| Database Migration | Add `city` column, recreate `incidents_public` view |
+| Database Insert | Add priority and city system field records |
+| `src/components/report/SystemFieldRenderer.tsx` | Add `priority` and `city` case handlers |
+| `src/pages/Report.tsx` | Add fields to state, insert, and reset |
+| `src/i18n/translations/en.json` | Add priority and city translations |
+| `src/i18n/translations/so.json` | Add priority and city translations |
 
 ---
 
 ## Testing Steps
 
-1. Open `/report` in an incognito/private window (not logged in)
-2. Fill out the incident form with test data
-3. Submit the form
-4. Verify success message with tracking code is displayed
-5. Navigate to `/track` and enter the tracking code
-6. Verify the incident details are displayed
+1. Open `/report` page
+2. Verify Priority dropdown appears after Incident Type
+3. Verify City text input appears after State/Region
+4. Fill out form with priority and city values
+5. Submit incident
+6. Verify values stored in `incidents` table
+7. Check `/track` page shows city (via `incidents_public` view)
+8. Test both English and Somali translations
 
