@@ -19,6 +19,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useResourcesPageSettings } from "@/hooks/useSiteSettings";
+import { useSystemPageSections, SYSTEM_PAGE_SLUGS } from "@/hooks/useSystemPageSections";
+import { SectionRenderer } from "@/components/sections";
 
 const categoryIcons: Record<string, React.ElementType> = {
   Laws: Scale,
@@ -33,6 +35,7 @@ export default function Resources() {
   const [searchQuery, setSearchQuery] = useState("");
   const { language } = useLanguage();
   const { data: pageSettings } = useResourcesPageSettings();
+  const { data: additionalSections = [] } = useSystemPageSections(SYSTEM_PAGE_SLUGS.resources);
 
   // Get localized text helper
   const getText = (en: string | undefined, so: string | undefined) => {
@@ -241,6 +244,11 @@ export default function Resources() {
           </a>
         </div>
       </section>
+
+      {/* Additional Sections */}
+      {additionalSections.map(section => (
+        <SectionRenderer key={section.id} section={section} />
+      ))}
     </Layout>
   );
 }

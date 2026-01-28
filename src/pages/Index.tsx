@@ -16,6 +16,8 @@ import { Button } from "@/components/ui/button";
 import { Layout } from "@/components/layout/Layout";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useHomePageSettings } from "@/hooks/useSiteSettings";
+import { useSystemPageSections, SYSTEM_PAGE_SLUGS } from "@/hooks/useSystemPageSections";
+import { SectionRenderer } from "@/components/sections";
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   GraduationCap,
@@ -50,6 +52,7 @@ const quickActionColors: Record<string, string> = {
 export default function Index() {
   const { language } = useLanguage();
   const { data: pageSettings, isLoading } = useHomePageSettings();
+  const { data: additionalSections = [] } = useSystemPageSections(SYSTEM_PAGE_SLUGS.home);
 
   // Helper to get localized text
   const getText = (en: string | undefined, so: string | undefined) => {
@@ -154,6 +157,11 @@ export default function Index() {
           </div>
         </section>
       )}
+
+      {/* Additional Sections from Page Builder */}
+      {additionalSections.map(section => (
+        <SectionRenderer key={section.id} section={section} />
+      ))}
 
       {/* CTA Section */}
       <section className="container-app py-12 lg:py-16">

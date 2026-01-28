@@ -22,6 +22,8 @@ import { Layout } from "@/components/layout/Layout";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useVoterGuidePageSettings } from "@/hooks/useSiteSettings";
+import { useSystemPageSections, SYSTEM_PAGE_SLUGS } from "@/hooks/useSystemPageSections";
+import { SectionRenderer } from "@/components/sections";
 
 // Lazy load the map component to avoid SSR issues with Leaflet
 const PollingStationMap = lazy(() => 
@@ -70,6 +72,7 @@ const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: numbe
 export default function VoterGuide() {
   const { language } = useLanguage();
   const { data: pageSettings } = useVoterGuidePageSettings();
+  const { data: additionalSections = [] } = useSystemPageSections(SYSTEM_PAGE_SLUGS["voter-guide"]);
   const [searchLocation, setSearchLocation] = useState("");
   const [showResults, setShowResults] = useState(false);
   const [checkedItems, setCheckedItems] = useState<Set<string>>(new Set());

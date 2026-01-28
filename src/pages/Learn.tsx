@@ -21,6 +21,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useLearnPageSettings } from "@/hooks/useSiteSettings";
+import { useSystemPageSections, SYSTEM_PAGE_SLUGS } from "@/hooks/useSystemPageSections";
+import { SectionRenderer } from "@/components/sections";
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   BookOpen,
@@ -32,6 +34,7 @@ export default function Learn() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const { t, language } = useLanguage();
   const { data: pageSettings } = useLearnPageSettings();
+  const { data: additionalSections = [] } = useSystemPageSections(SYSTEM_PAGE_SLUGS.learn);
 
   // Get localized text helper
   const getText = (en: string | undefined, so: string | undefined) => {
@@ -229,6 +232,11 @@ export default function Learn() {
           </div>
         )}
       </section>
+
+      {/* Additional Sections */}
+      {additionalSections.map(section => (
+        <SectionRenderer key={section.id} section={section} />
+      ))}
     </Layout>
   );
 }
