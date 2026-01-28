@@ -1,6 +1,6 @@
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Calendar, MapPin, Share2, Loader2, Newspaper } from "lucide-react";
+import { ArrowLeft, Calendar, MapPin, Share2, Loader2, Newspaper, ExternalLink } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Layout } from "@/components/layout/Layout";
@@ -33,6 +33,8 @@ export default function ArticleDetail() {
     const metadata = article?.metadata as Record<string, string | number | boolean | null> | null;
     return {
       region: (metadata?.region as string) || "National",
+      source: (metadata?.source as string) || null,
+      source_url: (metadata?.source_url as string) || null,
     };
   };
 
@@ -172,6 +174,28 @@ export default function ArticleDetail() {
           />
         ) : (
           <p className="text-muted-foreground">No content available.</p>
+        )}
+
+        {/* Source Attribution */}
+        {meta.source && (
+          <div className="mt-8 p-4 bg-muted/50 rounded-lg">
+            <div className="flex items-center gap-2 text-sm">
+              <span className="text-muted-foreground">{t("content.source")}:</span>
+              {meta.source_url ? (
+                <a 
+                  href={meta.source_url} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="text-primary hover:underline inline-flex items-center gap-1"
+                >
+                  {meta.source}
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              ) : (
+                <span className="text-foreground font-medium">{meta.source}</span>
+              )}
+            </div>
+          </div>
         )}
 
         {/* Tags */}

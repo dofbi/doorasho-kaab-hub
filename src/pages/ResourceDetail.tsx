@@ -1,0 +1,221 @@
+import { useParams, Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft, Calendar, Download, ExternalLink, FileText, Loader2 } from "lucide-react";
+import { format } from "date-fns";
+import { Button } from "@/components/ui/button";
+import { Layout } from "@/components/layout/Layout";
+import { supabase } from "@/integrations/supabase/client";
+import { useLanguage } from "@/contexts/LanguageContext";
+
+export default function ResourceDetail() {
+  const { id } = useParams<{ id: string }>();
+  const { t, language } = useLanguage();
+
+  const { data: resource, isLoading, error } = useQuery({
+    queryKey: ["resource", id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("content_items")
+        .select("*")
+        .eq("id", id)
+        .eq("content_type", "resource")
+        .eq("is_published", true)
+        .maybeSingle();
+
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!id,
+  });
+
+  const getMetadata = () => {
+    const metadata = resource?.metadata as Record<string, string | number | boolean | null> | null;
+    return {
+      file_url: (metadata?.file_url as string) || null,
+      file_size: (metadata?.file_size as string) || null,
+      file_type: (metadata?.file_type as string) || null,
+      source: (metadata?.source as string) || null,
+      source_url: (metadata?.source_url as string) || null,
+    };
+  };
+
+  if (isLoading) {
+    return (
+      <Layout>
+        <div className="container-app py-12 flex items-center justify-center min-h-[50vh]">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </Layout>
+    );
+  }
+
+  if (error || !resource) {
+    return (
+      <Layout>
+        <div className="container-app py-12 text-center min-h-[50vh] flex flex-col items-center justify-center">
+          <FileText className="h-12 w-12 text-muted-foreground mb-4" />
+          <h1 className="text-2xl font-bold text-foreground mb-2">
+            {language === "so" ? "Agabka lama helin" : "Resource Not Found"}
+          </h1>
+          <p className="text-muted-foreground mb-6">
+            {language === "so" 
+              ? "Agabka aad raadinaysay ma jiro ama waa la tirtiray." 
+              : "The resource you're looking for doesn't exist or has been removed."}
+          </p>
+          <Button asChild>
+            <Link to="/resources">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              {language === "so" ? "Ku laabo Agabka" : "Back to Resources"}
+            </Link>
+          </Button>
+        </div>
+      </Layout>
+    );
+  }
+
+  const meta = getMetadata();
+  const displayDate = resource.published_at 
+    ? new Date(resource.published_at) 
+    : new Date(resource.created_at);
+
+  return (
+    <Layout>
+      <article className="container-app max-w-4xl py-8 lg:py-12">
+        {/* Back Link */}
+        <Link 
+          to="/resources" 
+          className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors"
+        >
+          <ArrowLeft className="h-4 w-4 mr-1" />
+          {language === "so" ? "Ku laabo Agabka" : "Back to Resources"}
+        </Link>
+
+        {/* Category & Meta */}
+        <div className="flex flex-wrap items-center gap-3 text-sm mb-4">
+          {resource.category && (
+            <span className="px-3 py-1 rounded-full bg-primary/10 text-primary font-medium">
+              {resource.category}
+            </span>
+          )}
+          {meta.file_type && (
+            <span className="px-2 py-0.5 rounded bg-muted text-muted-foreground uppercase text-xs font-medium">
+              {meta.file_type}
+            </span>
+          )}
+          {meta.file_size && (
+            <span className="text-muted-foreground">{meta.file_size}</span>
+          )}
+          <span className="flex items-center gap-1 text-muted-foreground">
+            <Calendar className="h-4 w-4" />
+            {format(displayDate, "MMMM d, yyyy")}
+          </span>
+        </div>
+
+        {/* Title */}
+        <h1 className="text-3xl lg:text-4xl font-bold text-foreground leading-tight mb-4">
+          {resource.title}
+        </h1>
+
+        {/* Excerpt */}
+        {resource.excerpt && (
+          <p className="text-lg text-muted-foreground mb-6 leading-relaxed">
+            {resource.excerpt}
+          </p>
+        )}
+
+        {/* Download Button */}
+        {meta.file_url && (
+          <div className="flex items-center gap-3 mb-8 pb-6 border-b border-border">
+            <Button asChild>
+              <a href={meta.file_url} download>
+                <Download className="h-4 w-4 mr-2" />
+                {language === "so" ? "Soo Degso" : "Download"}
+              </a>
+            </Button>
+            <Button variant="outline" asChild>
+              <a href={meta.file_url} target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="h-4 w-4 mr-2" />
+                {language === "so" ? "Fur Daaqad Cusub" : "Open in New Tab"}
+              </a>
+            </Button>
+          </div>
+        )}
+
+        {/* Featured Image */}
+        {resource.featured_image && (
+          <div className="mb-8 rounded-xl overflow-hidden">
+            <img
+              src={resource.featured_image}
+              alt={resource.title}
+              className="w-full h-auto max-h-[400px] object-cover"
+            />
+          </div>
+        )}
+
+        {/* Resource Body */}
+        {resource.body ? (
+          <div
+            className="prose prose-lg dark:prose-invert max-w-none
+              prose-headings:font-bold prose-headings:text-foreground
+              prose-p:text-muted-foreground prose-p:leading-relaxed
+              prose-a:text-primary prose-a:no-underline hover:prose-a:underline
+              prose-strong:text-foreground
+              prose-img:rounded-lg prose-img:shadow-md
+              prose-blockquote:border-l-primary prose-blockquote:bg-muted/50 prose-blockquote:py-1 prose-blockquote:px-4 prose-blockquote:rounded-r-lg
+              prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm
+              prose-ul:text-muted-foreground prose-ol:text-muted-foreground
+              prose-li:marker:text-primary"
+            dangerouslySetInnerHTML={{ __html: resource.body }}
+          />
+        ) : (
+          <div className="text-center py-8 bg-muted/30 rounded-lg">
+            <FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground/50" />
+            <p className="text-muted-foreground">
+              {language === "so" 
+                ? "Fadlan soo degso faylka si aad u aragto nuxurka." 
+                : "Please download the file to view its contents."}
+            </p>
+          </div>
+        )}
+
+        {/* Source Attribution */}
+        {meta.source && (
+          <div className="mt-8 p-4 bg-muted/50 rounded-lg">
+            <div className="flex items-center gap-2 text-sm">
+              <span className="text-muted-foreground">{t("content.source")}:</span>
+              {meta.source_url ? (
+                <a 
+                  href={meta.source_url} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="text-primary hover:underline inline-flex items-center gap-1"
+                >
+                  {meta.source}
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              ) : (
+                <span className="text-foreground font-medium">{meta.source}</span>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Tags */}
+        {resource.tags && resource.tags.length > 0 && (
+          <div className="mt-12 pt-6 border-t border-border">
+            <div className="flex flex-wrap gap-2">
+              <span className="text-sm text-muted-foreground mr-2">
+                {language === "so" ? "Calaamadaha:" : "Tags:"}
+              </span>
+              {resource.tags.map((tag) => (
+                <span key={tag} className="px-2 py-1 bg-muted rounded text-sm text-muted-foreground">
+                  {tag}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+      </article>
+    </Layout>
+  );
+}
