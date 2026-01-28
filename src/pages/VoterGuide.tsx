@@ -543,6 +543,11 @@ export default function VoterGuide() {
           </div>
         </div>
       </section>
+
+      {/* Additional Sections from Page Builder */}
+      {additionalSections.map(section => (
+        <SectionRenderer key={section.id} section={section} />
+      ))}
     </Layout>
   );
 }
