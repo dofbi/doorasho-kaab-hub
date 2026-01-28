@@ -558,6 +558,12 @@ export default function AdminIncidentDetail() {
                     {incident.region?.replace("_", " ") || "Not specified"}
                   </p>
                 </div>
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">City</p>
+                  <p className="text-sm font-medium text-foreground">
+                    {incident.city || "Not specified"}
+                  </p>
+                </div>
                 <div className="flex items-start gap-2">
                   <MapPin className="h-4 w-4 text-muted-foreground mt-0.5" />
                   <div>
