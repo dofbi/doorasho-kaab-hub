@@ -76,8 +76,27 @@ const handler = async (req: Request): Promise<Response> => {
       });
     }
 
-    if (password.length < 6) {
-      return new Response(JSON.stringify({ error: "Password must be at least 6 characters" }), {
+    // Email format validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return new Response(JSON.stringify({ error: "Invalid email format" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Password complexity requirements: min 8 chars, uppercase, lowercase, and number
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
+    if (!passwordRegex.test(password)) {
+      return new Response(JSON.stringify({ error: "Password must be at least 8 characters with uppercase, lowercase, and numbers" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Validate fullName length and content
+    if (fullName && (fullName.length > 100 || !/^[\p{L}\s'-]*$/u.test(fullName))) {
+      return new Response(JSON.stringify({ error: "Invalid name format or too long (max 100 characters)" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
