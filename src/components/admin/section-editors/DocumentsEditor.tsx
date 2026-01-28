@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,7 +12,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Trash2, GripVertical } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+import { Plus, Trash2, GripVertical, Upload, Loader2, FileCheck } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 interface Document {
   title: string;
@@ -55,6 +59,10 @@ export function DocumentsEditor({
   showSource,
   onShowSourceChange,
 }: DocumentsEditorProps) {
+  const { toast } = useToast();
+  const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
+
   const addDocument = () => {
     onChange([
       ...documents,
@@ -75,6 +83,66 @@ export function DocumentsEditor({
   const detectFileType = (url: string): string => {
     const extension = url.split('.').pop()?.toLowerCase() || '';
     return extension;
+  };
+
+  const formatFileSize = (bytes: number): string => {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  };
+
+  const handleFileUpload = async (index: number, file: File) => {
+    setUploadingIndex(index);
+    setUploadProgress(0);
+
+    try {
+      const fileExt = file.name.split('.').pop()?.toLowerCase() || '';
+      const fileName = `${crypto.randomUUID()}.${fileExt}`;
+      const filePath = `documents/${fileName}`;
+
+      // Simulate progress for better UX
+      const progressInterval = setInterval(() => {
+        setUploadProgress(prev => Math.min(prev + 10, 90));
+      }, 100);
+
+      const { error: uploadError } = await supabase.storage
+        .from('content-files')
+        .upload(filePath, file);
+
+      clearInterval(progressInterval);
+
+      if (uploadError) throw uploadError;
+
+      const { data: urlData } = supabase.storage
+        .from('content-files')
+        .getPublicUrl(filePath);
+
+      setUploadProgress(100);
+
+      updateDocument(index, {
+        file_url: urlData.publicUrl,
+        file_type: fileExt,
+        file_size: formatFileSize(file.size),
+        title: documents[index].title || file.name.replace(/\.[^/.]+$/, ""),
+      });
+
+      toast({
+        title: "File uploaded",
+        description: `${file.name} uploaded successfully.`,
+      });
+    } catch (error) {
+      console.error('Upload error:', error);
+      toast({
+        title: "Upload failed",
+        description: "Failed to upload file. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setUploadingIndex(null);
+      setUploadProgress(0);
+    }
   };
 
   return (
@@ -243,28 +311,59 @@ export function DocumentsEditor({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <div className="md:col-span-2 space-y-2">
-                <Label>File URL</Label>
-                <Input
-                  value={doc.file_url}
-                  onChange={(e) => {
-                    const url = e.target.value;
-                    updateDocument(index, { 
-                      file_url: url,
-                      file_type: detectFileType(url)
-                    });
-                  }}
-                  placeholder="https://... or storage URL"
-                />
-              </div>
+            <div className="grid grid-cols-1 gap-3">
+              {/* File Upload Section */}
               <div className="space-y-2">
-                <Label>File Size</Label>
-                <Input
-                  value={doc.file_size || ""}
-                  onChange={(e) => updateDocument(index, { file_size: e.target.value })}
-                  placeholder="e.g., 2.5 MB"
-                />
+                <Label>Upload File</Label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    type="file"
+                    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
+                    className="flex-1"
+                    disabled={uploadingIndex === index}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        handleFileUpload(index, file);
+                      }
+                    }}
+                  />
+                  {uploadingIndex === index && (
+                    <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                  )}
+                  {doc.file_url && uploadingIndex !== index && (
+                    <FileCheck className="h-4 w-4 text-green-500" />
+                  )}
+                </div>
+                {uploadingIndex === index && (
+                  <Progress value={uploadProgress} className="h-2" />
+                )}
+              </div>
+
+              {/* File URL (manual entry or auto-filled from upload) */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div className="md:col-span-2 space-y-2">
+                  <Label>File URL</Label>
+                  <Input
+                    value={doc.file_url}
+                    onChange={(e) => {
+                      const url = e.target.value;
+                      updateDocument(index, { 
+                        file_url: url,
+                        file_type: detectFileType(url)
+                      });
+                    }}
+                    placeholder="https://... or upload a file above"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>File Size</Label>
+                  <Input
+                    value={doc.file_size || ""}
+                    onChange={(e) => updateDocument(index, { file_size: e.target.value })}
+                    placeholder="e.g., 2.5 MB"
+                  />
+                </div>
               </div>
             </div>
 
