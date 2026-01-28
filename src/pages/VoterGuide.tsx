@@ -114,21 +114,20 @@ export default function VoterGuide() {
       }));
     });
 
-  // Fetch checklist items
-  const { data: checklistItems, isLoading: loadingChecklist } = useQuery({
-    queryKey: ["voter-guide-checklist"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("content_items")
-        .select("id, title, excerpt, category, metadata")
-        .eq("content_type", "voter_guide")
-        .eq("category", "Checklist")
-        .eq("is_published", true)
-        .order("created_at", { ascending: true });
-      if (error) throw error;
-      return data as VoterGuideItem[];
-    },
-  });
+  // Extract checklist items from page sections (checklist added via System Page Section Manager)
+  const sectionChecklist = additionalSections
+    .filter(section => section.section_type === 'checklist')
+    .flatMap(section => {
+      const settings = section.settings as Record<string, any>;
+      return (settings?.items || []).map((item: any, index: number) => ({
+        id: `${section.id}-${index}`,
+        text: item.text || '',
+        text_so: item.text_so,
+        description: item.description,
+        description_so: item.description_so,
+        is_required: item.is_required,
+      }));
+    });
 
   // Fetch polling stations
   const { data: pollingStations, isLoading: loadingStations } = useQuery({
@@ -468,57 +467,62 @@ export default function VoterGuide() {
           <div className="card-elevated p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-bold text-foreground">{t("voterGuide.electionDayChecklist")}</h2>
-              {checklistItems && checklistItems.length > 0 && (
+              {sectionChecklist.length > 0 && (
                 <span className="text-sm text-muted-foreground">
-                  {checkedItems.size === checklistItems.length 
+                  {checkedItems.size === sectionChecklist.length 
                     ? t("voterGuide.checklistComplete")
                     : t("voterGuide.checklistProgress")
                         .replace("{checked}", String(checkedItems.size))
-                        .replace("{total}", String(checklistItems.length))
+                        .replace("{total}", String(sectionChecklist.length))
                   }
                 </span>
               )}
             </div>
-            {checklistItems && checklistItems.length > 0 && (
+            {sectionChecklist.length > 0 && (
               <div className="mb-6">
                 <Progress 
-                  value={(checkedItems.size / checklistItems.length) * 100} 
+                  value={(checkedItems.size / sectionChecklist.length) * 100} 
                   className="h-2"
                 />
               </div>
             )}
-            {loadingChecklist ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-              </div>
-            ) : checklistItems?.length === 0 ? (
+            {sectionChecklist.length === 0 ? (
               <p className="text-muted-foreground">{t("voterGuide.noChecklistItems")}</p>
             ) : (
               <div className="space-y-3">
-                {checklistItems?.map((item) => (
-                  <label 
-                    key={item.id} 
-                    className="flex items-center gap-3 cursor-pointer group"
-                    onClick={() => toggleCheckItem(item.id)}
-                  >
-                    <div className={`h-6 w-6 rounded-full border-2 transition-colors flex items-center justify-center ${
-                      checkedItems.has(item.id) 
-                        ? "border-primary bg-primary" 
-                        : "border-border group-hover:border-primary"
-                    }`}>
-                      <CheckCircle2 className={`h-4 w-4 transition-opacity ${
+                {sectionChecklist.map((item) => {
+                  const itemText = getText(item.text, item.text_so);
+                  const itemDescription = getText(item.description, item.description_so);
+                  return (
+                    <div 
+                      key={item.id} 
+                      className="flex items-start gap-3 cursor-pointer group"
+                      onClick={() => toggleCheckItem(item.id)}
+                    >
+                      <div className={`h-6 w-6 rounded-full border-2 transition-colors flex items-center justify-center flex-shrink-0 mt-0.5 ${
                         checkedItems.has(item.id) 
-                          ? "text-primary-foreground opacity-100" 
-                          : "text-primary opacity-0 group-hover:opacity-50"
-                      }`} />
+                          ? "border-primary bg-primary" 
+                          : "border-border group-hover:border-primary"
+                      }`}>
+                        <CheckCircle2 className={`h-4 w-4 transition-opacity ${
+                          checkedItems.has(item.id) 
+                            ? "text-primary-foreground opacity-100" 
+                            : "text-primary opacity-0 group-hover:opacity-50"
+                        }`} />
+                      </div>
+                      <div className="flex-1">
+                        <span className={`text-foreground ${
+                          checkedItems.has(item.id) ? "line-through text-muted-foreground" : ""
+                        }`}>
+                          {itemText}
+                        </span>
+                        {itemDescription && (
+                          <p className="text-sm text-muted-foreground mt-1">{itemDescription}</p>
+                        )}
+                      </div>
                     </div>
-                    <span className={`text-foreground ${
-                      checkedItems.has(item.id) ? "line-through text-muted-foreground" : ""
-                    }`}>
-                      {item.title}
-                    </span>
-                  </label>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -580,9 +584,9 @@ export default function VoterGuide() {
         </div>
       </section>
 
-      {/* Additional Sections from Page Builder (excluding documents which are shown in the card above) */}
+      {/* Additional Sections from Page Builder (excluding documents and checklist which are shown in the cards above) */}
       {additionalSections
-        .filter(section => section.section_type !== 'documents')
+        .filter(section => section.section_type !== 'documents' && section.section_type !== 'checklist')
         .map(section => (
           <SectionRenderer key={section.id} section={section} />
         ))}
