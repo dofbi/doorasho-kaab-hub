@@ -8,7 +8,20 @@ import { Link } from "react-router-dom";
 import { WidgetRenderer } from "@/components/widgets/WidgetRenderer";
 import { useSectionWidgets } from "@/hooks/useWidgets";
 import type { Widget } from "@/hooks/useWidgets";
-import { TestimonialsSection, TeamSection, FeaturesSection, StatsSection } from "@/components/sections";
+import { 
+  TestimonialsSection, 
+  TeamSection, 
+  FeaturesSection, 
+  StatsSection,
+  AccordionSection,
+  TimelineSection,
+  PricingSection,
+  LogoCarouselSection,
+  CardGridSection,
+  CountdownSection,
+  ContactInfoSection,
+  ImageTextSection,
+} from "@/components/sections";
 
 interface SectionSettings {
   background_image?: string;
@@ -26,6 +39,39 @@ interface SectionSettings {
   features?: Array<{ title: string; title_so?: string; description: string; description_so?: string; icon?: string }>;
   stats?: Array<{ value: string; value_so?: string; label: string; label_so?: string }>;
   columns?: number;
+  // Accordion
+  items?: Array<{ question: string; question_so?: string; answer: string; answer_so?: string }>;
+  allow_multiple?: boolean;
+  // Timeline
+  events?: Array<{ date: string; date_so?: string; title: string; title_so?: string; description: string; description_so?: string; icon?: string }>;
+  layout?: 'vertical' | 'horizontal' | 'side-by-side' | 'stacked' | 'left' | 'right';
+  // Pricing
+  tiers?: Array<{ name: string; name_so?: string; price: string; price_so?: string; description: string; description_so?: string; features: string[]; features_so?: string[]; button_text: string; button_text_so?: string; button_link: string; is_featured?: boolean }>;
+  // Logos
+  logos?: Array<{ url: string; alt: string; alt_so?: string; link?: string }>;
+  grayscale?: boolean;
+  // Cards
+  cards?: Array<{ title: string; title_so?: string; description: string; description_so?: string; image?: string; link?: string; link_text?: string; link_text_so?: string }>;
+  card_style?: 'shadow' | 'border' | 'flat';
+  // Countdown
+  target_date?: string;
+  event_name?: string;
+  event_name_so?: string;
+  show_seconds?: boolean;
+  // Contact
+  email?: string;
+  phone?: string;
+  address?: string;
+  address_so?: string;
+  hours?: string;
+  hours_so?: string;
+  website?: string;
+  map_embed_url?: string;
+  // Image + Text
+  image_url?: string;
+  image_alt?: string;
+  image_alt_so?: string;
+  image_position?: 'left' | 'right';
 }
 
 function HeroSection({ 
@@ -285,10 +331,34 @@ export default function DynamicPage() {
             sectionContent = <TeamSection key={section.id} title={title} content={content} settings={settings} />;
             break;
           case 'features':
-            sectionContent = <FeaturesSection key={section.id} title={title} content={content} settings={settings} />;
+            sectionContent = <FeaturesSection key={section.id} title={title} content={content} settings={{ ...settings, layout: settings.layout as 'grid' | 'list' | 'cards' | 'steps' | undefined }} />;
             break;
           case 'stats':
             sectionContent = <StatsSection key={section.id} title={title} content={content} settings={settings} />;
+            break;
+          case 'accordion':
+            sectionContent = <AccordionSection key={section.id} title={title} content={content} settings={settings} />;
+            break;
+          case 'timeline':
+            sectionContent = <TimelineSection key={section.id} title={title} content={content} settings={{ ...settings, layout: settings.layout as 'vertical' | 'horizontal' | undefined }} />;
+            break;
+          case 'pricing':
+            sectionContent = <PricingSection key={section.id} title={title} content={content} settings={settings} />;
+            break;
+          case 'logos':
+            sectionContent = <LogoCarouselSection key={section.id} title={title} content={content} settings={settings} />;
+            break;
+          case 'cards':
+            sectionContent = <CardGridSection key={section.id} title={title} content={content} settings={settings} />;
+            break;
+          case 'countdown':
+            sectionContent = <CountdownSection key={section.id} title={title} content={content} settings={settings} />;
+            break;
+          case 'contact':
+            sectionContent = <ContactInfoSection key={section.id} title={title} content={content} settings={{ ...settings, layout: settings.layout as 'side-by-side' | 'stacked' | undefined }} />;
+            break;
+          case 'imagetext':
+            sectionContent = <ImageTextSection key={section.id} title={title} content={content} settings={settings} />;
             break;
           default:
             sectionContent = null;

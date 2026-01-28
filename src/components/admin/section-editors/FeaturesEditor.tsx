@@ -5,6 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Plus, Trash2, GripVertical } from "lucide-react";
 
 interface Feature {
@@ -18,6 +19,16 @@ interface Feature {
 interface FeaturesEditorProps {
   features: Feature[];
   onChange: (features: Feature[]) => void;
+  layout?: 'grid' | 'list' | 'cards' | 'steps';
+  onLayoutChange?: (layout: 'grid' | 'list' | 'cards' | 'steps') => void;
+  columns?: number;
+  onColumnsChange?: (columns: number) => void;
+  iconStyle?: 'circle' | 'square' | 'outline' | 'none';
+  onIconStyleChange?: (style: 'circle' | 'square' | 'outline' | 'none') => void;
+  showDescription?: boolean;
+  onShowDescriptionChange?: (show: boolean) => void;
+  cardStyle?: 'shadow' | 'border' | 'flat';
+  onCardStyleChange?: (style: 'shadow' | 'border' | 'flat') => void;
 }
 
 const ICON_OPTIONS = [
@@ -26,7 +37,20 @@ const ICON_OPTIONS = [
   "Database", "Cloud", "Code", "Smartphone", "Monitor", "Mail", "MessageCircle", "Bell"
 ];
 
-export function FeaturesEditor({ features, onChange }: FeaturesEditorProps) {
+export function FeaturesEditor({ 
+  features, 
+  onChange,
+  layout,
+  onLayoutChange,
+  columns,
+  onColumnsChange,
+  iconStyle,
+  onIconStyleChange,
+  showDescription,
+  onShowDescriptionChange,
+  cardStyle,
+  onCardStyleChange,
+}: FeaturesEditorProps) {
   const addFeature = () => {
     onChange([...features, { title: "", title_so: "", description: "", description_so: "", icon: "Star" }]);
   };
@@ -49,6 +73,94 @@ export function FeaturesEditor({ features, onChange }: FeaturesEditorProps) {
           Add Feature
         </Button>
       </div>
+
+      {/* Layout Options */}
+      {(onLayoutChange || onColumnsChange || onIconStyleChange || onCardStyleChange) && (
+        <Card>
+          <CardContent className="p-4 space-y-4">
+            <Label className="text-sm font-medium">Display Options</Label>
+            <div className="grid grid-cols-2 gap-4">
+              {onLayoutChange && (
+                <div className="space-y-2">
+                  <Label className="text-xs text-muted-foreground">Layout</Label>
+                  <Select value={layout || 'grid'} onValueChange={(value) => onLayoutChange(value as 'grid' | 'list' | 'cards' | 'steps')}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="grid">Grid</SelectItem>
+                      <SelectItem value="list">List</SelectItem>
+                      <SelectItem value="cards">Cards</SelectItem>
+                      <SelectItem value="steps">Steps</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              {onColumnsChange && (
+                <div className="space-y-2">
+                  <Label className="text-xs text-muted-foreground">Columns</Label>
+                  <Select value={String(columns || 3)} onValueChange={(value) => onColumnsChange(Number(value))}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="2">2 Columns</SelectItem>
+                      <SelectItem value="3">3 Columns</SelectItem>
+                      <SelectItem value="4">4 Columns</SelectItem>
+                      <SelectItem value="6">6 Columns</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              {onIconStyleChange && (
+                <div className="space-y-2">
+                  <Label className="text-xs text-muted-foreground">Icon Style</Label>
+                  <Select value={iconStyle || 'circle'} onValueChange={(value) => onIconStyleChange(value as 'circle' | 'square' | 'outline' | 'none')}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="circle">Circle</SelectItem>
+                      <SelectItem value="square">Square</SelectItem>
+                      <SelectItem value="outline">Outline</SelectItem>
+                      <SelectItem value="none">No Icon</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              {onCardStyleChange && (
+                <div className="space-y-2">
+                  <Label className="text-xs text-muted-foreground">Card Style</Label>
+                  <Select value={cardStyle || 'shadow'} onValueChange={(value) => onCardStyleChange(value as 'shadow' | 'border' | 'flat')}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="shadow">Shadow</SelectItem>
+                      <SelectItem value="border">Border</SelectItem>
+                      <SelectItem value="flat">Flat</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+            </div>
+
+            {onShowDescriptionChange && (
+              <div className="flex items-center space-x-2 pt-2">
+                <Switch
+                  id="show-description"
+                  checked={showDescription !== false}
+                  onCheckedChange={onShowDescriptionChange}
+                />
+                <Label htmlFor="show-description" className="text-sm">Show descriptions</Label>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {features.length === 0 ? (
         <p className="text-sm text-muted-foreground text-center py-4">

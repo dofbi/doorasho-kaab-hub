@@ -30,6 +30,12 @@ import {
   Users,
   FileQuestion,
   Sparkles,
+  Calendar,
+  Building2,
+  DollarSign,
+  FolderOpen,
+  Newspaper,
+  GraduationCap,
 } from "lucide-react";
 import { usePages, useCreatePage, useDeletePage, useUpdatePage, useDuplicatePage, useCreatePageSection, type Page, type PageInsert, type PageSectionInsert } from "@/hooks/usePages";
 import { format } from "date-fns";
@@ -144,6 +150,80 @@ const PAGE_TEMPLATES: PageTemplate[] = [
       { section_type: "gallery", title: "Recent Projects", sort_order: 1, is_visible: true, settings: { images: "" } },
       { section_type: "testimonials", title: "Client Feedback", content: "", sort_order: 2, is_visible: true, settings: { testimonials: [{ quote: "Exceeded our expectations!", author: "Client Name", role: "Company" }] } },
       { section_type: "cta", title: "Start Your Project", content: "Let's create something amazing together", sort_order: 3, is_visible: true, settings: {} },
+    ],
+  },
+  {
+    id: "event",
+    name: "Event Page",
+    description: "Countdown, schedule, and event details",
+    icon: <Calendar className="h-6 w-6" />,
+    sections: [
+      { section_type: "hero", title: "Event Name", content: "Join us for this special event", sort_order: 0, is_visible: true, settings: {} },
+      { section_type: "countdown", title: "Event Starts In", content: "", sort_order: 1, is_visible: true, settings: { target_date: "", event_name: "The Big Event", show_seconds: true } },
+      { section_type: "features", title: "Event Highlights", content: "What to expect", sort_order: 2, is_visible: true, settings: { features: [{ title: "Keynote Speakers", description: "Industry experts sharing insights", icon: "Users" }, { title: "Workshops", description: "Hands-on learning sessions", icon: "Target" }, { title: "Networking", description: "Connect with peers", icon: "MessageCircle" }] } },
+      { section_type: "gallery", title: "Past Events", content: "", sort_order: 3, is_visible: true, settings: { images: "" } },
+      { section_type: "cta", title: "Register Now", content: "Secure your spot today", sort_order: 4, is_visible: true, settings: {} },
+    ],
+  },
+  {
+    id: "organization",
+    name: "Organization",
+    description: "NGO or institution profile page",
+    icon: <Building2 className="h-6 w-6" />,
+    sections: [
+      { section_type: "hero", title: "About Our Organization", content: "Making a difference since...", sort_order: 0, is_visible: true, settings: {} },
+      { section_type: "stats", title: "Our Impact", content: "", sort_order: 1, is_visible: true, settings: { stats: [{ value: "10K+", label: "People Helped" }, { value: "50+", label: "Projects" }, { value: "15", label: "Years of Service" }, { value: "100+", label: "Partners" }] } },
+      { section_type: "timeline", title: "Our Journey", content: "Key milestones", sort_order: 2, is_visible: true, settings: { events: [{ date: "2010", title: "Founded", description: "Organization established", icon: "Flag" }, { date: "2015", title: "Expansion", description: "Opened new offices", icon: "MapPin" }, { date: "2020", title: "Milestone", description: "Reached 10,000 beneficiaries", icon: "Award" }], layout: "vertical" } },
+      { section_type: "team", title: "Leadership Team", content: "Meet the people behind our mission", sort_order: 3, is_visible: true, settings: { members: [{ name: "Director", role: "Executive Director", image: "", bio: "Leading our organization" }] } },
+      { section_type: "testimonials", title: "Impact Stories", content: "", sort_order: 4, is_visible: true, settings: { testimonials: [{ quote: "This organization changed my life", author: "Beneficiary", role: "Community Member" }] } },
+    ],
+  },
+  {
+    id: "pricing",
+    name: "Pricing Page",
+    description: "Service tiers and pricing",
+    icon: <DollarSign className="h-6 w-6" />,
+    sections: [
+      { section_type: "hero", title: "Simple, Transparent Pricing", content: "Choose the plan that's right for you", sort_order: 0, is_visible: true, settings: {} },
+      { section_type: "pricing", title: "", content: "", sort_order: 1, is_visible: true, settings: { tiers: [{ name: "Basic", price: "$9/month", description: "For individuals", features: ["Feature 1", "Feature 2", "Feature 3"], button_text: "Get Started", button_link: "#", is_featured: false }, { name: "Pro", price: "$29/month", description: "For teams", features: ["All Basic features", "Feature 4", "Feature 5", "Priority support"], button_text: "Get Started", button_link: "#", is_featured: true }, { name: "Enterprise", price: "Custom", description: "For organizations", features: ["All Pro features", "Custom integrations", "Dedicated support"], button_text: "Contact Us", button_link: "/contact", is_featured: false }] } },
+      { section_type: "features", title: "All Plans Include", content: "", sort_order: 2, is_visible: true, settings: { features: [{ title: "24/7 Support", description: "Always here to help", icon: "Clock" }, { title: "Secure", description: "Enterprise-grade security", icon: "Shield" }, { title: "Updates", description: "Regular feature updates", icon: "Zap" }] } },
+      { section_type: "accordion", title: "Frequently Asked Questions", content: "", sort_order: 3, is_visible: true, settings: { items: [{ question: "Can I cancel anytime?", answer: "Yes, you can cancel your subscription at any time." }, { question: "Is there a free trial?", answer: "Yes, all plans come with a 14-day free trial." }], allow_multiple: false } },
+      { section_type: "cta", title: "Ready to Get Started?", content: "Join thousands of satisfied customers", sort_order: 4, is_visible: true, settings: {} },
+    ],
+  },
+  {
+    id: "resources",
+    name: "Resources Hub",
+    description: "Document library or resource center",
+    icon: <FolderOpen className="h-6 w-6" />,
+    sections: [
+      { section_type: "hero", title: "Resource Center", content: "Find guides, documents, and helpful materials", sort_order: 0, is_visible: true, settings: {} },
+      { section_type: "cards", title: "Featured Resources", content: "Popular downloads and guides", sort_order: 1, is_visible: true, settings: { cards: [{ title: "Getting Started Guide", description: "Everything you need to know", image: "", link: "#", link_text: "Download" }, { title: "Best Practices", description: "Tips from experts", image: "", link: "#", link_text: "Read More" }, { title: "Case Studies", description: "Real-world examples", image: "", link: "#", link_text: "Explore" }], columns: 3, card_style: "shadow" } },
+      { section_type: "cta", title: "Need Help?", content: "Our team is here to assist you", sort_order: 2, is_visible: true, settings: {} },
+    ],
+  },
+  {
+    id: "news",
+    name: "News/Blog Home",
+    description: "News landing page with categories",
+    icon: <Newspaper className="h-6 w-6" />,
+    sections: [
+      { section_type: "hero", title: "Latest News & Updates", content: "Stay informed with our latest articles", sort_order: 0, is_visible: true, settings: {} },
+      { section_type: "content", title: "Recent Articles", content: "<p>Add a news widget or recent posts here</p>", sort_order: 1, is_visible: true, settings: {} },
+      { section_type: "cta", title: "Subscribe to Our Newsletter", content: "Get updates delivered to your inbox", sort_order: 2, is_visible: true, settings: {} },
+    ],
+  },
+  {
+    id: "civic",
+    name: "Civic Education",
+    description: "Learning and education page",
+    icon: <GraduationCap className="h-6 w-6" />,
+    sections: [
+      { section_type: "hero", title: "Civic Education", content: "Learn about your rights and responsibilities", sort_order: 0, is_visible: true, settings: {} },
+      { section_type: "video", title: "Watch & Learn", content: "", sort_order: 1, is_visible: true, settings: { video_url: "" } },
+      { section_type: "features", title: "Topics Covered", content: "", sort_order: 2, is_visible: true, settings: { features: [{ title: "Voting Rights", description: "Understanding the electoral process", icon: "Vote" }, { title: "Government Structure", description: "How institutions work", icon: "Building" }, { title: "Civic Participation", description: "Ways to get involved", icon: "Users" }] } },
+      { section_type: "stats", title: "Impact", content: "", sort_order: 3, is_visible: true, settings: { stats: [{ value: "5000+", label: "Citizens Educated" }, { value: "100+", label: "Workshops Held" }, { value: "50", label: "Communities Reached" }] } },
+      { section_type: "cta", title: "Start Learning", content: "Access our free courses and materials", sort_order: 4, is_visible: true, settings: {} },
     ],
   },
 ];
