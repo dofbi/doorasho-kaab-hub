@@ -1,66 +1,80 @@
 
-
-# Make GPS Location Field Required
+# Add Resource Details Field to Resource Form
 
 ## Overview
 
-This change will make the GPS Location field mandatory in the incident reporting form. Users will need to capture their GPS location before submitting a report.
+The resource form in the admin panel is missing a "Resource Details" field. While news articles and courses have a rich text editor for their body content, resources only have the document upload section without any way to add detailed content.
+
+This is problematic because:
+- The `body` field exists in the database schema
+- The `ResourceDetail.tsx` page already renders `resource.body` content
+- But admins have no way to enter this content through the form
 
 ---
 
-## Implementation Steps
+## Current State
 
-### 1. Database Update
+| Content Type | Has Body/Details Field | UI Component |
+|--------------|------------------------|--------------|
+| News | Yes | RichTextEditor under "Article Details" |
+| Course | Yes | Textarea under "Course Details" |
+| **Resource** | **No** | Only "Document Upload" |
+| Voter Guide | No | Only "Document Upload" |
 
-Update the `incident_form_fields` table to mark GPS as required:
+---
 
-```sql
-UPDATE incident_form_fields
-SET is_required = true
-WHERE system_field_key = 'gps_coordinates';
-```
+## Solution
 
-### 2. Add Validation Logic
+Add a "Resource Details" section to the resource form with a rich text editor, similar to how news articles work.
 
-In `src/pages/Report.tsx`, add GPS validation in the `validateCurrentStep` function:
+### Implementation
 
-```typescript
-if (key === "gps_coordinates" && !coordinates) {
-  newErrors.gps_coordinates = t('report.validation.gpsRequired');
-}
-```
+In `src/pages/admin/ContentForm.tsx`, add a new Card section for resources that includes:
 
-### 3. Update GPS Field UI
-
-In `src/components/report/SystemFieldRenderer.tsx`, update the GPS field to show:
-- Required indicator (*) on the label
-- Error message when validation fails
+1. **Resource Details Card** with a RichTextEditor for the `body` field
+2. Place it after the "Document Upload" section
 
 ```typescript
-case "gps_coordinates":
-  return (
-    <div className="space-y-2">
-      <Label className={cn(field.is_required && "after:content-['*'] after:ml-0.5 after:text-destructive")}>
-        {label}
-      </Label>
-      {/* ... existing GPS UI ... */}
-      {errors.gps_coordinates && (
-        <p className="text-sm text-destructive">{errors.gps_coordinates}</p>
-      )}
-    </div>
-  );
-```
+{contentType === "resource" && (
+  <>
+    {/* Existing Document Upload Card */}
+    <Card>
+      <CardHeader>
+        <CardTitle>Document Upload</CardTitle>
+      </CardHeader>
+      {/* ... existing upload code ... */}
+    </Card>
 
-### 4. Add Translations
-
-**English (en.json):**
-```json
-"gpsRequired": "GPS location is required. Please use the button to capture your location."
-```
-
-**Somali (so.json):**
-```json
-"gpsRequired": "Goobta GPS waa loo baahan yahay. Fadlan isticmaal batoonka si aad u qabato goobta."
+    {/* NEW: Resource Details Card */}
+    <Card>
+      <CardHeader>
+        <CardTitle>Resource Details</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <FormField
+          control={form.control}
+          name="body"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Detailed Content</FormLabel>
+              <FormDescription>
+                Optional. Add additional information, summaries, or key points about this resource.
+              </FormDescription>
+              <FormControl>
+                <RichTextEditor
+                  content={field.value || ""}
+                  onChange={field.onChange}
+                  placeholder="Add detailed resource information..."
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      </CardContent>
+    </Card>
+  </>
+)}
 ```
 
 ---
@@ -69,18 +83,26 @@ case "gps_coordinates":
 
 | File | Change |
 |------|--------|
-| Database Update | Set `is_required = true` for `gps_coordinates` |
-| `src/pages/Report.tsx` | Add GPS validation check |
-| `src/components/report/SystemFieldRenderer.tsx` | Add required indicator and error display |
-| `src/i18n/translations/en.json` | Add `gpsRequired` message |
-| `src/i18n/translations/so.json` | Add `gpsRequired` message |
+| `src/pages/admin/ContentForm.tsx` | Add "Resource Details" Card with RichTextEditor for the `body` field |
 
 ---
 
-## User Experience
+## Form Layout After Change
 
-After this change:
-- The GPS Location label will show a red asterisk (*)
-- If the user tries to proceed without capturing their location, an error message will appear
-- The error will clear once the user clicks "Use Current Location" and grants permission
+**Resource Form Sections:**
+1. Basic Information (Title, Description, Category, Tags)
+2. Document Upload (PDF/DOCX file)
+3. **Resource Details (NEW)** - Rich text content
+4. Source Attribution (Source name, Source URL)
+5. Publishing Options (Publish toggle)
 
+---
+
+## Testing Steps
+
+1. Navigate to Admin > Content > Create New Resource
+2. Verify the "Resource Details" section appears below "Document Upload"
+3. Add content using the rich text editor
+4. Save the resource
+5. View the resource on the public `/resources/:id` page
+6. Verify the detailed content displays correctly
