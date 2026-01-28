@@ -234,7 +234,11 @@
     "pollingStations": {
       "title": "Goobaha Codbixinta",
       "description": "Raadi goobta codaynta ee laguu qoondeeyay"
-    }
+    },
+    "electionDayChecklist": "Liiska Hubinta Maalinta Doorashada",
+    "downloadableDocuments": "Dukumiintiyada La Soo Dejin Karo",
+    "noDocuments": "Wali ma jiraan dukumiintiyo la heli karo.",
+    "noChecklistItems": "Wali ma jiraan waxyaabo liiska hubinta."
   },
   "resources": {
     "title": "Ilaha",

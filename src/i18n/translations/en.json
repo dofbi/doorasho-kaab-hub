@@ -234,7 +234,11 @@
     "pollingStations": {
       "title": "Polling Stations",
       "description": "Find your designated voting location"
-    }
+    },
+    "electionDayChecklist": "Election Day Checklist",
+    "downloadableDocuments": "Downloadable Documents",
+    "noDocuments": "No documents available yet.",
+    "noChecklistItems": "No checklist items available."
   },
   "resources": {
     "title": "Resources",
