@@ -427,7 +427,7 @@ function SectionEditor({ section, pageId, onUpdate, onDelete, dragControls }: Se
       case "documents":
         return (
           <DocumentsEditor
-            documents={(settings.documents as Array<{ title: string; title_so?: string; description?: string; description_so?: string; file_url: string; file_type?: string; file_size?: string }>) || []}
+            documents={(settings.documents as Array<{ title: string; title_so?: string; description?: string; description_so?: string; file_url: string; file_type?: string; file_size?: string; source?: string; source_so?: string; source_url?: string }>) || []}
             onChange={(documents) => updateSettings("documents", documents)}
             layout={(settings.layout as 'grid' | 'list' | 'cards') || 'grid'}
             onLayoutChange={(layout) => updateSettings("layout", layout)}
@@ -437,6 +437,8 @@ function SectionEditor({ section, pageId, onUpdate, onDelete, dragControls }: Se
             onShowDescriptionChange={(show) => updateSettings("show_description", show)}
             showFileSize={(settings.show_file_size as boolean) !== false}
             onShowFileSizeChange={(show) => updateSettings("show_file_size", show)}
+            showSource={(settings.show_source as boolean) !== false}
+            onShowSourceChange={(show) => updateSettings("show_source", show)}
           />
         );
       case "checklist":
