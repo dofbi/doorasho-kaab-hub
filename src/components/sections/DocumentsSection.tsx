@@ -19,6 +19,9 @@ interface Document {
   file_type?: string;
   file_size?: string;
   icon?: string;
+  source?: string;
+  source_so?: string;
+  source_url?: string;
 }
 
 interface DocumentsSectionProps {
@@ -61,6 +64,7 @@ export function DocumentsSection({ title, content, settings }: DocumentsSectionP
   const columns = (settings.columns as number) || 3;
   const showDescription = (settings.show_description as boolean) !== false;
   const showFileSize = (settings.show_file_size as boolean) !== false;
+  const showSource = (settings.show_source as boolean) !== false;
 
   if (documents.length === 0) {
     return null;
@@ -77,6 +81,36 @@ export function DocumentsSection({ title, content, settings }: DocumentsSectionP
       case 4: return 'md:grid-cols-2 lg:grid-cols-4';
       default: return 'md:grid-cols-2 lg:grid-cols-3';
     }
+  };
+
+  const renderSource = (doc: Document) => {
+    if (!showSource) return null;
+    const sourceName = getLocalizedText(doc.source, doc.source_so);
+    if (!sourceName) return null;
+
+    const sourceLabel = language === 'so' ? 'Isha' : 'Source';
+
+    if (doc.source_url) {
+      return (
+        <span className="text-xs text-muted-foreground">
+          {sourceLabel}:{' '}
+          <a 
+            href={doc.source_url} 
+            target="_blank" 
+            rel="noopener noreferrer"
+            className="text-primary hover:underline"
+          >
+            {sourceName}
+          </a>
+        </span>
+      );
+    }
+
+    return (
+      <span className="text-xs text-muted-foreground">
+        {sourceLabel}: {sourceName}
+      </span>
+    );
   };
 
   const renderDocument = (doc: Document, index: number) => {
@@ -96,9 +130,15 @@ export function DocumentsSection({ title, content, settings }: DocumentsSectionP
             {showDescription && docDescription && (
               <p className="text-sm text-muted-foreground truncate">{docDescription}</p>
             )}
-            {showFileSize && doc.file_size && (
-              <span className="text-xs text-muted-foreground">{doc.file_size}</span>
-            )}
+            <div className="flex items-center gap-2 flex-wrap">
+              {showFileSize && doc.file_size && (
+                <span className="text-xs text-muted-foreground">{doc.file_size}</span>
+              )}
+              {showFileSize && doc.file_size && showSource && doc.source && (
+                <span className="text-xs text-muted-foreground">·</span>
+              )}
+              {renderSource(doc)}
+            </div>
           </div>
           <Button asChild variant="outline" size="sm">
             <a href={doc.file_url} target="_blank" rel="noopener noreferrer" download>
@@ -121,9 +161,12 @@ export function DocumentsSection({ title, content, settings }: DocumentsSectionP
           {showDescription && docDescription && (
             <p className="text-sm text-muted-foreground mb-2 line-clamp-2">{docDescription}</p>
           )}
-          {showFileSize && doc.file_size && (
-            <span className="text-xs text-muted-foreground mb-3">{doc.file_size}</span>
-          )}
+          <div className="flex flex-col items-center gap-1 mb-3">
+            {showFileSize && doc.file_size && (
+              <span className="text-xs text-muted-foreground">{doc.file_size}</span>
+            )}
+            {renderSource(doc)}
+          </div>
           <Button asChild variant="outline" size="sm" className="mt-auto">
             <a href={doc.file_url} target="_blank" rel="noopener noreferrer" download>
               <Download className="h-4 w-4 mr-2" />

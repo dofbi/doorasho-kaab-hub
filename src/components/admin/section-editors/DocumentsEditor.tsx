@@ -21,6 +21,9 @@ interface Document {
   file_url: string;
   file_type?: string;
   file_size?: string;
+  source?: string;
+  source_so?: string;
+  source_url?: string;
 }
 
 interface DocumentsEditorProps {
@@ -34,6 +37,8 @@ interface DocumentsEditorProps {
   onShowDescriptionChange: (show: boolean) => void;
   showFileSize: boolean;
   onShowFileSizeChange: (show: boolean) => void;
+  showSource: boolean;
+  onShowSourceChange: (show: boolean) => void;
 }
 
 export function DocumentsEditor({
@@ -47,6 +52,8 @@ export function DocumentsEditor({
   onShowDescriptionChange,
   showFileSize,
   onShowFileSizeChange,
+  showSource,
+  onShowSourceChange,
 }: DocumentsEditorProps) {
   const addDocument = () => {
     onChange([
@@ -117,6 +124,13 @@ export function DocumentsEditor({
             onCheckedChange={onShowFileSizeChange} 
           />
           <Label>Show File Size</Label>
+        </div>
+        <div className="flex items-center gap-2">
+          <Switch 
+            checked={showSource} 
+            onCheckedChange={onShowSourceChange} 
+          />
+          <Label>Show Source</Label>
         </div>
       </div>
 
@@ -189,6 +203,45 @@ export function DocumentsEditor({
                 </div>
               </TabsContent>
             </Tabs>
+
+            {/* Source Attribution */}
+            <div className="border-t pt-4 mt-4">
+              <Label className="text-sm font-medium mb-3 block">Source Attribution</Label>
+              <Tabs defaultValue="english" className="w-full">
+                <TabsList className="grid w-full grid-cols-2 max-w-[200px]">
+                  <TabsTrigger value="english">English</TabsTrigger>
+                  <TabsTrigger value="somali">Somali</TabsTrigger>
+                </TabsList>
+                <TabsContent value="english" className="space-y-3 mt-3">
+                  <div className="space-y-2">
+                    <Label>Source Name</Label>
+                    <Input
+                      value={doc.source || ""}
+                      onChange={(e) => updateDocument(index, { source: e.target.value })}
+                      placeholder="e.g., National Electoral Commission"
+                    />
+                  </div>
+                </TabsContent>
+                <TabsContent value="somali" className="space-y-3 mt-3">
+                  <div className="space-y-2">
+                    <Label>Source Name (Somali)</Label>
+                    <Input
+                      value={doc.source_so || ""}
+                      onChange={(e) => updateDocument(index, { source_so: e.target.value })}
+                      placeholder="e.g., Guddiga Doorashooyinka Qaranka"
+                    />
+                  </div>
+                </TabsContent>
+              </Tabs>
+              <div className="space-y-2 mt-3">
+                <Label>Source URL</Label>
+                <Input
+                  value={doc.source_url || ""}
+                  onChange={(e) => updateDocument(index, { source_url: e.target.value })}
+                  placeholder="https://..."
+                />
+              </div>
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div className="md:col-span-2 space-y-2">

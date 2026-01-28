@@ -20,6 +20,7 @@ import {
   Headphones,
   Check,
   ChevronsUpDown,
+  Link as LinkIcon,
 } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
@@ -81,6 +82,8 @@ const baseSchema = z.object({
   category: z.string().min(1, "Category is required"),
   tags: z.string().optional(),
   is_published: z.boolean().default(false),
+  source: z.string().max(200).optional(),
+  source_url: z.string().optional(),
 });
 
 const resourceSchema = baseSchema.extend({
@@ -125,6 +128,8 @@ type FormValues = z.infer<typeof baseSchema> & {
   video_size?: string;
   audio_url?: string;
   audio_size?: string;
+  source?: string;
+  source_url?: string;
 };
 
 const contentTypeConfig: Record<
@@ -188,6 +193,8 @@ export default function ContentForm() {
       video_size: "",
       audio_url: "",
       audio_size: "",
+      source: "",
+      source_url: "",
     },
   });
 
@@ -234,6 +241,8 @@ export default function ContentForm() {
         video_size: (metadata?.video_size as string) || "",
         audio_url: (metadata?.audio_url as string) || "",
         audio_size: (metadata?.audio_size as string) || "",
+        source: (metadata?.source as string) || "",
+        source_url: (metadata?.source_url as string) || "",
       });
     }
   }, [existingContent, form]);
@@ -244,21 +253,27 @@ export default function ContentForm() {
         ? values.tags.split(",").map((t) => t.trim()).filter(Boolean)
         : null;
 
-      // Build metadata based on content type
-      let metadata: Record<string, string | number | boolean | null | undefined> = {};
+      // Build metadata based on content type - always include source fields
+      let metadata: Record<string, string | number | boolean | null | undefined> = {
+        source: values.source || null,
+        source_url: values.source_url || null,
+      };
       if (contentType === "resource") {
         metadata = {
+          ...metadata,
           file_url: values.file_url,
           file_size: values.file_size,
           file_type: values.file_type,
         };
       } else if (contentType === "news") {
         metadata = {
+          ...metadata,
           region: values.region,
           featured: values.featured,
         };
       } else if (contentType === "course") {
         metadata = {
+          ...metadata,
           duration: values.duration,
           lessons: values.lessons,
           featured: values.featured,
@@ -269,6 +284,7 @@ export default function ContentForm() {
         };
       } else if (contentType === "voter_guide") {
         metadata = {
+          ...metadata,
           file_url: values.file_url,
           file_size: values.file_size,
           file_type: values.file_type,
@@ -378,6 +394,8 @@ export default function ContentForm() {
       video_size: (metadata?.video_size as string) || "",
       audio_url: (metadata?.audio_url as string) || "",
       audio_size: (metadata?.audio_size as string) || "",
+      source: (metadata?.source as string) || "",
+      source_url: (metadata?.source_url as string) || "",
     });
   };
 
@@ -1145,6 +1163,56 @@ export default function ContentForm() {
                 </CardContent>
               </Card>
             )}
+
+            {/* Source Attribution - For all content types */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <LinkIcon className="h-4 w-4" />
+                  Source Attribution
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="source"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Source Name</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          placeholder="e.g., National Electoral Commission"
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        Credit the organization or entity this content came from
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="source_url"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Source URL</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          placeholder="https://..."
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        Optional link to the original source
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </CardContent>
+            </Card>
 
             {/* Lesson Editor - Only for courses when editing */}
             {contentType === "course" && isEditing && id && (
