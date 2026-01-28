@@ -259,8 +259,8 @@ export default function VoterGuide() {
                 <MapPin className="h-6 w-6" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-foreground">Find Your Polling Station</h2>
-                <p className="text-sm text-muted-foreground">Enter your address or browse the map</p>
+                <h2 className="text-xl font-bold text-foreground">{t("voterGuide.finder.title")}</h2>
+                <p className="text-sm text-muted-foreground">{t("voterGuide.finder.subtitle")}</p>
               </div>
             </div>
             
@@ -269,11 +269,11 @@ export default function VoterGuide() {
               <TabsList>
                 <TabsTrigger value="list" className="gap-2">
                   <List className="h-4 w-4" />
-                  List
+                  {t("voterGuide.finder.listView")}
                 </TabsTrigger>
                 <TabsTrigger value="map" className="gap-2">
                   <Map className="h-4 w-4" />
-                  Map
+                  {t("voterGuide.finder.mapView")}
                 </TabsTrigger>
               </TabsList>
             </Tabs>
@@ -284,14 +284,14 @@ export default function VoterGuide() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
               <Input
                 type="text"
-                placeholder="Enter your address or district..."
+                placeholder={t("voterGuide.finder.searchPlaceholder")}
                 value={searchLocation}
                 onChange={(e) => setSearchLocation(e.target.value)}
                 className="pl-10 h-12"
               />
             </div>
             <Button onClick={handleSearch} size="lg">
-              Search
+              {t("voterGuide.finder.search")}
             </Button>
             <Button onClick={handleUseLocation} variant="outline" size="lg" disabled={isLocating}>
               {isLocating ? (
@@ -299,7 +299,7 @@ export default function VoterGuide() {
               ) : (
                 <Navigation className="h-4 w-4 mr-2" />
               )}
-              {isLocating ? "Locating..." : "Use GPS"}
+              {isLocating ? t("voterGuide.finder.locating") : t("voterGuide.finder.useGps")}
             </Button>
           </div>
 
@@ -308,13 +308,13 @@ export default function VoterGuide() {
             <div className="flex flex-col sm:flex-row sm:items-center gap-4 mb-6 p-4 rounded-lg bg-muted/50 border border-border">
               <div className="flex items-center gap-2 min-w-fit">
                 <Navigation className="h-4 w-4 text-primary" />
-                <span className="text-sm font-medium text-foreground">Max Distance:</span>
+                <span className="text-sm font-medium text-foreground">{t("voterGuide.finder.maxDistance")}</span>
                 <span className="text-sm font-bold text-primary min-w-[50px]">
                   {getDistanceLabel(maxDistance)}
                 </span>
               </div>
               <div className="flex-1 flex items-center gap-3">
-                <span className="text-xs text-muted-foreground">All</span>
+                <span className="text-xs text-muted-foreground">{t("voterGuide.finder.all")}</span>
                 <Slider
                   value={[distanceOptions.indexOf(maxDistance)]}
                   onValueChange={(value) => setMaxDistance(distanceOptions[value[0]])}
@@ -331,7 +331,7 @@ export default function VoterGuide() {
                   onClick={() => setMaxDistance(0)}
                   className="text-muted-foreground hover:text-foreground"
                 >
-                  Clear
+                  {t("voterGuide.finder.clear")}
                 </Button>
               )}
             </div>
@@ -360,15 +360,15 @@ export default function VoterGuide() {
             <div className="space-y-4 animate-fade-in">
               <h3 className="font-semibold text-foreground">
                 {filteredStations?.length === 0 
-                  ? "No polling stations found" 
-                  : `Nearby Polling Stations (${filteredStations?.length})`}
+                  ? t("voterGuide.finder.noStationsFound")
+                  : `${t("voterGuide.finder.nearbyStations")} (${filteredStations?.length})`}
               </h3>
               {loadingStations ? (
                 <div className="flex items-center justify-center py-8">
                   <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                 </div>
               ) : filteredStations?.length === 0 ? (
-                <p className="text-muted-foreground">No polling stations match your search. Try a different location.</p>
+                <p className="text-muted-foreground">{t("voterGuide.finder.noStationsMessage")}</p>
               ) : (
                 filteredStations?.map((station) => (
                   <div 
@@ -389,8 +389,8 @@ export default function VoterGuide() {
                             <span className="flex items-center gap-1 text-primary font-medium">
                               <Navigation className="h-4 w-4" />
                               {station.distance < 1 
-                                ? `${Math.round(station.distance * 1000)}m away`
-                                : `${station.distance.toFixed(1)}km away`
+                                ? `${Math.round(station.distance * 1000)}m ${t("voterGuide.finder.away")}`
+                                : `${station.distance.toFixed(1)}km ${t("voterGuide.finder.away")}`
                               }
                             </span>
                           )}
@@ -422,7 +422,7 @@ export default function VoterGuide() {
                                   ? "text-warning" 
                                   : "text-destructive"
                               }>
-                                {station.capacity} Capacity
+                                {station.capacity} {t("voterGuide.finder.capacity")}
                               </span>
                             </span>
                           )}
@@ -440,7 +440,7 @@ export default function VoterGuide() {
                             );
                           }}
                         >
-                          Get Directions
+                          {t("voterGuide.finder.getDirections")}
                         </Button>
                       )}
                     </div>
@@ -454,7 +454,7 @@ export default function VoterGuide() {
           {viewMode === "list" && !showResults && (
             <div className="text-center py-8 text-muted-foreground">
               <MapPin className="h-12 w-12 mx-auto mb-4 opacity-50" />
-              <p>Search for a location or switch to Map view to see all polling stations</p>
+              <p>{t("voterGuide.finder.searchPrompt")}</p>
             </div>
           )}
         </div>
