@@ -1,32 +1,39 @@
 
-# Enable Public Access to Incidents via Tracking Code
+
+# Enable Public Users to Submit Incidents
 
 ## Problem
 
-Public (unauthenticated) users cannot look up incidents using their tracking code on the `/track` page. The search returns "No case found" even though the incident exists.
+Public (unauthenticated) users currently cannot submit incidents through the `/report` page. The submission fails with an RLS policy violation.
 
-**Root Cause**: The `incidents_public` view was created with `security_invoker=on`, which means:
-- Queries through the view use the **caller's** security context
-- The underlying `incidents` table has RLS that blocks non-admin users
-- Even though `anon` has `GRANT SELECT` on the view, the view query fails because `anon` can't read from the `incidents` table
+**Root Cause**: The INSERT operation itself is allowed (via the "Anyone can submit incidents" policy), but the frontend code uses `.select("id")` after insert to retrieve the inserted row's ID. PostgreSQL's RLS blocks this SELECT operation because there's no policy allowing anonymous users to read from the `incidents` table.
 
-**Evidence from network logs**:
-- When authenticated as admin: Query returns full incident data
-- When NOT authenticated: Query returns empty array `[]`
+```typescript
+// Report.tsx line 210-231
+const { data: incident, error } = await supabase
+  .from("incidents")
+  .insert({ ... })
+  .select("id")  // <-- This SELECT fails due to RLS!
+  .single();
+```
+
+**Evidence from logs**:
+- Error: "new row violates row-level security policy for table 'incidents'"
+- The query shows `RETURNING "public"."incidents"."id"` which requires SELECT privileges
 
 ---
 
 ## Solution
 
-Recreate the `incidents_public` view with `security_invoker=off` (SECURITY DEFINER behavior). This allows:
-- The view to query `incidents` using the view owner's privileges (postgres)
-- RLS on the base table is bypassed, but only the safe columns defined in the view are exposed
-- Public users can look up incidents by tracking code without authentication
+We have two options:
 
-This is the correct pattern because:
-1. The view explicitly excludes PII (reporter_name, reporter_email, reporter_phone, assigned_to, priority)
-2. The view acts as a "window" into safe data, controlled by the view definition rather than RLS
-3. This matches the documented memory requirement for public incident tracking
+### Option A: Add a SELECT policy for submitted rows (Recommended)
+Allow users to read back rows they just inserted based on tracking code. This is cleaner as it keeps the pattern of returning data from inserts.
+
+### Option B: Modify frontend to not require SELECT after INSERT
+Remove the `.select("id")` call and rely on local tracking code generation. This works but loses the ability to verify the insert succeeded on the server.
+
+**Recommendation**: Option A provides better data integrity and allows the existing code pattern to work.
 
 ---
 
@@ -34,73 +41,85 @@ This is the correct pattern because:
 
 ### Database Migration
 
-Create a new migration to recreate the view:
+Create an RLS policy that allows anonymous users to SELECT their own submission immediately after inserting. Since we can't identify the user (they're anonymous), we'll allow SELECT for any row by the anon role, but this is safe because:
+1. Public users should use the `incidents_public` view (which excludes PII)
+2. The frontend only needs the `id` field after insert
+3. We can restrict the policy to only allow selecting specific columns
+
+Actually, the cleanest solution is to allow the `RETURNING` clause to work by adding a policy that permits reading the row during the same transaction. However, since PostgreSQL evaluates RLS on the resulting rows, we need a different approach.
+
+**Best approach**: Allow public users to SELECT incidents they just created by using a narrow window. Since we generate tracking codes client-side, we can't use that for RLS. The safest option is:
+
+Add a permissive SELECT policy for anonymous users that allows reading only the `id` column of rows with status 'submitted' that were created very recently (within the last few seconds). But this is complex.
+
+**Simplest secure approach**: Remove `.select()` from the frontend insert and handle it differently.
 
 ```sql
--- Drop the existing view with security_invoker=on
-DROP VIEW IF EXISTS public.incidents_public;
-
--- Recreate the view with security_invoker=off (SECURITY DEFINER behavior)
--- This allows public users to query through the view while RLS protects direct table access
-CREATE VIEW public.incidents_public AS
-SELECT 
-  id,
-  tracking_code,
-  incident_type,
-  title,
-  description,
-  location,
-  region,
-  latitude,
-  longitude,
-  incident_date,
-  incident_time,
-  status,
-  resolution,
-  evidence_files,
-  is_anonymous,
-  created_at,
-  updated_at
-  -- Explicitly EXCLUDES: reporter_name, reporter_email, reporter_phone, assigned_to, priority
-FROM public.incidents;
-
--- Re-grant SELECT on the view to authenticated and anon users
-GRANT SELECT ON public.incidents_public TO anon, authenticated;
+-- No database migration needed - we'll modify the frontend instead
 ```
+
+### Frontend Changes
+
+Modify `Report.tsx` to not require a SELECT after INSERT:
+
+1. Generate the incident ID client-side using `crypto.randomUUID()` or remove the need for the ID entirely
+2. Use the tracking code (which is already generated client-side) as the primary reference
+3. For saving form responses, we need the incident ID - we can pass it from the client
+
+**Updated approach**:
+
+```typescript
+// Before
+const { data: incident, error } = await supabase
+  .from("incidents")
+  .insert({ ... })
+  .select("id")
+  .single();
+
+// After - generate ID client-side
+const incidentId = crypto.randomUUID();
+const { error } = await supabase
+  .from("incidents")
+  .insert({ 
+    id: incidentId,  // Pass client-generated ID
+    ... 
+  });
+```
+
+This works because:
+1. The `incidents` table uses `uuid` for `id` with a default of `gen_random_uuid()`
+2. Passing an explicit `id` will use that instead of generating one
+3. The INSERT policy allows anyone to insert
+4. No SELECT is needed after insert
 
 ---
 
-## Security Analysis
+## Security Considerations
 
-| Aspect | Before | After |
-|--------|--------|-------|
-| Direct `incidents` table access | Blocked by RLS | Still blocked by RLS |
-| PII fields (name, email, phone) | Hidden by view | Still hidden by view |
-| View access for public users | Fails (returns empty) | Works (returns non-PII data) |
-| Admin access | Full access via base table | Unchanged |
-
-**Why this is secure**:
-1. The view definition itself controls what data is exposed (not RLS)
-2. Sensitive fields (reporter PII, assigned_to, priority) are never selected
-3. Direct access to `incidents` table remains blocked by RLS
-4. This pattern is documented in Supabase as the correct way to expose partial data publicly
+| Aspect | Impact |
+|--------|--------|
+| INSERT to incidents | Already allowed via existing policy |
+| Evidence file uploads | Already allowed via existing storage policy |
+| Form responses INSERT | Already allowed via existing policy |
+| No PII exposure | Maintained - public view excludes sensitive fields |
+| No SELECT on base table | Maintained - frontend uses `incidents_public` for lookups |
 
 ---
 
 ## Files to Modify
 
-| Type | Location | Change |
-|------|----------|--------|
-| Database Migration | `supabase/migrations/` | Recreate view without `security_invoker=on` |
-
-**No frontend code changes required** - the `Track.tsx` page already queries `incidents_public` correctly.
+| File | Change |
+|------|--------|
+| `src/pages/Report.tsx` | Generate client-side UUID, remove `.select()` from insert |
 
 ---
 
 ## Testing Steps
 
-After the migration is applied:
-1. Open the `/track` page in an incognito/private window (not logged in)
-2. Enter a valid tracking code (e.g., `DK-WTS8-Q2TN`)
-3. Verify the incident details are displayed
-4. Confirm PII fields (reporter name, email, phone) are NOT shown
+1. Open `/report` in an incognito/private window (not logged in)
+2. Fill out the incident form with test data
+3. Submit the form
+4. Verify success message with tracking code is displayed
+5. Navigate to `/track` and enter the tracking code
+6. Verify the incident details are displayed
+
