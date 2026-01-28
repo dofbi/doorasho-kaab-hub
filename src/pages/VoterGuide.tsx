@@ -70,7 +70,7 @@ const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: numbe
 };
 
 export default function VoterGuide() {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const { data: pageSettings } = useVoterGuidePageSettings();
   const { data: additionalSections = [] } = useSystemPageSections(SYSTEM_PAGE_SLUGS["voter-guide"]);
   const [searchLocation, setSearchLocation] = useState("");
@@ -465,13 +465,13 @@ export default function VoterGuide() {
         <div className="grid gap-8 lg:grid-cols-2">
           {/* Checklist */}
           <div className="card-elevated p-6">
-            <h2 className="text-xl font-bold text-foreground mb-6">Election Day Checklist</h2>
+            <h2 className="text-xl font-bold text-foreground mb-6">{t("voterGuide.electionDayChecklist")}</h2>
             {loadingChecklist ? (
               <div className="flex items-center justify-center py-8">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
             ) : checklistItems?.length === 0 ? (
-              <p className="text-muted-foreground">No checklist items available.</p>
+              <p className="text-muted-foreground">{t("voterGuide.noChecklistItems")}</p>
             ) : (
               <div className="space-y-3">
                 {checklistItems?.map((item) => (
@@ -504,9 +504,9 @@ export default function VoterGuide() {
 
           {/* Documents */}
           <div className="card-elevated p-6">
-            <h2 className="text-xl font-bold text-foreground mb-6">Downloadable Documents</h2>
+            <h2 className="text-xl font-bold text-foreground mb-6">{t("voterGuide.downloadableDocuments")}</h2>
             {sectionDocuments.length === 0 ? (
-              <p className="text-muted-foreground">No documents available.</p>
+              <p className="text-muted-foreground">{t("voterGuide.noDocuments")}</p>
             ) : (
               <div className="space-y-3">
                 {sectionDocuments.map((doc) => {
