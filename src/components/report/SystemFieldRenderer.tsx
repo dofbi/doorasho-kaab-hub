@@ -299,7 +299,9 @@ export function SystemFieldRenderer({
     case "gps_coordinates":
       return (
         <div className="space-y-2">
-          <Label>{label}</Label>
+          <Label className={cn(field.is_required && "after:content-['*'] after:ml-0.5 after:text-destructive")}>
+            {label}
+          </Label>
           {coordinates ? (
             <div className="flex items-center gap-2 p-3 rounded-lg bg-success/10 border border-success/20">
               <MapPinned className="h-4 w-4 text-success shrink-0" />
@@ -329,6 +331,7 @@ export function SystemFieldRenderer({
                 )}
               </Button>
               {locationError && <p className="text-sm text-destructive">{locationError}</p>}
+              {errors.gps_coordinates && <p className="text-sm text-destructive">{errors.gps_coordinates}</p>}
               <p className="text-xs text-muted-foreground">{t('report.gps.locationHint')}</p>
             </div>
           )}
