@@ -18,6 +18,9 @@ import {
   CountdownSection,
   ContactInfoSection,
   ImageTextSection,
+  QuickActionsSection,
+  RecentNewsSection,
+  IncidentChartSection,
 } from "@/components/sections";
 
 interface SectionSettings {
@@ -69,6 +72,20 @@ interface SectionSettings {
   image_alt?: string;
   image_alt_so?: string;
   image_position?: 'left' | 'right';
+  // Quick Actions
+  actions?: Array<{ icon: string; title: string; title_so?: string; description?: string; description_so?: string; link: string; color?: string }>;
+  style?: 'cards' | 'minimal' | 'outlined';
+  // Recent News
+  count?: number;
+  category?: string;
+  show_images?: boolean;
+  show_excerpt?: boolean;
+  show_date?: boolean;
+  // Incident Chart
+  chart_type?: 'status' | 'type' | 'region' | 'priority' | 'trend';
+  days?: number;
+  height?: number;
+  show_legend?: boolean;
 }
 
 function HeroSection({ 
@@ -332,6 +349,34 @@ export function PagePreview({ sections, pageTitle, pageDescription }: PagePrevie
             break;
           case 'imagetext':
             sectionContent = <ImageTextSection title={title} content={content} settings={settings} />;
+            break;
+          case 'quickactions':
+            sectionContent = <QuickActionsSection title={title} content={content} settings={{ 
+              actions: settings.actions, 
+              columns: settings.columns as 2 | 3 | 4 | undefined, 
+              style: settings.style 
+            }} />;
+            break;
+          case 'recentnews':
+            sectionContent = <RecentNewsSection title={title} content={content} settings={{
+              count: settings.count,
+              category: settings.category,
+              layout: settings.layout as 'grid' | 'list' | 'featured' | undefined,
+              show_images: settings.show_images,
+              show_excerpt: settings.show_excerpt,
+              show_date: settings.show_date,
+              cta_text: settings.cta_text,
+              cta_text_so: settings.cta_text_so,
+              cta_link: settings.cta_link,
+            }} />;
+            break;
+          case 'incidentchart':
+            sectionContent = <IncidentChartSection title={title} content={content} settings={{
+              chart_type: settings.chart_type,
+              days: settings.days,
+              height: settings.height,
+              show_legend: settings.show_legend,
+            }} />;
             break;
           default:
             sectionContent = null;

@@ -10,3 +10,6 @@ export { CardGridEditor } from "./CardGridEditor";
 export { CountdownEditor } from "./CountdownEditor";
 export { ContactInfoEditor } from "./ContactInfoEditor";
 export { ImageTextEditor } from "./ImageTextEditor";
+export { QuickActionsEditor } from "./QuickActionsEditor";
+export { RecentNewsEditor } from "./RecentNewsEditor";
+export { IncidentChartEditor } from "./IncidentChartEditor";
