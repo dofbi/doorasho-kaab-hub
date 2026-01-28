@@ -43,6 +43,8 @@ import {
   Grid3X3,
   Newspaper,
   PieChart,
+  FileDown,
+  CheckSquare,
 } from "lucide-react";
 import { 
   usePage, 
@@ -73,6 +75,8 @@ import {
   QuickActionsEditor,
   RecentNewsEditor,
   IncidentChartEditor,
+  DocumentsEditor,
+  ChecklistEditor,
 } from "@/components/admin/section-editors";
 import type { Json } from "@/integrations/supabase/types";
 
@@ -97,6 +101,8 @@ const SECTION_TYPES = [
   { value: "quickactions", label: "Quick Actions", icon: <Grid3X3 className="h-4 w-4" /> },
   { value: "recentnews", label: "Recent News", icon: <Newspaper className="h-4 w-4" /> },
   { value: "incidentchart", label: "Incident Chart", icon: <PieChart className="h-4 w-4" /> },
+  { value: "documents", label: "Downloadable Documents", icon: <FileDown className="h-4 w-4" /> },
+  { value: "checklist", label: "Checklist", icon: <CheckSquare className="h-4 w-4" /> },
 ];
 
 interface SectionEditorProps {
@@ -416,6 +422,36 @@ function SectionEditor({ section, pageId, onUpdate, onDelete, dragControls }: Se
             onHeightChange={(height) => updateSettings("height", height)}
             showLegend={(settings.show_legend as boolean) !== false}
             onShowLegendChange={(show) => updateSettings("show_legend", show)}
+          />
+        );
+      case "documents":
+        return (
+          <DocumentsEditor
+            documents={(settings.documents as Array<{ title: string; title_so?: string; description?: string; description_so?: string; file_url: string; file_type?: string; file_size?: string }>) || []}
+            onChange={(documents) => updateSettings("documents", documents)}
+            layout={(settings.layout as 'grid' | 'list' | 'cards') || 'grid'}
+            onLayoutChange={(layout) => updateSettings("layout", layout)}
+            columns={(settings.columns as number) || 3}
+            onColumnsChange={(columns) => updateSettings("columns", columns)}
+            showDescription={(settings.show_description as boolean) !== false}
+            onShowDescriptionChange={(show) => updateSettings("show_description", show)}
+            showFileSize={(settings.show_file_size as boolean) !== false}
+            onShowFileSizeChange={(show) => updateSettings("show_file_size", show)}
+          />
+        );
+      case "checklist":
+        return (
+          <ChecklistEditor
+            items={(settings.items as Array<{ text: string; text_so?: string; description?: string; description_so?: string; is_required?: boolean }>) || []}
+            onChange={(items) => updateSettings("items", items)}
+            style={(settings.style as 'checkbox' | 'numbered' | 'bullets') || 'checkbox'}
+            onStyleChange={(style) => updateSettings("style", style)}
+            columns={(settings.columns as number) || 1}
+            onColumnsChange={(columns) => updateSettings("columns", columns)}
+            showProgress={(settings.show_progress as boolean) || false}
+            onShowProgressChange={(show) => updateSettings("show_progress", show)}
+            allowInteraction={(settings.allow_interaction as boolean) !== false}
+            onAllowInteractionChange={(allow) => updateSettings("allow_interaction", allow)}
           />
         );
       default:

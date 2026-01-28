@@ -13,4 +13,6 @@ export { ImageTextSection } from "./ImageTextSection";
 export { QuickActionsSection } from "./QuickActionsSection";
 export { RecentNewsSection } from "./RecentNewsSection";
 export { IncidentChartSection } from "./IncidentChartSection";
+export { DocumentsSection } from "./DocumentsSection";
+export { ChecklistSection } from "./ChecklistSection";
 export { SectionRenderer } from "./SectionRenderer";
