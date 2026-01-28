@@ -18,6 +18,22 @@ interface NotificationRequest {
   resolution?: string;
 }
 
+// HTML escape function to prevent XSS in email content
+const escapeHtml = (text: string): string => {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+};
+
+// Email format validation
+const isValidEmail = (email: string): boolean => {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return emailRegex.test(email);
+};
+
 const statusLabels: Record<string, string> = {
   submitted: "Submitted",
   verified: "Verified",
@@ -28,6 +44,9 @@ const statusLabels: Record<string, string> = {
 };
 
 const getStatusMessage = (status: string, resolution?: string): string => {
+  // Escape resolution text to prevent XSS
+  const safeResolution = resolution ? escapeHtml(resolution) : '';
+  
   switch (status) {
     case "verified":
       return "Your report has been verified by our team and is now in the queue for review.";
@@ -36,12 +55,12 @@ const getStatusMessage = (status: string, resolution?: string): string => {
     case "investigating":
       return "Our team is actively investigating your report. We will update you as we make progress.";
     case "resolved":
-      return resolution 
-        ? `Your report has been resolved. Resolution: ${resolution}`
+      return safeResolution 
+        ? `Your report has been resolved. Resolution: ${safeResolution}`
         : "Your report has been resolved. Thank you for helping improve election integrity.";
     case "closed":
-      return resolution
-        ? `Your report has been closed. Final notes: ${resolution}`
+      return safeResolution
+        ? `Your report has been closed. Final notes: ${safeResolution}`
         : "Your report has been closed. Thank you for your contribution.";
     default:
       return "There has been an update to your report status.";
@@ -67,6 +86,14 @@ const handler = async (req: Request): Promise<Response> => {
     if (!reporterEmail || !trackingCode || !newStatus) {
       return new Response(
         JSON.stringify({ error: "Missing required fields" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Validate email format
+    if (!isValidEmail(reporterEmail)) {
+      return new Response(
+        JSON.stringify({ error: "Invalid email format" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
