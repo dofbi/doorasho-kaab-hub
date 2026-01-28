@@ -1,6 +1,6 @@
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip, Sector } from "recharts";
 import type { Database } from "@/integrations/supabase/types";
-import { useState } from "react";
+import { useState, forwardRef } from "react";
 
 type IncidentStatus = Database["public"]["Enums"]["incident_status"];
 
@@ -46,75 +46,79 @@ const renderActiveShape = (props: any) => {
   );
 };
 
-export function StatusChart({ data, selectedStatus, onStatusClick }: StatusChartProps) {
-  const [activeIndex, setActiveIndex] = useState<number | undefined>();
+export const StatusChart = forwardRef<HTMLDivElement, StatusChartProps>(
+  function StatusChart({ data, selectedStatus, onStatusClick }, ref) {
+    const [activeIndex, setActiveIndex] = useState<number | undefined>();
 
-  const chartData = data.map((item) => ({
-    name: STATUS_LABELS[item.status],
-    value: item.count,
-    color: STATUS_COLORS[item.status],
-    status: item.status,
-  }));
+    const chartData = data.map((item) => ({
+      name: STATUS_LABELS[item.status],
+      value: item.count,
+      color: STATUS_COLORS[item.status],
+      status: item.status,
+    }));
 
-  if (chartData.every((item) => item.value === 0)) {
+    if (chartData.every((item) => item.value === 0)) {
+      return (
+        <div ref={ref} className="h-[300px] flex items-center justify-center text-muted-foreground">
+          No data available
+        </div>
+      );
+    }
+
+    const handleClick = (data: any) => {
+      if (onStatusClick) {
+        if (selectedStatus === data.status) {
+          onStatusClick(null);
+        } else {
+          onStatusClick(data.status);
+        }
+      }
+    };
+
+    const selectedIndex = selectedStatus
+      ? chartData.findIndex((d) => d.status === selectedStatus)
+      : undefined;
+
     return (
-      <div className="h-[300px] flex items-center justify-center text-muted-foreground">
-        No data available
+      <div ref={ref}>
+        <ResponsiveContainer width="100%" height={300}>
+          <PieChart>
+            <Pie
+              data={chartData}
+              cx="50%"
+              cy="50%"
+              innerRadius={60}
+              outerRadius={100}
+              paddingAngle={2}
+              dataKey="value"
+              label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+              labelLine={false}
+              activeIndex={selectedIndex ?? activeIndex}
+              activeShape={renderActiveShape}
+              onMouseEnter={(_, index) => setActiveIndex(index)}
+              onMouseLeave={() => setActiveIndex(undefined)}
+              onClick={handleClick}
+              style={{ cursor: onStatusClick ? "pointer" : "default" }}
+            >
+              {chartData.map((entry, index) => (
+                <Cell
+                  key={`cell-${index}`}
+                  fill={entry.color}
+                  opacity={selectedStatus && entry.status !== selectedStatus ? 0.4 : 1}
+                />
+              ))}
+            </Pie>
+            <Tooltip
+              contentStyle={{
+                backgroundColor: "hsl(var(--background))",
+                border: "1px solid hsl(var(--border))",
+                borderRadius: "8px",
+              }}
+            />
+            <Legend />
+          </PieChart>
+        </ResponsiveContainer>
       </div>
     );
   }
-
-  const handleClick = (data: any) => {
-    if (onStatusClick) {
-      if (selectedStatus === data.status) {
-        onStatusClick(null);
-      } else {
-        onStatusClick(data.status);
-      }
-    }
-  };
-
-  const selectedIndex = selectedStatus
-    ? chartData.findIndex((d) => d.status === selectedStatus)
-    : undefined;
-
-  return (
-    <ResponsiveContainer width="100%" height={300}>
-      <PieChart>
-        <Pie
-          data={chartData}
-          cx="50%"
-          cy="50%"
-          innerRadius={60}
-          outerRadius={100}
-          paddingAngle={2}
-          dataKey="value"
-          label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-          labelLine={false}
-          activeIndex={selectedIndex ?? activeIndex}
-          activeShape={renderActiveShape}
-          onMouseEnter={(_, index) => setActiveIndex(index)}
-          onMouseLeave={() => setActiveIndex(undefined)}
-          onClick={handleClick}
-          style={{ cursor: onStatusClick ? "pointer" : "default" }}
-        >
-          {chartData.map((entry, index) => (
-            <Cell
-              key={`cell-${index}`}
-              fill={entry.color}
-              opacity={selectedStatus && entry.status !== selectedStatus ? 0.4 : 1}
-            />
-          ))}
-        </Pie>
-        <Tooltip
-          contentStyle={{
-            backgroundColor: "hsl(var(--background))",
-            border: "1px solid hsl(var(--border))",
-            borderRadius: "8px",
-          }}
-        />
-        <Legend />
-      </PieChart>
-    </ResponsiveContainer>
-  );
-}
+);
