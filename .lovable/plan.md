@@ -1,231 +1,82 @@
 
-# Extend Page Builder Sections to System Dynamic Pages
+# Add Downloadable Documents and Checklist Sections for Voter Guide
 
 ## Overview
 
-This plan enables admins to add the full range of Page Builder sections (Quick Actions, Recent News, Incident Charts, Features, Testimonials, etc.) to **system pages** like Home, Learn, Voter Guide, Updates, Report, Track, and Resources - not just custom pages created through the Page Builder.
+This plan adds two new section types to the Page Builder system specifically useful for the Voter Guide (and any other page):
+
+1. **Downloadable Documents Section** - A section where admins can list downloadable files (PDFs, forms, guides)
+2. **Checklist Section** - An interactive checklist with items voters can mentally check off (voter requirements, what to bring, etc.)
+
+Both sections will be available in the Page Builder and the System Page Section Manager, following the established patterns.
 
 ---
 
-## Current Architecture
+## New Section Types
 
-### Two Separate Systems
-
-| System | Pages | How Content is Stored | Editor Location |
-|--------|-------|----------------------|-----------------|
-| **System Pages** | Home, Learn, Updates, etc. | `site_settings` table (JSONB) | Site Settings → System Pages |
-| **Custom Pages** | Any page created in Page Builder | `pages` + `page_sections` tables | Admin → Pages → Page Builder |
-
-### The Gap
-
-Currently, system pages have limited, hardcoded section types (Hero, Stats, Quick Actions for Home). Custom pages have access to 20+ section types via the Page Builder. This creates inconsistency where admins can't add features like:
-- Recent News feeds to the Home page
-- Incident Charts to the Learn page
-- Testimonials to system pages
-- FAQ/Accordion to any system page
+| Section Type | Description | Use Case |
+|--------------|-------------|----------|
+| `documents` | Grid/list of downloadable files with icons, titles, descriptions | Voter registration forms, election laws, candidate info sheets |
+| `checklist` | Interactive checklist with checkable items | Voter requirements, what to bring on election day |
 
 ---
 
-## Proposed Solution
+## Technical Architecture
 
-### Approach: Unified Section System for System Pages
-
-Create a **System Page Section Manager** that allows admins to add any Page Builder section type to system pages while preserving existing functionality.
-
-### How It Works
+### Data Flow
 
 ```text
-System Pages Editor
-        |
-        v
-+------------------+     +-------------------+
-| Existing Hero,   |  +  | Additional        |
-| Stats, Quick     |     | Sections (any     |
-| Actions editors  |     | section type)     |
-+------------------+     +-------------------+
-        |                        |
-        v                        v
-  site_settings           page_sections
-  (page_home, etc.)       (system_page_id)
+Admin: System Pages Editor / Page Builder
+                    |
+                    v
+        page_sections table (settings JSONB)
+                    |
+                    v
+     SectionRenderer -> DocumentsSection / ChecklistSection
 ```
 
-### Key Changes
+### Settings Schema
 
-1. **Create virtual page entries** for each system page in the `pages` table (flagged as `is_system_page = true`)
-2. **Enable section management** using existing `page_sections` infrastructure
-3. **Render sections** in system page components after the hardcoded content
-
----
-
-## Technical Implementation
-
-### Phase 1: Database Setup
-
-Add a migration to create system page entries in the `pages` table:
-
-```sql
--- Add column to identify system pages
-ALTER TABLE pages ADD COLUMN IF NOT EXISTS is_system_page boolean DEFAULT false;
-
--- Insert system page entries (if they don't exist)
-INSERT INTO pages (title, slug, is_system_page, is_published)
-VALUES 
-  ('Home', '__system_home', true, true),
-  ('Learn', '__system_learn', true, true),
-  ('Voter Guide', '__system_voter_guide', true, true),
-  ('Updates', '__system_updates', true, true),
-  ('Report', '__system_report', true, true),
-  ('Track', '__system_track', true, true),
-  ('Resources', '__system_resources', true, true)
-ON CONFLICT (slug) DO NOTHING;
-```
-
-This allows us to use the existing `page_sections` table to store sections for system pages.
-
-### Phase 2: New Hooks
-
-Create hooks to fetch sections for system pages:
-
-**File: `src/hooks/useSystemPageSections.ts`**
-
+**DocumentsSection Settings:**
 ```typescript
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import type { PageSection } from "./usePages";
-
-export function useSystemPageId(systemSlug: string) {
-  return useQuery({
-    queryKey: ["system-page", systemSlug],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("pages")
-        .select("id")
-        .eq("slug", systemSlug)
-        .eq("is_system_page", true)
-        .maybeSingle();
-      return data?.id || null;
-    },
-  });
+interface Document {
+  title: string;
+  title_so?: string;
+  description?: string;
+  description_so?: string;
+  file_url: string;           // URL to the file (from storage or external)
+  file_type?: string;         // pdf, doc, xlsx, etc.
+  file_size?: string;         // e.g., "2.5 MB"
+  icon?: string;              // Lucide icon name
 }
 
-export function useSystemPageSections(systemSlug: string) {
-  const { data: pageId } = useSystemPageId(systemSlug);
-  
-  return useQuery({
-    queryKey: ["page-sections", pageId],
-    queryFn: async () => {
-      if (!pageId) return [];
-      const { data } = await supabase
-        .from("page_sections")
-        .select("*")
-        .eq("page_id", pageId)
-        .order("sort_order", { ascending: true });
-      return (data || []) as PageSection[];
-    },
-    enabled: !!pageId,
-  });
+interface DocumentsSectionSettings {
+  documents: Document[];
+  layout: 'grid' | 'list' | 'cards';
+  columns: 2 | 3 | 4;
+  show_description: boolean;
+  show_file_size: boolean;
+  show_download_count: boolean;  // Future enhancement
 }
 ```
 
-### Phase 3: Update System Pages Editor
-
-Add a section manager to the System Pages Editor that allows adding Page Builder sections.
-
-**File: `src/components/admin/settings/SystemPageSectionManager.tsx`**
-
-This component will:
-- Display existing sections for the system page
-- Allow adding new sections using the same SECTION_TYPES as Page Builder
-- Provide section editors (reusing existing editors from `section-editors/`)
-- Support drag-and-drop reordering
-
-### Phase 4: Update System Page Components
-
-Update each system page to render additional sections after the hardcoded content.
-
-**Example: `src/pages/Index.tsx` (Home page)**
-
+**ChecklistSection Settings:**
 ```typescript
-import { useSystemPageSections } from "@/hooks/useSystemPageSections";
-import { SectionRenderer } from "@/components/sections/SectionRenderer";
-
-export default function Index() {
-  // ... existing code ...
-  const { data: additionalSections = [] } = useSystemPageSections("__system_home");
-
-  return (
-    <Layout>
-      {/* Existing Hero Section */}
-      {/* Existing Stats Section */}
-      {/* Existing Quick Actions */}
-      
-      {/* Additional Sections from Page Builder */}
-      {additionalSections
-        .filter(s => s.is_visible)
-        .map(section => (
-          <SectionRenderer key={section.id} section={section} />
-        ))
-      }
-      
-      {/* Existing CTA Section */}
-    </Layout>
-  );
-}
-```
-
-### Phase 5: Create Section Renderer Component
-
-Create a reusable component that renders any section type:
-
-**File: `src/components/sections/SectionRenderer.tsx`**
-
-```typescript
-import type { PageSection } from "@/hooks/usePages";
-import { useLanguage } from "@/contexts/LanguageContext";
-import {
-  TestimonialsSection,
-  TeamSection,
-  FeaturesSection,
-  StatsSection,
-  AccordionSection,
-  TimelineSection,
-  PricingSection,
-  LogoCarouselSection,
-  CardGridSection,
-  CountdownSection,
-  ContactInfoSection,
-  ImageTextSection,
-  QuickActionsSection,
-  RecentNewsSection,
-  IncidentChartSection,
-} from "@/components/sections";
-
-interface SectionRendererProps {
-  section: PageSection;
+interface ChecklistItem {
+  text: string;
+  text_so?: string;
+  description?: string;
+  description_so?: string;
+  icon?: string;
+  is_required?: boolean;      // Marks important items
 }
 
-export function SectionRenderer({ section }: SectionRendererProps) {
-  const { language } = useLanguage();
-  
-  const title = language === 'so' && section.title_so 
-    ? section.title_so 
-    : section.title;
-  const content = language === 'so' && section.content_so 
-    ? section.content_so 
-    : section.content;
-  const settings = (section.settings as Record<string, unknown>) || {};
-
-  switch (section.section_type) {
-    case 'testimonials':
-      return <TestimonialsSection title={title} content={content} settings={settings} />;
-    case 'team':
-      return <TeamSection title={title} content={content} settings={settings} />;
-    case 'features':
-      return <FeaturesSection title={title} content={content} settings={settings} />;
-    // ... all other section types
-    default:
-      return null;
-  }
+interface ChecklistSectionSettings {
+  items: ChecklistItem[];
+  style: 'checkbox' | 'numbered' | 'bullets';
+  columns: 1 | 2;
+  show_progress: boolean;     // Show completion progress bar
+  allow_interaction: boolean; // Users can check items (local state)
 }
 ```
 
@@ -233,11 +84,19 @@ export function SectionRenderer({ section }: SectionRendererProps) {
 
 ## Files to Create
 
+### Section Components
+
 | File | Purpose |
 |------|---------|
-| `src/hooks/useSystemPageSections.ts` | Hooks for system page sections |
-| `src/components/sections/SectionRenderer.tsx` | Universal section renderer |
-| `src/components/admin/settings/SystemPageSectionManager.tsx` | Admin UI for managing system page sections |
+| `src/components/sections/DocumentsSection.tsx` | Renders downloadable document cards/list |
+| `src/components/sections/ChecklistSection.tsx` | Renders interactive checklist |
+
+### Section Editors
+
+| File | Purpose |
+|------|---------|
+| `src/components/admin/section-editors/DocumentsEditor.tsx` | Admin UI for managing documents |
+| `src/components/admin/section-editors/ChecklistEditor.tsx` | Admin UI for managing checklist items |
 
 ---
 
@@ -245,110 +104,242 @@ export function SectionRenderer({ section }: SectionRendererProps) {
 
 | File | Changes |
 |------|---------|
-| `src/pages/Index.tsx` | Add additional sections rendering |
-| `src/pages/Learn.tsx` | Add additional sections rendering |
-| `src/pages/VoterGuide.tsx` | Add additional sections rendering |
-| `src/pages/Updates.tsx` | Add additional sections rendering |
-| `src/pages/Report.tsx` | Add additional sections rendering |
-| `src/pages/Track.tsx` | Add additional sections rendering |
-| `src/pages/Resources.tsx` | Add additional sections rendering |
-| `src/components/admin/settings/SystemPagesEditor.tsx` | Add section manager UI |
+| `src/components/sections/index.ts` | Export new sections |
+| `src/components/sections/SectionRenderer.tsx` | Add rendering cases for `documents` and `checklist` |
+| `src/components/admin/section-editors/index.ts` | Export new editors |
+| `src/pages/admin/PageBuilder.tsx` | Add section types and editor cases |
+| `src/components/admin/settings/SystemPageSectionManager.tsx` | Add section types and editor cases |
 
 ---
 
-## Database Migration
+## Component Details
 
-```sql
--- Add is_system_page column
-ALTER TABLE pages ADD COLUMN IF NOT EXISTS is_system_page boolean DEFAULT false;
+### 1. DocumentsSection.tsx
 
--- Create index for system page lookups
-CREATE INDEX IF NOT EXISTS idx_pages_is_system_page ON pages(is_system_page) WHERE is_system_page = true;
+**Features:**
+- Displays documents in grid, list, or card layout
+- File type icon (PDF, Word, Excel, etc.) using Lucide icons
+- Download button with external link support
+- Optional file size display
+- Full English/Somali translation support
+- Responsive design
 
--- Insert system page entries
-INSERT INTO pages (title, title_so, slug, is_system_page, is_published)
-VALUES 
-  ('Home', 'Bogga Hore', '__system_home', true, true),
-  ('Learn', 'Baro', '__system_learn', true, true),
-  ('Voter Guide', 'Hagaha Doorashada', '__system_voter_guide', true, true),
-  ('Updates', 'Wararka', '__system_updates', true, true),
-  ('Report', 'Warbixin', '__system_report', true, true),
-  ('Track', 'Raadi', '__system_track', true, true),
-  ('Resources', 'Kheyraadka', '__system_resources', true, true)
-ON CONFLICT (slug) DO NOTHING;
-```
-
----
-
-## Admin UI Flow
-
+**Display:**
 ```text
-Admin Dashboard
-      |
-      v
-Site Settings
-      |
-      v
-System Pages Tab
-      |
-      +---> Home Page
-      |        |
-      |        +---> Hero Editor (existing)
-      |        +---> Stats Editor (existing)
-      |        +---> Quick Actions Editor (existing)
-      |        +---> [+ Add Section] <-- NEW!
-      |               |
-      |               +---> Testimonials
-      |               +---> Features Grid
-      |               +---> Recent News
-      |               +---> Incident Chart
-      |               +---> FAQ/Accordion
-      |               +---> ... (all 20+ section types)
-      |
-      +---> Learn Page
-      +---> Voter Guide Page
-      +---> ...
++------------------------------------------+
+|  Downloadable Documents                   |
+|  Download important election resources    |
++------------------------------------------+
+|  +----------+  +----------+  +----------+ |
+|  | [PDF]    |  | [DOC]    |  | [PDF]    | |
+|  | Voter    |  | Election |  | Polling  | |
+|  | Guide    |  | Calendar |  | Stations | |
+|  | 2.5 MB   |  | 1.2 MB   |  | 800 KB   | |
+|  | Download |  | Download |  | Download | |
+|  +----------+  +----------+  +----------+ |
++------------------------------------------+
+```
+
+**Icon Mapping:**
+- PDF -> `FileText` (red)
+- DOC/DOCX -> `FileText` (blue)  
+- XLS/XLSX -> `FileSpreadsheet` (green)
+- PPT/PPTX -> `Presentation` (orange)
+- Image files -> `Image`
+- Generic -> `File`
+
+### 2. ChecklistSection.tsx
+
+**Features:**
+- Interactive checkboxes (local state, not persisted)
+- Optional progress bar showing completion
+- Numbered, bullet, or checkbox styles
+- Required items highlighted
+- 1 or 2 column layout
+- Full localization support
+
+**Display:**
+```text
++------------------------------------------+
+|  Election Day Checklist                   |
+|  Make sure you have everything ready      |
++------------------------------------------+
+|  [=========>        ] 3/7 completed       |
++------------------------------------------+
+|  [x] Valid national ID or passport        |
+|  [x] Know your polling station location   |
+|  [x] Registered to vote                   |
+|  [ ] Arrive before closing time (8 PM)    |
+|  [ ] Check candidate list                 |
+|  [ ] Bring a pen (optional)               |
+|  [!] Vote in secret - don't show ballot   |
++------------------------------------------+
 ```
 
 ---
 
-## Section Insertion Points
+## Editor Details
 
-Each system page will have a designated insertion point for additional sections:
+### DocumentsEditor.tsx
 
-| Page | Insertion Point |
-|------|-----------------|
-| Home | After Quick Actions, before CTA |
-| Learn | After Stats, before course grid |
-| Voter Guide | After hero, before map |
-| Updates | After hero, before news list |
-| Report | After hero, before form |
-| Track | After hero, before tracking form |
-| Resources | After hero, before resource list |
+**Admin Controls:**
+- Add/remove/reorder documents
+- English/Somali tabs for title and description
+- File URL input (can be external URL or Supabase storage URL)
+- File type dropdown (auto-detected from URL extension)
+- File size input (manual entry)
+- Icon picker
+- Layout selector (grid/list/cards)
+- Column count selector (2-4)
+- Toggle switches for descriptions and file size display
+
+### ChecklistEditor.tsx
+
+**Admin Controls:**
+- Add/remove/reorder checklist items
+- English/Somali tabs for text and description
+- "Required" checkbox for important items
+- Icon picker for each item
+- Style selector (checkbox/numbered/bullets)
+- Column selector (1-2)
+- Toggle for progress bar display
+- Toggle for user interaction (allow checking)
 
 ---
 
-## Benefits
+## PageBuilder.tsx Updates
 
-| Feature | Benefit |
-|---------|---------|
-| **Unified Section System** | All 20+ section types available on all pages |
-| **No Code Changes for Admins** | Visual editor for adding sections |
-| **Preserves Existing Structure** | Original system page content remains intact |
-| **Full Localization** | English/Somali support for all sections |
-| **Consistent Experience** | Same section editors as Page Builder |
-| **Flexible Positioning** | Admins control section order |
+Add to `SECTION_TYPES` array:
+
+```typescript
+{ value: "documents", label: "Downloadable Documents", icon: <FileDown className="h-4 w-4" /> },
+{ value: "checklist", label: "Checklist", icon: <CheckSquare className="h-4 w-4" /> },
+```
+
+Add editor cases in `renderSettingsEditor()`:
+
+```typescript
+case "documents":
+  return (
+    <DocumentsEditor
+      documents={(settings.documents as Document[]) || []}
+      onChange={(documents) => updateSettings("documents", documents)}
+      layout={(settings.layout as 'grid' | 'list' | 'cards') || 'grid'}
+      onLayoutChange={(layout) => updateSettings("layout", layout)}
+      columns={(settings.columns as number) || 3}
+      onColumnsChange={(columns) => updateSettings("columns", columns)}
+      showDescription={(settings.show_description as boolean) !== false}
+      onShowDescriptionChange={(show) => updateSettings("show_description", show)}
+      showFileSize={(settings.show_file_size as boolean) !== false}
+      onShowFileSizeChange={(show) => updateSettings("show_file_size", show)}
+    />
+  );
+
+case "checklist":
+  return (
+    <ChecklistEditor
+      items={(settings.items as ChecklistItem[]) || []}
+      onChange={(items) => updateSettings("items", items)}
+      style={(settings.style as 'checkbox' | 'numbered' | 'bullets') || 'checkbox'}
+      onStyleChange={(style) => updateSettings("style", style)}
+      columns={(settings.columns as number) || 1}
+      onColumnsChange={(columns) => updateSettings("columns", columns)}
+      showProgress={(settings.show_progress as boolean) || false}
+      onShowProgressChange={(show) => updateSettings("show_progress", show)}
+      allowInteraction={(settings.allow_interaction as boolean) !== false}
+      onAllowInteractionChange={(allow) => updateSettings("allow_interaction", allow)}
+    />
+  );
+```
+
+---
+
+## SectionRenderer.tsx Updates
+
+Add rendering cases:
+
+```typescript
+case 'documents':
+  return <DocumentsSection title={title} content={content} settings={settings} />;
+case 'checklist':
+  return <ChecklistSection title={title} content={content} settings={settings} />;
+```
+
+---
+
+## SystemPageSectionManager.tsx Updates
+
+Add to `SECTION_TYPES` array:
+
+```typescript
+{ value: "documents", label: "Downloadable Documents", icon: FileDown },
+{ value: "checklist", label: "Checklist", icon: CheckSquare },
+```
+
+Add editor cases following the same pattern as existing sections.
+
+---
+
+## Voter Guide Use Cases
+
+### Downloadable Documents
+- Voter registration form
+- Sample ballot
+- Candidate information sheet
+- Election calendar
+- Electoral laws summary
+- Polling station list by region
+
+### Checklist Items
+- **Before Election Day:**
+  - Valid ID or passport
+  - Know your polling station
+  - Check your registration status
+  - Review candidates
+
+- **On Election Day:**
+  - Arrive before 8 PM
+  - Bring valid ID
+  - Vote in secret
+  - Don't show your ballot
+  - Report any issues
+
+---
+
+## Storage Consideration
+
+Documents can be:
+1. **External URLs** - Links to existing documents hosted elsewhere
+2. **Supabase Storage** - Files uploaded to the `content-files` bucket (already public)
+
+The editor will accept any URL, giving admins flexibility to link to existing resources or upload new files.
+
+---
+
+## Localization
+
+Both sections follow the established pattern:
+- `title` / `title_so` for section headers
+- Individual items have `_so` variants for all text fields
+- Rendering uses `useLanguage()` context
+- Editors use English/Somali tabs
+
+---
+
+## Database
+
+No schema changes required. All settings stored in existing `settings` JSONB column of `page_sections` table.
 
 ---
 
 ## Summary
 
-This implementation:
+This implementation adds:
+- **2 new section types** (Documents and Checklist)
+- **4 new component files** (2 sections + 2 editors)
+- **Updates to 5 existing files** for integration
+- **Full localization support**
+- **Reuses existing UI patterns** for consistency
+- **No database changes required**
 
-1. **Extends the existing Page Builder section system** to work with system pages
-2. **Creates virtual page entries** for each system page to store sections
-3. **Adds a Section Manager** to the System Pages Editor
-4. **Updates all 7 system page components** to render additional sections
-5. **Creates a reusable SectionRenderer** component for consistent rendering
-6. **Requires one database migration** to add the `is_system_page` column and entries
-7. **Maintains backward compatibility** with existing system page settings
+These sections are perfect for the Voter Guide and can be used on any page to provide downloadable resources and interactive checklists to help citizens prepare for elections.
