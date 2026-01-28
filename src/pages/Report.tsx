@@ -43,6 +43,8 @@ export default function Report() {
   // Form state
   const [formData, setFormData] = useState<Record<string, unknown>>({
     incidentType: "",
+    priority: "",
+    city: "",
     region: "",
     location: "",
     description: "",
@@ -219,6 +221,8 @@ export default function Report() {
           title: title,
           description: formData.description as string,
           location: formData.location as string,
+          city: (formData.city as string) || null,
+          priority: (formData.priority as string) || null,
           region: (formData.region as string) || null,
           incident_date: (formData.date as string) || null,
           incident_time: (formData.time as string) || null,
@@ -273,6 +277,8 @@ export default function Report() {
     setTrackingCode(null);
     setFormData({
       incidentType: "",
+      priority: "",
+      city: "",
       region: "",
       location: "",
       description: "",

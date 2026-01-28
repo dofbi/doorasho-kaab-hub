@@ -116,7 +116,15 @@
       "email": "Iimaylka",
       "submitReport": "Gudbi Warbixinta Dhacdada",
       "submitting": "Waa La Soo Gudbinayaa Warbixinta...",
-      "required": "*"
+      "required": "*",
+      "selectPriority": "Dooro heerka mudnaanta",
+      "cityPlaceholder": "Tusaale: Muqdisho, Garoowe"
+    },
+    "priority": {
+      "low": "Hoose",
+      "medium": "Dhexe",
+      "high": "Sare",
+      "critical": "Aad u degdeg ah"
     },
     "gps": {
       "useCurrentLocation": "Isticmaal Goobta Hadda",

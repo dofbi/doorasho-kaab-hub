@@ -464,6 +464,7 @@ export type Database = {
       incidents: {
         Row: {
           assigned_to: string | null
+          city: string | null
           created_at: string
           description: string
           evidence_files: string[] | null
@@ -488,6 +489,7 @@ export type Database = {
         }
         Insert: {
           assigned_to?: string | null
+          city?: string | null
           created_at?: string
           description: string
           evidence_files?: string[] | null
@@ -512,6 +514,7 @@ export type Database = {
         }
         Update: {
           assigned_to?: string | null
+          city?: string | null
           created_at?: string
           description?: string
           evidence_files?: string[] | null
@@ -938,6 +941,7 @@ export type Database = {
     Views: {
       incidents_public: {
         Row: {
+          city: string | null
           created_at: string | null
           description: string | null
           evidence_files: string[] | null
@@ -957,6 +961,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          city?: string | null
           created_at?: string | null
           description?: string | null
           evidence_files?: string[] | null
@@ -976,6 +981,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          city?: string | null
           created_at?: string | null
           description?: string | null
           evidence_files?: string[] | null
