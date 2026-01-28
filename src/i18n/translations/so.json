@@ -258,7 +258,9 @@
     "electionDayChecklist": "Liiska Hubinta Maalinta Doorashada",
     "downloadableDocuments": "Dukumiintiyada La Soo Dejin Karo",
     "noDocuments": "Wali ma jiraan dukumiintiyo la heli karo.",
-    "noChecklistItems": "Wali ma jiraan waxyaabo liiska hubinta."
+    "noChecklistItems": "Wali ma jiraan waxyaabo liiska hubinta.",
+    "checklistProgress": "{checked} ka mid ah {total} la dhammeeyay",
+    "checklistComplete": "Dhammaan waxyaabaha waa la dhammeeyay!"
   },
   "resources": {
     "title": "Ilaha",

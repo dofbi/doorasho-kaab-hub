@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
+import { Progress } from "@/components/ui/progress";
 import { Layout } from "@/components/layout/Layout";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -465,7 +466,27 @@ export default function VoterGuide() {
         <div className="grid gap-8 lg:grid-cols-2">
           {/* Checklist */}
           <div className="card-elevated p-6">
-            <h2 className="text-xl font-bold text-foreground mb-6">{t("voterGuide.electionDayChecklist")}</h2>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold text-foreground">{t("voterGuide.electionDayChecklist")}</h2>
+              {checklistItems && checklistItems.length > 0 && (
+                <span className="text-sm text-muted-foreground">
+                  {checkedItems.size === checklistItems.length 
+                    ? t("voterGuide.checklistComplete")
+                    : t("voterGuide.checklistProgress")
+                        .replace("{checked}", String(checkedItems.size))
+                        .replace("{total}", String(checklistItems.length))
+                  }
+                </span>
+              )}
+            </div>
+            {checklistItems && checklistItems.length > 0 && (
+              <div className="mb-6">
+                <Progress 
+                  value={(checkedItems.size / checklistItems.length) * 100} 
+                  className="h-2"
+                />
+              </div>
+            )}
             {loadingChecklist ? (
               <div className="flex items-center justify-center py-8">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
