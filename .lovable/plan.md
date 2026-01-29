@@ -1,81 +1,59 @@
 
-# Add Resource Details Field to Resource Form
+
+# Highlight Source Attribution Text
 
 ## Overview
 
-The resource form in the admin panel is missing a "Resource Details" field. While news articles and courses have a rich text editor for their body content, resources only have the document upload section without any way to add detailed content.
-
-This is problematic because:
-- The `body` field exists in the database schema
-- The `ResourceDetail.tsx` page already renders `resource.body` content
-- But admins have no way to enter this content through the form
+Add visual styling to highlight the source attribution text in the Voter Guide document cards. This will make the "Source: [name]" text stand out more prominently.
 
 ---
 
 ## Current State
 
-| Content Type | Has Body/Details Field | UI Component |
-|--------------|------------------------|--------------|
-| News | Yes | RichTextEditor under "Article Details" |
-| Course | Yes | Textarea under "Course Details" |
-| **Resource** | **No** | Only "Document Upload" |
-| Voter Guide | No | Only "Document Upload" |
+The source text currently uses:
+- `text-xs text-muted-foreground` - Small gray text that blends in
+- When clickable: `text-primary hover:underline` - Blue link style
 
 ---
 
-## Solution
+## Proposed Styling
 
-Add a "Resource Details" section to the resource form with a rich text editor, similar to how news articles work.
+Add a highlighted badge-style appearance to the source attribution:
 
-### Implementation
+| Element | Current Style | New Style |
+|---------|--------------|-----------|
+| Container | Plain text | Highlighted badge with background |
+| "Source:" label | Gray (`text-muted-foreground`) | Darker text for contrast |
+| Source name | Gray (or primary if link) | Primary color with emphasis |
 
-In `src/pages/admin/ContentForm.tsx`, add a new Card section for resources that includes:
+---
 
-1. **Resource Details Card** with a RichTextEditor for the `body` field
-2. Place it after the "Document Upload" section
+## Implementation
 
-```typescript
-{contentType === "resource" && (
-  <>
-    {/* Existing Document Upload Card */}
-    <Card>
-      <CardHeader>
-        <CardTitle>Document Upload</CardTitle>
-      </CardHeader>
-      {/* ... existing upload code ... */}
-    </Card>
+Update the source paragraph styling in `src/pages/VoterGuide.tsx` (line 555):
 
-    {/* NEW: Resource Details Card */}
-    <Card>
-      <CardHeader>
-        <CardTitle>Resource Details</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <FormField
-          control={form.control}
-          name="body"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Detailed Content</FormLabel>
-              <FormDescription>
-                Optional. Add additional information, summaries, or key points about this resource.
-              </FormDescription>
-              <FormControl>
-                <RichTextEditor
-                  content={field.value || ""}
-                  onChange={field.onChange}
-                  placeholder="Add detailed resource information..."
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </CardContent>
-    </Card>
-  </>
-)}
+**Before:**
+```tsx
+<p className="text-xs text-muted-foreground mt-0.5">
+  Source: {docSource}
+</p>
 ```
+
+**After:**
+```tsx
+<p className="text-xs mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
+  <span className="text-primary/70">Source:</span>
+  <span className="font-semibold">{docSource}</span>
+</p>
+```
+
+This creates a pill-shaped badge with:
+- Light primary background (`bg-primary/10`)
+- Primary text color (`text-primary`)
+- Medium font weight for the label
+- Semi-bold font for the source name
+- Rounded pill shape (`rounded-full`)
+- Subtle padding (`px-2 py-0.5`)
 
 ---
 
@@ -83,26 +61,26 @@ In `src/pages/admin/ContentForm.tsx`, add a new Card section for resources that 
 
 | File | Change |
 |------|--------|
-| `src/pages/admin/ContentForm.tsx` | Add "Resource Details" Card with RichTextEditor for the `body` field |
+| `src/pages/VoterGuide.tsx` | Update source paragraph styling on line 555 |
 
 ---
 
-## Form Layout After Change
+## Visual Result
 
-**Resource Form Sections:**
-1. Basic Information (Title, Description, Category, Tags)
-2. Document Upload (PDF/DOCX file)
-3. **Resource Details (NEW)** - Rich text content
-4. Source Attribution (Source name, Source URL)
-5. Publishing Options (Publish toggle)
+The source attribution will appear as a highlighted pill/badge:
+
+```
+┌─────────────────┐
+│ Source: PEC    │  ← Primary color badge
+└─────────────────┘
+```
 
 ---
 
 ## Testing Steps
 
-1. Navigate to Admin > Content > Create New Resource
-2. Verify the "Resource Details" section appears below "Document Upload"
-3. Add content using the rich text editor
-4. Save the resource
-5. View the resource on the public `/resources/:id` page
-6. Verify the detailed content displays correctly
+1. Navigate to `/voter-guide`
+2. Scroll to the "Required Documents" section
+3. Verify the source attribution text now appears as a colored badge
+4. If the source has a URL, verify the link is still clickable and styled appropriately
+
