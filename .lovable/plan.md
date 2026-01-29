@@ -1,149 +1,118 @@
 
 
-# Dedicated Documents Tab for Voter Guide Settings
+# Add Updated Date Field to Documents Form
 
 ## Overview
 
-Create a prominent, dedicated "Downloadable Documents" tab directly within the Voter Guide settings editor. This will make document management more visible and intuitive compared to the current approach where admins must scroll down to "Additional Sections" and manually add a "Downloadable Documents" section.
+Add a date picker field to the DocumentsEditor component that allows admins to specify when a document was last updated. This date will be displayed on the public-facing Voter Guide page alongside the document information.
 
 ---
 
-## Current Flow (Confusing)
+## Changes Required
 
-```text
-Admin Settings > System Pages > Voter Guide
-    |
-    +-- Hero Section Editor
-    +-- [Save Button]
-    +-- Additional Sections (generic card at bottom)
-            |
-            +-- [Select "Downloadable Documents" from dropdown]
-            +-- [Then expand and edit documents]
+### 1. Update Document Interface
+
+**File:** `src/components/admin/section-editors/DocumentsEditor.tsx`
+
+Add `updated_date` field to the Document interface:
+
+```typescript
+interface Document {
+  title: string;
+  title_so?: string;
+  description?: string;
+  description_so?: string;
+  file_url: string;
+  file_type?: string;
+  file_size?: string;
+  source?: string;
+  source_so?: string;
+  source_url?: string;
+  updated_date?: string;  // ISO date string
+}
 ```
 
-**Problems:**
-- Documents are buried under "Additional Sections"
-- Requires knowing to look for this option
-- Not immediately obvious that this is how to manage Voter Guide documents
+### 2. Add Date Picker to Document Form
 
----
+Add a date picker field in the DocumentsEditor, positioned near the file size field:
 
-## Proposed Flow (Intuitive)
+| Field | Type | Placement |
+|-------|------|-----------|
+| Updated Date | Date Picker (Popover + Calendar) | After File Size field |
 
-```text
-Admin Settings > System Pages > Voter Guide
-    |
-    +-- [Tabs: General | Documents | Checklist | Additional Sections]
-            |
-            +-- General Tab:
-            |       - Hero Section Editor
-            |       - [Save Button]
-            |
-            +-- Documents Tab:
-            |       - Full DocumentsEditor UI (same as current)
-            |       - Direct file upload support
-            |       - Localized titles/descriptions
-            |       - Source attribution
-            |
-            +-- Checklist Tab:
-            |       - Full ChecklistEditor UI (same as current)
-            |       - Add/remove checklist items
-            |       - Required item flagging
-            |
-            +-- Additional Sections Tab:
-                    - For other section types (testimonials, FAQs, etc.)
-```
+### 3. Add Toggle for Display Control
 
-**Benefits:**
-- Documents tab is immediately visible and accessible
-- Checklist also gets its own prominent tab
-- Clear separation of primary content from optional sections
-- Same editor functionality, better organization
+Add a new toggle switch in the layout settings:
+
+- **Show Updated Date** - Controls whether the date is displayed on the public page
+
+### 4. Update DocumentsSection Display
+
+**File:** `src/components/sections/DocumentsSection.tsx`
+
+Update the Document interface and render logic to display the updated date with localization:
+- English: "Updated: Jan 15, 2025"
+- Somali: "La cusbooneysiiyey: Jan 15, 2025"
 
 ---
 
 ## Implementation Details
 
-### 1. Modify VoterGuidePageEditor Component
+### DocumentsEditor Changes
 
-**File:** `src/components/admin/settings/SystemPagesEditor.tsx`
-
-Update `VoterGuidePageEditor` to use a tabbed interface:
-
-| Tab | Content |
-|-----|---------|
-| General | Hero editor + Save button |
-| Documents | Dedicated DocumentsEditor with data from/to page_sections |
-| Checklist | Dedicated ChecklistEditor with data from/to page_sections |
-| More Sections | Filtered SystemPageSectionManager (excluding documents/checklist) |
-
-### 2. Create Helper Hooks for Direct Section Access
-
-Create functions within the component to:
-- Find or create the documents section automatically
-- Find or create the checklist section automatically
-- Update these sections directly when the editor changes
-
-### 3. Filter SystemPageSectionManager
-
-Modify the "Additional Sections" display to exclude documents and checklist types since they now have dedicated tabs.
-
----
-
-## Technical Implementation
-
-### VoterGuidePageEditor Changes
+Add date picker imports and UI:
 
 ```tsx
-function VoterGuidePageEditor() {
-  // Existing settings state...
-  
-  // Add tabs for organized content
-  return (
-    <Tabs defaultValue="general" className="w-full">
-      <TabsList className="grid w-full grid-cols-4">
-        <TabsTrigger value="general">General</TabsTrigger>
-        <TabsTrigger value="documents">
-          <FileDown className="h-4 w-4 mr-2" />
-          Documents
-        </TabsTrigger>
-        <TabsTrigger value="checklist">
-          <CheckSquare className="h-4 w-4 mr-2" />
-          Checklist
-        </TabsTrigger>
-        <TabsTrigger value="sections">More Sections</TabsTrigger>
-      </TabsList>
-      
-      <TabsContent value="general">
-        {/* Hero editor + Save button */}
-      </TabsContent>
-      
-      <TabsContent value="documents">
-        {/* Dedicated DocumentsEditor */}
-      </TabsContent>
-      
-      <TabsContent value="checklist">
-        {/* Dedicated ChecklistEditor */}
-      </TabsContent>
-      
-      <TabsContent value="sections">
-        {/* SystemPageSectionManager with filtered types */}
-      </TabsContent>
-    </Tabs>
-  );
-}
+import { format } from "date-fns";
+import { CalendarIcon } from "lucide-react";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+
+// In the document form, after file size:
+<div className="space-y-2">
+  <Label>Updated Date</Label>
+  <Popover>
+    <PopoverTrigger asChild>
+      <Button variant="outline" className={cn(...)}>
+        <CalendarIcon className="mr-2 h-4 w-4" />
+        {doc.updated_date 
+          ? format(new Date(doc.updated_date), "PPP") 
+          : "Select date"}
+      </Button>
+    </PopoverTrigger>
+    <PopoverContent className="w-auto p-0" align="start">
+      <Calendar
+        mode="single"
+        selected={doc.updated_date ? new Date(doc.updated_date) : undefined}
+        onSelect={(date) => updateDocument(index, { 
+          updated_date: date?.toISOString() 
+        })}
+        className="p-3 pointer-events-auto"
+      />
+    </PopoverContent>
+  </Popover>
+</div>
 ```
 
-### New VoterGuideDocumentsManager Component
+### Props Extension
 
-A wrapper component that:
-1. Fetches the existing documents section (or creates one on first edit)
-2. Renders the DocumentsEditor with the section's data
-3. Auto-saves changes to the page_sections table
+Add new prop to DocumentsEditorProps:
 
-### New VoterGuideChecklistManager Component
+```typescript
+showUpdatedDate: boolean;
+onShowUpdatedDateChange: (show: boolean) => void;
+```
 
-Same pattern for checklist items.
+### VoterGuideDocumentsManager Update
+
+Update the manager to handle the new `show_updated_date` setting:
+
+```typescript
+const DEFAULT_SETTINGS: DocumentsSettings = {
+  // ... existing fields
+  show_updated_date: true,
+};
+```
 
 ---
 
@@ -151,59 +120,40 @@ Same pattern for checklist items.
 
 | File | Changes |
 |------|---------|
-| `src/components/admin/settings/SystemPagesEditor.tsx` | Restructure VoterGuidePageEditor with tabs |
-| `src/components/admin/settings/VoterGuideDocumentsManager.tsx` | **New file** - Dedicated documents management |
-| `src/components/admin/settings/VoterGuideChecklistManager.tsx` | **New file** - Dedicated checklist management |
+| `src/components/admin/section-editors/DocumentsEditor.tsx` | Add updated_date to interface, add date picker UI, add showUpdatedDate toggle |
+| `src/components/sections/DocumentsSection.tsx` | Update interface, add render logic for updated date |
+| `src/components/admin/settings/VoterGuideDocumentsManager.tsx` | Add show_updated_date to settings |
 
 ---
 
-## User Experience Improvement
-
-| Before | After |
-|--------|-------|
-| Scroll to find "Additional Sections" | Click "Documents" tab immediately visible |
-| Select section type from dropdown | Documents editor ready to use |
-| Wait for section to be created | Auto-creates section on first document add |
-| Separate save for each section | Changes save automatically |
-
----
-
-## Data Flow
+## Visual Layout
 
 ```text
-                    page_sections table
-                           |
-                           v
-    +---------------------------------------------+
-    |  id: uuid                                   |
-    |  page_id: __system_voter_guide page id      |
-    |  section_type: 'documents'                  |
-    |  settings: { documents: [...] }             |
-    +---------------------------------------------+
-                           |
-                           v
-              VoterGuideDocumentsManager
-              (reads/writes settings.documents)
-                           |
-                           v
-                    DocumentsEditor
-              (same UI as Additional Sections)
-                           |
-                           v
-                   VoterGuide.tsx
-              (displays in Documents card)
+Document Form Card
+├── Document 1
+│   ├── [Tabs: English | Somali]
+│   │   ├── Title
+│   │   └── Description
+│   ├── Source Attribution
+│   │   ├── [Tabs: English | Somali]
+│   │   │   └── Source Name
+│   │   └── Source URL
+│   ├── File Upload
+│   ├── File URL | File Size
+│   ├── Updated Date  ← NEW DATE PICKER
+│   └── File Type
 ```
 
 ---
 
-## Testing Checklist
+## Display Format
 
-After implementation:
-1. Navigate to Admin > Settings > Site Settings > System Pages > Voter Guide
-2. Verify the new tabbed interface appears
-3. Click "Documents" tab and add a document with file upload
-4. Verify the document appears on the public /voter-guide page
-5. Click "Checklist" tab and add checklist items
-6. Verify items appear in the checklist card on /voter-guide
-7. Click "More Sections" and verify documents/checklist are not in the dropdown
+On the public Voter Guide page, the updated date will appear:
+
+| Layout | Display Location |
+|--------|------------------|
+| Grid/Cards | Below file size, above download button |
+| List | In the metadata area with file size and source |
+
+Format: "Updated: Jan 15, 2025" (localized)
 
