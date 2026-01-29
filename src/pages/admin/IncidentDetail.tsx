@@ -20,6 +20,8 @@ import {
   Navigation,
   MapPinned,
   ClipboardList,
+  Trash2,
+  FileDown,
 } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/button";
@@ -32,6 +34,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
@@ -116,6 +129,9 @@ export default function AdminIncidentDetail() {
   const [coordLatitude, setCoordLatitude] = useState<string>("");
   const [coordLongitude, setCoordLongitude] = useState<string>("");
   const [isSavingCoords, setIsSavingCoords] = useState(false);
+  
+  // Delete state
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Custom form responses
   const { data: customResponses = [] } = useIncidentFormResponses(id || "");
@@ -481,6 +497,383 @@ export default function AdminIncidentDetail() {
     }
   };
 
+  const handleDeleteIncident = async () => {
+    if (!incident || !isAdmin) return;
+    
+    setIsDeleting(true);
+    try {
+      // Delete associated evidence files from storage first
+      if (incident.evidence_files && incident.evidence_files.length > 0) {
+        const { error: storageError } = await supabase.storage
+          .from("evidence")
+          .remove(incident.evidence_files);
+        
+        if (storageError) {
+          console.error("Error deleting evidence files:", storageError);
+          // Continue with incident deletion even if storage cleanup fails
+        }
+      }
+      
+      // Delete the incident
+      const { error } = await supabase
+        .from("incidents")
+        .delete()
+        .eq("id", incident.id);
+      
+      if (error) throw error;
+      
+      toast({
+        title: "Incident Deleted",
+        description: `Incident ${incident.tracking_code} has been permanently deleted.`,
+      });
+      
+      navigate("/admin/incidents");
+    } catch (err) {
+      console.error("Error deleting incident:", err);
+      toast({
+        title: "Delete Failed",
+        description: "Could not delete the incident. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleExportPDF = () => {
+    if (!incident) return;
+    
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      toast({
+        title: "Export Failed",
+        description: "Please allow popups to export the PDF.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    const priorityLabel = incident.priority 
+      ? incident.priority.charAt(0).toUpperCase() + incident.priority.slice(1)
+      : "Not set";
+    
+    const statusLabel = statusConfig[incident.status].label;
+    const typeLabel = incidentTypeLabels[incident.incident_type] || incident.incident_type;
+    
+    // Format date/time
+    const incidentDateTime = incident.incident_date 
+      ? format(new Date(incident.incident_date), "MMMM d, yyyy") + 
+        (incident.incident_time ? ` at ${incident.incident_time}` : "")
+      : "Not specified";
+    
+    // Custom responses HTML
+    const customResponsesFiltered = customResponses.filter(r => !r.field.is_system_field);
+    let customResponsesHtml = "";
+    if (customResponsesFiltered.length > 0) {
+      customResponsesHtml = `
+        <div class="section">
+          <h2>Custom Field Responses</h2>
+          ${customResponsesFiltered.map(response => {
+            let displayValue = "-";
+            if (response.value !== null && response.value !== undefined) {
+              if (typeof response.value === "boolean") {
+                displayValue = response.value ? "Yes" : "No";
+              } else if (Array.isArray(response.value)) {
+                displayValue = (response.value as string[]).join(", ");
+              } else if (typeof response.value === "object") {
+                displayValue = JSON.stringify(response.value);
+              } else {
+                displayValue = String(response.value);
+              }
+            }
+            return `<p><strong>${response.field.label}:</strong> ${displayValue}</p>`;
+          }).join("")}
+        </div>
+      `;
+    }
+    
+    // Reporter info HTML
+    let reporterHtml = "";
+    if (!incident.is_anonymous) {
+      const reporterFields = [];
+      if (incident.reporter_name) reporterFields.push(`<p><strong>Name:</strong> ${incident.reporter_name}</p>`);
+      if (incident.reporter_phone) reporterFields.push(`<p><strong>Phone:</strong> ${incident.reporter_phone}</p>`);
+      if (incident.reporter_email) reporterFields.push(`<p><strong>Email:</strong> ${incident.reporter_email}</p>`);
+      
+      if (reporterFields.length > 0) {
+        reporterHtml = `
+          <div class="section">
+            <h2>Reporter Information</h2>
+            ${reporterFields.join("")}
+          </div>
+        `;
+      }
+    } else {
+      reporterHtml = `
+        <div class="section">
+          <h2>Reporter Information</h2>
+          <p><em>Anonymous submission</em></p>
+        </div>
+      `;
+    }
+    
+    // Evidence files HTML
+    let evidenceHtml = "";
+    if (evidenceFiles.length > 0) {
+      evidenceHtml = `
+        <div class="section">
+          <h2>Evidence Files (${evidenceFiles.length})</h2>
+          <ul>
+            ${evidenceFiles.map(file => `<li>${file.path.split("/").pop()}</li>`).join("")}
+          </ul>
+          <div class="evidence-images">
+            ${evidenceFiles.filter(f => f.isImage).map(file => 
+              `<img src="${file.url}" alt="Evidence" class="evidence-img" />`
+            ).join("")}
+          </div>
+        </div>
+      `;
+    }
+    
+    // Status history HTML
+    let historyHtml = "";
+    if (statusHistory.length > 0) {
+      historyHtml = `
+        <div class="section">
+          <h2>Status History</h2>
+          ${statusHistory.map(entry => `
+            <div class="history-entry">
+              <p>
+                <strong>${statusConfig[entry.old_status].label}</strong> → 
+                <strong>${statusConfig[entry.new_status].label}</strong>
+              </p>
+              <p class="meta">
+                by ${entry.changedByProfile?.full_name || entry.changedByProfile?.email || "Unknown"} • 
+                ${format(new Date(entry.created_at), "MMM d, yyyy 'at' h:mm a")}
+              </p>
+              ${entry.notes ? `<p class="notes">"${entry.notes}"</p>` : ""}
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+    
+    // Notes HTML
+    let notesHtml = "";
+    if (notes.length > 0) {
+      notesHtml = `
+        <div class="section">
+          <h2>Internal Notes</h2>
+          ${notes.map(note => `
+            <div class="note">
+              <p>${note.content}</p>
+              <p class="meta">${format(new Date(note.created_at), "MMM d, yyyy 'at' h:mm a")}</p>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+    
+    // Assignee info
+    const assigneeName = incident.assigned_to 
+      ? teamMembers.find(m => m.user_id === incident.assigned_to)?.profile?.full_name ||
+        teamMembers.find(m => m.user_id === incident.assigned_to)?.profile?.email ||
+        "Team member"
+      : "Unassigned";
+    
+    const htmlContent = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Incident Report - ${incident.tracking_code}</title>
+          <style>
+            * { box-sizing: border-box; }
+            body { 
+              font-family: system-ui, -apple-system, sans-serif;
+              max-width: 800px;
+              margin: 0 auto;
+              padding: 40px 20px;
+              color: #1a1a1a;
+              line-height: 1.6;
+            }
+            .header {
+              border-bottom: 3px solid #1a1a1a;
+              padding-bottom: 20px;
+              margin-bottom: 30px;
+            }
+            .header h1 {
+              margin: 0 0 10px 0;
+              font-size: 28px;
+            }
+            .tracking-code {
+              font-family: monospace;
+              font-size: 20px;
+              font-weight: bold;
+              color: #333;
+            }
+            .status-badge {
+              display: inline-block;
+              padding: 4px 12px;
+              border-radius: 20px;
+              font-size: 14px;
+              font-weight: 500;
+              background: #e5e5e5;
+              margin-left: 10px;
+            }
+            .meta-info {
+              color: #666;
+              font-size: 14px;
+              margin-top: 10px;
+            }
+            .section {
+              margin-bottom: 30px;
+              page-break-inside: avoid;
+            }
+            .section h2 {
+              font-size: 18px;
+              border-bottom: 1px solid #ddd;
+              padding-bottom: 8px;
+              margin-bottom: 15px;
+              color: #333;
+            }
+            .section p {
+              margin: 8px 0;
+            }
+            .grid {
+              display: grid;
+              grid-template-columns: repeat(2, 1fr);
+              gap: 15px;
+            }
+            .grid-item strong {
+              display: block;
+              font-size: 12px;
+              color: #666;
+              text-transform: uppercase;
+              margin-bottom: 4px;
+            }
+            .description {
+              white-space: pre-wrap;
+              background: #f5f5f5;
+              padding: 15px;
+              border-radius: 8px;
+            }
+            .evidence-images {
+              margin-top: 15px;
+            }
+            .evidence-img {
+              max-width: 200px;
+              max-height: 150px;
+              margin: 5px 5px 5px 0;
+              border: 1px solid #ddd;
+              border-radius: 4px;
+            }
+            .history-entry, .note {
+              background: #f9f9f9;
+              padding: 12px;
+              border-radius: 6px;
+              margin-bottom: 10px;
+            }
+            .history-entry p, .note p {
+              margin: 4px 0;
+            }
+            .meta {
+              font-size: 12px;
+              color: #666;
+            }
+            .notes {
+              font-style: italic;
+              color: #555;
+            }
+            ul {
+              margin: 0;
+              padding-left: 20px;
+            }
+            @media print {
+              body { padding: 20px; }
+              .section { page-break-inside: avoid; }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h1>INCIDENT REPORT</h1>
+            <div>
+              <span class="tracking-code">${incident.tracking_code}</span>
+              <span class="status-badge">${statusLabel}</span>
+            </div>
+            <p class="meta-info">
+              Generated: ${format(new Date(), "MMMM d, yyyy 'at' h:mm a")}
+            </p>
+          </div>
+          
+          <div class="section">
+            <h2>Incident Details</h2>
+            <div class="grid">
+              <div class="grid-item">
+                <strong>Type</strong>
+                ${typeLabel}
+              </div>
+              <div class="grid-item">
+                <strong>Priority</strong>
+                ${priorityLabel}
+              </div>
+              <div class="grid-item">
+                <strong>Region</strong>
+                ${incident.region?.replace("_", " ") || "Not specified"}
+              </div>
+              <div class="grid-item">
+                <strong>City</strong>
+                ${incident.city || "Not specified"}
+              </div>
+              <div class="grid-item">
+                <strong>Location</strong>
+                ${incident.location}
+              </div>
+              <div class="grid-item">
+                <strong>Date/Time</strong>
+                ${incidentDateTime}
+              </div>
+              ${incident.latitude && incident.longitude ? `
+                <div class="grid-item">
+                  <strong>GPS Coordinates</strong>
+                  ${Number(incident.latitude).toFixed(6)}, ${Number(incident.longitude).toFixed(6)}
+                </div>
+              ` : ""}
+            </div>
+          </div>
+          
+          <div class="section">
+            <h2>Description</h2>
+            <div class="description">${incident.description}</div>
+          </div>
+          
+          ${reporterHtml}
+          ${customResponsesHtml}
+          ${evidenceHtml}
+          
+          <div class="section">
+            <h2>Case Management</h2>
+            <p><strong>Assigned To:</strong> ${assigneeName}</p>
+            ${incident.resolution ? `<p><strong>Resolution:</strong> ${incident.resolution}</p>` : ""}
+            <p><strong>Created:</strong> ${format(new Date(incident.created_at), "MMMM d, yyyy 'at' h:mm a")}</p>
+            <p><strong>Last Updated:</strong> ${format(new Date(incident.updated_at), "MMMM d, yyyy 'at' h:mm a")}</p>
+          </div>
+          
+          ${historyHtml}
+          ${notesHtml}
+        </body>
+      </html>
+    `;
+    
+    printWindow.document.write(htmlContent);
+    printWindow.document.close();
+    
+    // Wait for images to load before printing
+    setTimeout(() => {
+      printWindow.print();
+    }, 500);
+  };
+
   if (isLoading) {
     return (
       <AdminLayout>
@@ -532,6 +925,48 @@ export default function AdminIncidentDetail() {
               </span>
             </div>
             <p className="text-muted-foreground text-sm mt-1">{incident.title}</p>
+          </div>
+          
+          {/* Action Buttons */}
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={handleExportPDF} className="gap-2">
+              <FileDown className="h-4 w-4" />
+              <span className="hidden sm:inline">Export PDF</span>
+            </Button>
+            
+            {isAdmin && (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="destructive" size="sm" className="gap-2" disabled={isDeleting}>
+                    {isDeleting ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Trash2 className="h-4 w-4" />
+                    )}
+                    <span className="hidden sm:inline">Delete</span>
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete Incident?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This action cannot be undone. This will permanently delete incident{" "}
+                      <strong className="font-mono">{incident.tracking_code}</strong> and all 
+                      associated evidence files and notes.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={handleDeleteIncident}
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    >
+                      Delete
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
           </div>
         </div>
 
