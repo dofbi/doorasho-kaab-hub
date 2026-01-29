@@ -21,8 +21,14 @@ import {
   Trash2,
   Eye,
   EyeOff,
+  FileDown,
+  CheckSquare,
+  LayoutGrid,
 } from "lucide-react";
 import { SystemPageSectionManager } from "./SystemPageSectionManager";
+import { VoterGuideDocumentsManager } from "./VoterGuideDocumentsManager";
+import { VoterGuideChecklistManager } from "./VoterGuideChecklistManager";
+import { FilteredSystemPageSectionManager } from "./FilteredSystemPageSectionManager";
 import {
   useSiteSettings,
   useUpdateSiteSetting,
@@ -515,16 +521,48 @@ function VoterGuidePageEditor() {
   };
 
   return (
-    <div className="space-y-6">
-      <HeroEditor hero={pageSettings.hero} onChange={(hero) => setPageSettings({ ...pageSettings, hero })} />
-      <div className="flex justify-end">
-        <Button onClick={handleSave} disabled={updateMutation.isPending}>
-          {updateMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-          Save Voter Guide Settings
-        </Button>
-      </div>
-      <SystemPageSectionManager pageKey="voter-guide" />
-    </div>
+    <Tabs defaultValue="general" className="w-full">
+      <TabsList className="grid w-full grid-cols-4 mb-6">
+        <TabsTrigger value="general" className="flex items-center gap-2">
+          <MapPin className="h-4 w-4" />
+          <span className="hidden sm:inline">General</span>
+        </TabsTrigger>
+        <TabsTrigger value="documents" className="flex items-center gap-2">
+          <FileDown className="h-4 w-4" />
+          <span className="hidden sm:inline">Documents</span>
+        </TabsTrigger>
+        <TabsTrigger value="checklist" className="flex items-center gap-2">
+          <CheckSquare className="h-4 w-4" />
+          <span className="hidden sm:inline">Checklist</span>
+        </TabsTrigger>
+        <TabsTrigger value="sections" className="flex items-center gap-2">
+          <LayoutGrid className="h-4 w-4" />
+          <span className="hidden sm:inline">More</span>
+        </TabsTrigger>
+      </TabsList>
+      
+      <TabsContent value="general" className="space-y-6">
+        <HeroEditor hero={pageSettings.hero} onChange={(hero) => setPageSettings({ ...pageSettings, hero })} />
+        <div className="flex justify-end">
+          <Button onClick={handleSave} disabled={updateMutation.isPending}>
+            {updateMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+            Save Voter Guide Settings
+          </Button>
+        </div>
+      </TabsContent>
+      
+      <TabsContent value="documents">
+        <VoterGuideDocumentsManager />
+      </TabsContent>
+      
+      <TabsContent value="checklist">
+        <VoterGuideChecklistManager />
+      </TabsContent>
+      
+      <TabsContent value="sections">
+        <FilteredSystemPageSectionManager pageKey="voter-guide" excludeTypes={["documents", "checklist"]} />
+      </TabsContent>
+    </Tabs>
   );
 }
 
