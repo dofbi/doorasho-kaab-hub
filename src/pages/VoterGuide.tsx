@@ -1,4 +1,5 @@
 import { useState, Suspense, lazy } from "react";
+import { format } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
 import { 
   MapPin, 
@@ -111,6 +112,7 @@ export default function VoterGuide() {
         source: doc.source,
         source_so: doc.source_so,
         source_url: doc.source_url,
+        updated_date: doc.updated_date,
       }));
     });
 
@@ -566,6 +568,11 @@ export default function VoterGuide() {
                               ) : (
                                 <span className="font-semibold">{docSource}</span>
                               )}
+                            </p>
+                          )}
+                          {doc.updated_date && (
+                            <p className="text-xs text-muted-foreground mt-1">
+                              {language === 'so' ? 'La cusbooneysiiyey' : 'Updated'}: {format(new Date(doc.updated_date), 'PP')}
                             </p>
                           )}
                         </div>
