@@ -21,7 +21,10 @@ import {
   Check,
   ChevronsUpDown,
   Link as LinkIcon,
+  CalendarIcon,
 } from "lucide-react";
+import { format } from "date-fns";
+import { Calendar } from "@/components/ui/calendar";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { ArticlePreview } from "@/components/admin/ArticlePreview";
@@ -90,6 +93,7 @@ const resourceSchema = baseSchema.extend({
   file_url: z.string().optional(),
   file_size: z.string().optional(),
   file_type: z.string().optional(),
+  updated_date: z.string().optional(),
 });
 
 const newsSchema = baseSchema.extend({
@@ -119,6 +123,7 @@ type FormValues = z.infer<typeof baseSchema> & {
   file_url?: string;
   file_size?: string;
   file_type?: string;
+  updated_date?: string;
   region?: string;
   featured?: boolean;
   featured_image?: string;
@@ -195,6 +200,7 @@ export default function ContentForm() {
       audio_size: "",
       source: "",
       source_url: "",
+      updated_date: "",
     },
   });
 
@@ -243,6 +249,7 @@ export default function ContentForm() {
         audio_size: (metadata?.audio_size as string) || "",
         source: (metadata?.source as string) || "",
         source_url: (metadata?.source_url as string) || "",
+        updated_date: (metadata?.updated_date as string) || "",
       });
     }
   }, [existingContent, form]);
@@ -264,6 +271,7 @@ export default function ContentForm() {
           file_url: values.file_url,
           file_size: values.file_size,
           file_type: values.file_type,
+          updated_date: values.updated_date,
         };
       } else if (contentType === "news") {
         metadata = {
@@ -396,6 +404,7 @@ export default function ContentForm() {
       audio_size: (metadata?.audio_size as string) || "",
       source: (metadata?.source as string) || "",
       source_url: (metadata?.source_url as string) || "",
+      updated_date: (metadata?.updated_date as string) || "",
     });
   };
 
@@ -765,6 +774,46 @@ export default function ContentForm() {
                         )}
                       </div>
                     </div>
+
+                    {/* Updated Date */}
+                    <FormField
+                      control={form.control}
+                      name="updated_date"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-col">
+                          <FormLabel>Document Updated Date</FormLabel>
+                          <FormDescription>
+                            When was this document last updated?
+                          </FormDescription>
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <FormControl>
+                                <Button
+                                  variant="outline"
+                                  className={cn(
+                                    "w-full pl-3 text-left font-normal",
+                                    !field.value && "text-muted-foreground"
+                                  )}
+                                >
+                                  <CalendarIcon className="mr-2 h-4 w-4" />
+                                  {field.value ? format(new Date(field.value), "PPP") : "Select date"}
+                                </Button>
+                              </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                              <Calendar
+                                mode="single"
+                                selected={field.value ? new Date(field.value) : undefined}
+                                onSelect={(date) => field.onChange(date?.toISOString() || "")}
+                                initialFocus
+                                className="p-3 pointer-events-auto"
+                              />
+                            </PopoverContent>
+                          </Popover>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                   </CardContent>
                 </Card>
 
