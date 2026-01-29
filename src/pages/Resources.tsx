@@ -74,6 +74,8 @@ export default function Resources() {
       file_url: metadata?.file_url as string | undefined,
       file_size: metadata?.file_size as string | undefined,
       file_type: metadata?.file_type as string | undefined,
+      source: metadata?.source as string | undefined,
+      source_url: metadata?.source_url as string | undefined,
     };
   };
 
@@ -168,6 +170,24 @@ export default function Resources() {
                       </div>
                     </div>
                     <p className="text-sm text-muted-foreground mt-2 line-clamp-2">{resource.excerpt}</p>
+                    {meta.source && (
+                      <p className="text-xs mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
+                        <span className="text-primary/70">{language === "so" ? "Isha" : "Source"}:</span>
+                        {meta.source_url ? (
+                          <a 
+                            href={meta.source_url} 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            className="font-semibold hover:underline"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {meta.source}
+                          </a>
+                        ) : (
+                          <span className="font-semibold">{meta.source}</span>
+                        )}
+                      </p>
+                    )}
                     <div className="flex items-center justify-between mt-4">
                       <div className="flex items-center gap-3 text-xs text-muted-foreground">
                         {meta.file_type && (
