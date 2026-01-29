@@ -552,17 +552,20 @@ export default function VoterGuide() {
                             {doc.file_type || "PDF"} {doc.file_size ? `• ${doc.file_size}` : ""}
                           </p>
                           {docSource && (
-                            <p className="text-xs text-muted-foreground mt-0.5">
-                              Source: {doc.source_url ? (
+                            <p className="text-xs mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
+                              <span className="text-primary/70">Source:</span>
+                              {doc.source_url ? (
                                 <a 
                                   href={doc.source_url} 
                                   target="_blank" 
                                   rel="noopener noreferrer"
-                                  className="text-primary hover:underline"
+                                  className="font-semibold hover:underline"
                                 >
                                   {docSource}
                                 </a>
-                              ) : docSource}
+                              ) : (
+                                <span className="font-semibold">{docSource}</span>
+                              )}
                             </p>
                           )}
                         </div>
