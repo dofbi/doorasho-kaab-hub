@@ -118,6 +118,7 @@
       "submitting": "Submitting Report...",
       "required": "*",
       "selectPriority": "Select priority level",
+      "selectDistrict": "Select district",
       "cityPlaceholder": "e.g. Mogadishu, Garoowe"
     },
     "priority": {
@@ -155,6 +156,13 @@
       "puntland": "Puntland",
       "somaliland": "Somaliland",
       "other": "Other / Unknown"
+    },
+    "districts": {
+      "district_1": "District 1",
+      "district_2": "District 2",
+      "district_3": "District 3",
+      "district_4": "District 4",
+      "other": "Other"
     },
     "validation": {
       "incidentTypeRequired": "Please select an incident type",
