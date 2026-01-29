@@ -118,6 +118,7 @@
       "submitting": "Waa La Soo Gudbinayaa Warbixinta...",
       "required": "*",
       "selectPriority": "Dooro heerka mudnaanta",
+      "selectDistrict": "Dooro degmada",
       "cityPlaceholder": "Tusaale: Muqdisho, Garoowe"
     },
     "priority": {
@@ -155,6 +156,13 @@
       "puntland": "Puntland",
       "somaliland": "Somaliland",
       "other": "Mid Kale / Aan La Garanayn"
+    },
+    "districts": {
+      "district_1": "Degmo 1",
+      "district_2": "Degmo 2",
+      "district_3": "Degmo 3",
+      "district_4": "Degmo 4",
+      "other": "Kuwa Kale"
     },
     "validation": {
       "incidentTypeRequired": "Fadlan dooro nooca dhacdada",
