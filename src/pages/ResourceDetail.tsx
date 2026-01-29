@@ -180,23 +180,23 @@ export default function ResourceDetail() {
 
         {/* Source Attribution */}
         {meta.source && (
-          <div className="mt-8 p-4 bg-muted/50 rounded-lg">
-            <div className="flex items-center gap-2 text-sm">
-              <span className="text-muted-foreground">{t("content.source")}:</span>
+          <div className="mt-8">
+            <span className="text-xs inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
+              <span className="text-primary/70">{t("content.source")}:</span>
               {meta.source_url ? (
                 <a 
                   href={meta.source_url} 
                   target="_blank" 
                   rel="noopener noreferrer"
-                  className="text-primary hover:underline inline-flex items-center gap-1"
+                  className="font-semibold hover:underline inline-flex items-center gap-1"
                 >
                   {meta.source}
                   <ExternalLink className="h-3 w-3" />
                 </a>
               ) : (
-                <span className="text-foreground font-medium">{meta.source}</span>
+                <span className="font-semibold">{meta.source}</span>
               )}
-            </div>
+            </span>
           </div>
         )}
 
