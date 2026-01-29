@@ -358,7 +358,7 @@ export function SystemPageSectionManager({ pageKey }: SystemPageSectionManagerPr
       case "documents":
         return (
           <DocumentsEditor
-            documents={(settings.documents as Array<{ title: string; title_so?: string; description?: string; description_so?: string; file_url: string; file_type?: string; file_size?: string; source?: string; source_so?: string; source_url?: string }>) || []}
+            documents={(settings.documents as Array<{ title: string; title_so?: string; description?: string; description_so?: string; file_url: string; file_type?: string; file_size?: string; source?: string; source_so?: string; source_url?: string; updated_date?: string }>) || []}
             onChange={(documents) => update("documents", documents)}
             layout={(settings.layout as 'grid' | 'list' | 'cards') || 'grid'}
             onLayoutChange={(layout) => update("layout", layout)}
@@ -370,6 +370,8 @@ export function SystemPageSectionManager({ pageKey }: SystemPageSectionManagerPr
             onShowFileSizeChange={(show) => update("show_file_size", show)}
             showSource={(settings.show_source as boolean) !== false}
             onShowSourceChange={(show) => update("show_source", show)}
+            showUpdatedDate={(settings.show_updated_date as boolean) !== false}
+            onShowUpdatedDateChange={(show) => update("show_updated_date", show)}
           />
         );
       case "checklist":
