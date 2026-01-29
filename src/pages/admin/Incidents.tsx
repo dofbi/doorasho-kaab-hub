@@ -16,6 +16,7 @@ import {
   ChevronsRight,
   List,
   Map,
+  Trash2,
 } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Input } from "@/components/ui/input";
@@ -34,6 +35,17 @@ import {
 } from "@/components/ui/popover";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { format, startOfDay, endOfDay } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
@@ -122,8 +134,11 @@ export default function AdminIncidents() {
   const [itemsPerPage, setItemsPerPage] = useState(
     parseInt(searchParams.get("perPage") || "25", 10)
   );
+  const [selectedIncidents, setSelectedIncidents] = useState<Set<string>>(new Set());
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
 
   useEffect(() => {
     const fetchIncidents = async () => {
@@ -345,6 +360,74 @@ export default function AdminIncidents() {
   const handleIncidentSelect = (incident: Incident) => {
     setSelectedIncident(incident);
   };
+
+  const handleCheckboxChange = (incidentId: string, checked: boolean) => {
+    setSelectedIncidents((prev) => {
+      const next = new Set(prev);
+      if (checked) {
+        next.add(incidentId);
+      } else {
+        next.delete(incidentId);
+      }
+      return next;
+    });
+  };
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedIncidents(new Set(paginatedIncidents.map((inc) => inc.id)));
+    } else {
+      setSelectedIncidents(new Set());
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (!isAdmin || selectedIncidents.size === 0) return;
+    
+    setIsDeleting(true);
+    try {
+      // Get the incidents to delete for evidence cleanup
+      const incidentsToDelete = incidents.filter((inc) => selectedIncidents.has(inc.id));
+      
+      // Delete evidence files from storage
+      for (const incident of incidentsToDelete) {
+        if (incident.evidence_files?.length) {
+          await supabase.storage.from("evidence").remove(incident.evidence_files);
+        }
+      }
+      
+      // Delete incidents from database
+      const { error } = await supabase
+        .from("incidents")
+        .delete()
+        .in("id", Array.from(selectedIncidents));
+      
+      if (error) throw error;
+      
+      toast({
+        title: "Incidents Deleted",
+        description: `Successfully deleted ${selectedIncidents.size} incident${selectedIncidents.size !== 1 ? "s" : ""}`,
+      });
+      
+      // Update local state
+      setIncidents((prev) => prev.filter((inc) => !selectedIncidents.has(inc.id)));
+      setSelectedIncidents(new Set());
+      setShowDeleteDialog(false);
+    } catch (err) {
+      console.error("Error deleting incidents:", err);
+      toast({
+        title: "Delete Failed",
+        description: "Could not delete the selected incidents",
+        variant: "destructive",
+      });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const isAllSelected = paginatedIncidents.length > 0 && 
+    paginatedIncidents.every((inc) => selectedIncidents.has(inc.id));
+  const isSomeSelected = paginatedIncidents.some((inc) => selectedIncidents.has(inc.id));
 
   const handleExportCSV = async () => {
     if (incidents.length === 0) {
@@ -651,63 +734,107 @@ export default function AdminIncidents() {
                 <p className="text-muted-foreground">No incidents found</p>
               </div>
             ) : (
-              <div className="divide-y divide-border">
-                {paginatedIncidents.map((incident) => (
-                  <Link
-                    key={incident.id}
-                    to={`/admin/incidents/${incident.id}`}
-                    className="block p-4 hover:bg-muted/50 transition-colors"
-                  >
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-3 mb-2">
-                          <span className="font-mono text-sm text-primary font-medium">
-                            {incident.tracking_code}
-                          </span>
-                          <span
-                            className={`px-2 py-0.5 rounded text-xs font-medium ${
-                              statusConfig[incident.status].color
-                            }`}
-                          >
-                            {statusConfig[incident.status].label}
-                          </span>
-                        </div>
-                        <h3 className="font-medium text-foreground truncate">
-                          {incident.title}
-                        </h3>
-                        <div className="flex flex-wrap items-center gap-4 mt-2 text-sm text-muted-foreground">
-                          <span className="flex items-center gap-1">
-                            <MapPin className="h-3.5 w-3.5" />
-                            {incident.location}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <Calendar className="h-3.5 w-3.5" />
-                            {format(new Date(incident.created_at), "MMM d, yyyy")}
-                          </span>
-                          <span className="px-2 py-0.5 bg-muted rounded text-xs">
-                            {incidentTypeLabels[incident.incident_type]}
-                          </span>
-                          {incident.priority && priorityConfig[incident.priority] && (
-                            <span
-                              className={`px-2 py-0.5 rounded text-xs font-medium ${priorityConfig[incident.priority].color}`}
-                            >
-                              {priorityConfig[incident.priority].label}
-                            </span>
-                          )}
-                          {incident.region && somaliRegions[incident.region] && (
-                            <span
-                              className={`px-2 py-0.5 rounded text-xs font-medium ${somaliRegions[incident.region].color}`}
-                            >
-                              {somaliRegions[incident.region].label}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <ChevronRight className="h-5 w-5 text-muted-foreground shrink-0" />
+              <>
+                {/* Bulk Actions Header - Admin Only */}
+                {isAdmin && (
+                  <div className="flex items-center justify-between px-4 py-3 bg-muted/50 border-b">
+                    <div className="flex items-center gap-3">
+                      <Checkbox
+                        checked={isAllSelected}
+                        onCheckedChange={(checked) => handleSelectAll(checked === true)}
+                        aria-label="Select all incidents on this page"
+                      />
+                      <span className="text-sm text-muted-foreground">
+                        {selectedIncidents.size > 0
+                          ? `${selectedIncidents.size} selected`
+                          : "Select all"}
+                      </span>
                     </div>
-                  </Link>
-                ))}
-              </div>
+                    {selectedIncidents.size > 0 && (
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => setShowDeleteDialog(true)}
+                        className="gap-2"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        Delete Selected ({selectedIncidents.size})
+                      </Button>
+                    )}
+                  </div>
+                )}
+                <div className="divide-y divide-border">
+                  {paginatedIncidents.map((incident) => (
+                    <div
+                      key={incident.id}
+                      className="flex items-center gap-3 p-4 hover:bg-muted/50 transition-colors"
+                    >
+                      {isAdmin && (
+                        <Checkbox
+                          checked={selectedIncidents.has(incident.id)}
+                          onCheckedChange={(checked) =>
+                            handleCheckboxChange(incident.id, checked === true)
+                          }
+                          onClick={(e) => e.stopPropagation()}
+                          aria-label={`Select incident ${incident.tracking_code}`}
+                        />
+                      )}
+                      <Link
+                        to={`/admin/incidents/${incident.id}`}
+                        className="flex-1 min-w-0"
+                      >
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-3 mb-2">
+                              <span className="font-mono text-sm text-primary font-medium">
+                                {incident.tracking_code}
+                              </span>
+                              <span
+                                className={`px-2 py-0.5 rounded text-xs font-medium ${
+                                  statusConfig[incident.status].color
+                                }`}
+                              >
+                                {statusConfig[incident.status].label}
+                              </span>
+                            </div>
+                            <h3 className="font-medium text-foreground truncate">
+                              {incident.title}
+                            </h3>
+                            <div className="flex flex-wrap items-center gap-4 mt-2 text-sm text-muted-foreground">
+                              <span className="flex items-center gap-1">
+                                <MapPin className="h-3.5 w-3.5" />
+                                {incident.location}
+                              </span>
+                              <span className="flex items-center gap-1">
+                                <Calendar className="h-3.5 w-3.5" />
+                                {format(new Date(incident.created_at), "MMM d, yyyy")}
+                              </span>
+                              <span className="px-2 py-0.5 bg-muted rounded text-xs">
+                                {incidentTypeLabels[incident.incident_type]}
+                              </span>
+                              {incident.priority && priorityConfig[incident.priority] && (
+                                <span
+                                  className={`px-2 py-0.5 rounded text-xs font-medium ${priorityConfig[incident.priority].color}`}
+                                >
+                                  {priorityConfig[incident.priority].label}
+                                </span>
+                              )}
+                              {incident.region && somaliRegions[incident.region] && (
+                                <span
+                                  className={`px-2 py-0.5 rounded text-xs font-medium ${somaliRegions[incident.region].color}`}
+                                >
+                                  {somaliRegions[incident.region].label}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <ChevronRight className="h-5 w-5 text-muted-foreground shrink-0" />
+                        </div>
+                      </Link>
+                    </div>
+                  ))}
+                </div>
+              </>
             )}
           </div>
         )}
@@ -851,6 +978,39 @@ export default function AdminIncidents() {
           </div>
         )}
       </div>
+
+      {/* Bulk Delete Confirmation Dialog */}
+      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete {selectedIncidents.size} Incident{selectedIncidents.size !== 1 ? "s" : ""}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the selected 
+              incident{selectedIncidents.size !== 1 ? "s" : ""} and all associated evidence files.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleBulkDelete}
+              disabled={isDeleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {isDeleting ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Deleting...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Delete
+                </>
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AdminLayout>
   );
 }
