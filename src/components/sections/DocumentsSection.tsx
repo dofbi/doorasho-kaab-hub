@@ -1,4 +1,5 @@
 import { useLanguage } from "@/contexts/LanguageContext";
+import { format } from "date-fns";
 import { 
   FileText, 
   FileSpreadsheet, 
@@ -22,6 +23,7 @@ interface Document {
   source?: string;
   source_so?: string;
   source_url?: string;
+  updated_date?: string;
 }
 
 interface DocumentsSectionProps {
@@ -65,6 +67,7 @@ export function DocumentsSection({ title, content, settings }: DocumentsSectionP
   const showDescription = (settings.show_description as boolean) !== false;
   const showFileSize = (settings.show_file_size as boolean) !== false;
   const showSource = (settings.show_source as boolean) !== false;
+  const showUpdatedDate = (settings.show_updated_date as boolean) !== false;
 
   if (documents.length === 0) {
     return null;
@@ -113,6 +116,19 @@ export function DocumentsSection({ title, content, settings }: DocumentsSectionP
     );
   };
 
+  const renderUpdatedDate = (doc: Document) => {
+    if (!showUpdatedDate || !doc.updated_date) return null;
+    
+    const dateLabel = language === 'so' ? 'La cusbooneysiiyey' : 'Updated';
+    const formattedDate = format(new Date(doc.updated_date), 'PP');
+    
+    return (
+      <span className="text-xs text-muted-foreground">
+        {dateLabel}: {formattedDate}
+      </span>
+    );
+  };
+
   const renderDocument = (doc: Document, index: number) => {
     const docTitle = getLocalizedText(doc.title, doc.title_so);
     const docDescription = getLocalizedText(doc.description, doc.description_so);
@@ -134,10 +150,14 @@ export function DocumentsSection({ title, content, settings }: DocumentsSectionP
               {showFileSize && doc.file_size && (
                 <span className="text-xs text-muted-foreground">{doc.file_size}</span>
               )}
-              {showFileSize && doc.file_size && showSource && doc.source && (
+              {showFileSize && doc.file_size && (showSource && doc.source || showUpdatedDate && doc.updated_date) && (
                 <span className="text-xs text-muted-foreground">·</span>
               )}
               {renderSource(doc)}
+              {showSource && doc.source && showUpdatedDate && doc.updated_date && (
+                <span className="text-xs text-muted-foreground">·</span>
+              )}
+              {renderUpdatedDate(doc)}
             </div>
           </div>
           <Button asChild variant="outline" size="sm">
@@ -166,6 +186,7 @@ export function DocumentsSection({ title, content, settings }: DocumentsSectionP
               <span className="text-xs text-muted-foreground">{doc.file_size}</span>
             )}
             {renderSource(doc)}
+            {renderUpdatedDate(doc)}
           </div>
           <Button asChild variant="outline" size="sm" className="mt-auto">
             <a href={doc.file_url} target="_blank" rel="noopener noreferrer" download>

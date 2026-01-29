@@ -32,6 +32,7 @@ interface DocumentsSettings {
   show_description: boolean;
   show_file_size: boolean;
   show_source: boolean;
+  show_updated_date: boolean;
 }
 
 const DEFAULT_SETTINGS: DocumentsSettings = {
@@ -41,6 +42,7 @@ const DEFAULT_SETTINGS: DocumentsSettings = {
   show_description: true,
   show_file_size: true,
   show_source: true,
+  show_updated_date: true,
 };
 
 export function VoterGuideDocumentsManager() {
@@ -67,6 +69,7 @@ export function VoterGuideDocumentsManager() {
         show_description: settings.show_description !== false,
         show_file_size: settings.show_file_size !== false,
         show_source: settings.show_source !== false,
+        show_updated_date: settings.show_updated_date !== false,
       });
     }
   }, [documentsSection]);
@@ -166,6 +169,8 @@ export function VoterGuideDocumentsManager() {
               onShowFileSizeChange={(show) => updateLocalSettings("show_file_size", show)}
               showSource={localSettings.show_source}
               onShowSourceChange={(show) => updateLocalSettings("show_source", show)}
+              showUpdatedDate={localSettings.show_updated_date}
+              onShowUpdatedDateChange={(show) => updateLocalSettings("show_updated_date", show)}
             />
 
             <div className="flex justify-end pt-4 border-t">

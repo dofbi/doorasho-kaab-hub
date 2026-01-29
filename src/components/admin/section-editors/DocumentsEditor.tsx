@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,9 +14,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
-import { Plus, Trash2, GripVertical, Upload, Loader2, FileCheck } from "lucide-react";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Plus, Trash2, GripVertical, Upload, Loader2, FileCheck, CalendarIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 interface Document {
   title: string;
@@ -28,6 +32,7 @@ interface Document {
   source?: string;
   source_so?: string;
   source_url?: string;
+  updated_date?: string;
 }
 
 interface DocumentsEditorProps {
@@ -43,6 +48,8 @@ interface DocumentsEditorProps {
   onShowFileSizeChange: (show: boolean) => void;
   showSource: boolean;
   onShowSourceChange: (show: boolean) => void;
+  showUpdatedDate: boolean;
+  onShowUpdatedDateChange: (show: boolean) => void;
 }
 
 export function DocumentsEditor({
@@ -58,6 +65,8 @@ export function DocumentsEditor({
   onShowFileSizeChange,
   showSource,
   onShowSourceChange,
+  showUpdatedDate,
+  onShowUpdatedDateChange,
 }: DocumentsEditorProps) {
   const { toast } = useToast();
   const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
@@ -199,6 +208,13 @@ export function DocumentsEditor({
             onCheckedChange={onShowSourceChange} 
           />
           <Label>Show Source</Label>
+        </div>
+        <div className="flex items-center gap-2">
+          <Switch 
+            checked={showUpdatedDate} 
+            onCheckedChange={onShowUpdatedDateChange} 
+          />
+          <Label>Show Updated Date</Label>
         </div>
       </div>
 
@@ -364,6 +380,38 @@ export function DocumentsEditor({
                     placeholder="e.g., 2.5 MB"
                   />
                 </div>
+              </div>
+
+              {/* Updated Date */}
+              <div className="space-y-2">
+                <Label>Updated Date</Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className={cn(
+                        "w-[200px] justify-start text-left font-normal",
+                        !doc.updated_date && "text-muted-foreground"
+                      )}
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {doc.updated_date 
+                        ? format(new Date(doc.updated_date), "PPP") 
+                        : "Select date"}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={doc.updated_date ? new Date(doc.updated_date) : undefined}
+                      onSelect={(date) => updateDocument(index, { 
+                        updated_date: date?.toISOString() 
+                      })}
+                      initialFocus
+                      className="p-3 pointer-events-auto"
+                    />
+                  </PopoverContent>
+                </Popover>
               </div>
             </div>
 
