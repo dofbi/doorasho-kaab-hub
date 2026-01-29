@@ -36,6 +36,7 @@ export default function ResourceDetail() {
       file_type: (metadata?.file_type as string) || null,
       source: (metadata?.source as string) || null,
       source_url: (metadata?.source_url as string) || null,
+      updated_date: (metadata?.updated_date as string) || null,
     };
   };
 
@@ -178,25 +179,32 @@ export default function ResourceDetail() {
           </div>
         )}
 
-        {/* Source Attribution */}
-        {meta.source && (
-          <div className="mt-8">
-            <span className="text-xs inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
-              <span className="text-primary/70">{t("content.source")}:</span>
-              {meta.source_url ? (
-                <a 
-                  href={meta.source_url} 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="font-semibold hover:underline inline-flex items-center gap-1"
-                >
-                  {meta.source}
-                  <ExternalLink className="h-3 w-3" />
-                </a>
-              ) : (
-                <span className="font-semibold">{meta.source}</span>
-              )}
-            </span>
+        {/* Source Attribution & Updated Date */}
+        {(meta.source || meta.updated_date) && (
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            {meta.source && (
+              <span className="text-xs inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
+                <span className="text-primary/70">{t("content.source")}:</span>
+                {meta.source_url ? (
+                  <a 
+                    href={meta.source_url} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="font-semibold hover:underline inline-flex items-center gap-1"
+                  >
+                    {meta.source}
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                ) : (
+                  <span className="font-semibold">{meta.source}</span>
+                )}
+              </span>
+            )}
+            {meta.updated_date && (
+              <span className="text-xs text-muted-foreground">
+                {language === 'so' ? 'La cusbooneysiiyey' : 'Last Updated'}: {format(new Date(meta.updated_date), 'MMMM d, yyyy')}
+              </span>
+            )}
           </div>
         )}
 

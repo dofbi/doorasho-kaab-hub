@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { format } from "date-fns";
 import { 
   BookOpen, 
   Download, 
@@ -76,6 +77,7 @@ export default function Resources() {
       file_type: metadata?.file_type as string | undefined,
       source: metadata?.source as string | undefined,
       source_url: metadata?.source_url as string | undefined,
+      updated_date: metadata?.updated_date as string | undefined,
     };
   };
 
@@ -186,6 +188,11 @@ export default function Resources() {
                         ) : (
                           <span className="font-semibold">{meta.source}</span>
                         )}
+                      </p>
+                    )}
+                    {meta.updated_date && (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {language === 'so' ? 'La cusbooneysiiyey' : 'Updated'}: {format(new Date(meta.updated_date), 'PP')}
                       </p>
                     )}
                     <div className="flex items-center justify-between mt-4">
