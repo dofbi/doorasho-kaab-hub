@@ -201,7 +201,6 @@ export default function Resources() {
                           <span className="px-2 py-0.5 rounded bg-muted">{meta.file_type}</span>
                         )}
                         {meta.file_size && <span>{meta.file_size}</span>}
-                        <span>{new Date(resource.created_at).toLocaleDateString("en-US", { month: "long", year: "numeric" })}</span>
                       </div>
                       <div className="flex gap-2">
                         {meta.file_url && (
