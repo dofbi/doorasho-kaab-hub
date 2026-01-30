@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { useHeaderSettings } from "@/hooks/useSiteSettings";
 import { z } from "zod";
 
 const loginSchema = z.object({
@@ -19,6 +20,7 @@ export default function AdminLogin() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   
   const { signIn, user, isLoading: authLoading, userRole } = useAuth();
+  const { data: headerSettings } = useHeaderSettings();
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -85,9 +87,17 @@ export default function AdminLogin() {
         <div className="card-elevated p-8">
           {/* Header */}
           <div className="text-center mb-8">
-            <div className="h-14 w-14 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
-              <Shield className="h-7 w-7 text-primary" />
-            </div>
+            {headerSettings?.logo_url ? (
+              <img 
+                src={headerSettings.logo_url} 
+                alt="Doorasho Kaab" 
+                className="h-14 max-w-[200px] object-contain mx-auto mb-4"
+              />
+            ) : (
+              <div className="h-14 w-14 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                <Shield className="h-7 w-7 text-primary" />
+              </div>
+            )}
             <h1 className="text-2xl font-bold text-foreground">Admin Portal</h1>
             <p className="text-muted-foreground mt-2">
               Sign in to access the incident management dashboard

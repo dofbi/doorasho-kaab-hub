@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Vote, Facebook, Twitter, Instagram, Youtube, Mail, Phone, MapPin } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { useFooterSettings, useBrandingSettings, type NavLink, type SocialLinks } from "@/hooks/useSiteSettings";
+import { useFooterSettings, useBrandingSettings, useHeaderSettings, type NavLink, type SocialLinks } from "@/hooks/useSiteSettings";
 
 const defaultSocialLinks: SocialLinks = {
   facebook: "",
@@ -26,6 +26,7 @@ export function Footer() {
   const { t, language } = useLanguage();
   const { data: footerSettings } = useFooterSettings();
   const { data: brandingSettings } = useBrandingSettings();
+  const { data: headerSettings } = useHeaderSettings();
 
   // Get values from settings or use defaults
   const logoText = brandingSettings?.site_name || "Doorasho Kaab";
@@ -62,10 +63,20 @@ export function Footer() {
           {/* Brand */}
           <div className="space-y-4">
             <Link to="/" className="flex items-center gap-2">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-foreground/10">
-                <Vote className="h-6 w-6" />
-              </div>
-              <span className="text-xl font-bold">{logoText}</span>
+              {headerSettings?.logo_url ? (
+                <img 
+                  src={headerSettings.logo_url} 
+                  alt={logoText} 
+                  className="h-10 max-w-[180px] object-contain brightness-0 invert"
+                />
+              ) : (
+                <>
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-foreground/10">
+                    <Vote className="h-6 w-6" />
+                  </div>
+                  <span className="text-xl font-bold">{logoText}</span>
+                </>
+              )}
             </Link>
             <p className="text-sm text-primary-foreground/70 max-w-xs">
               {description}
