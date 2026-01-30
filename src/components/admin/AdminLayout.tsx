@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
+import { useHeaderSettings } from "@/hooks/useSiteSettings";
 import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
@@ -52,6 +53,7 @@ const navItems = [
 export function AdminLayout({ children }: AdminLayoutProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const { user, userRole, signOut } = useAuth();
+  const { data: headerSettings } = useHeaderSettings();
   const navigate = useNavigate();
 
   const handleSignOut = async () => {
@@ -71,10 +73,18 @@ export function AdminLayout({ children }: AdminLayoutProps) {
           >
             {isSidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </Button>
-          <div className="flex items-center gap-2">
-            <Shield className="h-5 w-5 text-primary" />
-            <span className="font-semibold text-foreground">Admin</span>
-          </div>
+          {headerSettings?.logo_url ? (
+            <img 
+              src={headerSettings.logo_url} 
+              alt="Doorasho Kaab" 
+              className="h-8 max-w-[140px] object-contain"
+            />
+          ) : (
+            <>
+              <Shield className="h-5 w-5 text-primary" />
+              <span className="font-semibold text-foreground">Admin</span>
+            </>
+          )}
         </div>
         
         <DropdownMenu>
@@ -104,15 +114,23 @@ export function AdminLayout({ children }: AdminLayoutProps) {
           <div className="flex flex-col h-full">
             {/* Logo */}
             <div className="p-6 border-b border-border hidden lg:block">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <Shield className="h-5 w-5 text-primary" />
-                </div>
-                <div>
-                  <h1 className="font-bold text-foreground">Doorasho Kaab</h1>
-                  <p className="text-xs text-muted-foreground">Admin Portal</p>
-                </div>
-              </div>
+              {headerSettings?.logo_url ? (
+                <img 
+                  src={headerSettings.logo_url} 
+                  alt="Doorasho Kaab" 
+                  className="h-10 max-w-[180px] object-contain"
+                />
+              ) : (
+                <>
+                  <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                    <Shield className="h-5 w-5 text-primary" />
+                  </div>
+                  <div>
+                    <h1 className="font-bold text-foreground">Doorasho Kaab</h1>
+                    <p className="text-xs text-muted-foreground">Admin Portal</p>
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Navigation */}
