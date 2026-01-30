@@ -89,10 +89,20 @@ export function Header() {
       <nav className="container-app flex h-16 items-center justify-between" aria-label="Global">
         <div className="flex items-center gap-2">
           <Link to="/" className="flex items-center gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-              <Vote className="h-6 w-6" />
-            </div>
-            <span className="text-xl font-bold text-foreground">{logoText}</span>
+            {headerSettings?.logo_url ? (
+              <img 
+                src={headerSettings.logo_url} 
+                alt={logoText} 
+                className="h-10 max-w-[200px] object-contain"
+              />
+            ) : (
+              <>
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+                  <Vote className="h-6 w-6" />
+                </div>
+                <span className="text-xl font-bold text-foreground">{logoText}</span>
+              </>
+            )}
           </Link>
         </div>
 
