@@ -463,7 +463,6 @@ export type Database = {
       }
       incidents: {
         Row: {
-          admin_region: string | null
           assigned_to: string | null
           city: string | null
           created_at: string
@@ -489,7 +488,6 @@ export type Database = {
           updated_at: string
         }
         Insert: {
-          admin_region?: string | null
           assigned_to?: string | null
           city?: string | null
           created_at?: string
@@ -515,7 +513,6 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          admin_region?: string | null
           assigned_to?: string | null
           city?: string | null
           created_at?: string
