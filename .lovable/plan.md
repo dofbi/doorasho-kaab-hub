@@ -1,227 +1,198 @@
 
-# Update Incident Form Districts
 
-## Problem Identified
+# Add Administrative Region Field to Incident Form
 
-The incident form district field currently uses placeholder values ("District 1", "District 2", etc.) instead of real Somalia districts. Additionally, districts should be filtered based on the selected region/state to provide a better user experience.
+## Overview
 
----
+Add a new intermediate administrative level called **"Region"** (e.g., Nugaal, Bari, Mudug) between the current Federal State and District fields. This follows Somalia's actual administrative hierarchy:
 
-## Current State
-
-**SystemFieldRenderer.tsx (lines 50-56)**
-```tsx
-const districtValues = [
-  "district_1",
-  "district_2",
-  "district_3",
-  "district_4",
-  "other",
-] as const;
+```text
+Federal State (Puntland, Somaliland, etc.)
+    └── Region (Nugaal, Bari, Mudug, etc.)
+        └── District (Garowe, Bosaso, etc.)
 ```
 
-**Translation files show placeholder text:**
-- English: "District 1", "District 2", "District 3", "District 4", "Other"
-- Somali: "Degmo 1", "Degmo 2", "Degmo 3", "Degmo 4", "Kuwa Kale"
-
 ---
 
-## Solution
+## Current vs New Structure
 
-Implement region-based district filtering using actual Somali administrative divisions. When a user selects a region, only the relevant districts for that region will be shown.
+| Current | New |
+|---------|-----|
+| State (called "region" in code) | Federal State (rename label) |
+| District | **Region (NEW)** |
+| - | District (filtered by Region) |
 
 ---
 
 ## Implementation Steps
 
-### Step 1: Create District Data Structure
+### Step 1: Rename Current Field Labels
 
-Replace the flat `districtValues` array with a mapping of regions to their actual districts:
+Update the current "region" field label from "State" to "Federal State" to clarify its role:
+
+**Files**: Translation files + form builder if needed
 
 ```text
-districtsByRegion = {
-  banadir: [abdiaziz, bondhere, daynile, dharkenley, hamar_jajab, 
-            hamar_weyne, hodan, hawle_wadag, huriwa, karan, 
-            shibis, shangani, waberi, wadajir, wardhigley, yaqshid, kaxda],
-  
-  hirshabelle: [beledweyne, buloburde, jalalaqsi, jowhar, balad, 
-                adale, adan_yabal, mahaday],
-  
-  galmudug: [dhusamareb, abudwaq, adado, el_buur, el_dher, 
-             galkayo_south, hobyo, harardhere],
-  
-  south_west: [baidoa, hudur, wajid, dinsoor, burhakaba, 
-               el_barde, tiyeglow, qasahdhere, rabdhure],
-  
-  jubaland: [kismayo, afmadow, jamame, badhadhe, buale, 
-             jilib, sakow, garbaharey, bardhere, luuq, dolow],
-  
-  puntland: [garowe, bosaso, qardho, eyl, burtinle, 
-             galkayo_north, galdogob, jariban, iskushuban],
-  
-  somaliland: [hargeisa, burao, berbera, borama, erigavo, 
-               gabiley, zeila, oodweyne, sheikh, las_anod],
-  
-  other: [other]
+Current: "State" / "Region/State"
+New: "Federal State"
+```
+
+### Step 2: Add Regions Data Structure
+
+Create a mapping of administrative regions by federal state in `SystemFieldRenderer.tsx`:
+
+```text
+regionsByFederalState = {
+  puntland: ["nugaal", "bari", "mudug_north", "karkar", "sool_puntland", "sanaag_puntland"],
+  somaliland: ["awdal", "maroodi_jeex", "togdheer", "sanaag", "sool", "sahil"],
+  galmudug: ["mudug_south", "galgaduud"],
+  hirshabelle: ["hiraan", "middle_shabelle"],
+  south_west: ["bay", "bakool", "lower_shabelle"],
+  jubaland: ["gedo", "middle_jubba", "lower_jubba"],
+  banadir: ["banadir"],
+  other: ["other"]
 }
 ```
 
-### Step 2: Update SystemFieldRenderer.tsx
+### Step 3: Update Districts Mapping
 
-1. Remove the static `districtValues` array
-2. Add the `districtsByRegion` mapping object
-3. Update the `district` case to:
-   - Read the currently selected region from `formData.region`
-   - Filter districts based on the selected region
-   - Show a message if no region is selected yet
+Restructure `districtsByRegion` to map districts by administrative region (not federal state):
 
-**Code change for district field (lines 286-311):**
+```text
+districtsByAdminRegion = {
+  nugaal: ["garowe", "burtinle", "eyl", "dangorayo"],
+  bari: ["bosaso", "qardho", "iskushuban", "bandarbayla", "calula"],
+  mudug_north: ["galkayo_north", "galdogob", "jariban"],
+  // ... etc for all ~18 regions
+}
+```
+
+### Step 4: Add New System Field Case
+
+Add a new `case "admin_region"` in `SystemFieldRenderer.tsx`:
 
 ```tsx
-case "district":
-  const selectedRegion = formData.region as string;
-  const availableDistricts = selectedRegion 
-    ? districtsByRegion[selectedRegion] || districtsByRegion.other 
+case "admin_region":
+  const selectedFederalState = formData.region as string;
+  const availableAdminRegions = selectedFederalState 
+    ? regionsByFederalState[selectedFederalState] || [] 
     : [];
   
   return (
     <div className="space-y-2">
-      <Label className={cn(field.is_required && "after:content-['*'] after:ml-0.5 after:text-destructive")}>
-        {label}
-      </Label>
-      {!selectedRegion ? (
+      <Label>{label}</Label>
+      {!selectedFederalState ? (
         <p className="text-sm text-muted-foreground">
-          {t('report.form.selectRegionFirst')}
+          {t('report.form.selectFederalStateFirst')}
         </p>
       ) : (
         <Select
-          value={(formData.district as string) || ""}
-          onValueChange={(value) => setFormData({ ...formData, district: value })}
+          value={formData.adminRegion || ""}
+          onValueChange={(value) => setFormData({ 
+            ...formData, 
+            adminRegion: value, 
+            district: "" // Reset district when region changes
+          })}
         >
-          <SelectTrigger className="w-full bg-background">
-            <SelectValue placeholder={placeholder || t('report.form.selectDistrict')} />
+          <SelectTrigger>
+            <SelectValue placeholder={t('report.form.selectAdminRegion')} />
           </SelectTrigger>
-          <SelectContent className="bg-background z-50">
-            {availableDistricts.map((district) => (
-              <SelectItem key={district} value={district}>
-                {t(`report.districts.${district}`)}
+          <SelectContent>
+            {availableAdminRegions.map((region) => (
+              <SelectItem key={region} value={region}>
+                {t(`report.adminRegions.${region}`)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       )}
-      {errors.district && (
-        <p className="text-sm text-destructive">{errors.district}</p>
-      )}
     </div>
   );
 ```
 
-### Step 3: Update Translation Files
+### Step 5: Update District Field Logic
 
-Add all district names to both translation files:
+Modify the district case to filter by `adminRegion` instead of `region`:
 
-**English (en.json) - districts section:**
+```tsx
+case "district":
+  const selectedAdminRegion = formData.adminRegion as string;
+  const availableDistricts = selectedAdminRegion 
+    ? districtsByAdminRegion[selectedAdminRegion] || [] 
+    : [];
+  
+  // Show "select region first" if no admin region selected
+```
+
+### Step 6: Update Form State
+
+Add `adminRegion` to the form state in `Report.tsx`:
+
+```tsx
+const [formData, setFormData] = useState({
+  // ... existing fields
+  region: "",        // Federal State
+  adminRegion: "",   // NEW: Administrative Region
+  district: "",
+});
+```
+
+### Step 7: Add Database Column (Optional)
+
+If you want to store the admin region separately:
+
+```sql
+ALTER TABLE incidents ADD COLUMN admin_region text;
+```
+
+Or store it in the existing dynamic form responses system.
+
+### Step 8: Add Translation Keys
+
+**English (en.json)**:
 ```json
-"districts": {
-  "abdiaziz": "Abdiaziz",
-  "bondhere": "Bondhere",
-  "daynile": "Daynile",
-  "dharkenley": "Dharkenley",
-  "hamar_jajab": "Hamar Jajab",
-  "hamar_weyne": "Hamar Weyne",
-  "hodan": "Hodan",
-  "hawle_wadag": "Hawle Wadag",
-  "huriwa": "Huriwa",
-  "karan": "Karan",
-  "shibis": "Shibis",
-  "shangani": "Shangani",
-  "waberi": "Waberi",
-  "wadajir": "Wadajir",
-  "wardhigley": "Wardhigley",
-  "yaqshid": "Yaqshid",
-  "kaxda": "Kaxda",
-  "beledweyne": "Beledweyne",
-  "buloburde": "Buloburde",
-  "jalalaqsi": "Jalalaqsi",
-  "jowhar": "Jowhar",
-  "balad": "Balad",
-  "adale": "Adale",
-  "adan_yabal": "Adan Yabal",
-  "mahaday": "Mahaday",
-  "dhusamareb": "Dhusamareb",
-  "abudwaq": "Abudwaq",
-  "adado": "Adado",
-  "el_buur": "El Buur",
-  "el_dher": "El Dher",
-  "galkayo_south": "Galkayo (South)",
-  "hobyo": "Hobyo",
-  "harardhere": "Harardhere",
-  "baidoa": "Baidoa",
-  "hudur": "Hudur",
-  "wajid": "Wajid",
-  "dinsoor": "Dinsoor",
-  "burhakaba": "Burhakaba",
-  "el_barde": "El Barde",
-  "tiyeglow": "Tiyeglow",
-  "qasahdhere": "Qasahdhere",
-  "rabdhure": "Rabdhure",
-  "kismayo": "Kismayo",
-  "afmadow": "Afmadow",
-  "jamame": "Jamame",
-  "badhadhe": "Badhadhe",
-  "buale": "Bu'ale",
-  "jilib": "Jilib",
-  "sakow": "Sakow",
-  "garbaharey": "Garbaharey",
-  "bardhere": "Bardhere",
-  "luuq": "Luuq",
-  "dolow": "Dolow",
-  "garowe": "Garowe",
-  "bosaso": "Bosaso",
-  "qardho": "Qardho",
-  "eyl": "Eyl",
-  "burtinle": "Burtinle",
-  "galkayo_north": "Galkayo (North)",
-  "galdogob": "Galdogob",
-  "jariban": "Jariban",
-  "iskushuban": "Iskushuban",
-  "hargeisa": "Hargeisa",
-  "burao": "Burao",
-  "berbera": "Berbera",
-  "borama": "Borama",
-  "erigavo": "Erigavo",
-  "gabiley": "Gabiley",
-  "zeila": "Zeila",
-  "oodweyne": "Oodweyne",
-  "sheikh": "Sheikh",
-  "las_anod": "Las Anod",
+"adminRegions": {
+  "nugaal": "Nugaal",
+  "bari": "Bari",
+  "mudug": "Mudug",
+  "karkar": "Karkar",
+  "sool": "Sool",
+  "sanaag": "Sanaag",
+  "awdal": "Awdal",
+  "maroodi_jeex": "Maroodi Jeex (Woqooyi Galbeed)",
+  "togdheer": "Togdheer",
+  "sahil": "Sahil",
+  "galgaduud": "Galgaduud",
+  "hiraan": "Hiraan",
+  "middle_shabelle": "Middle Shabelle",
+  "bay": "Bay",
+  "bakool": "Bakool",
+  "lower_shabelle": "Lower Shabelle",
+  "gedo": "Gedo",
+  "middle_jubba": "Middle Jubba",
+  "lower_jubba": "Lower Jubba",
+  "banadir": "Banadir",
   "other": "Other"
+},
+"form": {
+  "selectFederalStateFirst": "Please select a federal state first",
+  "selectAdminRegion": "Select region"
 }
 ```
 
-**Somali (so.json) - districts section:**
-Similar structure with Somali spellings where different (most district names are the same in Somali).
+### Step 9: Add System Field to Database
 
-### Step 4: Add New Translation Key
+Insert a new system field record in `incident_form_fields`:
 
-Add the "select region first" hint message:
-
-**English:**
-```json
-"selectRegionFirst": "Please select a region first"
+```sql
+INSERT INTO incident_form_fields (
+  field_type, label, label_so, is_system_field, 
+  system_field_key, is_active, sort_order
+) VALUES (
+  'select', 'Region', 'Gobol', true, 
+  'admin_region', true, [after federal state]
+);
 ```
-
-**Somali:**
-```json
-"selectRegionFirst": "Fadlan marka hore dooro gobol"
-```
-
-### Step 5: Clear District When Region Changes
-
-Update `Report.tsx` to clear the selected district when the region changes, preventing invalid district/region combinations.
-
-This can be handled by watching for region changes and resetting the district value.
 
 ---
 
@@ -229,16 +200,32 @@ This can be handled by watching for region changes and resetting the district va
 
 | File | Changes |
 |------|---------|
-| `src/components/report/SystemFieldRenderer.tsx` | Add `districtsByRegion` mapping, update district field to be region-aware |
-| `src/i18n/translations/en.json` | Add ~70 district translation keys |
-| `src/i18n/translations/so.json` | Add ~70 district translation keys (Somali) |
-| `src/pages/Report.tsx` | Clear district when region changes |
+| `src/components/report/SystemFieldRenderer.tsx` | Add `regionsByFederalState` mapping, add `admin_region` case, update district filtering |
+| `src/pages/Report.tsx` | Add `adminRegion` to form state, handle cascading resets |
+| `src/i18n/translations/en.json` | Add ~20 admin region translations + form labels |
+| `src/i18n/translations/so.json` | Add Somali translations for regions |
+| Database | Insert new system field record, optionally add column |
+
+---
+
+## Cascading Flow
+
+```text
+User selects Federal State: "Puntland"
+  ↓
+Region dropdown shows: Nugaal, Bari, Mudug (North), Karkar, etc.
+  ↓
+User selects Region: "Nugaal"
+  ↓
+District dropdown shows: Garowe, Burtinle, Eyl, Dangorayo
+```
 
 ---
 
 ## Result
 
-- Users will see real Somali district names instead of placeholders
-- Districts are filtered based on selected region/state
-- Better data quality for incident reports
-- Improved user experience with relevant options only
+- Three-level location hierarchy matching Somalia's actual administrative structure
+- Cascading dropdowns: Federal State → Region → District
+- Better data granularity for incident reporting and analysis
+- Region field resets when state changes, district resets when region changes
+
