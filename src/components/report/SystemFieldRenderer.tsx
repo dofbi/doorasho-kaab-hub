@@ -46,15 +46,51 @@ const regionValues = [
   "other",
 ] as const;
 
-// Districts mapped by region - real Somali administrative divisions
-const districtsByRegion: Record<string, readonly string[]> = {
+// Administrative regions mapped by federal state
+const regionsByFederalState: Record<string, readonly string[]> = {
+  banadir: ["banadir"],
+  hirshabelle: ["hiraan", "middle_shabelle"],
+  galmudug: ["mudug_south", "galgaduud"],
+  south_west: ["bay", "bakool", "lower_shabelle"],
+  jubaland: ["gedo", "middle_jubba", "lower_jubba"],
+  puntland: ["nugaal", "bari", "mudug_north", "karkar", "sool_puntland", "sanaag_puntland"],
+  somaliland: ["awdal", "maroodi_jeex", "togdheer", "sanaag", "sool", "sahil"],
+  other: ["other"],
+} as const;
+
+// Districts mapped by administrative region - real Somali administrative divisions
+const districtsByAdminRegion: Record<string, readonly string[]> = {
+  // Banadir (Mogadishu districts)
   banadir: ["abdiaziz", "bondhere", "daynile", "dharkenley", "hamar_jajab", "hamar_weyne", "hodan", "hawle_wadag", "huriwa", "karan", "shibis", "shangani", "waberi", "wadajir", "wardhigley", "yaqshid", "kaxda"],
-  hirshabelle: ["beledweyne", "buloburde", "jalalaqsi", "jowhar", "balad", "adale", "adan_yabal", "mahaday"],
-  galmudug: ["dhusamareb", "abudwaq", "adado", "el_buur", "el_dher", "galkayo_south", "hobyo", "harardhere"],
-  south_west: ["baidoa", "hudur", "wajid", "dinsoor", "burhakaba", "el_barde", "tiyeglow", "qasahdhere", "rabdhure"],
-  jubaland: ["kismayo", "afmadow", "jamame", "badhadhe", "buale", "jilib", "sakow", "garbaharey", "bardhere", "luuq", "dolow"],
-  puntland: ["garowe", "bosaso", "qardho", "eyl", "burtinle", "galkayo_north", "galdogob", "jariban", "iskushuban"],
-  somaliland: ["hargeisa", "burao", "berbera", "borama", "erigavo", "gabiley", "zeila", "oodweyne", "sheikh", "las_anod"],
+  // Hirshabelle regions
+  hiraan: ["beledweyne", "buloburde", "jalalaqsi", "mataban"],
+  middle_shabelle: ["jowhar", "balad", "adale", "adan_yabal", "mahaday", "cadale"],
+  // Galmudug regions
+  mudug_south: ["galkayo_south", "hobyo", "harardhere"],
+  galgaduud: ["dhusamareb", "abudwaq", "adado", "el_buur", "el_dher"],
+  // South West regions
+  bay: ["baidoa", "buur_hakaba", "qansahdhere", "dinsoor"],
+  bakool: ["hudur", "wajid", "el_barde", "tiyeglow", "rabdhure"],
+  lower_shabelle: ["marka", "afgooye", "qoryooley", "baraawe", "wanlaweyn"],
+  // Jubaland regions
+  gedo: ["garbaharey", "bardhere", "luuq", "dolow", "belet_hawo", "el_waq"],
+  middle_jubba: ["buale", "jilib", "sakow"],
+  lower_jubba: ["kismayo", "afmadow", "jamame", "badhadhe"],
+  // Puntland regions
+  nugaal: ["garowe", "burtinle", "eyl", "dangorayo"],
+  bari: ["bosaso", "qardho", "iskushuban", "bandarbayla", "calula"],
+  mudug_north: ["galkayo_north", "galdogob", "jariban"],
+  karkar: ["goldogob"],
+  sool_puntland: ["las_anod_puntland", "taleh"],
+  sanaag_puntland: ["badhan", "dhahar"],
+  // Somaliland regions
+  awdal: ["borama", "zeila", "lughaya", "baki"],
+  maroodi_jeex: ["hargeisa", "gabiley", "wajaale"],
+  togdheer: ["burao", "oodweyne", "sheikh"],
+  sanaag: ["erigavo", "el_afweyn", "ceelayo"],
+  sool: ["las_anod", "ainabo", "taleh_somaliland"],
+  sahil: ["berbera"],
+  // Fallback
   other: ["other"],
 } as const;
 
@@ -267,10 +303,10 @@ export function SystemFieldRenderer({
           </Label>
           <Select
             value={(formData.region as string) || ""}
-            onValueChange={(value) => setFormData({ ...formData, region: value, district: "" })}
+            onValueChange={(value) => setFormData({ ...formData, region: value, adminRegion: "", district: "" })}
           >
             <SelectTrigger className="w-full bg-background">
-              <SelectValue placeholder={t('report.form.selectRegion')} />
+              <SelectValue placeholder={t('report.form.selectFederalState')} />
             </SelectTrigger>
             <SelectContent className="bg-background z-50">
               {regionValues.map((region) => (
@@ -286,10 +322,10 @@ export function SystemFieldRenderer({
         </div>
       );
 
-    case "district":
-      const selectedRegion = formData.region as string;
-      const availableDistricts = selectedRegion 
-        ? districtsByRegion[selectedRegion] || districtsByRegion.other 
+    case "admin_region":
+      const selectedFederalState = formData.region as string;
+      const availableAdminRegions = selectedFederalState 
+        ? regionsByFederalState[selectedFederalState] || regionsByFederalState.other 
         : [];
       
       return (
@@ -297,9 +333,47 @@ export function SystemFieldRenderer({
           <Label className={cn(field.is_required && "after:content-['*'] after:ml-0.5 after:text-destructive")}>
             {label}
           </Label>
-          {!selectedRegion ? (
+          {!selectedFederalState ? (
             <p className="text-sm text-muted-foreground">
-              {t('report.form.selectRegionFirst')}
+              {t('report.form.selectFederalStateFirst')}
+            </p>
+          ) : (
+            <Select
+              value={(formData.adminRegion as string) || ""}
+              onValueChange={(value) => setFormData({ ...formData, adminRegion: value, district: "" })}
+            >
+              <SelectTrigger className="w-full bg-background">
+                <SelectValue placeholder={t('report.form.selectAdminRegion')} />
+              </SelectTrigger>
+              <SelectContent className="bg-background z-50">
+                {availableAdminRegions.map((region) => (
+                  <SelectItem key={region} value={region}>
+                    {t(`report.adminRegions.${region}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          {errors.adminRegion && (
+            <p className="text-sm text-destructive">{errors.adminRegion}</p>
+          )}
+        </div>
+      );
+
+    case "district":
+      const selectedAdminRegion = formData.adminRegion as string;
+      const availableDistricts = selectedAdminRegion 
+        ? districtsByAdminRegion[selectedAdminRegion] || districtsByAdminRegion.other 
+        : [];
+      
+      return (
+        <div className="space-y-2">
+          <Label className={cn(field.is_required && "after:content-['*'] after:ml-0.5 after:text-destructive")}>
+            {label}
+          </Label>
+          {!selectedAdminRegion ? (
+            <p className="text-sm text-muted-foreground">
+              {t('report.form.selectAdminRegionFirst')}
             </p>
           ) : (
             <Select
