@@ -46,14 +46,17 @@ const regionValues = [
   "other",
 ] as const;
 
-// Districts/sub-regions - can be expanded as needed
-const districtValues = [
-  "district_1",
-  "district_2",
-  "district_3",
-  "district_4",
-  "other",
-] as const;
+// Districts mapped by region - real Somali administrative divisions
+const districtsByRegion: Record<string, readonly string[]> = {
+  banadir: ["abdiaziz", "bondhere", "daynile", "dharkenley", "hamar_jajab", "hamar_weyne", "hodan", "hawle_wadag", "huriwa", "karan", "shibis", "shangani", "waberi", "wadajir", "wardhigley", "yaqshid", "kaxda"],
+  hirshabelle: ["beledweyne", "buloburde", "jalalaqsi", "jowhar", "balad", "adale", "adan_yabal", "mahaday"],
+  galmudug: ["dhusamareb", "abudwaq", "adado", "el_buur", "el_dher", "galkayo_south", "hobyo", "harardhere"],
+  south_west: ["baidoa", "hudur", "wajid", "dinsoor", "burhakaba", "el_barde", "tiyeglow", "qasahdhere", "rabdhure"],
+  jubaland: ["kismayo", "afmadow", "jamame", "badhadhe", "buale", "jilib", "sakow", "garbaharey", "bardhere", "luuq", "dolow"],
+  puntland: ["garowe", "bosaso", "qardho", "eyl", "burtinle", "galkayo_north", "galdogob", "jariban", "iskushuban"],
+  somaliland: ["hargeisa", "burao", "berbera", "borama", "erigavo", "gabiley", "zeila", "oodweyne", "sheikh", "las_anod"],
+  other: ["other"],
+} as const;
 
 const priorityValues = [
   { value: "low", labelKey: "low" },
@@ -264,7 +267,7 @@ export function SystemFieldRenderer({
           </Label>
           <Select
             value={(formData.region as string) || ""}
-            onValueChange={(value) => setFormData({ ...formData, region: value })}
+            onValueChange={(value) => setFormData({ ...formData, region: value, district: "" })}
           >
             <SelectTrigger className="w-full bg-background">
               <SelectValue placeholder={t('report.form.selectRegion')} />
@@ -284,26 +287,37 @@ export function SystemFieldRenderer({
       );
 
     case "district":
+      const selectedRegion = formData.region as string;
+      const availableDistricts = selectedRegion 
+        ? districtsByRegion[selectedRegion] || districtsByRegion.other 
+        : [];
+      
       return (
         <div className="space-y-2">
           <Label className={cn(field.is_required && "after:content-['*'] after:ml-0.5 after:text-destructive")}>
             {label}
           </Label>
-          <Select
-            value={(formData.district as string) || ""}
-            onValueChange={(value) => setFormData({ ...formData, district: value })}
-          >
-            <SelectTrigger className="w-full bg-background">
-              <SelectValue placeholder={placeholder || t('report.form.selectDistrict')} />
-            </SelectTrigger>
-            <SelectContent className="bg-background z-50">
-              {districtValues.map((district) => (
-                <SelectItem key={district} value={district}>
-                  {t(`report.districts.${district}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {!selectedRegion ? (
+            <p className="text-sm text-muted-foreground">
+              {t('report.form.selectRegionFirst')}
+            </p>
+          ) : (
+            <Select
+              value={(formData.district as string) || ""}
+              onValueChange={(value) => setFormData({ ...formData, district: value })}
+            >
+              <SelectTrigger className="w-full bg-background">
+                <SelectValue placeholder={placeholder || t('report.form.selectDistrict')} />
+              </SelectTrigger>
+              <SelectContent className="bg-background z-50">
+                {availableDistricts.map((district) => (
+                  <SelectItem key={district} value={district}>
+                    {t(`report.districts.${district}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
           {errors.district && (
             <p className="text-sm text-destructive">{errors.district}</p>
           )}
