@@ -46,14 +46,7 @@ const regionValues = [
   "other",
 ] as const;
 
-// Districts/sub-regions - can be expanded as needed
-const districtValues = [
-  "district_1",
-  "district_2",
-  "district_3",
-  "district_4",
-  "other",
-] as const;
+// Note: District field is now a text input (Region), array no longer needed
 
 const priorityValues = [
   { value: "low", labelKey: "low" },
@@ -289,21 +282,13 @@ export function SystemFieldRenderer({
           <Label className={cn(field.is_required && "after:content-['*'] after:ml-0.5 after:text-destructive")}>
             {label}
           </Label>
-          <Select
+          <Input
+            type="text"
+            placeholder={placeholder || t('report.form.regionPlaceholder')}
             value={(formData.district as string) || ""}
-            onValueChange={(value) => setFormData({ ...formData, district: value })}
-          >
-            <SelectTrigger className="w-full bg-background">
-              <SelectValue placeholder={placeholder || t('report.form.selectDistrict')} />
-            </SelectTrigger>
-            <SelectContent className="bg-background z-50">
-              {districtValues.map((district) => (
-                <SelectItem key={district} value={district}>
-                  {t(`report.districts.${district}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            onChange={(e) => setFormData({ ...formData, district: e.target.value })}
+            maxLength={100}
+          />
           {errors.district && (
             <p className="text-sm text-destructive">{errors.district}</p>
           )}
