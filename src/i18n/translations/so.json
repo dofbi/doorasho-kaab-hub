@@ -95,8 +95,8 @@
     "form": {
       "incidentType": "Nooca Dhacdada",
       "selectType": "Dooro nooca dhacdada",
-      "regionState": "Gobolka/Dowladda",
-      "selectRegion": "Dooro gobol",
+      "regionState": "Dowlad Goboleed/Gobol",
+      "selectRegion": "Dooro dowlad goboleed",
       "specificLocation": "Goobta Gaarka ah",
       "locationPlaceholder": "Geli goobta codbixinta, degmada, ama cinwaanka",
       "description": "Sharaxaad",
@@ -118,7 +118,7 @@
       "submitting": "Waa La Soo Gudbinayaa Warbixinta...",
       "required": "*",
       "selectPriority": "Dooro heerka mudnaanta",
-      "selectDistrict": "Dooro degmada",
+      "regionPlaceholder": "Tusaale: Awdal, Mudug, Jubbada Hoose",
       "cityPlaceholder": "Tusaale: Muqdisho, Garoowe"
     },
     "priority": {

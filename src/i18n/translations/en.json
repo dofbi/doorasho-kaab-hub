@@ -95,8 +95,8 @@
     "form": {
       "incidentType": "Incident Type",
       "selectType": "Select incident type",
-      "regionState": "Region/State",
-      "selectRegion": "Select a region",
+      "regionState": "Federal State/Region",
+      "selectRegion": "Select a federal state/region",
       "specificLocation": "Specific Location",
       "locationPlaceholder": "Enter polling station, district, or address",
       "description": "Description",
@@ -118,7 +118,7 @@
       "submitting": "Submitting Report...",
       "required": "*",
       "selectPriority": "Select priority level",
-      "selectDistrict": "Select district",
+      "regionPlaceholder": "e.g. Awdal, Mudug, Lower Juba",
       "cityPlaceholder": "e.g. Mogadishu, Garoowe"
     },
     "priority": {

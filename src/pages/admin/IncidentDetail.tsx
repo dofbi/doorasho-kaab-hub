@@ -818,8 +818,12 @@ export default function AdminIncidentDetail() {
                 ${priorityLabel}
               </div>
               <div class="grid-item">
-                <strong>Region</strong>
+                <strong>Federal State/Region</strong>
                 ${incident.region?.replace("_", " ") || "Not specified"}
+              </div>
+              <div class="grid-item">
+                <strong>Region</strong>
+                ${(incident as any).district || "Not specified"}
               </div>
               <div class="grid-item">
                 <strong>City</strong>
@@ -988,9 +992,15 @@ export default function AdminIncidentDetail() {
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground mb-1">Region</p>
+                  <p className="text-xs text-muted-foreground mb-1">Federal State/Region</p>
                   <p className="text-sm font-medium text-foreground capitalize">
                     {incident.region?.replace("_", " ") || "Not specified"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">Region</p>
+                  <p className="text-sm font-medium text-foreground">
+                    {(incident as any).district || "Not specified"}
                   </p>
                 </div>
                 <div>
