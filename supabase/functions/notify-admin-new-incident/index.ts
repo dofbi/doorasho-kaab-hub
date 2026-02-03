@@ -18,6 +18,11 @@ interface NotificationRequest {
   incidentType: string;
   location: string;
   region?: string;
+  city?: string;
+  district?: string;
+  priority?: string;
+  incidentDate?: string;
+  incidentTime?: string;
 }
 
 const incidentTypeLabels: Record<string, string> = {
@@ -28,6 +33,13 @@ const incidentTypeLabels: Record<string, string> = {
   campaign_violations: "Campaign Violations",
   accessibility_issues: "Accessibility Issues",
   other: "Other",
+};
+
+const priorityLabels: Record<string, { label: string; color: string }> = {
+  low: { label: "Low", color: "#22c55e" },
+  medium: { label: "Medium", color: "#f59e0b" },
+  high: { label: "High", color: "#ef4444" },
+  critical: { label: "Critical", color: "#dc2626" },
 };
 
 const handler = async (req: Request): Promise<Response> => {
@@ -47,7 +59,12 @@ const handler = async (req: Request): Promise<Response> => {
       incidentTitle,
       incidentType,
       location,
-      region 
+      region,
+      city,
+      district,
+      priority,
+      incidentDate,
+      incidentTime,
     }: NotificationRequest = await req.json();
 
     if (!incidentId || !trackingCode || !incidentType || !location) {
@@ -129,6 +146,18 @@ const handler = async (req: Request): Promise<Response> => {
                 <strong>Location:</strong> ${escapeHtml(location)}
               </p>
               ${region ? `<p style="margin: 0 0 10px 0;"><strong>Region:</strong> ${escapeHtml(region)}</p>` : ''}
+              ${city ? `<p style="margin: 0 0 10px 0;"><strong>City:</strong> ${escapeHtml(city)}</p>` : ''}
+              ${district ? `<p style="margin: 0 0 10px 0;"><strong>District:</strong> ${escapeHtml(district)}</p>` : ''}
+              ${priority ? `<p style="margin: 0 0 10px 0;">
+                <strong>Priority:</strong> 
+                <span style="background: ${priorityLabels[priority]?.color || '#6b7280'}; color: white; padding: 2px 8px; border-radius: 4px; font-size: 12px;">
+                  ${escapeHtml(priorityLabels[priority]?.label || priority)}
+                </span>
+              </p>` : ''}
+              ${incidentDate || incidentTime ? `<p style="margin: 0 0 10px 0;">
+                <strong>Incident Date/Time:</strong> 
+                ${incidentDate ? escapeHtml(incidentDate) : ''} ${incidentTime ? `at ${escapeHtml(incidentTime)}` : ''}
+              </p>` : ''}
               <p style="margin: 0;">
                 <strong>Submitted:</strong> ${submittedAt}
               </p>
