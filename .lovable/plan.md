@@ -1,130 +1,83 @@
 
 
-# Add Real-Time Notification Updates
+# Fix Notification Bell Not Showing Notifications
 
-## Overview
+## Problem Analysis
 
-Implement Supabase Realtime subscriptions to automatically update notifications when new ones arrive, without requiring a page refresh.
+The notification bell is not showing any notifications because:
+
+1. **CORS Origin Mismatch**: The request originates from `*.lovableproject.com` but the edge function only allows `*.lovable.app` domains
+2. **Missing Authorization Header**: The fetch call to the edge function doesn't include the user's auth token (the anon key)
+3. **Network Request Failure**: The network logs show `Error: Failed to fetch` for the POST to `notify-admin-new-incident`
+
+Looking at the network requests:
+```
+Request: POST https://xclymrsgvnenmdndratd.supabase.co/functions/v1/notify-admin-new-incident
+Error: Failed to fetch
+```
+
+The CORS preflight (OPTIONS) succeeds with status 200, but the actual POST fails because the origin is rejected.
 
 ---
 
-## How It Works
+## Root Cause
 
-When a new incident is submitted, the Edge Function inserts a notification into the `admin_notifications` table. With Realtime enabled:
+In `supabase/functions/_shared/security.ts`:
+```typescript
+const PRODUCTION_ORIGINS = [
+  'https://doorasho-kaab-hub.lovable.app',
+];
 
-1. Supabase broadcasts a `postgres_changes` event
-2. The client receives this event via a channel subscription
-3. React Query cache is invalidated, triggering a refetch
-4. The UI updates immediately with the new notification
+const LOVABLE_PREVIEW_PATTERN = /^https:\/\/id-preview--[a-f0-9-]+\.lovable\.app$/;
+```
+
+The actual origin is:
+```
+https://935c1c07-26a6-419d-a8bd-dd00e5d1e76c.lovableproject.com
+```
+
+This doesn't match either pattern since it uses `.lovableproject.com` (not `.lovable.app`).
 
 ---
 
-## Implementation
+## Solution
 
-### Step 1: Create a Real-Time Subscription Hook
+### Step 1: Update CORS Configuration
 
-Add a new `useNotificationsRealtime` hook that subscribes to the `admin_notifications` table:
-
-```typescript
-export function useNotificationsRealtime() {
-  const queryClient = useQueryClient();
-  const { user } = useAuth();
-
-  useEffect(() => {
-    if (!user?.id) return;
-
-    const channel = supabase
-      .channel(`admin-notifications-${user.id}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'admin_notifications',
-          filter: `user_id=eq.${user.id}`,
-        },
-        (payload) => {
-          // Invalidate queries to fetch fresh data
-          queryClient.invalidateQueries({ queryKey: ["admin-notifications", user.id] });
-          queryClient.invalidateQueries({ queryKey: ["admin-notifications-unread-count", user.id] });
-        }
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'admin_notifications',
-          filter: `user_id=eq.${user.id}`,
-        },
-        () => {
-          queryClient.invalidateQueries({ queryKey: ["admin-notifications", user.id] });
-          queryClient.invalidateQueries({ queryKey: ["admin-notifications-unread-count", user.id] });
-        }
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: 'DELETE',
-          schema: 'public',
-          table: 'admin_notifications',
-          filter: `user_id=eq.${user.id}`,
-        },
-        () => {
-          queryClient.invalidateQueries({ queryKey: ["admin-notifications", user.id] });
-          queryClient.invalidateQueries({ queryKey: ["admin-notifications-unread-count", user.id] });
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [user?.id, queryClient]);
-}
-```
-
-### Step 2: Integrate in NotificationBell Component
-
-Call the hook in the `NotificationBell` component to enable real-time updates:
+Add support for the Lovable project domain pattern in the security shared module:
 
 ```typescript
-import { useNotifications, useUnreadCount, useMarkAsRead, useMarkAllAsRead, useNotificationsRealtime } from "@/hooks/useNotifications";
+// Lovable preview and project domain patterns
+const LOVABLE_PREVIEW_PATTERN = /^https:\/\/id-preview--[a-f0-9-]+\.lovable\.app$/;
+const LOVABLE_PROJECT_PATTERN = /^https:\/\/[a-f0-9-]+\.lovableproject\.com$/;
 
-export function NotificationBell() {
-  // Enable real-time subscription
-  useNotificationsRealtime();
-  
-  const navigate = useNavigate();
-  const { data: notifications = [] } = useNotifications();
-  // ... rest of component
-}
+// Check if origin is allowed
+const isAllowed = PRODUCTION_ORIGINS.includes(origin) || 
+                  LOVABLE_PREVIEW_PATTERN.test(origin) ||
+                  LOVABLE_PROJECT_PATTERN.test(origin);
 ```
 
-### Step 3: Integrate in Notifications Page
+### Step 2: Add Authorization Headers to Fetch
 
-Also add real-time updates to the full notifications page:
+Update `Report.tsx` to include the API key in the request headers. Using `supabase.functions.invoke()` is the recommended approach as it handles auth automatically:
 
 ```typescript
-import { useNotificationsRealtime } from "@/hooks/useNotifications";
-
-export default function Notifications() {
-  // Enable real-time subscription
-  useNotificationsRealtime();
-  
-  // ... rest of component
-}
-```
-
----
-
-## Database Configuration
-
-Supabase Realtime is enabled by default for all tables. However, we need to ensure the `admin_notifications` table has Realtime enabled in the Supabase dashboard or via SQL:
-
-```sql
--- Enable realtime for admin_notifications (if not already enabled)
-ALTER PUBLICATION supabase_realtime ADD TABLE admin_notifications;
+// Instead of raw fetch
+supabase.functions.invoke('notify-admin-new-incident', {
+  body: {
+    incidentId: incidentId,
+    trackingCode: code,
+    incidentTitle: title,
+    incidentType: formData.incidentType,
+    location: formData.location,
+    region: formData.region || null,
+    city: formData.city || null,
+    district: formData.district || null,
+    priority: formData.priority || null,
+    incidentDate: formData.date || null,
+    incidentTime: formData.time || null,
+  },
+}).catch(err => console.error("Admin notification failed:", err));
 ```
 
 ---
@@ -133,27 +86,33 @@ ALTER PUBLICATION supabase_realtime ADD TABLE admin_notifications;
 
 | File | Changes |
 |------|---------|
-| `src/hooks/useNotifications.ts` | Add `useNotificationsRealtime` hook |
-| `src/components/admin/NotificationBell.tsx` | Call `useNotificationsRealtime()` |
-| `src/pages/admin/Notifications.tsx` | Call `useNotificationsRealtime()` |
-| Database migration | Enable Realtime for `admin_notifications` table |
+| `supabase/functions/_shared/security.ts` | Add `LOVABLE_PROJECT_PATTERN` for `.lovableproject.com` domains |
+| `src/pages/Report.tsx` | Use `supabase.functions.invoke()` instead of raw `fetch()` |
 
 ---
 
-## User Experience
+## Technical Details
 
-| Scenario | Before | After |
-|----------|--------|-------|
-| New incident submitted | Badge shows on next page refresh | Badge updates instantly |
-| Another admin marks as read | No visibility | Updates in real-time |
-| Notification deleted | Refresh required | Removes instantly |
+### Why `supabase.functions.invoke()` is Better
+
+1. **Automatic Auth**: Includes the JWT token in headers if user is logged in
+2. **Anon Key**: Always includes the `apikey` header with the anon key
+3. **Proper CORS**: Uses the correct origin and headers
+4. **Type Safety**: Better TypeScript integration
+
+### CORS Pattern Explanation
+
+The new pattern `/^https:\/\/[a-f0-9-]+\.lovableproject\.com$/` matches:
+- `https://935c1c07-26a6-419d-a8bd-dd00e5d1e76c.lovableproject.com` (current preview)
+- Any other Lovable project subdomain
 
 ---
 
-## Technical Notes
+## Expected Result After Fix
 
-- Channel name includes user ID to ensure proper filtering per user
-- Uses React Query cache invalidation for consistency with existing data flow
-- Subscription is cleaned up on component unmount to prevent memory leaks
-- Filter `user_id=eq.${user.id}` ensures users only receive their own notifications
+1. When an incident is submitted, the edge function will be called successfully
+2. In-app notifications will be created in the `admin_notifications` table
+3. The notification bell will show the unread count badge
+4. Clicking the bell will show the notification in the dropdown
+5. Real-time updates will work immediately (already implemented)
 
