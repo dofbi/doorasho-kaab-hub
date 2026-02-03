@@ -23,12 +23,16 @@ import {
   useUnreadCount, 
   useMarkAsRead, 
   useMarkAllAsRead,
-  useDeleteNotification 
+  useDeleteNotification,
+  useNotificationsRealtime
 } from "@/hooks/useNotifications";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 
 export default function Notifications() {
+  // Enable real-time subscription
+  useNotificationsRealtime();
+  
   const navigate = useNavigate();
   const { data: notifications = [], isLoading } = useNotifications();
   const { data: unreadCount = 0 } = useUnreadCount();
