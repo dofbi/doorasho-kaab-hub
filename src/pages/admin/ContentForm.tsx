@@ -76,7 +76,7 @@ import type { Database } from "@/integrations/supabase/types";
 
 type ContentType = Database["public"]["Enums"]["content_type"];
 
-const regions = ["National", "Mogadishu", "Hargeisa", "Kismayo", "Bosaso", "Baidoa"];
+
 
 const baseSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters").max(200),
@@ -878,20 +878,12 @@ export default function ContentForm() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Region</FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value}>
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select region" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {regions.map((r) => (
-                                <SelectItem key={r} value={r}>
-                                  {r}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                          <FormControl>
+                            <Input 
+                              placeholder="e.g., Mogadishu, Banadir" 
+                              {...field}
+                            />
+                          </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
