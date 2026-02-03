@@ -468,6 +468,7 @@ export type Database = {
           city: string | null
           created_at: string
           description: string
+          district: string | null
           evidence_files: string[] | null
           id: string
           incident_date: string | null
@@ -494,6 +495,7 @@ export type Database = {
           city?: string | null
           created_at?: string
           description: string
+          district?: string | null
           evidence_files?: string[] | null
           id?: string
           incident_date?: string | null
@@ -520,6 +522,7 @@ export type Database = {
           city?: string | null
           created_at?: string
           description?: string
+          district?: string | null
           evidence_files?: string[] | null
           id?: string
           incident_date?: string | null
@@ -947,6 +950,7 @@ export type Database = {
           city: string | null
           created_at: string | null
           description: string | null
+          district: string | null
           evidence_files: string[] | null
           id: string | null
           incident_date: string | null
@@ -967,6 +971,7 @@ export type Database = {
           city?: string | null
           created_at?: string | null
           description?: string | null
+          district?: string | null
           evidence_files?: string[] | null
           id?: string | null
           incident_date?: string | null
@@ -987,6 +992,7 @@ export type Database = {
           city?: string | null
           created_at?: string | null
           description?: string | null
+          district?: string | null
           evidence_files?: string[] | null
           id?: string | null
           incident_date?: string | null

@@ -223,6 +223,7 @@ export default function Report() {
           description: formData.description as string,
           location: formData.location as string,
           city: (formData.city as string) || null,
+          district: (formData.district as string) || null,
           priority: (formData.priority as string) || null,
           region: (formData.region as string) || null,
           incident_date: (formData.date as string) || null,
