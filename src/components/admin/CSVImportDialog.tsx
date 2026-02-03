@@ -25,6 +25,7 @@ interface ParsedStation {
   name: string;
   address: string;
   region: string | null;
+  city: string | null;
   hours: string | null;
   phone: string | null;
   capacity: string | null;
@@ -43,7 +44,7 @@ interface CSVImportDialogProps {
 }
 
 const REQUIRED_COLUMNS = ["name", "address"];
-const OPTIONAL_COLUMNS = ["region", "hours", "phone", "capacity", "latitude", "longitude", "is_active"];
+const OPTIONAL_COLUMNS = ["region", "city", "hours", "phone", "capacity", "latitude", "longitude", "is_active"];
 const VALID_CAPACITIES = ["Low", "Medium", "High"];
 const VALID_REGIONS = ["Mogadishu", "Hargeisa", "Kismayo", "Bosaso", "Baidoa", "Garowe", "Beledweyne"];
 
@@ -69,7 +70,7 @@ export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: C
 
   const downloadTemplate = () => {
     const headers = [...REQUIRED_COLUMNS, ...OPTIONAL_COLUMNS].join(",");
-    const exampleRow = "Central Community Center,123 Main St District 1,Mogadishu,6:00 AM - 8:00 PM,+252 123 456 789,Medium,2.0469,45.3182,true";
+    const exampleRow = "Central Community Center,123 Main St District 1,Banadir,Mogadishu,6:00 AM - 8:00 PM,+252 123 456 789,Medium,2.0469,45.3182,true";
     const csvContent = `${headers}\n${exampleRow}`;
     
     const blob = new Blob([csvContent], { type: "text/csv" });
@@ -114,6 +115,7 @@ export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: C
       const name = getValue("name");
       const address = getValue("address");
       const region = getValue("region") || null;
+      const city = getValue("city") || null;
       const hours = getValue("hours") || null;
       const phone = getValue("phone") || null;
       const capacity = getValue("capacity") || null;
@@ -164,6 +166,7 @@ export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: C
         name,
         address,
         region,
+        city,
         hours,
         phone,
         capacity: VALID_CAPACITIES.includes(capacity || "") ? capacity : "Medium",

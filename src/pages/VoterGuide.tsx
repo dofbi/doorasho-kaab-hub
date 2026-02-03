@@ -39,6 +39,7 @@ interface PollingStation {
   name: string;
   address: string;
   region: string | null;
+  city: string | null;
   latitude: number | null;
   longitude: number | null;
   hours: string | null;
@@ -137,7 +138,7 @@ export default function VoterGuide() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("polling_stations")
-        .select("id, name, address, region, latitude, longitude, hours, phone, capacity")
+        .select("id, name, address, region, city, latitude, longitude, hours, phone, capacity")
         .eq("is_active", true)
         .order("name", { ascending: true });
       if (error) throw error;
@@ -396,10 +397,10 @@ export default function VoterGuide() {
                               }
                             </span>
                           )}
-                          {station.region && (
+                          {(station.region || station.city) && (
                             <span className="flex items-center gap-1 text-info">
                               <MapPin className="h-4 w-4" />
-                              {station.region}
+                              {[station.region, station.city].filter(Boolean).join(", ")}
                             </span>
                           )}
                           {station.hours && (
