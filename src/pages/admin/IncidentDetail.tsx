@@ -498,7 +498,7 @@ export default function AdminIncidentDetail() {
   };
 
   const handleDeleteIncident = async () => {
-    if (!incident || !isAdmin) return;
+    if (!incident || !canDelete) return;
     
     setIsDeleting(true);
     try {
@@ -906,6 +906,7 @@ export default function AdminIncidentDetail() {
   }
 
   const canEdit = isAdmin || isModerator;
+  const canDelete = isAdmin; // Only admins can delete
 
   return (
     <AdminLayout>
@@ -938,7 +939,7 @@ export default function AdminIncidentDetail() {
               <span className="hidden sm:inline">Export PDF</span>
             </Button>
             
-            {isAdmin && (
+            {canDelete && (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button variant="destructive" size="sm" className="gap-2" disabled={isDeleting}>

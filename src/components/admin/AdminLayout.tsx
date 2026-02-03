@@ -38,19 +38,28 @@ interface AdminLayoutProps {
   children: React.ReactNode;
 }
 
-const navItems = [
-  { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
-  { label: "Incidents", href: "/admin/incidents", icon: FileText },
-  { label: "Form Builder", href: "/admin/form-builder", icon: FormInput },
-  { label: "Content", href: "/admin/content", icon: Newspaper },
-  { label: "Pages", href: "/admin/pages", icon: FileText },
-  { label: "Widgets", href: "/admin/widgets", icon: LayoutGrid },
-  { label: "Categories", href: "/admin/categories", icon: FolderTree },
-  { label: "Tags", href: "/admin/tags", icon: Tag },
-  { label: "Polling Stations", href: "/admin/polling-stations", icon: MapPin },
-  { label: "Site Settings", href: "/admin/site-settings", icon: Palette },
-  { label: "Team", href: "/admin/users", icon: Users },
-  { label: "Settings", href: "/admin/settings", icon: Settings },
+type AppRole = "admin" | "moderator" | "viewer";
+
+interface NavItem {
+  label: string;
+  href: string;
+  icon: React.ElementType;
+  roles: AppRole[];
+}
+
+const navItems: NavItem[] = [
+  { label: "Dashboard", href: "/admin", icon: LayoutDashboard, roles: ["admin"] },
+  { label: "Incidents", href: "/admin/incidents", icon: FileText, roles: ["admin", "moderator", "viewer"] },
+  { label: "Form Builder", href: "/admin/form-builder", icon: FormInput, roles: ["admin"] },
+  { label: "Content", href: "/admin/content", icon: Newspaper, roles: ["admin"] },
+  { label: "Pages", href: "/admin/pages", icon: FileText, roles: ["admin"] },
+  { label: "Widgets", href: "/admin/widgets", icon: LayoutGrid, roles: ["admin"] },
+  { label: "Categories", href: "/admin/categories", icon: FolderTree, roles: ["admin"] },
+  { label: "Tags", href: "/admin/tags", icon: Tag, roles: ["admin"] },
+  { label: "Polling Stations", href: "/admin/polling-stations", icon: MapPin, roles: ["admin"] },
+  { label: "Site Settings", href: "/admin/site-settings", icon: Palette, roles: ["admin"] },
+  { label: "Team", href: "/admin/users", icon: Users, roles: ["admin"] },
+  { label: "Settings", href: "/admin/settings", icon: Settings, roles: ["admin", "moderator", "viewer"] },
 ];
 
 export function AdminLayout({ children }: AdminLayoutProps) {
@@ -148,25 +157,27 @@ export function AdminLayout({ children }: AdminLayoutProps) {
 
             {/* Navigation */}
             <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-              {navItems.map((item) => (
-                <NavLink
-                  key={item.href}
-                  to={item.href}
-                  end={item.href === "/admin"}
-                  onClick={() => setIsSidebarOpen(false)}
-                  className={({ isActive }) =>
-                    cn(
-                      "flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors",
-                      isActive
-                        ? "bg-primary text-primary-foreground"
-                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                    )
-                  }
-                >
-                  <item.icon className="h-5 w-5" />
-                  {item.label}
-                </NavLink>
-              ))}
+              {navItems
+                .filter((item) => userRole && item.roles.includes(userRole as AppRole))
+                .map((item) => (
+                  <NavLink
+                    key={item.href}
+                    to={item.href}
+                    end={item.href === "/admin"}
+                    onClick={() => setIsSidebarOpen(false)}
+                    className={({ isActive }) =>
+                      cn(
+                        "flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors",
+                        isActive
+                          ? "bg-primary text-primary-foreground"
+                          : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                      )
+                    }
+                  >
+                    <item.icon className="h-5 w-5" />
+                    {item.label}
+                  </NavLink>
+                ))}
             </nav>
 
             {/* User Section */}
