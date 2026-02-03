@@ -52,24 +52,48 @@ const handler = async (req: Request): Promise<Response> => {
 
     const callerUserId = user.id;
 
-    // Use service role client to check admin status
+    // Use service role client to check admin/moderator status
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
     
-    const { data: roleData } = await supabaseAdmin
+    // Check if caller is admin
+    const { data: adminRoleData } = await supabaseAdmin
       .from("user_roles")
       .select("role")
       .eq("user_id", callerUserId)
       .eq("role", "admin")
       .single();
 
-    if (!roleData) {
-      return new Response(JSON.stringify({ error: "Only admins can create users" }), {
+    const isCallerAdmin = !!adminRoleData;
+
+    // Check if caller is moderator (if not admin)
+    let isCallerModerator = false;
+    if (!isCallerAdmin) {
+      const { data: modRoleData } = await supabaseAdmin
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", callerUserId)
+        .eq("role", "moderator")
+        .single();
+      isCallerModerator = !!modRoleData;
+    }
+
+    // Must be admin or moderator to create users
+    if (!isCallerAdmin && !isCallerModerator) {
+      return new Response(JSON.stringify({ error: "Only admins and moderators can create users" }), {
         status: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
     const { email, password, fullName, role, currentCity, pollingStationId }: CreateUserRequest = await req.json();
+
+    // Moderators can only create viewers
+    if (isCallerModerator && !isCallerAdmin && role !== "viewer") {
+      return new Response(JSON.stringify({ error: "Moderators can only create viewer accounts" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     // Validate input
     if (!email || !password || !role) {
@@ -162,7 +186,7 @@ const handler = async (req: Request): Promise<Response> => {
       });
     }
 
-    console.log("User created successfully:", email, role);
+    console.log("User created successfully:", email, role, "by", isCallerAdmin ? "admin" : "moderator");
 
     return new Response(JSON.stringify({ 
       success: true, 

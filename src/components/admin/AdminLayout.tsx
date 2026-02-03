@@ -58,7 +58,7 @@ const navItems: NavItem[] = [
   { label: "Tags", href: "/admin/tags", icon: Tag, roles: ["admin"] },
   { label: "Polling Stations", href: "/admin/polling-stations", icon: MapPin, roles: ["admin"] },
   { label: "Site Settings", href: "/admin/site-settings", icon: Palette, roles: ["admin"] },
-  { label: "Team", href: "/admin/users", icon: Users, roles: ["admin"] },
+  { label: "Team", href: "/admin/users", icon: Users, roles: ["admin", "moderator"] },
   { label: "Settings", href: "/admin/settings", icon: Settings, roles: ["admin", "moderator", "viewer"] },
 ];
 
