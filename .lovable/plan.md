@@ -1,84 +1,131 @@
 
 
-# Show Notification Bell on All Devices with Dropdown Panel
+# Add Real-Time Notification Updates
 
 ## Overview
 
-Update the Header component to display the notification bell on all devices (mobile, tablet, and desktop) and replace the current toast-only behavior with a proper notification dropdown panel.
+Implement Supabase Realtime subscriptions to automatically update notifications when new ones arrive, without requiring a page refresh.
 
 ---
 
-## Current Issue
+## How It Works
 
-- The notification bell button is inside `<div className="hidden lg:flex">` (line 128), making it **desktop-only**
-- On click, it only shows a toast message: "Notifications coming soon"
-- The admin panel already has a working `NotificationBell` component with a full dropdown panel
+When a new incident is submitted, the Edge Function inserts a notification into the `admin_notifications` table. With Realtime enabled:
 
----
-
-## Solution
-
-Reuse the existing `NotificationBell` component from the admin panel, which already includes:
-- Bell icon with unread count badge
-- Dropdown panel with recent notifications
-- Mark as read functionality
-- Link to view all notifications
+1. Supabase broadcasts a `postgres_changes` event
+2. The client receives this event via a channel subscription
+3. React Query cache is invalidated, triggering a refetch
+4. The UI updates immediately with the new notification
 
 ---
 
-## Implementation Steps
+## Implementation
 
-### Step 1: Import NotificationBell Component
+### Step 1: Create a Real-Time Subscription Hook
 
-Add the import at the top of `Header.tsx`:
+Add a new `useNotificationsRealtime` hook that subscribes to the `admin_notifications` table:
+
 ```typescript
-import { NotificationBell } from "@/components/admin/NotificationBell";
+export function useNotificationsRealtime() {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+
+  useEffect(() => {
+    if (!user?.id) return;
+
+    const channel = supabase
+      .channel(`admin-notifications-${user.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'admin_notifications',
+          filter: `user_id=eq.${user.id}`,
+        },
+        (payload) => {
+          // Invalidate queries to fetch fresh data
+          queryClient.invalidateQueries({ queryKey: ["admin-notifications", user.id] });
+          queryClient.invalidateQueries({ queryKey: ["admin-notifications-unread-count", user.id] });
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'admin_notifications',
+          filter: `user_id=eq.${user.id}`,
+        },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["admin-notifications", user.id] });
+          queryClient.invalidateQueries({ queryKey: ["admin-notifications-unread-count", user.id] });
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'DELETE',
+          schema: 'public',
+          table: 'admin_notifications',
+          filter: `user_id=eq.${user.id}`,
+        },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["admin-notifications", user.id] });
+          queryClient.invalidateQueries({ queryKey: ["admin-notifications-unread-count", user.id] });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user?.id, queryClient]);
+}
 ```
 
-### Step 2: Add Notification Bell to Mobile Header Area
+### Step 2: Integrate in NotificationBell Component
 
-Add the bell next to the mobile menu button (before line 201) so it appears on all screen sizes:
+Call the hook in the `NotificationBell` component to enable real-time updates:
 
-```tsx
-{/* Mobile Actions - visible on all devices */}
-<div className="flex items-center gap-2">
-  {showNotifications && <NotificationBell />}
+```typescript
+import { useNotifications, useUnreadCount, useMarkAsRead, useMarkAllAsRead, useNotificationsRealtime } from "@/hooks/useNotifications";
+
+export function NotificationBell() {
+  // Enable real-time subscription
+  useNotificationsRealtime();
   
-  {/* Mobile menu button - only on mobile */}
-  <div className="lg:hidden">
-    <Button
-      variant="ghost"
-      size="icon"
-      onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-    >
-      <span className="sr-only">Open menu</span>
-      {mobileMenuOpen ? (
-        <X className="h-6 w-6" />
-      ) : (
-        <Menu className="h-6 w-6" />
-      )}
-    </Button>
-  </div>
-</div>
+  const navigate = useNavigate();
+  const { data: notifications = [] } = useNotifications();
+  // ... rest of component
+}
 ```
 
-### Step 3: Remove Duplicate Desktop Bell
+### Step 3: Integrate in Notifications Page
 
-Remove the old toast-based bell button from the desktop actions section (lines 139-149), since the new one is visible on all devices.
+Also add real-time updates to the full notifications page:
 
-### Step 4: Clean Up Unused Code
+```typescript
+import { useNotificationsRealtime } from "@/hooks/useNotifications";
 
-Remove the unused `handleNotificationClick` function (lines 69-74) since the NotificationBell handles its own click logic.
+export default function Notifications() {
+  // Enable real-time subscription
+  useNotificationsRealtime();
+  
+  // ... rest of component
+}
+```
 
 ---
 
-## Visual Changes
+## Database Configuration
 
-| Device | Before | After |
-|--------|--------|-------|
-| Mobile | No bell visible | Bell icon with dropdown panel |
-| Tablet | No bell visible | Bell icon with dropdown panel |
-| Desktop | Bell with toast message | Bell with dropdown panel |
+Supabase Realtime is enabled by default for all tables. However, we need to ensure the `admin_notifications` table has Realtime enabled in the Supabase dashboard or via SQL:
+
+```sql
+-- Enable realtime for admin_notifications (if not already enabled)
+ALTER PUBLICATION supabase_realtime ADD TABLE admin_notifications;
+```
 
 ---
 
@@ -86,13 +133,27 @@ Remove the unused `handleNotificationClick` function (lines 69-74) since the Not
 
 | File | Changes |
 |------|---------|
-| `src/components/layout/Header.tsx` | Import NotificationBell, restructure header actions, remove duplicate bell |
+| `src/hooks/useNotifications.ts` | Add `useNotificationsRealtime` hook |
+| `src/components/admin/NotificationBell.tsx` | Call `useNotificationsRealtime()` |
+| `src/pages/admin/Notifications.tsx` | Call `useNotificationsRealtime()` |
+| Database migration | Enable Realtime for `admin_notifications` table |
+
+---
+
+## User Experience
+
+| Scenario | Before | After |
+|----------|--------|-------|
+| New incident submitted | Badge shows on next page refresh | Badge updates instantly |
+| Another admin marks as read | No visibility | Updates in real-time |
+| Notification deleted | Refresh required | Removes instantly |
 
 ---
 
 ## Technical Notes
 
-- The `NotificationBell` component uses the same `useNotifications` hook, which queries `admin_notifications` table
-- Works only for logged-in users (non-logged-in users won't see notifications even if bell shows)
-- Dropdown has proper `bg-background` and high z-index to avoid transparency issues
+- Channel name includes user ID to ensure proper filtering per user
+- Uses React Query cache invalidation for consistency with existing data flow
+- Subscription is cleaned up on component unmount to prevent memory leaks
+- Filter `user_id=eq.${user.id}` ensures users only receive their own notifications
 
