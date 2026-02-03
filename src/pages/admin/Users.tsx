@@ -134,24 +134,18 @@ export default function AdminUsers() {
       currentCity?: string;
       pollingStationId?: string;
     }) => {
-      const { data: { session: currentSession } } = await supabase.auth.getSession();
-      
-      const response = await fetch(
-        `https://xclymrsgvnenmdndratd.supabase.co/functions/v1/create-admin-user`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${currentSession?.access_token}`,
-          },
-          body: JSON.stringify({ email, password, fullName, role, currentCity, pollingStationId }),
-        }
-      );
+      const { data, error } = await supabase.functions.invoke("create-admin-user", {
+        body: { email, password, fullName, role, currentCity, pollingStationId },
+      });
 
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || "Failed to create user");
+      if (error) {
+        throw new Error(error.message || "Failed to create user");
       }
+      
+      if (data?.error) {
+        throw new Error(data.error);
+      }
+      
       return data;
     },
     onSuccess: () => {
