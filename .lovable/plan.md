@@ -1,62 +1,40 @@
 
-
-# Admin Notification on New Incident Report
+# Add More Details to Admin Notification Email
 
 ## Overview
 
-Implement a notification system that sends email alerts to all admin users whenever a citizen submits a new incident report through the public form.
+Enhance the admin notification email to include incident date, time, priority level, city, and district information for more comprehensive alerts.
 
 ---
 
-## Architecture
+## Current State
 
-The solution follows the existing notification pattern:
+The notification currently includes:
+- Tracking code
+- Incident type
+- Title
+- Location
+- Region
+- Submission timestamp
 
-1. **New Edge Function**: Create `notify-admin-new-incident` to fetch admin emails and send notifications
-2. **Frontend Trigger**: Call the edge function from `Report.tsx` after successful submission
-3. **Uses Existing Infrastructure**: Leverages the Resend API key and security utilities already in place
+**Missing details that are already captured in the form:**
+- Incident date
+- Incident time
+- Priority level
+- City
+- District
 
 ---
 
 ## Implementation Steps
 
-### Step 1: Create Edge Function
+### Step 1: Update Report.tsx to Send Additional Fields
 
-Create a new edge function at `supabase/functions/notify-admin-new-incident/index.ts`:
-
-**Key functionality:**
-- Query admin user emails from `profiles` joined with `user_roles` where `role = 'admin'`
-- Send formatted HTML email to all admins with incident details
-- Include direct link to view the incident in the admin dashboard
-- Use existing security utilities (`getCorsHeaders`, `escapeHtml`, etc.)
-
-**Email content will include:**
-- Tracking code
-- Incident type
-- Title/Location
-- Submission timestamp
-- Direct link to `/admin/incidents/{id}`
-
-### Step 2: Update Config
-
-Add the new function to `supabase/config.toml`:
-
-```toml
-[functions.notify-admin-new-incident]
-verify_jwt = false
-```
-
-This allows public users to trigger the notification without authentication.
-
-### Step 3: Trigger from Report.tsx
-
-After successful incident insertion (line 261 in Report.tsx), add a non-blocking call to the edge function:
+Modify the fetch call (lines 264-278) to include the new fields:
 
 ```typescript
-// After setTrackingCode(code) - line 261
-// Notify admins (fire-and-forget, don't block success)
 fetch(
-  `https://xclymrsgvnenmdndratd.supabase.co/functions/v1/notify-admin-new-incident`,
+  "https://xclymrsgvnenmdndratd.supabase.co/functions/v1/notify-admin-new-incident",
   {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -67,50 +45,97 @@ fetch(
       incidentType: formData.incidentType,
       location: formData.location,
       region: formData.region || null,
+      city: formData.city || null,           // NEW
+      district: formData.district || null,   // NEW
+      priority: formData.priority || null,   // NEW
+      incidentDate: formData.date || null,   // NEW
+      incidentTime: formData.time || null,   // NEW
     }),
   }
 ).catch(err => console.error("Admin notification failed:", err));
 ```
 
-**Important**: The notification is fire-and-forget - if it fails, the user still sees success since their report was saved.
+### Step 2: Update Edge Function Interface
+
+Extend the `NotificationRequest` interface:
+
+```typescript
+interface NotificationRequest {
+  incidentId: string;
+  trackingCode: string;
+  incidentTitle: string;
+  incidentType: string;
+  location: string;
+  region?: string;
+  city?: string;         // NEW
+  district?: string;     // NEW
+  priority?: string;     // NEW
+  incidentDate?: string; // NEW
+  incidentTime?: string; // NEW
+}
+```
+
+### Step 3: Add Priority Labels Mapping
+
+Add a mapping for priority display labels:
+
+```typescript
+const priorityLabels: Record<string, { label: string; color: string }> = {
+  low: { label: "Low", color: "#22c55e" },
+  medium: { label: "Medium", color: "#f59e0b" },
+  high: { label: "High", color: "#ef4444" },
+  critical: { label: "Critical", color: "#dc2626" },
+};
+```
+
+### Step 4: Update Email Template
+
+Add the new fields to the HTML email body with conditional rendering:
+
+```html
+<!-- After Region row -->
+${city ? `<p style="margin: 0 0 10px 0;"><strong>City:</strong> ${escapeHtml(city)}</p>` : ''}
+${district ? `<p style="margin: 0 0 10px 0;"><strong>District:</strong> ${escapeHtml(district)}</p>` : ''}
+
+<!-- Priority with color badge -->
+${priority ? `<p style="margin: 0 0 10px 0;">
+  <strong>Priority:</strong> 
+  <span style="background: ${priorityLabels[priority]?.color || '#6b7280'}; color: white; padding: 2px 8px; border-radius: 4px; font-size: 12px;">
+    ${escapeHtml(priorityLabels[priority]?.label || priority)}
+  </span>
+</p>` : ''}
+
+<!-- Date and Time -->
+${incidentDate || incidentTime ? `<p style="margin: 0 0 10px 0;">
+  <strong>Incident Date/Time:</strong> 
+  ${incidentDate ? escapeHtml(incidentDate) : ''} ${incidentTime ? `at ${escapeHtml(incidentTime)}` : ''}
+</p>` : ''}
+```
 
 ---
 
-## Security Considerations
+## Updated Email Preview
 
-| Concern | Mitigation |
-|---------|------------|
-| CORS | Uses existing `getCorsHeaders()` with domain validation |
-| XSS in emails | All user input escaped with `escapeHtml()` |
-| Admin email exposure | Emails queried server-side using service role, never exposed to client |
-| Spam potential | Rate limiting can be added if needed, but incident submission already has natural barriers |
+The enhanced email will now show:
 
----
-
-## Files to Create/Modify
-
-| File | Action |
-|------|--------|
-| `supabase/functions/notify-admin-new-incident/index.ts` | **Create** - New edge function |
-| `supabase/config.toml` | **Modify** - Add function config |
-| `src/pages/Report.tsx` | **Modify** - Add edge function call after submission |
+| Field | Example |
+|-------|---------|
+| Tracking Code | DK-ABC1-XY23 |
+| Type | Voter Intimidation |
+| Title | Voter Intimidation - Main Street... |
+| Location | Main Street Polling Station |
+| Region | Banadir |
+| City | Mogadishu |
+| District | Hodan |
+| **Priority** | 🔴 High (with color badge) |
+| **Incident Date/Time** | 2026-02-03 at 14:30 |
+| Submitted | Feb 3, 2026, 2:35 PM |
 
 ---
 
-## Email Template Preview
+## Files to Modify
 
-The admin notification email will include:
-
-- **Header**: "New Incident Report Submitted"
-- **Details box**: Tracking code, incident type, location, region, timestamp
-- **Call to action**: "View Incident" button linking to admin dashboard
-- **Footer**: Automated message disclaimer
-
----
-
-## Dependencies
-
-- Uses existing `RESEND_API_KEY` secret (already configured)
-- Uses existing `_shared/security.ts` utilities
-- Uses service role key to query admin emails (already available as `SUPABASE_SERVICE_ROLE_KEY`)
-
+| File | Changes |
+|------|---------|
+| `src/pages/Report.tsx` | Add `city`, `district`, `priority`, `incidentDate`, `incidentTime` to the fetch body |
+| `supabase/functions/notify-admin-new-incident/index.ts` | Update interface, add priority labels, enhance email template |
