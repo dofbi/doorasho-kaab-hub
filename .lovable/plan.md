@@ -1,133 +1,201 @@
 
-
-# Update Location Fields in Incident Form
+# Update Polling Stations Form Fields
 
 ## Overview
 
-Restructure the incident form location fields to better reflect Somali administrative divisions:
-- **Federal State/Region**: Dropdown for federal member states (existing data)
-- **Region**: New text input field (replacing the district dropdown)
-- Update labels and display in incident details page
+Modify the Polling Stations admin form to:
+1. Convert the "Region" dropdown to a text input field
+2. Add a new "City" text input field next to Region
+3. Replace the separate Latitude/Longitude fields with a GPS location button (similar to the incident report form)
 
 ---
 
 ## Current vs New Structure
 
 ```text
-CURRENT:                         NEW:
-┌─────────────────────────┐     ┌─────────────────────────┐
-│ Region (dropdown)       │ --> │ Federal State/Region    │
-│ (Banadir, Puntland...)  │     │ (dropdown - same data)  │
-├─────────────────────────┤     ├─────────────────────────┤
-│ District (dropdown)     │ --> │ Region (text input)     │
-│ (District 1, 2, 3...)   │     │ (like City field)       │
-├─────────────────────────┤     ├─────────────────────────┤
-│ City (text input)       │     │ City (text input)       │
-│ Location (text input)   │     │ Location (text input)   │
-└─────────────────────────┘     └─────────────────────────┘
+CURRENT FORM:                          NEW FORM:
+┌──────────────────────────────────┐   ┌──────────────────────────────────┐
+│ Station Name                     │   │ Station Name                     │
+├──────────────────────────────────┤   ├──────────────────────────────────┤
+│ Address                          │   │ Address                          │
+├────────────────┬─────────────────┤   ├────────────────┬─────────────────┤
+│ Region         │ Capacity        │   │ Region         │ City            │
+│ (dropdown)     │ (dropdown)      │   │ (text input)   │ (text input)    │
+├────────────────┼─────────────────┤   ├────────────────┴─────────────────┤
+│ Hours          │ Phone           │   │ GPS Location Button              │
+├────────────────┼─────────────────┤   │ (captures lat/long or shows      │
+│ Latitude       │ Longitude       │   │  success with coordinates)       │
+│ (number input) │ (number input)  │   ├────────────────┬─────────────────┤
+└────────────────┴─────────────────┘   │ Capacity       │ Hours           │
+                                       ├────────────────┼─────────────────┤
+                                       │ Phone          │ Active Status   │
+                                       └────────────────┴─────────────────┘
 ```
 
 ---
 
 ## Implementation Steps
 
-### Step 1: Update Translation Files
+### Step 1: Add City Column to Database
 
-**English (en.json)**
-- Rename `report.regions` section label references to "Federal State/Region"
-- Add new translation keys for the text-input "Region" field
-- Update existing translations
+Create a migration to add the `city` column to the `polling_stations` table:
 
-Changes:
-```json
-"report": {
-  "form": {
-    "selectFederalState": "Select a federal state/region",
-    "regionPlaceholder": "e.g. Awdal, Mudug, Lower Juba"
-  }
+```sql
+ALTER TABLE public.polling_stations 
+ADD COLUMN IF NOT EXISTS city text;
+```
+
+### Step 2: Update TypeScript Types
+
+Update `src/integrations/supabase/types.ts` to include the new `city` field in the `polling_stations` type definitions.
+
+### Step 3: Update PollingStations.tsx
+
+**3.1 Add GPS-related imports:**
+```tsx
+import { Navigation, MapPinned } from "lucide-react";
+```
+
+**3.2 Update the PollingStation interface (line 66-78):**
+Add `city` field:
+```tsx
+interface PollingStation {
+  // ... existing fields
+  city: string | null;  // Add this
 }
 ```
 
-**Somali (so.json)**
-- Similar updates with Somali translations:
-  - `selectFederalState`: "Dooro dowlad goboleed"
-  - `regionPlaceholder`: "Tusaale: Awdal, Mudug, Jubbada Hoose"
-
-### Step 2: Update SystemFieldRenderer.tsx
-
-**Case "region"** (lines 259-284):
-- Keep the same dropdown functionality
-- Update label reference to use "Federal State/Region"
-- Update placeholder to use new translation key
-
-**Case "district"** (lines 286-311):
-- Convert from Select dropdown to Input text field (like the City field)
-- Update the data key from `formData.district` to `formData.region_text` or keep as `district` in data but rename label to "Region"
-- Remove the `districtValues` array since it's no longer needed
-
-Code change for district case:
+**3.3 Update defaultFormData (lines 83-93):**
+Add `city` field:
 ```tsx
-case "district":
-  return (
-    <div className="space-y-2">
-      <Label className={cn(field.is_required && "after:content-['*'] after:ml-0.5 after:text-destructive")}>
-        {label}
-      </Label>
-      <Input
-        type="text"
-        placeholder={placeholder || t('report.form.regionPlaceholder')}
-        value={(formData.district as string) || ""}
-        onChange={(e) => setFormData({ ...formData, district: e.target.value })}
-        maxLength={100}
-      />
-      {errors.district && (
-        <p className="text-sm text-destructive">{errors.district}</p>
-      )}
-    </div>
+const defaultFormData = {
+  // ... existing fields
+  city: "",  // Add this
+};
+```
+
+**3.4 Add GPS state variables:**
+Add state for managing GPS capture:
+```tsx
+const [isGettingLocation, setIsGettingLocation] = useState(false);
+const [locationError, setLocationError] = useState<string | null>(null);
+```
+
+**3.5 Add GPS handler function:**
+Add a function to capture current location (similar to SystemFieldRenderer):
+```tsx
+const handleGetLocation = () => {
+  if (!navigator.geolocation) {
+    setLocationError("Geolocation is not supported");
+    return;
+  }
+  setIsGettingLocation(true);
+  setLocationError(null);
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      setFormData({
+        ...formData,
+        latitude: position.coords.latitude.toString(),
+        longitude: position.coords.longitude.toString(),
+      });
+      setIsGettingLocation(false);
+      toast({ title: "Location Captured", description: "GPS coordinates saved." });
+    },
+    (error) => {
+      setIsGettingLocation(false);
+      setLocationError(error.message);
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
   );
+};
+
+const clearLocation = () => {
+  setFormData({ ...formData, latitude: "", longitude: "" });
+  setLocationError(null);
+};
 ```
 
-### Step 3: Update Incident Detail Page
+**3.6 Update form fields in the dialog (lines 516-602):**
 
-**IncidentDetail.tsx** (lines 990-995):
-- Update the label from "Region" to "Federal State/Region"
-- Add a new row for "Region" displaying the district value (text)
-
-Update the grid section:
+Replace the Region/Capacity row with Region/City text inputs:
 ```tsx
-<div>
-  <p className="text-xs text-muted-foreground mb-1">Federal State/Region</p>
-  <p className="text-sm font-medium text-foreground capitalize">
-    {incident.region?.replace("_", " ") || "Not specified"}
-  </p>
-</div>
-<div>
-  <p className="text-xs text-muted-foreground mb-1">Region</p>
-  <p className="text-sm font-medium text-foreground">
-    {incident.district || "Not specified"}
-  </p>
-</div>
-<div>
-  <p className="text-xs text-muted-foreground mb-1">City</p>
-  <p className="text-sm font-medium text-foreground">
-    {incident.city || "Not specified"}
-  </p>
+<div className="grid grid-cols-2 gap-4">
+  <div className="grid gap-2">
+    <Label htmlFor="region">Region</Label>
+    <Input
+      id="region"
+      value={formData.region}
+      onChange={(e) => setFormData({ ...formData, region: e.target.value })}
+      placeholder="e.g. Banadir, Puntland"
+    />
+  </div>
+  <div className="grid gap-2">
+    <Label htmlFor="city">City</Label>
+    <Input
+      id="city"
+      value={formData.city}
+      onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+      placeholder="e.g. Mogadishu, Garowe"
+    />
+  </div>
 </div>
 ```
 
-### Step 4: Update PDF Export
-
-Update the PDF export template in IncidentDetail.tsx (around line 821-827) to match the new field labels:
-```html
-<div class="grid-item">
-  <strong>Federal State/Region</strong>
-  ${incident.region?.replace("_", " ") || "Not specified"}
-</div>
-<div class="grid-item">
-  <strong>Region</strong>
-  ${incident.district || "Not specified"}
+Replace the Latitude/Longitude inputs with a GPS location button:
+```tsx
+<div className="grid gap-2">
+  <Label>GPS Location</Label>
+  {formData.latitude && formData.longitude ? (
+    <div className="flex items-center gap-2 p-3 rounded-lg bg-success/10 border border-success/20">
+      <MapPinned className="h-4 w-4 text-success shrink-0" />
+      <div className="flex-1 text-sm">
+        <p className="font-medium text-success">Location Captured</p>
+        <p className="text-muted-foreground text-xs">
+          {formData.latitude}, {formData.longitude}
+        </p>
+      </div>
+      <Button type="button" variant="ghost" size="sm" onClick={clearLocation}>
+        <X className="h-4 w-4" />
+      </Button>
+    </div>
+  ) : (
+    <div className="space-y-2">
+      <Button type="button" variant="outline" onClick={handleGetLocation} disabled={isGettingLocation}>
+        {isGettingLocation ? (
+          <>
+            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            Getting location...
+          </>
+        ) : (
+          <>
+            <Navigation className="h-4 w-4 mr-2" />
+            Use Current Location
+          </>
+        )}
+      </Button>
+      {locationError && <p className="text-sm text-destructive">{locationError}</p>}
+    </div>
+  )}
 </div>
 ```
+
+Move Capacity dropdown to be with Hours/Phone.
+
+**3.7 Update handleOpenEdit (lines 239-253):**
+Include city field when editing:
+```tsx
+city: station.city || "",
+```
+
+**3.8 Update saveMutation payload (lines 118-131):**
+Include city in the save payload:
+```tsx
+city: data.city || null,
+```
+
+**3.9 Update table and CSV export:**
+- Add City column to the table display
+- Update CSV export to include city field
 
 ---
 
@@ -135,19 +203,18 @@ Update the PDF export template in IncidentDetail.tsx (around line 821-827) to ma
 
 | File | Changes |
 |------|---------|
-| `src/i18n/translations/en.json` | Update labels, add new placeholder keys |
-| `src/i18n/translations/so.json` | Update labels, add Somali translations |
-| `src/components/report/SystemFieldRenderer.tsx` | Convert district from dropdown to text input, update region label |
-| `src/pages/admin/IncidentDetail.tsx` | Update display labels for Federal State/Region and Region |
+| `supabase/migrations/[timestamp].sql` | Add `city` column to polling_stations table |
+| `src/integrations/supabase/types.ts` | Add `city` field to polling_stations types |
+| `src/pages/admin/PollingStations.tsx` | Convert Region to text input, add City field, replace lat/long with GPS button |
 
 ---
 
 ## Result
 
 After implementation:
-- Form shows "Federal State/Region" dropdown (Banadir, Puntland, etc.)
-- Form shows "Region" as a free text input field
-- Form continues to show "City" and "Location" text inputs
-- Incident details page displays: Federal State/Region, Region, City, Location
-- PDF export reflects the same updated field labels
-
+- Region field becomes a text input (no dropdown)
+- New City text input field appears next to Region
+- GPS Location button replaces manual latitude/longitude entry
+- Success state shows captured coordinates with option to clear
+- Table displays City column alongside Region
+- CSV export includes city data
