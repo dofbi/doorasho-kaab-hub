@@ -1,119 +1,116 @@
 
-# Fix RichTextEditor List Styling and Convert Region to Text Input
+
+# Admin Notification on New Incident Report
 
 ## Overview
 
-Two issues to fix:
-1. **Bullet/Numbered List not displaying properly** - The TipTap editor's list toolbar buttons work but the lists don't show bullet points or numbers due to missing CSS
-2. **Region field as text input** - Convert the Region dropdown (for News content type) to a simple text input field
+Implement a notification system that sends email alerts to all admin users whenever a citizen submits a new incident report through the public form.
 
 ---
 
-## Issue Analysis
+## Architecture
 
-### 1. List Styling Problem
+The solution follows the existing notification pattern:
 
-The TipTap styles in `src/index.css` are missing `list-style-type` properties. Tailwind's Preflight CSS resets remove default browser list styling, so we need to explicitly add them back.
-
-**Current CSS (lines 247-249):**
-```css
-.tiptap {
-  ul, ol {
-    padding: 0 1rem;
-    /* Missing list-style-type */
-  }
-}
-```
-
-### 2. Region Field Dropdown
-
-Currently in `src/pages/admin/ContentForm.tsx` (lines 875-898), the Region field uses a `Select` dropdown with predefined options:
-```tsx
-const regions = ["National", "Mogadishu", "Hargeisa", ...];
-// ...
-<Select onValueChange={field.onChange} value={field.value}>
-  <SelectTrigger>
-    <SelectValue placeholder="Select region" />
-  </SelectTrigger>
-  <SelectContent>
-    {regions.map((r) => (
-      <SelectItem key={r} value={r}>{r}</SelectItem>
-    ))}
-  </SelectContent>
-</Select>
-```
+1. **New Edge Function**: Create `notify-admin-new-incident` to fetch admin emails and send notifications
+2. **Frontend Trigger**: Call the edge function from `Report.tsx` after successful submission
+3. **Uses Existing Infrastructure**: Leverages the Resend API key and security utilities already in place
 
 ---
 
 ## Implementation Steps
 
-### Step 1: Fix TipTap List Styling
+### Step 1: Create Edge Function
 
-Update `src/index.css` to add list-style-type properties:
+Create a new edge function at `supabase/functions/notify-admin-new-incident/index.ts`:
 
-```css
-.tiptap {
-  ul, ol {
-    padding: 0 1rem;
-  }
-  
-  ul {
-    list-style-type: disc;
-  }
-  
-  ol {
-    list-style-type: decimal;
-  }
-}
+**Key functionality:**
+- Query admin user emails from `profiles` joined with `user_roles` where `role = 'admin'`
+- Send formatted HTML email to all admins with incident details
+- Include direct link to view the incident in the admin dashboard
+- Use existing security utilities (`getCorsHeaders`, `escapeHtml`, etc.)
+
+**Email content will include:**
+- Tracking code
+- Incident type
+- Title/Location
+- Submission timestamp
+- Direct link to `/admin/incidents/{id}`
+
+### Step 2: Update Config
+
+Add the new function to `supabase/config.toml`:
+
+```toml
+[functions.notify-admin-new-incident]
+verify_jwt = false
 ```
 
-This will make bullet points and numbered lists visible in the RichTextEditor.
+This allows public users to trigger the notification without authentication.
 
-### Step 2: Convert Region to Text Input
+### Step 3: Trigger from Report.tsx
 
-Update `src/pages/admin/ContentForm.tsx`:
+After successful incident insertion (line 261 in Report.tsx), add a non-blocking call to the edge function:
 
-**Replace the Select component with an Input:**
-
-```tsx
-<FormField
-  control={form.control}
-  name="region"
-  render={({ field }) => (
-    <FormItem>
-      <FormLabel>Region</FormLabel>
-      <FormControl>
-        <Input 
-          placeholder="e.g., Mogadishu, Banadir" 
-          {...field}
-        />
-      </FormControl>
-      <FormMessage />
-    </FormItem>
-  )}
-/>
+```typescript
+// After setTrackingCode(code) - line 261
+// Notify admins (fire-and-forget, don't block success)
+fetch(
+  `https://xclymrsgvnenmdndratd.supabase.co/functions/v1/notify-admin-new-incident`,
+  {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      incidentId: incidentId,
+      trackingCode: code,
+      incidentTitle: title,
+      incidentType: formData.incidentType,
+      location: formData.location,
+      region: formData.region || null,
+    }),
+  }
+).catch(err => console.error("Admin notification failed:", err));
 ```
 
-**Also remove the unused `regions` constant** (line 79) since it will no longer be needed:
-```tsx
-// Remove this line:
-const regions = ["National", "Mogadishu", "Hargeisa", "Kismayo", "Bosaso", "Baidoa"];
-```
+**Important**: The notification is fire-and-forget - if it fails, the user still sees success since their report was saved.
 
 ---
 
-## Files to Modify
+## Security Considerations
 
-| File | Changes |
-|------|---------|
-| `src/index.css` | Add `list-style-type: disc` for `ul` and `list-style-type: decimal` for `ol` in the `.tiptap` scope |
-| `src/pages/admin/ContentForm.tsx` | Replace Region `Select` dropdown with `Input` text field, remove unused `regions` constant |
+| Concern | Mitigation |
+|---------|------------|
+| CORS | Uses existing `getCorsHeaders()` with domain validation |
+| XSS in emails | All user input escaped with `escapeHtml()` |
+| Admin email exposure | Emails queried server-side using service role, never exposed to client |
+| Spam potential | Rate limiting can be added if needed, but incident submission already has natural barriers |
 
 ---
 
-## Result
+## Files to Create/Modify
 
-After implementation:
-- Bullet lists (•) and numbered lists (1. 2. 3.) will display correctly in the RichTextEditor
-- Region field becomes a free-form text input instead of a dropdown with limited options
-- Existing content with region data will continue to work (text values are compatible)
+| File | Action |
+|------|--------|
+| `supabase/functions/notify-admin-new-incident/index.ts` | **Create** - New edge function |
+| `supabase/config.toml` | **Modify** - Add function config |
+| `src/pages/Report.tsx` | **Modify** - Add edge function call after submission |
+
+---
+
+## Email Template Preview
+
+The admin notification email will include:
+
+- **Header**: "New Incident Report Submitted"
+- **Details box**: Tracking code, incident type, location, region, timestamp
+- **Call to action**: "View Incident" button linking to admin dashboard
+- **Footer**: Automated message disclaimer
+
+---
+
+## Dependencies
+
+- Uses existing `RESEND_API_KEY` secret (already configured)
+- Uses existing `_shared/security.ts` utilities
+- Uses service role key to query admin emails (already available as `SUPABASE_SERVICE_ROLE_KEY`)
+
