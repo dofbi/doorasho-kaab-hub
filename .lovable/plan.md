@@ -1,170 +1,225 @@
 
-# Add Admin Avatar and Notification Bell to Admin Dashboard Header
+# Role-Based Access Control for Admin Dashboard
 
 ## Overview
 
-Add a sticky desktop header to the admin dashboard that displays the user's avatar and notification bell, providing quick access to profile/notifications without scrolling to the sidebar.
+Implement granular role-based access control so that:
+- **Viewers**: Can only view incidents (read-only access)
+- **Moderators**: Can view and update incidents, but cannot delete them
+- **Admins**: Full access to all features
 
 ---
 
-## Changes
+## Changes Required
 
-### 1. Create a `useProfile` Hook
+### 1. Update Route Protection in `App.tsx`
 
-Create a new reusable hook to fetch the current user's profile data (avatar and name).
+Add `allowedRoles` prop to all admin routes to restrict access:
 
-**File**: `src/hooks/useProfile.ts` (new file)
+| Route | Allowed Roles |
+|-------|---------------|
+| `/admin` (Dashboard) | admin only |
+| `/admin/incidents` | admin, moderator, viewer |
+| `/admin/incidents/:id` | admin, moderator, viewer |
+| All other admin routes | admin only |
+
+**Key Change**: Viewers and moderators will be redirected to incidents page after login, and will only see the incidents-related pages.
+
+---
+
+### 2. Filter Navigation Items in `AdminLayout.tsx`
+
+Show different navigation items based on user role:
+
+| Role | Visible Navigation Items |
+|------|--------------------------|
+| Viewer | Incidents, Settings (profile only) |
+| Moderator | Incidents, Settings (profile only) |
+| Admin | All items (Dashboard, Incidents, Form Builder, Content, Pages, Widgets, Categories, Tags, Polling Stations, Site Settings, Team, Settings) |
+
+**Implementation**: Add a `roles` property to each nav item and filter based on `userRole`.
+
+---
+
+### 3. Update `Incidents.tsx` Page
+
+**For Viewers:**
+- Hide bulk delete button
+- Hide individual delete functionality in list
+- Disable checkbox selection for bulk actions
+
+**For Moderators:**
+- Hide bulk delete button
+- Hide individual delete functionality
+
+**For Admins:**
+- Full functionality (no changes)
+
+---
+
+### 4. Update `IncidentDetail.tsx` Page
+
+**For Viewers:**
+- Hide status update controls
+- Hide assignee selection
+- Hide add note functionality
+- Hide coordinate editing
+- Hide delete button
+- Show all information as read-only
+
+**For Moderators:**
+- Allow status updates ✓
+- Allow assignee changes ✓
+- Allow adding notes ✓
+- Allow coordinate editing ✓
+- Hide delete button ✗
+
+**For Admins:**
+- Full functionality including delete
+
+---
+
+### 5. Update Admin Login Redirect
+
+After login, redirect users to their appropriate landing page:
+- **Admin**: `/admin` (Dashboard)
+- **Moderator/Viewer**: `/admin/incidents`
+
+---
+
+## Detailed Implementation
+
+### File: `src/App.tsx`
+
+Update routes to include role restrictions:
 
 ```typescript
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
+// Admin-only routes
+<Route path="/admin" element={<ProtectedRoute allowedRoles={["admin"]}><AdminDashboard /></ProtectedRoute>} />
+<Route path="/admin/form-builder" element={<ProtectedRoute allowedRoles={["admin"]}><AdminFormBuilder /></ProtectedRoute>} />
+// ... other admin-only routes
 
-export function useProfile() {
-  const { user } = useAuth();
-  
-  return useQuery({
-    queryKey: ["profile", user?.id],
-    queryFn: async () => {
-      if (!user?.id) return null;
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("full_name, avatar_url")
-        .eq("id", user.id)
-        .single();
-      
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!user?.id,
-  });
-}
+// Incident routes (all roles)
+<Route path="/admin/incidents" element={<ProtectedRoute allowedRoles={["admin", "moderator", "viewer"]}><AdminIncidents /></ProtectedRoute>} />
+<Route path="/admin/incidents/:id" element={<ProtectedRoute allowedRoles={["admin", "moderator", "viewer"]}><AdminIncidentDetail /></ProtectedRoute>} />
+
+// Settings (all roles - for profile management)
+<Route path="/admin/settings" element={<ProtectedRoute><AdminSettings /></ProtectedRoute>} />
 ```
 
 ---
 
-### 2. Update AdminLayout to Add Desktop Header
+### File: `src/components/admin/AdminLayout.tsx`
 
-**File**: `src/components/admin/AdminLayout.tsx`
+Add role-based navigation filtering:
 
-Add a sticky header inside the main content area (visible on desktop) that includes:
-- Page title area (left side)
-- Notification bell + Avatar dropdown (right side)
-
-**New desktop header section** (inside `<main>`, before `{children}`):
-
-```tsx
-{/* Desktop Header */}
-<header className="hidden lg:flex sticky top-0 z-20 bg-background/95 backdrop-blur border-b border-border px-6 lg:px-8 py-4 items-center justify-end gap-4">
-  <NotificationBell />
-  
-  <DropdownMenu>
-    <DropdownMenuTrigger asChild>
-      <Button variant="ghost" className="relative h-9 w-9 rounded-full">
-        <Avatar className="h-9 w-9">
-          <AvatarImage src={profile?.avatar_url || undefined} alt="Profile" />
-          <AvatarFallback className="bg-primary text-primary-foreground text-sm">
-            {getUserInitials()}
-          </AvatarFallback>
-        </Avatar>
-      </Button>
-    </DropdownMenuTrigger>
-    <DropdownMenuContent align="end" className="w-56">
-      <DropdownMenuLabel className="font-normal">
-        <div className="flex flex-col space-y-1">
-          <p className="text-sm font-medium leading-none">
-            {profile?.full_name || user?.email}
-          </p>
-          {userRole && (
-            <p className="text-xs leading-none text-muted-foreground capitalize">
-              {userRole}
-            </p>
-          )}
-        </div>
-      </DropdownMenuLabel>
-      <DropdownMenuSeparator />
-      <DropdownMenuItem asChild>
-        <NavLink to="/admin/settings" className="cursor-pointer">
-          <Settings className="mr-2 h-4 w-4" />
-          Settings
-        </NavLink>
-      </DropdownMenuItem>
-      <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer">
-        <LogOut className="h-4 w-4 mr-2" />
-        Sign Out
-      </DropdownMenuItem>
-    </DropdownMenuContent>
-  </DropdownMenu>
-</header>
-```
-
----
-
-### 3. Update Sidebar User Section with Avatar
-
-Replace the generic `User` icon in the sidebar with the actual avatar.
-
-**Current** (lines 150-162):
-```tsx
-<div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center">
-  <User className="h-4 w-4 text-primary" />
-</div>
-```
-
-**New**:
-```tsx
-<Avatar className="h-9 w-9">
-  <AvatarImage src={profile?.avatar_url || undefined} alt="Profile" />
-  <AvatarFallback className="bg-primary/10 text-primary text-sm">
-    {getUserInitials()}
-  </AvatarFallback>
-</Avatar>
-```
-
----
-
-### 4. Update Mobile Header Avatar
-
-Replace the mobile header's `User` icon with the actual avatar as well.
-
----
-
-## Visual Layout
-
-```text
-┌─────────────────────────────────────────────────────────────┐
-│ [Sidebar]    │                    [🔔] [Avatar ▼]           │ ← New desktop header
-│              │─────────────────────────────────────────────│
-│ Dashboard    │                                              │
-│ Incidents    │           Dashboard Content                  │
-│ ...          │                                              │
-│              │                                              │
-│ ─────────────│                                              │
-│ [Avatar]     │                                              │
-│ user@email   │                                              │
-│ admin        │                                              │
-│ [Sign Out]   │                                              │
-└─────────────────────────────────────────────────────────────┘
-```
-
----
-
-## New Imports Required
-
-In `AdminLayout.tsx`:
 ```typescript
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
-import { useProfile } from "@/hooks/useProfile";
+const navItems = [
+  { label: "Dashboard", href: "/admin", icon: LayoutDashboard, roles: ["admin"] },
+  { label: "Incidents", href: "/admin/incidents", icon: FileText, roles: ["admin", "moderator", "viewer"] },
+  { label: "Form Builder", href: "/admin/form-builder", icon: FormInput, roles: ["admin"] },
+  { label: "Content", href: "/admin/content", icon: Newspaper, roles: ["admin"] },
+  { label: "Pages", href: "/admin/pages", icon: FileText, roles: ["admin"] },
+  { label: "Widgets", href: "/admin/widgets", icon: LayoutGrid, roles: ["admin"] },
+  { label: "Categories", href: "/admin/categories", icon: FolderTree, roles: ["admin"] },
+  { label: "Tags", href: "/admin/tags", icon: Tag, roles: ["admin"] },
+  { label: "Polling Stations", href: "/admin/polling-stations", icon: MapPin, roles: ["admin"] },
+  { label: "Site Settings", href: "/admin/site-settings", icon: Palette, roles: ["admin"] },
+  { label: "Team", href: "/admin/users", icon: Users, roles: ["admin"] },
+  { label: "Settings", href: "/admin/settings", icon: Settings, roles: ["admin", "moderator", "viewer"] },
+];
+
+// Filter navigation based on role
+const filteredNavItems = navItems.filter(item => 
+  item.roles.includes(userRole as string)
+);
 ```
 
 ---
 
-## Result
+### File: `src/pages/admin/Incidents.tsx`
 
-After implementation:
-- Desktop users will see a sticky header with notification bell and avatar dropdown
-- Clicking the avatar shows a dropdown with profile name, role, settings link, and sign out
-- The sidebar user section will also display the actual avatar image
-- Mobile header will show the real avatar instead of a generic icon
-- Profile data is fetched using a reusable hook with React Query caching
+Add role-based UI controls:
+
+```typescript
+// Import useAuth and check roles
+const { user, isAdmin, isModerator, isViewer } = useAuth();
+const canDelete = isAdmin; // Only admins can delete
+
+// Hide bulk delete button for non-admins
+{canDelete && selectedIncidents.size > 0 && (
+  <Button variant="destructive" onClick={() => setShowDeleteDialog(true)}>
+    <Trash2 className="h-4 w-4 mr-2" />
+    Delete Selected ({selectedIncidents.size})
+  </Button>
+)}
+
+// Hide checkbox column for viewers
+{canDelete && (
+  <TableHead className="w-[50px]">...</TableHead>
+)}
+```
+
+---
+
+### File: `src/pages/admin/IncidentDetail.tsx`
+
+Add role-based controls:
+
+```typescript
+const { user, isAdmin, isModerator, isViewer } = useAuth();
+const canUpdate = isAdmin || isModerator;
+const canDelete = isAdmin;
+
+// Hide delete button for non-admins
+{canDelete && (
+  <AlertDialog>...</AlertDialog>
+)}
+
+// Disable update controls for viewers
+{canUpdate && (
+  <div className="status-update-section">...</div>
+)}
+```
+
+---
+
+### File: `src/pages/admin/Login.tsx`
+
+Update redirect after login:
+
+```typescript
+// After successful login, redirect based on role
+const redirectPath = userRole === "admin" ? "/admin" : "/admin/incidents";
+navigate(from?.pathname || redirectPath, { replace: true });
+```
+
+---
+
+## Access Control Summary
+
+| Feature | Viewer | Moderator | Admin |
+|---------|--------|-----------|-------|
+| View incidents list | ✓ | ✓ | ✓ |
+| View incident details | ✓ | ✓ | ✓ |
+| Update incident status | ✗ | ✓ | ✓ |
+| Assign incidents | ✗ | ✓ | ✓ |
+| Add notes to incidents | ✗ | ✓ | ✓ |
+| Edit coordinates | ✗ | ✓ | ✓ |
+| Delete incidents | ✗ | ✗ | ✓ |
+| Access Dashboard | ✗ | ✗ | ✓ |
+| Access Content/Pages/etc. | ✗ | ✗ | ✓ |
+| Access Site Settings | ✗ | ✗ | ✓ |
+| Access Team Management | ✗ | ✗ | ✓ |
+| Manage own profile | ✓ | ✓ | ✓ |
+
+---
+
+## Files to Modify
+
+1. `src/App.tsx` - Add allowedRoles to routes
+2. `src/components/admin/AdminLayout.tsx` - Filter navigation by role
+3. `src/pages/admin/Incidents.tsx` - Hide delete UI for non-admins
+4. `src/pages/admin/IncidentDetail.tsx` - Hide/disable controls based on role
+5. `src/pages/admin/Login.tsx` - Role-based redirect after login
+6. `src/contexts/AuthContext.tsx` - Add `isViewer` helper (already exists)
