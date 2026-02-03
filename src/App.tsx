@@ -34,6 +34,7 @@ import AdminPageBuilder from "./pages/admin/PageBuilder";
 import AdminWidgets from "./pages/admin/Widgets";
 import AdminSiteSettings from "./pages/admin/SiteSettings";
 import AdminFormBuilder from "./pages/admin/IncidentFormBuilder";
+import AdminNotifications from "./pages/admin/Notifications";
 
 import ForgotPassword from "./pages/admin/ForgotPassword";
 import ResetPassword from "./pages/admin/ResetPassword";
@@ -193,6 +194,14 @@ const App = () => {
               element={
                 <ProtectedRoute>
                   <AdminFormBuilder />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/notifications"
+              element={
+                <ProtectedRoute>
+                  <AdminNotifications />
                 </ProtectedRoute>
               }
             />
