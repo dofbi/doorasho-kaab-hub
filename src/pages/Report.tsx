@@ -273,6 +273,11 @@ export default function Report() {
             incidentType: formData.incidentType,
             location: formData.location,
             region: formData.region || null,
+            city: formData.city || null,
+            district: formData.district || null,
+            priority: formData.priority || null,
+            incidentDate: formData.date || null,
+            incidentTime: formData.time || null,
           }),
         }
       ).catch(err => console.error("Admin notification failed:", err));
