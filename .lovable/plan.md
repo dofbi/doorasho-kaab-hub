@@ -1,73 +1,67 @@
 
-# Update Email Sender Address
+# Add "Go Back Home" Button to Admin Login Page
 
 ## Overview
 
-Change the "from" email address in all notification emails from `noreply@resend.dev` to `support@doorashokaab.org`.
+Add a button to the admin login page that allows users to navigate back to the public homepage.
 
 ---
 
-## Important: Domain Verification Required
+## Change
 
-Before this change will work, you must verify your domain `doorashokaab.org` with Resend:
-
-1. Go to [Resend Domains](https://resend.com/domains)
-2. Click "Add Domain" and enter `doorashokaab.org`
-3. Add the DNS records Resend provides (SPF, DKIM, DMARC)
-4. Wait for verification to complete (usually a few minutes to hours)
-
-Without domain verification, emails from `support@doorashokaab.org` will fail to send.
+Add a "Go back home" button below the login card that links to the homepage (`/`).
 
 ---
 
-## Changes
+## Implementation
 
-Update the `from` field in three edge functions:
+### File: `src/pages/admin/Login.tsx`
 
-| File | Current | New |
-|------|---------|-----|
-| `notify-admin-new-incident/index.ts` | `Election Monitor <noreply@resend.dev>` | `Doorasho Kaab <support@doorashokaab.org>` |
-| `send-status-notification/index.ts` | `Election Monitor <noreply@resend.dev>` | `Doorasho Kaab <support@doorashokaab.org>` |
-| `send-password-reset/index.ts` | `Election Monitor <noreply@resend.dev>` | `Doorasho Kaab <support@doorashokaab.org>` |
-
----
-
-## Code Changes
-
-### notify-admin-new-incident/index.ts (Line 130)
+**1. Import the Home icon (line 3)**
 ```typescript
-// Before
-from: "Election Monitor <noreply@resend.dev>",
-
-// After
-from: "Doorasho Kaab <support@doorashokaab.org>",
+import { Mail, Lock, Loader2, Shield, Home } from "lucide-react";
 ```
 
-### send-status-notification/index.ts (Line 94)
-```typescript
-// Before
-from: "Election Monitor <noreply@resend.dev>",
+**2. Add the button after the login card (after line 174)**
 
-// After
-from: "Doorasho Kaab <support@doorashokaab.org>",
-```
+Insert a "Go back home" button below the card, centered and styled as a ghost/link button:
 
-### send-password-reset/index.ts (Line 101)
-```typescript
-// Before
-from: "Election Monitor <noreply@resend.dev>",
-
-// After
-from: "Doorasho Kaab <support@doorashokaab.org>",
+```tsx
+{/* Go back home link */}
+<div className="text-center mt-4">
+  <Link to="/">
+    <Button variant="ghost" className="gap-2">
+      <Home className="h-4 w-4" />
+      Go back home
+    </Button>
+  </Link>
+</div>
 ```
 
 ---
 
 ## Result
 
-After implementation and domain verification:
-- Admin notifications for new incidents will come from `support@doorashokaab.org`
-- Status update emails to reporters will come from `support@doorashokaab.org`
-- Password reset emails will come from `support@doorashokaab.org`
+The admin login page will have a clearly visible "Go back home" button below the login form, allowing visitors who land on the admin login page to easily navigate back to the public website.
 
-All emails will show "Doorasho Kaab" as the sender name, matching your brand.
+---
+
+## Visual Placement
+
+```text
+┌─────────────────────────────┐
+│         [Logo]              │
+│       Admin Portal          │
+│   Sign in to access...      │
+│                             │
+│   Email: [____________]     │
+│   Password: [__________]    │
+│              Forgot password?│
+│                             │
+│      [ Sign In ]            │
+│                             │
+│   Contact your admin...     │
+└─────────────────────────────┘
+
+       🏠 Go back home         ← New button
+```
