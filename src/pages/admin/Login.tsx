@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Navigate, useNavigate, Link } from "react-router-dom";
-import { Mail, Lock, Loader2, Shield } from "lucide-react";
+import { Mail, Lock, Loader2, Shield, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
@@ -171,6 +171,16 @@ export default function AdminLogin() {
           <p className="text-center text-xs text-muted-foreground mt-6">
             Contact your administrator if you need access credentials
           </p>
+        </div>
+
+        {/* Go back home link */}
+        <div className="text-center mt-4">
+          <Link to="/">
+            <Button variant="ghost" className="gap-2">
+              <Home className="h-4 w-4" />
+              Go back home
+            </Button>
+          </Link>
         </div>
       </div>
     </div>
