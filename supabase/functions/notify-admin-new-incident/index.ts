@@ -1,0 +1,166 @@
+import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { Resend } from "https://esm.sh/resend@2.0.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { 
+  getCorsHeaders, 
+  handleCorsPreflightRequest,
+  createErrorResponse,
+  createSuccessResponse,
+  escapeHtml 
+} from "../_shared/security.ts";
+
+const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
+
+interface NotificationRequest {
+  incidentId: string;
+  trackingCode: string;
+  incidentTitle: string;
+  incidentType: string;
+  location: string;
+  region?: string;
+}
+
+const incidentTypeLabels: Record<string, string> = {
+  voter_intimidation: "Voter Intimidation",
+  ballot_tampering: "Ballot Tampering",
+  polling_station_issues: "Polling Station Issues",
+  registration_problems: "Registration Problems",
+  campaign_violations: "Campaign Violations",
+  accessibility_issues: "Accessibility Issues",
+  other: "Other",
+};
+
+const handler = async (req: Request): Promise<Response> => {
+  // Handle CORS preflight
+  const preflightResponse = handleCorsPreflightRequest(req);
+  if (preflightResponse) return preflightResponse;
+
+  try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    
+    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
+
+    const { 
+      incidentId,
+      trackingCode, 
+      incidentTitle,
+      incidentType,
+      location,
+      region 
+    }: NotificationRequest = await req.json();
+
+    if (!incidentId || !trackingCode || !incidentType || !location) {
+      return new Response(
+        JSON.stringify({ error: "Missing required fields" }),
+        { status: 400, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
+      );
+    }
+
+    // Fetch admin user emails by joining profiles with user_roles
+    const { data: adminUsers, error: adminError } = await supabaseAdmin
+      .from("user_roles")
+      .select(`
+        user_id,
+        profiles!inner(email, full_name)
+      `)
+      .eq("role", "admin");
+
+    if (adminError) {
+      console.error("Error fetching admin users:", adminError);
+      return createErrorResponse(adminError, "notify-admin-new-incident", req);
+    }
+
+    if (!adminUsers || adminUsers.length === 0) {
+      console.log("No admin users found to notify");
+      return createSuccessResponse({ success: true, message: "No admins to notify" }, req);
+    }
+
+    // Extract admin emails - profiles is returned as single object with !inner join
+    const adminEmails = adminUsers
+      .map((u) => {
+        const profile = u.profiles as unknown as { email: string; full_name: string } | null;
+        return profile?.email;
+      })
+      .filter((email): email is string => !!email);
+
+    if (adminEmails.length === 0) {
+      console.log("No admin emails found");
+      return createSuccessResponse({ success: true, message: "No admin emails found" }, req);
+    }
+
+    const typeLabel = incidentTypeLabels[incidentType] || incidentType;
+    const submittedAt = new Date().toLocaleString("en-US", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+
+    // Build admin dashboard link
+    const adminIncidentUrl = `https://doorasho-kaab-hub.lovable.app/admin/incidents/${incidentId}`;
+
+    const emailResponse = await resend.emails.send({
+      from: "Election Monitor <noreply@resend.dev>",
+      to: adminEmails,
+      subject: `New Incident Report: ${escapeHtml(trackingCode)}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <div style="background-color: #dc2626; color: white; padding: 20px; border-radius: 8px 8px 0 0;">
+            <h1 style="margin: 0; font-size: 24px;">🚨 New Incident Report</h1>
+            <p style="margin: 5px 0 0 0; opacity: 0.9;">A citizen has submitted a new report</p>
+          </div>
+          
+          <div style="border: 1px solid #e2e8f0; border-top: none; padding: 30px; border-radius: 0 0 8px 8px;">
+            <p style="font-size: 16px; color: #333;">
+              A new incident report has been submitted and requires your attention.
+            </p>
+            
+            <div style="background-color: #f7fafc; border-radius: 8px; padding: 20px; margin: 20px 0;">
+              <p style="margin: 0 0 10px 0;">
+                <strong>Tracking Code:</strong> 
+                <span style="font-family: monospace; background: #e2e8f0; padding: 4px 8px; border-radius: 4px;">${escapeHtml(trackingCode)}</span>
+              </p>
+              <p style="margin: 0 0 10px 0;">
+                <strong>Type:</strong> ${escapeHtml(typeLabel)}
+              </p>
+              <p style="margin: 0 0 10px 0;">
+                <strong>Title:</strong> ${escapeHtml(incidentTitle)}
+              </p>
+              <p style="margin: 0 0 10px 0;">
+                <strong>Location:</strong> ${escapeHtml(location)}
+              </p>
+              ${region ? `<p style="margin: 0 0 10px 0;"><strong>Region:</strong> ${escapeHtml(region)}</p>` : ''}
+              <p style="margin: 0;">
+                <strong>Submitted:</strong> ${submittedAt}
+              </p>
+            </div>
+            
+            <p style="text-align: center; margin: 30px 0;">
+              <a href="${adminIncidentUrl}" 
+                 style="background-color: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: bold;">
+                View Incident Details
+              </a>
+            </p>
+            
+            <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 30px 0;" />
+            
+            <p style="font-size: 12px; color: #999; text-align: center;">
+              This is an automated notification from the Election Monitor system.<br />
+              Please do not reply to this email.
+            </p>
+          </div>
+        </div>
+      `,
+    });
+
+    console.log("Admin notification emails sent:", emailResponse);
+
+    return createSuccessResponse({ 
+      success: true, 
+      message: `Notification sent to ${adminEmails.length} admin(s)` 
+    }, req);
+  } catch (error: unknown) {
+    return createErrorResponse(error, "notify-admin-new-incident", req);
+  }
+};
+
+serve(handler);
