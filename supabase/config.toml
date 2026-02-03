@@ -5,3 +5,9 @@ verify_jwt = false
 
 [functions.notify-admin-new-incident]
 verify_jwt = false
+
+[functions.create-admin-user]
+verify_jwt = false
+
+[functions.manage-user]
+verify_jwt = false

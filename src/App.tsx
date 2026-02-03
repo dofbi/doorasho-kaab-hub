@@ -97,11 +97,11 @@ const App = () => {
               }
             />
             
-            {/* Admin-only routes */}
+            {/* Team management - admin and moderator */}
             <Route
               path="/admin/users"
               element={
-                <ProtectedRoute allowedRoles={["admin"]}>
+                <ProtectedRoute allowedRoles={["admin", "moderator"]}>
                   <AdminUsers />
                 </ProtectedRoute>
               }
