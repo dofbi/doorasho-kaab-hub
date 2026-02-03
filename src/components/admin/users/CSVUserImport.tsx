@@ -141,27 +141,20 @@ export function CSVUserImport() {
     for (let i = 0; i < parsedUsers.length; i++) {
       const user = parsedUsers[i];
       try {
-        const response = await fetch(
-          `https://xclymrsgvnenmdndratd.supabase.co/functions/v1/create-admin-user`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${session?.access_token}`,
-            },
-            body: JSON.stringify({
-              email: user.email,
-              password: user.password,
-              fullName: user.full_name,
-              role: user.role,
-              currentCity: user.current_city,
-              pollingStationId: user.polling_station_id,
-            }),
-          }
-        );
+        const { data, error } = await supabase.functions.invoke("create-admin-user", {
+          body: {
+            email: user.email,
+            password: user.password,
+            fullName: user.full_name,
+            role: user.role,
+            currentCity: user.current_city,
+            pollingStationId: user.polling_station_id,
+          },
+        });
 
-        const data = await response.json();
-        if (!response.ok) {
+        if (error) {
+          importResults.push({ email: user.email, success: false, error: error.message });
+        } else if (data?.error) {
           importResults.push({ email: user.email, success: false, error: data.error });
         } else {
           importResults.push({ email: user.email, success: true });
