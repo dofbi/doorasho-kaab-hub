@@ -261,26 +261,21 @@ export default function Report() {
       setTrackingCode(code);
       
       // Notify admins (fire-and-forget, don't block success)
-      fetch(
-        "https://xclymrsgvnenmdndratd.supabase.co/functions/v1/notify-admin-new-incident",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            incidentId: incidentId,
-            trackingCode: code,
-            incidentTitle: title,
-            incidentType: formData.incidentType,
-            location: formData.location,
-            region: formData.region || null,
-            city: formData.city || null,
-            district: formData.district || null,
-            priority: formData.priority || null,
-            incidentDate: formData.date || null,
-            incidentTime: formData.time || null,
-          }),
-        }
-      ).catch(err => console.error("Admin notification failed:", err));
+      supabase.functions.invoke('notify-admin-new-incident', {
+        body: {
+          incidentId: incidentId,
+          trackingCode: code,
+          incidentTitle: title,
+          incidentType: formData.incidentType,
+          location: formData.location,
+          region: formData.region || null,
+          city: formData.city || null,
+          district: formData.district || null,
+          priority: formData.priority || null,
+          incidentDate: formData.date || null,
+          incidentTime: formData.time || null,
+        },
+      }).catch(err => console.error("Admin notification failed:", err));
 
       toast({
         title: t('report.toast.reportSubmitted'),
