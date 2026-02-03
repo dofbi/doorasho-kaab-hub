@@ -74,32 +74,39 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
-    // Fetch admin user emails by joining profiles with user_roles
-    const { data: adminUsers, error: adminError } = await supabaseAdmin
+    // Step 1: Get admin user IDs from user_roles
+    const { data: adminRoles, error: rolesError } = await supabaseAdmin
       .from("user_roles")
-      .select(`
-        user_id,
-        profiles!inner(email, full_name)
-      `)
+      .select("user_id")
       .eq("role", "admin");
 
-    if (adminError) {
-      console.error("Error fetching admin users:", adminError);
-      return createErrorResponse(adminError, "notify-admin-new-incident", req);
+    if (rolesError) {
+      console.error("Error fetching admin roles:", rolesError);
+      return createErrorResponse(rolesError, "notify-admin-new-incident", req);
     }
 
-    if (!adminUsers || adminUsers.length === 0) {
+    if (!adminRoles || adminRoles.length === 0) {
       console.log("No admin users found to notify");
       return createSuccessResponse({ success: true, message: "No admins to notify" }, req);
     }
 
-    // Extract admin emails - profiles is returned as single object with !inner join
-    const adminEmails = adminUsers
-      .map((u) => {
-        const profile = u.profiles as unknown as { email: string; full_name: string } | null;
-        return profile?.email;
-      })
-      .filter((email): email is string => !!email);
+    const adminUserIds = adminRoles.map(r => r.user_id);
+
+    // Step 2: Get emails from profiles using the admin user IDs
+    const { data: adminProfiles, error: profilesError } = await supabaseAdmin
+      .from("profiles")
+      .select("email, full_name")
+      .in("id", adminUserIds);
+
+    if (profilesError) {
+      console.error("Error fetching admin profiles:", profilesError);
+      return createErrorResponse(profilesError, "notify-admin-new-incident", req);
+    }
+
+    // Extract admin emails
+    const adminEmails = adminProfiles
+      ?.map(p => p.email)
+      .filter((email): email is string => !!email) || [];
 
     if (adminEmails.length === 0) {
       console.log("No admin emails found");
