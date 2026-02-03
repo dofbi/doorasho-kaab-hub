@@ -26,7 +26,9 @@ export default function AdminLogin() {
 
   // Redirect if already logged in with admin role
   if (!authLoading && user && userRole) {
-    return <Navigate to="/admin" replace />;
+    // Redirect based on role: admin goes to dashboard, others go to incidents
+    const redirectPath = userRole === "admin" ? "/admin" : "/admin/incidents";
+    return <Navigate to={redirectPath} replace />;
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -60,7 +62,8 @@ export default function AdminLogin() {
           title: "Welcome back!",
           description: "You have been logged in successfully.",
         });
-        navigate("/admin");
+        // Redirect will be handled by the component re-render after auth state changes
+        // The Navigate component above will redirect based on role
       }
     } catch (err) {
       toast({

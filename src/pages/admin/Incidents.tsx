@@ -139,6 +139,7 @@ export default function AdminIncidents() {
   const [isDeleting, setIsDeleting] = useState(false);
   const { toast } = useToast();
   const { user, isAdmin } = useAuth();
+  const canDelete = isAdmin; // Only admins can delete incidents
 
   useEffect(() => {
     const fetchIncidents = async () => {
@@ -382,7 +383,7 @@ export default function AdminIncidents() {
   };
 
   const handleBulkDelete = async () => {
-    if (!isAdmin || selectedIncidents.size === 0) return;
+    if (!canDelete || selectedIncidents.size === 0) return;
     
     setIsDeleting(true);
     try {
@@ -736,7 +737,7 @@ export default function AdminIncidents() {
             ) : (
               <>
                 {/* Bulk Actions Header - Admin Only */}
-                {isAdmin && (
+                {canDelete && (
                   <div className="flex items-center justify-between px-4 py-3 bg-muted/50 border-b">
                     <div className="flex items-center gap-3">
                       <Checkbox
@@ -769,7 +770,7 @@ export default function AdminIncidents() {
                       key={incident.id}
                       className="flex items-center gap-3 p-4 hover:bg-muted/50 transition-colors"
                     >
-                      {isAdmin && (
+                      {canDelete && (
                         <Checkbox
                           checked={selectedIncidents.has(incident.id)}
                           onCheckedChange={(checked) =>

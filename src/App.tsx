@@ -69,18 +69,21 @@ const App = () => {
             
             <Route path="/admin/forgot-password" element={<ForgotPassword />} />
             <Route path="/admin/reset-password" element={<ResetPassword />} />
+            {/* Admin-only routes */}
             <Route
               path="/admin"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={["admin"]}>
                   <AdminDashboard />
                 </ProtectedRoute>
               }
             />
+            
+            {/* Incident routes - all roles */}
             <Route
               path="/admin/incidents"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={["admin", "moderator", "viewer"]}>
                   <AdminIncidents />
                 </ProtectedRoute>
               }
@@ -88,31 +91,37 @@ const App = () => {
             <Route
               path="/admin/incidents/:id"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={["admin", "moderator", "viewer"]}>
                   <AdminIncidentDetail />
                 </ProtectedRoute>
               }
             />
+            
+            {/* Admin-only routes */}
             <Route
               path="/admin/users"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={["admin"]}>
                   <AdminUsers />
                 </ProtectedRoute>
               }
             />
+            
+            {/* Settings - all roles for profile management */}
             <Route
               path="/admin/settings"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={["admin", "moderator", "viewer"]}>
                   <AdminSettings />
                 </ProtectedRoute>
               }
             />
+            
+            {/* Admin-only content routes */}
             <Route
               path="/admin/content"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={["admin"]}>
                   <AdminContent />
                 </ProtectedRoute>
               }
@@ -120,7 +129,7 @@ const App = () => {
             <Route
               path="/admin/content/:type/new"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={["admin"]}>
                   <AdminContentForm />
                 </ProtectedRoute>
               }
@@ -128,7 +137,7 @@ const App = () => {
             <Route
               path="/admin/content/:type/:id"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={["admin"]}>
                   <AdminContentForm />
                 </ProtectedRoute>
               }
@@ -136,7 +145,7 @@ const App = () => {
             <Route
               path="/admin/polling-stations"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={["admin"]}>
                   <AdminPollingStations />
                 </ProtectedRoute>
               }
@@ -144,7 +153,7 @@ const App = () => {
             <Route
               path="/admin/categories"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={["admin"]}>
                   <AdminCategories />
                 </ProtectedRoute>
               }
@@ -152,7 +161,7 @@ const App = () => {
             <Route
               path="/admin/tags"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={["admin"]}>
                   <AdminTags />
                 </ProtectedRoute>
               }
@@ -160,7 +169,7 @@ const App = () => {
             <Route
               path="/admin/pages"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={["admin"]}>
                   <AdminPages />
                 </ProtectedRoute>
               }
@@ -168,7 +177,7 @@ const App = () => {
             <Route
               path="/admin/pages/:id"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={["admin"]}>
                   <AdminPageBuilder />
                 </ProtectedRoute>
               }
@@ -176,7 +185,7 @@ const App = () => {
             <Route
               path="/admin/widgets"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={["admin"]}>
                   <AdminWidgets />
                 </ProtectedRoute>
               }
@@ -184,7 +193,7 @@ const App = () => {
             <Route
               path="/admin/site-settings"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={["admin"]}>
                   <AdminSiteSettings />
                 </ProtectedRoute>
               }
@@ -192,7 +201,7 @@ const App = () => {
             <Route
               path="/admin/form-builder"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={["admin"]}>
                   <AdminFormBuilder />
                 </ProtectedRoute>
               }
@@ -200,7 +209,7 @@ const App = () => {
             <Route
               path="/admin/notifications"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={["admin", "moderator", "viewer"]}>
                   <AdminNotifications />
                 </ProtectedRoute>
               }
