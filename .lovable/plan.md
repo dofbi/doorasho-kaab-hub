@@ -1,80 +1,98 @@
 
 
-# Fix Admin Notification Query
+# Show Notification Bell on All Devices with Dropdown Panel
 
-## Issue Found
+## Overview
 
-The edge function `notify-admin-new-incident` is failing with error:
-```
-Could not find a relationship between 'user_roles' and 'profiles' in the schema cache
-```
-
-The current query tries to join `user_roles` with `profiles` using `!inner`, but there's no foreign key relationship between these tables.
+Update the Header component to display the notification bell on all devices (mobile, tablet, and desktop) and replace the current toast-only behavior with a proper notification dropdown panel.
 
 ---
 
-## Root Cause
+## Current Issue
 
-- `user_roles.user_id` references `auth.users.id` (not `profiles.id`)
-- `profiles.id` also references `auth.users.id`
-- PostgREST can't find a direct relationship to use for the join
+- The notification bell button is inside `<div className="hidden lg:flex">` (line 128), making it **desktop-only**
+- On click, it only shows a toast message: "Notifications coming soon"
+- The admin panel already has a working `NotificationBell` component with a full dropdown panel
 
 ---
 
 ## Solution
 
-Change the query approach from a joined query to separate queries:
-
-### Current (Broken)
-```typescript
-const { data: adminUsers } = await supabaseAdmin
-  .from("user_roles")
-  .select(`user_id, profiles!inner(email, full_name)`)
-  .eq("role", "admin");
-```
-
-### Fixed
-```typescript
-// Step 1: Get admin user IDs
-const { data: adminRoles } = await supabaseAdmin
-  .from("user_roles")
-  .select("user_id")
-  .eq("role", "admin");
-
-if (!adminRoles || adminRoles.length === 0) {
-  return createSuccessResponse({ success: true, message: "No admins to notify" }, req);
-}
-
-const adminUserIds = adminRoles.map(r => r.user_id);
-
-// Step 2: Get emails from profiles
-const { data: adminProfiles } = await supabaseAdmin
-  .from("profiles")
-  .select("email, full_name")
-  .in("id", adminUserIds);
-
-const adminEmails = adminProfiles
-  ?.map(p => p.email)
-  .filter((email): email is string => !!email) || [];
-```
+Reuse the existing `NotificationBell` component from the admin panel, which already includes:
+- Bell icon with unread count badge
+- Dropdown panel with recent notifications
+- Mark as read functionality
+- Link to view all notifications
 
 ---
 
-## File to Modify
+## Implementation Steps
+
+### Step 1: Import NotificationBell Component
+
+Add the import at the top of `Header.tsx`:
+```typescript
+import { NotificationBell } from "@/components/admin/NotificationBell";
+```
+
+### Step 2: Add Notification Bell to Mobile Header Area
+
+Add the bell next to the mobile menu button (before line 201) so it appears on all screen sizes:
+
+```tsx
+{/* Mobile Actions - visible on all devices */}
+<div className="flex items-center gap-2">
+  {showNotifications && <NotificationBell />}
+  
+  {/* Mobile menu button - only on mobile */}
+  <div className="lg:hidden">
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+    >
+      <span className="sr-only">Open menu</span>
+      {mobileMenuOpen ? (
+        <X className="h-6 w-6" />
+      ) : (
+        <Menu className="h-6 w-6" />
+      )}
+    </Button>
+  </div>
+</div>
+```
+
+### Step 3: Remove Duplicate Desktop Bell
+
+Remove the old toast-based bell button from the desktop actions section (lines 139-149), since the new one is visible on all devices.
+
+### Step 4: Clean Up Unused Code
+
+Remove the unused `handleNotificationClick` function (lines 69-74) since the NotificationBell handles its own click logic.
+
+---
+
+## Visual Changes
+
+| Device | Before | After |
+|--------|--------|-------|
+| Mobile | No bell visible | Bell icon with dropdown panel |
+| Tablet | No bell visible | Bell icon with dropdown panel |
+| Desktop | Bell with toast message | Bell with dropdown panel |
+
+---
+
+## Files to Modify
 
 | File | Changes |
 |------|---------|
-| `supabase/functions/notify-admin-new-incident/index.ts` | Replace joined query with two separate queries |
+| `src/components/layout/Header.tsx` | Import NotificationBell, restructure header actions, remove duplicate bell |
 
 ---
 
-## After Fix
+## Technical Notes
 
-Once fixed, admin emails will receive notifications with:
-- Tracking code
-- Incident type and title
-- Location details (region, city, district)
-- **Priority badge** (with color: High = red)
-- **Incident date/time** (2/3/2026 at 2:30 PM)
-- Direct link to admin dashboard
+- The `NotificationBell` component uses the same `useNotifications` hook, which queries `admin_notifications` table
+- Works only for logged-in users (non-logged-in users won't see notifications even if bell shows)
+- Dropdown has proper `bg-background` and high z-index to avoid transparency issues
 
