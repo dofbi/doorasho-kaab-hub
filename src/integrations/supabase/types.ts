@@ -705,6 +705,7 @@ export type Database = {
         Row: {
           address: string
           capacity: string | null
+          city: string | null
           created_at: string | null
           created_by: string | null
           hours: string | null
@@ -720,6 +721,7 @@ export type Database = {
         Insert: {
           address: string
           capacity?: string | null
+          city?: string | null
           created_at?: string | null
           created_by?: string | null
           hours?: string | null
@@ -735,6 +737,7 @@ export type Database = {
         Update: {
           address?: string
           capacity?: string | null
+          city?: string | null
           created_at?: string | null
           created_by?: string | null
           hours?: string | null
