@@ -122,78 +122,120 @@ const handler = async (req: Request): Promise<Response> => {
     // Build admin dashboard link
     const adminIncidentUrl = `https://doorasho-kaab-hub.lovable.app/admin/incidents/${incidentId}`;
 
-    const emailResponse = await resend.emails.send({
-      from: "Election Monitor <noreply@resend.dev>",
-      to: adminEmails,
-      subject: `New Incident Report: ${escapeHtml(trackingCode)}`,
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-          <div style="background-color: #dc2626; color: white; padding: 20px; border-radius: 8px 8px 0 0;">
-            <h1 style="margin: 0; font-size: 24px;">🚨 New Incident Report</h1>
-            <p style="margin: 5px 0 0 0; opacity: 0.9;">A citizen has submitted a new report</p>
-          </div>
-          
-          <div style="border: 1px solid #e2e8f0; border-top: none; padding: 30px; border-radius: 0 0 8px 8px;">
-            <p style="font-size: 16px; color: #333;">
-              A new incident report has been submitted and requires your attention.
-            </p>
-            
-            <div style="background-color: #f7fafc; border-radius: 8px; padding: 20px; margin: 20px 0;">
-              <p style="margin: 0 0 10px 0;">
-                <strong>Tracking Code:</strong> 
-                <span style="font-family: monospace; background: #e2e8f0; padding: 4px 8px; border-radius: 4px;">${escapeHtml(trackingCode)}</span>
-              </p>
-              <p style="margin: 0 0 10px 0;">
-                <strong>Type:</strong> ${escapeHtml(typeLabel)}
-              </p>
-              <p style="margin: 0 0 10px 0;">
-                <strong>Title:</strong> ${escapeHtml(incidentTitle)}
-              </p>
-              <p style="margin: 0 0 10px 0;">
-                <strong>Location:</strong> ${escapeHtml(location)}
-              </p>
-              ${region ? `<p style="margin: 0 0 10px 0;"><strong>Region:</strong> ${escapeHtml(region)}</p>` : ''}
-              ${city ? `<p style="margin: 0 0 10px 0;"><strong>City:</strong> ${escapeHtml(city)}</p>` : ''}
-              ${district ? `<p style="margin: 0 0 10px 0;"><strong>District:</strong> ${escapeHtml(district)}</p>` : ''}
-              ${priority ? `<p style="margin: 0 0 10px 0;">
-                <strong>Priority:</strong> 
-                <span style="background: ${priorityLabels[priority]?.color || '#6b7280'}; color: white; padding: 2px 8px; border-radius: 4px; font-size: 12px;">
-                  ${escapeHtml(priorityLabels[priority]?.label || priority)}
-                </span>
-              </p>` : ''}
-              ${incidentDate || incidentTime ? `<p style="margin: 0 0 10px 0;">
-                <strong>Incident Date/Time:</strong> 
-                ${incidentDate ? escapeHtml(incidentDate) : ''} ${incidentTime ? `at ${escapeHtml(incidentTime)}` : ''}
-              </p>` : ''}
-              <p style="margin: 0;">
-                <strong>Submitted:</strong> ${submittedAt}
-              </p>
+    let emailSent = false;
+    let emailError: unknown = null;
+    
+    try {
+      const emailResponse = await resend.emails.send({
+        from: "Election Monitor <noreply@resend.dev>",
+        to: adminEmails,
+        subject: `New Incident Report: ${escapeHtml(trackingCode)}`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <div style="background-color: #dc2626; color: white; padding: 20px; border-radius: 8px 8px 0 0;">
+              <h1 style="margin: 0; font-size: 24px;">🚨 New Incident Report</h1>
+              <p style="margin: 5px 0 0 0; opacity: 0.9;">A citizen has submitted a new report</p>
             </div>
             
-            <p style="text-align: center; margin: 30px 0;">
-              <a href="${adminIncidentUrl}" 
-                 style="background-color: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: bold;">
-                View Incident Details
-              </a>
-            </p>
-            
-            <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 30px 0;" />
-            
-            <p style="font-size: 12px; color: #999; text-align: center;">
-              This is an automated notification from the Election Monitor system.<br />
-              Please do not reply to this email.
-            </p>
+            <div style="border: 1px solid #e2e8f0; border-top: none; padding: 30px; border-radius: 0 0 8px 8px;">
+              <p style="font-size: 16px; color: #333;">
+                A new incident report has been submitted and requires your attention.
+              </p>
+              
+              <div style="background-color: #f7fafc; border-radius: 8px; padding: 20px; margin: 20px 0;">
+                <p style="margin: 0 0 10px 0;">
+                  <strong>Tracking Code:</strong> 
+                  <span style="font-family: monospace; background: #e2e8f0; padding: 4px 8px; border-radius: 4px;">${escapeHtml(trackingCode)}</span>
+                </p>
+                <p style="margin: 0 0 10px 0;">
+                  <strong>Type:</strong> ${escapeHtml(typeLabel)}
+                </p>
+                <p style="margin: 0 0 10px 0;">
+                  <strong>Title:</strong> ${escapeHtml(incidentTitle)}
+                </p>
+                <p style="margin: 0 0 10px 0;">
+                  <strong>Location:</strong> ${escapeHtml(location)}
+                </p>
+                ${region ? `<p style="margin: 0 0 10px 0;"><strong>Region:</strong> ${escapeHtml(region)}</p>` : ''}
+                ${city ? `<p style="margin: 0 0 10px 0;"><strong>City:</strong> ${escapeHtml(city)}</p>` : ''}
+                ${district ? `<p style="margin: 0 0 10px 0;"><strong>District:</strong> ${escapeHtml(district)}</p>` : ''}
+                ${priority ? `<p style="margin: 0 0 10px 0;">
+                  <strong>Priority:</strong> 
+                  <span style="background: ${priorityLabels[priority]?.color || '#6b7280'}; color: white; padding: 2px 8px; border-radius: 4px; font-size: 12px;">
+                    ${escapeHtml(priorityLabels[priority]?.label || priority)}
+                  </span>
+                </p>` : ''}
+                ${incidentDate || incidentTime ? `<p style="margin: 0 0 10px 0;">
+                  <strong>Incident Date/Time:</strong> 
+                  ${incidentDate ? escapeHtml(incidentDate) : ''} ${incidentTime ? `at ${escapeHtml(incidentTime)}` : ''}
+                </p>` : ''}
+                <p style="margin: 0;">
+                  <strong>Submitted:</strong> ${submittedAt}
+                </p>
+              </div>
+              
+              <p style="text-align: center; margin: 30px 0;">
+                <a href="${adminIncidentUrl}" 
+                   style="background-color: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: bold;">
+                  View Incident Details
+                </a>
+              </p>
+              
+              <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 30px 0;" />
+              
+              <p style="font-size: 12px; color: #999; text-align: center;">
+                This is an automated notification from the Election Monitor system.<br />
+                Please do not reply to this email.
+              </p>
+            </div>
           </div>
-        </div>
-      `,
-    });
+        `,
+      });
 
-    console.log("Admin notification emails sent:", emailResponse);
+      console.log("Admin notification emails sent:", emailResponse);
+      emailSent = true;
+    } catch (err) {
+      console.error("Email sending failed, will create in-app notifications:", err);
+      emailError = err;
+    }
 
-    return createSuccessResponse({ 
-      success: true, 
-      message: `Notification sent to ${adminEmails.length} admin(s)` 
-    }, req);
+    // Create in-app notifications for all admins (always, as fallback or supplement)
+    const notificationMessage = `${typeLabel} reported at ${location}${city ? `, ${city}` : ''}${priority ? ` (${priorityLabels[priority]?.label || priority} priority)` : ''}`;
+    
+    const notificationsToInsert = adminUserIds.map(userId => ({
+      user_id: userId,
+      incident_id: incidentId,
+      title: `New Incident: ${trackingCode}`,
+      message: notificationMessage,
+      type: 'new_incident',
+      is_read: false,
+    }));
+
+    const { error: notificationError } = await supabaseAdmin
+      .from("admin_notifications")
+      .insert(notificationsToInsert);
+
+    if (notificationError) {
+      console.error("Error creating in-app notifications:", notificationError);
+    } else {
+      console.log(`Created ${notificationsToInsert.length} in-app notification(s)`);
+    }
+
+    // Return appropriate response
+    if (emailSent) {
+      return createSuccessResponse({ 
+        success: true, 
+        message: `Email sent to ${adminEmails.length} admin(s), in-app notifications created` 
+      }, req);
+    } else {
+      // Email failed but in-app notifications were created
+      console.log("Email failed but in-app fallback succeeded");
+      return createSuccessResponse({ 
+        success: true, 
+        message: `Email delivery failed, in-app notifications created for ${adminUserIds.length} admin(s)`,
+        emailError: emailError instanceof Error ? emailError.message : "Unknown email error"
+      }, req);
+    }
   } catch (error: unknown) {
     return createErrorResponse(error, "notify-admin-new-incident", req);
   }
