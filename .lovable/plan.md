@@ -1,225 +1,284 @@
 
-# Role-Based Access Control for Admin Dashboard
+# Enhanced Team Management Features
 
 ## Overview
 
-Implement granular role-based access control so that:
-- **Viewers**: Can only view incidents (read-only access)
-- **Moderators**: Can view and update incidents, but cannot delete them
-- **Admins**: Full access to all features
+Implement the following team management enhancements:
+
+1. **Moderators can add team members** (only viewers, not admins or other moderators)
+2. **Admins can change team member passwords** directly
+3. **Admins can send password reset links** to team members
+4. **Admins can activate/deactivate users** (toggle user status)
 
 ---
 
-## Changes Required
+## Database Changes
 
-### 1. Update Route Protection in `App.tsx`
+### 1. Add `is_active` Column to `profiles` Table
 
-Add `allowedRoles` prop to all admin routes to restrict access:
+Add a boolean column to track whether a user account is active or deactivated.
 
-| Route | Allowed Roles |
-|-------|---------------|
-| `/admin` (Dashboard) | admin only |
-| `/admin/incidents` | admin, moderator, viewer |
-| `/admin/incidents/:id` | admin, moderator, viewer |
-| All other admin routes | admin only |
-
-**Key Change**: Viewers and moderators will be redirected to incidents page after login, and will only see the incidents-related pages.
-
----
-
-### 2. Filter Navigation Items in `AdminLayout.tsx`
-
-Show different navigation items based on user role:
-
-| Role | Visible Navigation Items |
-|------|--------------------------|
-| Viewer | Incidents, Settings (profile only) |
-| Moderator | Incidents, Settings (profile only) |
-| Admin | All items (Dashboard, Incidents, Form Builder, Content, Pages, Widgets, Categories, Tags, Polling Stations, Site Settings, Team, Settings) |
-
-**Implementation**: Add a `roles` property to each nav item and filter based on `userRole`.
-
----
-
-### 3. Update `Incidents.tsx` Page
-
-**For Viewers:**
-- Hide bulk delete button
-- Hide individual delete functionality in list
-- Disable checkbox selection for bulk actions
-
-**For Moderators:**
-- Hide bulk delete button
-- Hide individual delete functionality
-
-**For Admins:**
-- Full functionality (no changes)
-
----
-
-### 4. Update `IncidentDetail.tsx` Page
-
-**For Viewers:**
-- Hide status update controls
-- Hide assignee selection
-- Hide add note functionality
-- Hide coordinate editing
-- Hide delete button
-- Show all information as read-only
-
-**For Moderators:**
-- Allow status updates ✓
-- Allow assignee changes ✓
-- Allow adding notes ✓
-- Allow coordinate editing ✓
-- Hide delete button ✗
-
-**For Admins:**
-- Full functionality including delete
-
----
-
-### 5. Update Admin Login Redirect
-
-After login, redirect users to their appropriate landing page:
-- **Admin**: `/admin` (Dashboard)
-- **Moderator/Viewer**: `/admin/incidents`
-
----
-
-## Detailed Implementation
-
-### File: `src/App.tsx`
-
-Update routes to include role restrictions:
-
-```typescript
-// Admin-only routes
-<Route path="/admin" element={<ProtectedRoute allowedRoles={["admin"]}><AdminDashboard /></ProtectedRoute>} />
-<Route path="/admin/form-builder" element={<ProtectedRoute allowedRoles={["admin"]}><AdminFormBuilder /></ProtectedRoute>} />
-// ... other admin-only routes
-
-// Incident routes (all roles)
-<Route path="/admin/incidents" element={<ProtectedRoute allowedRoles={["admin", "moderator", "viewer"]}><AdminIncidents /></ProtectedRoute>} />
-<Route path="/admin/incidents/:id" element={<ProtectedRoute allowedRoles={["admin", "moderator", "viewer"]}><AdminIncidentDetail /></ProtectedRoute>} />
-
-// Settings (all roles - for profile management)
-<Route path="/admin/settings" element={<ProtectedRoute><AdminSettings /></ProtectedRoute>} />
+```sql
+ALTER TABLE profiles 
+ADD COLUMN is_active boolean DEFAULT true;
 ```
 
 ---
 
-### File: `src/components/admin/AdminLayout.tsx`
+## Edge Function Changes
 
-Add role-based navigation filtering:
+### 2. Update `create-admin-user` Edge Function
+
+Modify the function to allow moderators to create **viewers only**:
+
+| Caller Role | Can Create |
+|-------------|------------|
+| Admin | admin, moderator, viewer |
+| Moderator | viewer only |
+| Viewer | none |
+
+**Key Changes:**
+- Check if caller is admin OR moderator
+- If moderator, restrict role creation to "viewer" only
+- Return 403 if moderator tries to create admin/moderator
+
+### 3. Create `manage-user` Edge Function
+
+A new edge function for admin-only user management operations:
+
+**Supported Actions:**
+| Action | Description |
+|--------|-------------|
+| `change-password` | Directly set a new password for a user |
+| `send-reset-link` | Send password reset email to user |
+| `toggle-active` | Activate or deactivate a user account |
+
+**Security:**
+- Admin-only access (403 for non-admins)
+- Cannot modify own account for toggle-active
+- Password complexity validation for change-password
+- Uses `supabase.auth.admin.updateUserById()` for password changes
+
+---
+
+## Frontend Changes
+
+### 4. Update `AdminLayout.tsx`
+
+Allow moderators to see the "Team" navigation item:
 
 ```typescript
-const navItems = [
-  { label: "Dashboard", href: "/admin", icon: LayoutDashboard, roles: ["admin"] },
-  { label: "Incidents", href: "/admin/incidents", icon: FileText, roles: ["admin", "moderator", "viewer"] },
-  { label: "Form Builder", href: "/admin/form-builder", icon: FormInput, roles: ["admin"] },
-  { label: "Content", href: "/admin/content", icon: Newspaper, roles: ["admin"] },
-  { label: "Pages", href: "/admin/pages", icon: FileText, roles: ["admin"] },
-  { label: "Widgets", href: "/admin/widgets", icon: LayoutGrid, roles: ["admin"] },
-  { label: "Categories", href: "/admin/categories", icon: FolderTree, roles: ["admin"] },
-  { label: "Tags", href: "/admin/tags", icon: Tag, roles: ["admin"] },
-  { label: "Polling Stations", href: "/admin/polling-stations", icon: MapPin, roles: ["admin"] },
-  { label: "Site Settings", href: "/admin/site-settings", icon: Palette, roles: ["admin"] },
-  { label: "Team", href: "/admin/users", icon: Users, roles: ["admin"] },
-  { label: "Settings", href: "/admin/settings", icon: Settings, roles: ["admin", "moderator", "viewer"] },
-];
+{ label: "Team", href: "/admin/users", icon: Users, roles: ["admin", "moderator"] },
+```
 
-// Filter navigation based on role
-const filteredNavItems = navItems.filter(item => 
-  item.roles.includes(userRole as string)
-);
+### 5. Update `App.tsx` Route Protection
+
+Allow moderators to access the Team page:
+
+```typescript
+<Route
+  path="/admin/users"
+  element={
+    <ProtectedRoute allowedRoles={["admin", "moderator"]}>
+      <AdminUsers />
+    </ProtectedRoute>
+  }
+/>
+```
+
+### 6. Update `Users.tsx` Page
+
+**Role-Based UI Controls:**
+
+| Feature | Viewer | Moderator | Admin |
+|---------|--------|-----------|-------|
+| View team list | | ✓ (all) | ✓ (all) |
+| Add team member | | ✓ (viewers only) | ✓ (any role) |
+| Edit role | | | ✓ |
+| Change password | | | ✓ |
+| Send reset link | | | ✓ |
+| Activate/Deactivate | | | ✓ |
+| Delete user | | | ✓ |
+
+**New UI Components:**
+
+1. **Status Badge Column** - Shows "Active" (green) or "Inactive" (red) status
+2. **Actions Dropdown Menu** (for admins) containing:
+   - Edit Role
+   - Change Password (opens dialog)
+   - Send Reset Link
+   - Activate/Deactivate toggle
+   - Remove from Team
+
+3. **Change Password Dialog:**
+   - Password input with visibility toggle
+   - Generate secure password button
+   - Copy password button
+   - Validation feedback
+
+4. **Role Restriction for Moderators:**
+   - Only show "Viewer" option in role dropdown
+   - Remove "Admin" and "Moderator" options when creator is a moderator
+
+---
+
+## Implementation Details
+
+### Edge Function: `manage-user/index.ts`
+
+```typescript
+interface ManageUserRequest {
+  action: "change-password" | "send-reset-link" | "toggle-active";
+  userId: string;
+  password?: string; // For change-password
+  isActive?: boolean; // For toggle-active
+}
+```
+
+**change-password flow:**
+1. Validate caller is admin
+2. Validate password complexity (8+ chars, upper, lower, number)
+3. Use `supabaseAdmin.auth.admin.updateUserById(userId, { password })`
+4. Return success/error
+
+**send-reset-link flow:**
+1. Validate caller is admin
+2. Get user email from profiles
+3. Generate recovery link with `supabaseAdmin.auth.admin.generateLink()`
+4. Send email via Resend
+5. Return success
+
+**toggle-active flow:**
+1. Validate caller is admin
+2. Prevent self-deactivation
+3. Update `profiles.is_active` column
+4. If deactivating, optionally invalidate sessions
+5. Return new status
+
+### Frontend: Users.tsx Updates
+
+**New State Variables:**
+```typescript
+const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
+const [selectedUserForPassword, setSelectedUserForPassword] = useState<UserWithRole | null>(null);
+const [newPassword, setNewPassword] = useState("");
+```
+
+**New Mutations:**
+```typescript
+// Change password mutation
+const changePasswordMutation = useMutation({
+  mutationFn: async ({ userId, password }: { userId: string; password: string }) => {
+    const { data, error } = await supabase.functions.invoke("manage-user", {
+      body: { action: "change-password", userId, password },
+    });
+    if (error) throw new Error(error.message);
+    if (data?.error) throw new Error(data.error);
+    return data;
+  },
+  onSuccess: () => {
+    toast({ title: "Password updated successfully" });
+    setPasswordDialogOpen(false);
+  },
+});
+
+// Send reset link mutation
+const sendResetLinkMutation = useMutation({
+  mutationFn: async (userId: string) => {
+    const { data, error } = await supabase.functions.invoke("manage-user", {
+      body: { action: "send-reset-link", userId },
+    });
+    if (error) throw new Error(error.message);
+    if (data?.error) throw new Error(data.error);
+    return data;
+  },
+  onSuccess: () => {
+    toast({ title: "Password reset link sent" });
+  },
+});
+
+// Toggle active mutation
+const toggleActiveMutation = useMutation({
+  mutationFn: async ({ userId, isActive }: { userId: string; isActive: boolean }) => {
+    const { data, error } = await supabase.functions.invoke("manage-user", {
+      body: { action: "toggle-active", userId, isActive },
+    });
+    if (error) throw new Error(error.message);
+    if (data?.error) throw new Error(data.error);
+    return data;
+  },
+  onSuccess: (_, { isActive }) => {
+    toast({ title: isActive ? "User activated" : "User deactivated" });
+    queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+  },
+});
 ```
 
 ---
 
-### File: `src/pages/admin/Incidents.tsx`
+## User Interface Changes
 
-Add role-based UI controls:
+### Team Members Table - New Columns
 
-```typescript
-// Import useAuth and check roles
-const { user, isAdmin, isModerator, isViewer } = useAuth();
-const canDelete = isAdmin; // Only admins can delete
+| Name | Email | Role | Status | City | Station | Joined | Actions |
+|------|-------|------|--------|------|---------|--------|---------|
 
-// Hide bulk delete button for non-admins
-{canDelete && selectedIncidents.size > 0 && (
-  <Button variant="destructive" onClick={() => setShowDeleteDialog(true)}>
-    <Trash2 className="h-4 w-4 mr-2" />
-    Delete Selected ({selectedIncidents.size})
-  </Button>
-)}
+**Status Column:**
+- Active: Green badge
+- Inactive: Red badge with "Deactivated" text
 
-// Hide checkbox column for viewers
-{canDelete && (
-  <TableHead className="w-[50px]">...</TableHead>
-)}
-```
+**Actions Column (Admin Only):**
+A dropdown menu with:
+- Edit Role
+- Change Password
+- Send Reset Link
+- Activate / Deactivate (conditional text)
+- Remove from Team (with confirmation)
 
----
+**Actions Column (Moderator):**
+- No actions available (view only)
 
-### File: `src/pages/admin/IncidentDetail.tsx`
+### Add Team Member Dialog (Moderator View)
 
-Add role-based controls:
-
-```typescript
-const { user, isAdmin, isModerator, isViewer } = useAuth();
-const canUpdate = isAdmin || isModerator;
-const canDelete = isAdmin;
-
-// Hide delete button for non-admins
-{canDelete && (
-  <AlertDialog>...</AlertDialog>
-)}
-
-// Disable update controls for viewers
-{canUpdate && (
-  <div className="status-update-section">...</div>
-)}
-```
+When a moderator opens the "Add Team Member" dialog:
+- Role dropdown only shows "Viewer"
+- Help text explains: "As a moderator, you can only add viewers"
 
 ---
 
-### File: `src/pages/admin/Login.tsx`
+## Files to Modify/Create
 
-Update redirect after login:
+1. **Database Migration** - Add `is_active` column to profiles
+2. `supabase/functions/create-admin-user/index.ts` - Allow moderators to create viewers
+3. `supabase/functions/manage-user/index.ts` - **NEW** - Password/status management
+4. `supabase/config.toml` - Add manage-user function config
+5. `src/App.tsx` - Allow moderator access to /admin/users
+6. `src/components/admin/AdminLayout.tsx` - Show Team nav for moderators
+7. `src/pages/admin/Users.tsx` - Extensive UI updates for new features
+8. `src/integrations/supabase/types.ts` - Will auto-update with is_active column
 
-```typescript
-// After successful login, redirect based on role
-const redirectPath = userRole === "admin" ? "/admin" : "/admin/incidents";
-navigate(from?.pathname || redirectPath, { replace: true });
-```
+---
+
+## Security Considerations
+
+1. **RLS on profiles table** - Admin users can already update profiles via existing policies
+2. **Edge function auth** - All operations require authentication and role verification
+3. **Self-modification prevention** - Users cannot deactivate themselves
+4. **Password complexity** - Enforced server-side with same rules as user creation
+5. **Moderator restrictions** - Cannot escalate privileges (create admin/moderator)
 
 ---
 
 ## Access Control Summary
 
-| Feature | Viewer | Moderator | Admin |
-|---------|--------|-----------|-------|
-| View incidents list | ✓ | ✓ | ✓ |
-| View incident details | ✓ | ✓ | ✓ |
-| Update incident status | ✗ | ✓ | ✓ |
-| Assign incidents | ✗ | ✓ | ✓ |
-| Add notes to incidents | ✗ | ✓ | ✓ |
-| Edit coordinates | ✗ | ✓ | ✓ |
-| Delete incidents | ✗ | ✗ | ✓ |
-| Access Dashboard | ✗ | ✗ | ✓ |
-| Access Content/Pages/etc. | ✗ | ✗ | ✓ |
-| Access Site Settings | ✗ | ✗ | ✓ |
-| Access Team Management | ✗ | ✗ | ✓ |
-| Manage own profile | ✓ | ✓ | ✓ |
-
----
-
-## Files to Modify
-
-1. `src/App.tsx` - Add allowedRoles to routes
-2. `src/components/admin/AdminLayout.tsx` - Filter navigation by role
-3. `src/pages/admin/Incidents.tsx` - Hide delete UI for non-admins
-4. `src/pages/admin/IncidentDetail.tsx` - Hide/disable controls based on role
-5. `src/pages/admin/Login.tsx` - Role-based redirect after login
-6. `src/contexts/AuthContext.tsx` - Add `isViewer` helper (already exists)
+| Action | Viewer | Moderator | Admin |
+|--------|--------|-----------|-------|
+| View team list | | ✓ | ✓ |
+| Add viewer | | ✓ | ✓ |
+| Add moderator | | | ✓ |
+| Add admin | | | ✓ |
+| Edit role | | | ✓ |
+| Change password | | | ✓ |
+| Send reset link | | | ✓ |
+| Activate/Deactivate | | | ✓ |
+| Remove user | | | ✓ |
