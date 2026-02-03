@@ -12,6 +12,8 @@ import {
   Check,
   Upload,
   Download,
+  Navigation,
+  MapPinned,
 } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { CSVImportDialog } from "@/components/admin/CSVImportDialog";
@@ -68,6 +70,7 @@ interface PollingStation {
   name: string;
   address: string;
   region: string | null;
+  city: string | null;
   latitude: number | null;
   longitude: number | null;
   hours: string | null;
@@ -77,13 +80,13 @@ interface PollingStation {
   created_at: string;
 }
 
-const regions = ["Mogadishu", "Hargeisa", "Kismayo", "Bosaso", "Baidoa", "Garowe", "Beledweyne"];
 const capacityOptions = ["Low", "Medium", "High"];
 
 const defaultFormData = {
   name: "",
   address: "",
   region: "",
+  city: "",
   hours: "6:00 AM - 8:00 PM",
   phone: "",
   capacity: "Medium",
@@ -99,6 +102,8 @@ export default function PollingStations() {
   const [editingStation, setEditingStation] = useState<PollingStation | null>(null);
   const [deleteStation, setDeleteStation] = useState<PollingStation | null>(null);
   const [formData, setFormData] = useState(defaultFormData);
+  const [isGettingLocation, setIsGettingLocation] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -121,6 +126,7 @@ export default function PollingStations() {
         name: data.name,
         address: data.address,
         region: data.region || null,
+        city: data.city || null,
         hours: data.hours || null,
         phone: data.phone || null,
         capacity: data.capacity || null,
@@ -242,6 +248,7 @@ export default function PollingStations() {
       name: station.name,
       address: station.address,
       region: station.region || "",
+      city: station.city || "",
       hours: station.hours || "6:00 AM - 8:00 PM",
       phone: station.phone || "",
       capacity: station.capacity || "Medium",
@@ -249,6 +256,7 @@ export default function PollingStations() {
       longitude: station.longitude?.toString() || "",
       is_active: station.is_active ?? true,
     });
+    setLocationError(null);
     setIsFormOpen(true);
   };
 
@@ -256,6 +264,37 @@ export default function PollingStations() {
     setIsFormOpen(false);
     setEditingStation(null);
     setFormData(defaultFormData);
+    setLocationError(null);
+  };
+
+  const handleGetLocation = () => {
+    if (!navigator.geolocation) {
+      setLocationError("Geolocation is not supported by your browser");
+      return;
+    }
+    setIsGettingLocation(true);
+    setLocationError(null);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setFormData({
+          ...formData,
+          latitude: position.coords.latitude.toString(),
+          longitude: position.coords.longitude.toString(),
+        });
+        setIsGettingLocation(false);
+        toast({ title: "Location Captured", description: "GPS coordinates saved successfully." });
+      },
+      (error) => {
+        setIsGettingLocation(false);
+        setLocationError(error.message);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  };
+
+  const clearLocation = () => {
+    setFormData({ ...formData, latitude: "", longitude: "" });
+    setLocationError(null);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -279,7 +318,7 @@ export default function PollingStations() {
   const handleExportCSV = () => {
     if (!stations?.length) return;
 
-    const headers = ["name", "address", "region", "hours", "phone", "capacity", "latitude", "longitude", "is_active"];
+    const headers = ["name", "address", "region", "city", "hours", "phone", "capacity", "latitude", "longitude", "is_active"];
     const csvRows = [
       headers.join(","),
       ...stations.map((station) => {
@@ -287,6 +326,7 @@ export default function PollingStations() {
           `"${(station.name || "").replace(/"/g, '""')}"`,
           `"${(station.address || "").replace(/"/g, '""')}"`,
           `"${(station.region || "").replace(/"/g, '""')}"`,
+          `"${(station.city || "").replace(/"/g, '""')}"`,
           `"${(station.hours || "").replace(/"/g, '""')}"`,
           `"${(station.phone || "").replace(/"/g, '""')}"`,
           station.capacity || "",
@@ -375,6 +415,7 @@ export default function PollingStations() {
                   <TableHead>Name</TableHead>
                   <TableHead>Address</TableHead>
                   <TableHead>Region</TableHead>
+                  <TableHead>City</TableHead>
                   <TableHead>Hours</TableHead>
                   <TableHead>Capacity</TableHead>
                   <TableHead>Status</TableHead>
@@ -397,6 +438,9 @@ export default function PollingStations() {
                     </TableCell>
                     <TableCell>
                       <Badge variant="secondary">{station.region || "—"}</Badge>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {station.city || "—"}
                     </TableCell>
                     <TableCell className="text-muted-foreground">
                       {station.hours || "—"}
@@ -516,23 +560,61 @@ export default function PollingStations() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="grid gap-2">
                   <Label htmlFor="region">Region</Label>
-                  <Select
+                  <Input
+                    id="region"
                     value={formData.region}
-                    onValueChange={(value) => setFormData({ ...formData, region: value })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select region" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {regions.map((r) => (
-                        <SelectItem key={r} value={r}>
-                          {r}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    onChange={(e) => setFormData({ ...formData, region: e.target.value })}
+                    placeholder="e.g. Banadir, Puntland"
+                  />
                 </div>
 
+                <div className="grid gap-2">
+                  <Label htmlFor="city">City</Label>
+                  <Input
+                    id="city"
+                    value={formData.city}
+                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                    placeholder="e.g. Mogadishu, Garowe"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-2">
+                <Label>GPS Location</Label>
+                {formData.latitude && formData.longitude ? (
+                  <div className="flex items-center gap-2 p-3 rounded-lg bg-success/10 border border-success/20">
+                    <MapPinned className="h-4 w-4 text-success shrink-0" />
+                    <div className="flex-1 text-sm">
+                      <p className="font-medium text-success">Location Captured</p>
+                      <p className="text-muted-foreground text-xs">
+                        {formData.latitude}, {formData.longitude}
+                      </p>
+                    </div>
+                    <Button type="button" variant="ghost" size="sm" onClick={clearLocation}>
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <Button type="button" variant="outline" onClick={handleGetLocation} disabled={isGettingLocation} className="w-full">
+                      {isGettingLocation ? (
+                        <>
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          Getting location...
+                        </>
+                      ) : (
+                        <>
+                          <Navigation className="h-4 w-4 mr-2" />
+                          Use Current Location
+                        </>
+                      )}
+                    </Button>
+                    {locationError && <p className="text-sm text-destructive">{locationError}</p>}
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
                 <div className="grid gap-2">
                   <Label htmlFor="capacity">Capacity</Label>
                   <Select
@@ -551,9 +633,7 @@ export default function PollingStations() {
                     </SelectContent>
                   </Select>
                 </div>
-              </div>
 
-              <div className="grid grid-cols-2 gap-4">
                 <div className="grid gap-2">
                   <Label htmlFor="hours">Operating Hours</Label>
                   <Input
@@ -563,42 +643,16 @@ export default function PollingStations() {
                     placeholder="6:00 AM - 8:00 PM"
                   />
                 </div>
-
-                <div className="grid gap-2">
-                  <Label htmlFor="phone">Phone</Label>
-                  <Input
-                    id="phone"
-                    value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    placeholder="+252 123 456 789"
-                  />
-                </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="latitude">Latitude</Label>
-                  <Input
-                    id="latitude"
-                    type="number"
-                    step="any"
-                    value={formData.latitude}
-                    onChange={(e) => setFormData({ ...formData, latitude: e.target.value })}
-                    placeholder="2.0469"
-                  />
-                </div>
-
-                <div className="grid gap-2">
-                  <Label htmlFor="longitude">Longitude</Label>
-                  <Input
-                    id="longitude"
-                    type="number"
-                    step="any"
-                    value={formData.longitude}
-                    onChange={(e) => setFormData({ ...formData, longitude: e.target.value })}
-                    placeholder="45.3182"
-                  />
-                </div>
+              <div className="grid gap-2">
+                <Label htmlFor="phone">Phone</Label>
+                <Input
+                  id="phone"
+                  value={formData.phone}
+                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                  placeholder="+252 123 456 789"
+                />
               </div>
 
               <div className="flex items-center justify-between rounded-lg border p-3">
