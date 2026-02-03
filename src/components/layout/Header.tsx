@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Menu, X, Vote, Bell, Search, LogIn, LogOut, LayoutDashboard } from "lucide-react";
+import { Menu, X, Vote, Search, LogIn, LogOut, LayoutDashboard } from "lucide-react";
+import { NotificationBell } from "@/components/admin/NotificationBell";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
@@ -66,12 +67,6 @@ export function Header() {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  const handleNotificationClick = () => {
-    toast({
-      title: t("notifications.title"),
-      description: t("notifications.comingSoon"),
-    });
-  };
   const handleSignOut = async () => {
     await signOut();
     navigate("/");
@@ -136,17 +131,7 @@ export function Header() {
               <Search className="h-5 w-5" />
             </Button>
           )}
-          {showNotifications && (
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              className="text-muted-foreground relative"
-              onClick={handleNotificationClick}
-            >
-              <Bell className="h-5 w-5" />
-              <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-destructive" />
-            </Button>
-          )}
+          {showNotifications && user && <NotificationBell />}
           
           {showLanguageSwitcher && <LanguageSwitcher />}
           
@@ -197,8 +182,9 @@ export function Header() {
           )}
         </div>
 
-        {/* Mobile menu button */}
-        <div className="flex lg:hidden">
+        {/* Mobile Actions */}
+        <div className="flex items-center gap-2 lg:hidden">
+          {showNotifications && user && <NotificationBell />}
           <Button
             variant="ghost"
             size="icon"
