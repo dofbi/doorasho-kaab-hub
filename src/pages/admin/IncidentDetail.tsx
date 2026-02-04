@@ -108,7 +108,7 @@ export default function AdminIncidentDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { user, isAdmin, isModerator } = useAuth();
+  const { user, isAdmin, isModerator, isViewer } = useAuth();
 
   const [incident, setIncident] = useState<Incident | null>(null);
   const [notes, setNotes] = useState<IncidentNote[]>([]);
@@ -132,6 +132,9 @@ export default function AdminIncidentDetail() {
   
   // Delete state
   const [isDeleting, setIsDeleting] = useState(false);
+  
+  // Pending status for viewer workflow
+  const [isRequestingStatus, setIsRequestingStatus] = useState(false);
 
   // Custom form responses
   const { data: customResponses = [] } = useIncidentFormResponses(id || "");
@@ -287,6 +290,163 @@ export default function AdminIncidentDetail() {
     } catch (err) {
       console.error("Error sending notification:", err);
       return { sent: false, reason: "Network error" };
+    }
+  };
+
+  // Handler for viewers to REQUEST status changes (pending approval)
+  const handleRequestStatusChange = async () => {
+    if (!incident || !selectedStatus || selectedStatus === incident.status || !user) return;
+
+    setIsRequestingStatus(true);
+    
+    try {
+      const { error } = await supabase
+        .from("incidents")
+        .update({
+          pending_status: selectedStatus,
+          pending_status_requested_by: user.id,
+          pending_status_requested_at: new Date().toISOString(),
+        })
+        .eq("id", incident.id);
+
+      if (error) throw error;
+
+      setIncident({ 
+        ...incident, 
+        pending_status: selectedStatus,
+        pending_status_requested_by: user.id,
+        pending_status_requested_at: new Date().toISOString(),
+      });
+      
+      toast({
+        title: "Status Change Requested",
+        description: `Your request to change status to "${statusConfig[selectedStatus].label}" has been submitted for moderator approval.`,
+      });
+    } catch (err) {
+      console.error("Error requesting status change:", err);
+      toast({
+        title: "Request Failed",
+        description: "Could not submit status change request",
+        variant: "destructive",
+      });
+    } finally {
+      setIsRequestingStatus(false);
+    }
+  };
+
+  // Handler for admins/moderators to approve pending status
+  const handleApproveStatusChange = async () => {
+    if (!incident || !incident.pending_status || !user) return;
+
+    setIsSaving(true);
+    const oldStatus = incident.status;
+    const newStatus = incident.pending_status;
+    
+    try {
+      const updateData: Partial<Incident> = {
+        status: newStatus,
+        pending_status: null,
+        pending_status_requested_by: null,
+        pending_status_requested_at: null,
+      };
+
+      if (["resolved", "closed"].includes(newStatus) && resolution) {
+        updateData.resolution = resolution;
+      }
+
+      const { error } = await supabase
+        .from("incidents")
+        .update(updateData)
+        .eq("id", incident.id);
+
+      if (error) throw error;
+
+      // Log the status change in history
+      const { data: historyEntry, error: historyError } = await supabase
+        .from("status_history")
+        .insert({
+          incident_id: incident.id,
+          old_status: oldStatus,
+          new_status: newStatus,
+          changed_by: user.id,
+          notes: `Approved status change request. ${updateData.resolution || ""}`,
+        })
+        .select()
+        .single();
+
+      if (historyError) {
+        console.error("Error logging status change:", historyError);
+      } else if (historyEntry) {
+        const newHistoryEntry: StatusHistoryEntry = {
+          ...historyEntry,
+          changedByProfile: {
+            email: user.email || "",
+            full_name: null,
+          },
+        };
+        setStatusHistory([newHistoryEntry, ...statusHistory]);
+      }
+
+      setIncident({ ...incident, ...updateData });
+      setSelectedStatus(newStatus);
+      
+      // Send email notification to reporter
+      const notificationResult = await sendStatusNotification(oldStatus, newStatus, updateData.resolution);
+      
+      toast({
+        title: "Status Change Approved",
+        description: `Status changed to ${statusConfig[newStatus].label}.${notificationResult.sent ? " Email notification sent to reporter." : ""}`,
+      });
+    } catch (err) {
+      console.error("Error approving status change:", err);
+      toast({
+        title: "Approval Failed",
+        description: "Could not approve status change",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // Handler for admins/moderators to reject pending status
+  const handleRejectStatusChange = async () => {
+    if (!incident || !incident.pending_status || !user) return;
+
+    setIsSaving(true);
+    
+    try {
+      const { error } = await supabase
+        .from("incidents")
+        .update({
+          pending_status: null,
+          pending_status_requested_by: null,
+          pending_status_requested_at: null,
+        })
+        .eq("id", incident.id);
+
+      if (error) throw error;
+
+      setIncident({ 
+        ...incident, 
+        pending_status: null,
+        pending_status_requested_by: null,
+        pending_status_requested_at: null,
+      });
+      
+      toast({
+        title: "Request Rejected",
+        description: "The status change request has been rejected.",
+      });
+    } catch (err) {
+      console.error("Error rejecting status change:", err);
+      toast({
+        title: "Rejection Failed",
+        description: "Could not reject status change request",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -906,6 +1066,8 @@ export default function AdminIncidentDetail() {
   }
 
   const canEdit = isAdmin || isModerator;
+  const canRequestStatusChange = isViewer && incident.assigned_to === user?.id;
+  const canApproveStatusChange = isAdmin || isModerator;
   const canDelete = isAdmin; // Only admins can delete
 
   return (
@@ -1364,7 +1526,67 @@ export default function AdminIncidentDetail() {
 
             {/* Status Card */}
             <div className="card-elevated p-6 sticky top-6">
-              <h2 className="font-semibold text-foreground mb-4">Update Status</h2>
+              <h2 className="font-semibold text-foreground mb-4">
+                {canRequestStatusChange ? "Request Status Change" : "Update Status"}
+              </h2>
+
+              {/* Pending Status Alert for Admins/Moderators */}
+              {canApproveStatusChange && incident.pending_status && (
+                <div className="mb-4 p-4 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
+                  <div className="flex items-start gap-3">
+                    <div className="shrink-0 w-8 h-8 rounded-full bg-amber-100 dark:bg-amber-800 flex items-center justify-center">
+                      <History className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="font-medium text-amber-900 dark:text-amber-100 text-sm">
+                        Pending Status Change
+                      </p>
+                      <p className="text-xs text-amber-700 dark:text-amber-300 mt-1">
+                        A viewer has requested to change status from{" "}
+                        <span className="font-medium">{statusConfig[incident.status].label}</span>
+                        {" "}to{" "}
+                        <span className="font-medium">{statusConfig[incident.pending_status].label}</span>
+                      </p>
+                      {incident.pending_status_requested_at && (
+                        <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
+                          Requested on {format(new Date(incident.pending_status_requested_at), "MMM d, yyyy 'at' h:mm a")}
+                        </p>
+                      )}
+                      <div className="flex gap-2 mt-3">
+                        <Button
+                          size="sm"
+                          onClick={handleApproveStatusChange}
+                          disabled={isSaving}
+                          className="bg-green-600 hover:bg-green-700 text-white"
+                        >
+                          {isSaving ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : null}
+                          Approve
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={handleRejectStatusChange}
+                          disabled={isSaving}
+                          className="border-amber-300 text-amber-700 hover:bg-amber-100 dark:border-amber-700 dark:text-amber-300 dark:hover:bg-amber-900"
+                        >
+                          Reject
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Viewer's pending request notice */}
+              {canRequestStatusChange && incident.pending_status && (
+                <div className="mb-4 p-3 rounded-lg bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800">
+                  <p className="text-sm text-blue-700 dark:text-blue-300">
+                    Your request to change status to{" "}
+                    <span className="font-medium">{statusConfig[incident.pending_status].label}</span>
+                    {" "}is pending moderator approval.
+                  </p>
+                </div>
+              )}
 
               <div className="space-y-4">
                 <div>
@@ -1374,7 +1596,7 @@ export default function AdminIncidentDetail() {
                   <Select
                     value={selectedStatus}
                     onValueChange={(v) => setSelectedStatus(v as IncidentStatus)}
-                    disabled={!canEdit}
+                    disabled={!canEdit && !canRequestStatusChange}
                   >
                     <SelectTrigger className="w-full bg-background">
                       <SelectValue />
@@ -1399,11 +1621,12 @@ export default function AdminIncidentDetail() {
                       value={resolution}
                       onChange={(e) => setResolution(e.target.value)}
                       rows={4}
-                      disabled={!canEdit}
+                      disabled={!canEdit && !canRequestStatusChange}
                     />
                   </div>
                 )}
 
+                {/* Admin/Moderator direct update button */}
                 {canEdit && (
                   <Button
                     className="w-full"
@@ -1415,6 +1638,27 @@ export default function AdminIncidentDetail() {
                     ) : null}
                     Save Changes
                   </Button>
+                )}
+
+                {/* Viewer request button */}
+                {canRequestStatusChange && !incident.pending_status && (
+                  <Button
+                    className="w-full"
+                    variant="secondary"
+                    onClick={handleRequestStatusChange}
+                    disabled={isRequestingStatus || selectedStatus === incident.status}
+                  >
+                    {isRequestingStatus ? (
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    ) : null}
+                    Request Status Change
+                  </Button>
+                )}
+
+                {canRequestStatusChange && (
+                  <p className="text-xs text-muted-foreground text-center">
+                    Status changes require moderator approval
+                  </p>
                 )}
               </div>
 
