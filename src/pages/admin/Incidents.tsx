@@ -138,7 +138,7 @@ export default function AdminIncidents() {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const { toast } = useToast();
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, isViewer } = useAuth();
   const canDelete = isAdmin; // Only admins can delete incidents
 
   useEffect(() => {
@@ -797,6 +797,12 @@ export default function AdminIncidents() {
                               >
                                 {statusConfig[incident.status].label}
                               </span>
+                              {incident.pending_status && (
+                                <span className="px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 flex items-center gap-1">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                                  Pending: {statusConfig[incident.pending_status].label}
+                                </span>
+                              )}
                             </div>
                             <h3 className="font-medium text-foreground truncate">
                               {incident.title}

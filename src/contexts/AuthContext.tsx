@@ -39,6 +39,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const checkUserActive = async (userId: string): Promise<boolean> => {
+    try {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("is_active")
+        .eq("id", userId)
+        .single();
+      
+      if (error) {
+        console.error("Error checking user active status:", error);
+        return true; // Default to active if can't check
+      }
+      
+      return data?.is_active !== false;
+    } catch (err) {
+      console.error("Error checking user active status:", err);
+      return true;
+    }
+  };
+
   useEffect(() => {
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
@@ -77,8 +97,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return { error: error as Error | null };
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    
+    if (error) {
+      return { error: error as Error | null };
+    }
+    
+    // Check if user account is active
+    if (data.user) {
+      const isActive = await checkUserActive(data.user.id);
+      if (!isActive) {
+        // Sign out the user immediately
+        await supabase.auth.signOut();
+        return { 
+          error: new Error("Your account has been deactivated. Please contact an administrator.") 
+        };
+      }
+    }
+    
+    return { error: null };
   };
 
   const signOut = async () => {

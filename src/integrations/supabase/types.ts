@@ -526,6 +526,9 @@ export type Database = {
           latitude: number | null
           location: string
           longitude: number | null
+          pending_status: Database["public"]["Enums"]["incident_status"] | null
+          pending_status_requested_at: string | null
+          pending_status_requested_by: string | null
           priority: string | null
           region: string | null
           reporter_email: string | null
@@ -553,6 +556,9 @@ export type Database = {
           latitude?: number | null
           location: string
           longitude?: number | null
+          pending_status?: Database["public"]["Enums"]["incident_status"] | null
+          pending_status_requested_at?: string | null
+          pending_status_requested_by?: string | null
           priority?: string | null
           region?: string | null
           reporter_email?: string | null
@@ -580,6 +586,9 @@ export type Database = {
           latitude?: number | null
           location?: string
           longitude?: number | null
+          pending_status?: Database["public"]["Enums"]["incident_status"] | null
+          pending_status_requested_at?: string | null
+          pending_status_requested_by?: string | null
           priority?: string | null
           region?: string | null
           reporter_email?: string | null
