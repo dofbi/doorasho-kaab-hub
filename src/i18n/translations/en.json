@@ -90,7 +90,9 @@
       "trackingCode": "Your Tracking Code",
       "saveCode": "Save this code to track your case status",
       "trackCase": "Track Your Case",
-      "submitAnother": "Submit Another Report"
+      "submitAnother": "Submit Another Report",
+      "copyCode": "Copy Code",
+      "codeCopied": "Tracking code copied to clipboard"
     },
     "form": {
       "incidentType": "Incident Type",
