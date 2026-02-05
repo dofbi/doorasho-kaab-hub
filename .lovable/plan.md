@@ -1,164 +1,56 @@
 
-# Email Verification Code on Every Login
 
-## Overview
+## Fix Login on Custom Domain (doorashokaab.org)
 
-Implement a two-step login process where users first enter their credentials, then receive a 6-digit verification code via email that they must enter to complete the login. This provides an additional security layer without requiring users to set up an authenticator app.
+### Problem
+Users cannot log in when accessing the site through the custom domain `doorashokaab.org`. The edge functions are rejecting requests from this origin because it's not in the allowed CORS origins list.
 
----
+### Root Cause
+The security configuration file (`supabase/functions/_shared/security.ts`) only allows these origins:
+- `https://doorasho-kaab-hub.lovable.app` (the Lovable published URL)
+- Lovable preview domains (pattern matching)
+- Lovable project domains (pattern matching)
+- Localhost for development
 
-## Authentication Flow
+The custom domain `doorashokaab.org` is missing from the allowed list.
 
-```text
-┌─────────────────────────────────────────────────────────────────────────┐
-│                           LOGIN FLOW                                     │
-├─────────────────────────────────────────────────────────────────────────┤
-│                                                                          │
-│  Step 1: Credentials                    Step 2: Email Verification       │
-│  ┌─────────────────────────┐           ┌─────────────────────────┐      │
-│  │                         │           │                         │      │
-│  │  Email: [___________]   │           │   Enter the 6-digit     │      │
-│  │                         │  ───────► │   code sent to your     │      │
-│  │  Password: [_________]  │           │   email                 │      │
-│  │                         │           │                         │      │
-│  │     [Continue]          │           │   [  ][  ][  ][  ][  ][  ]   │      │
-│  │                         │           │                         │      │
-│  └─────────────────────────┘           │   [Verify]  [Resend]    │      │
-│                                        │                         │      │
-│  - Validates credentials               └─────────────────────────┘      │
-│  - Sends verification email                                              │
-│  - Does NOT complete login yet         - Verifies code                  │
-│                                        - Completes login on success     │
-│                                                                          │
-└─────────────────────────────────────────────────────────────────────────┘
+### Solution
+Add the custom domain to the `PRODUCTION_ORIGINS` array in the security configuration.
+
+### Implementation
+
+**File: `supabase/functions/_shared/security.ts`**
+
+Update the `PRODUCTION_ORIGINS` array to include the custom domain:
+
+```typescript
+// Allowed origins for CORS - add your production domains here
+const PRODUCTION_ORIGINS = [
+  'https://doorasho-kaab-hub.lovable.app',
+  'https://doorashokaab.org',
+  'https://www.doorashokaab.org',
+];
 ```
 
----
+### Technical Details
 
-## Implementation Components
+1. **Add both root and www subdomain** - Users may access the site via either `doorashokaab.org` or `www.doorashokaab.org`, so both need to be allowed
+2. **HTTPS only** - The domains are added with `https://` prefix as required for production security
+3. **Automatic deployment** - Once the file is updated, all edge functions using the shared security module will be redeployed with the new configuration
 
-### 1. Database: Verification Codes Table
+### Edge Functions Affected
+All edge functions that use the shared security module will benefit from this change:
+- `send-login-verification` (used for login OTP)
+- `verify-login-code` (used to verify OTP and complete login)
+- `create-admin-user`
+- `manage-user`
+- `send-password-reset`
+- And others
 
-Create a new table to store temporary verification codes:
+### Testing
+After the fix is deployed, verify by:
+1. Navigate to `https://doorashokaab.org/admin/login`
+2. Enter valid credentials
+3. Confirm the verification code is sent successfully
+4. Complete the OTP verification to log in
 
-| Column | Type | Description |
-|--------|------|-------------|
-| id | uuid | Primary key |
-| user_id | uuid | Reference to auth user |
-| email | text | User's email address |
-| code | text | 6-digit verification code (hashed) |
-| created_at | timestamp | When code was generated |
-| expires_at | timestamp | Expiration (5 minutes) |
-| attempts | integer | Failed attempt counter (max 5) |
-| used | boolean | Whether code has been used |
-
-### 2. Edge Function: `send-login-verification`
-
-New edge function to:
-- Validate user credentials (email/password)
-- Generate a 6-digit random code
-- Hash and store the code in the database
-- Send the code via email using Resend
-- Return success without completing the login
-
-### 3. Edge Function: `verify-login-code`
-
-New edge function to:
-- Validate the verification code
-- Check expiration and attempt limits
-- Sign in the user using service role
-- Return a session token on success
-
-### 4. Updated Login Page
-
-Modify `Login.tsx` to support two-step flow:
-- Step 1: Email and password form
-- Step 2: OTP input form with timer and resend option
-- Use existing `InputOTP` component for code entry
-
----
-
-## Files to Create/Modify
-
-| File | Action | Description |
-|------|--------|-------------|
-| `supabase/functions/send-login-verification/index.ts` | Create | Send verification code to email |
-| `supabase/functions/verify-login-code/index.ts` | Create | Verify code and complete login |
-| `src/pages/admin/Login.tsx` | Modify | Add two-step verification UI |
-| `supabase/config.toml` | Modify | Add new function configurations |
-| **Database Migration** | Create | Add `login_verification_codes` table |
-
----
-
-## Technical Details
-
-### Code Generation and Storage
-
-```text
-1. Generate 6-digit random code (100000-999999)
-2. Hash code with SHA-256 before storing
-3. Set expiration to 5 minutes from creation
-4. Store with user_id, email, hashed code, expiration
-```
-
-### Security Measures
-
-- Codes expire after 5 minutes
-- Maximum 5 verification attempts per code
-- Codes are hashed in the database
-- Rate limiting: 1 code per email per minute
-- Old unused codes are invalidated when new code is sent
-- Account lockout after 5 failed codes in 15 minutes
-
-### Email Template
-
-```text
-Subject: Your Doorasho Kaab Login Code
-
-Your verification code is: 123456
-
-This code will expire in 5 minutes.
-If you didn't request this code, please ignore this email.
-```
-
----
-
-## Database Schema
-
-```text
-Table: login_verification_codes
-├── id (uuid, primary key)
-├── user_id (uuid, not null)
-├── email (text, not null)
-├── code_hash (text, not null)
-├── created_at (timestamptz, default now())
-├── expires_at (timestamptz, not null)
-├── attempts (integer, default 0)
-├── used (boolean, default false)
-└── RLS: Service role only (edge functions access via service key)
-```
-
----
-
-## User Experience
-
-1. User enters email and password, clicks "Continue"
-2. If credentials valid, verification code is emailed
-3. User sees OTP input screen with:
-   - 6 input boxes for the code
-   - Countdown timer showing time remaining
-   - "Resend Code" button (disabled for 60 seconds)
-   - "Back" button to return to credentials form
-4. User enters code and clicks "Verify"
-5. On success, user is logged in and redirected
-
----
-
-## Edge Cases Handled
-
-- Invalid credentials: Show error, don't send code
-- Code expired: Show expiration message, allow resend
-- Too many attempts: Lock out for 15 minutes
-- Email delivery failure: Show retry option
-- Browser refresh: User must restart flow
-- Inactive account: Reject at credentials step
