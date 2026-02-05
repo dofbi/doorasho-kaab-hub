@@ -602,6 +602,39 @@ export type Database = {
         }
         Relationships: []
       }
+      login_verification_codes: {
+        Row: {
+          attempts: number
+          code_hash: string
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          used: boolean
+          user_id: string
+        }
+        Insert: {
+          attempts?: number
+          code_hash: string
+          created_at?: string
+          email: string
+          expires_at: string
+          id?: string
+          used?: boolean
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          code_hash?: string
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          used?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
       page_sections: {
         Row: {
           content: string | null
@@ -1076,6 +1109,7 @@ export type Database = {
       }
     }
     Functions: {
+      cleanup_expired_verification_codes: { Args: never; Returns: undefined }
       generate_tracking_code: { Args: never; Returns: string }
       get_user_role: {
         Args: { _user_id: string }
