@@ -1,13 +1,11 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { Resend } from "https://esm.sh/resend@2.0.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { sendEmail } from "../_shared/email.ts";
 import { 
   getCorsHeaders, 
   handleCorsPreflightRequest,
   isValidEmail
 } from "../_shared/security.ts";
-
-const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 
 interface ResetRequest {
   email: string;
@@ -96,10 +94,9 @@ const handler = async (req: Request): Promise<Response> => {
     // Extract the token from the action link
     const actionLink = resetData.properties?.action_link;
     
-    // Send password reset email
-    const emailResponse = await resend.emails.send({
-      from: "Doorasho Kaab <support@doorashokaab.org>",
-      to: [email],
+    // Send password reset email via SMTP
+    const emailResult = await sendEmail({
+      to: email,
       subject: "Reset your password",
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -119,7 +116,11 @@ const handler = async (req: Request): Promise<Response> => {
       `,
     });
 
-    console.log("Password reset email sent:", emailResponse);
+    if (!emailResult.success) {
+      console.error("Password reset email failed:", emailResult.error);
+    } else {
+      console.log("Password reset email sent to:", email);
+    }
 
     return new Response(JSON.stringify(successResponse), {
       status: 200,
