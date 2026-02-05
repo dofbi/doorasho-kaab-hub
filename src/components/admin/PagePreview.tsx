@@ -5,6 +5,7 @@ import { useSectionWidgets } from "@/hooks/useWidgets";
 import type { Widget } from "@/hooks/useWidgets";
 import type { PageSection } from "@/hooks/usePages";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { sanitizeHtml } from "@/lib/sanitize";
 import { 
   TestimonialsSection, 
   TeamSection, 
@@ -140,7 +141,7 @@ function ContentSection({
         {content && (
           <div 
             className="prose prose-lg max-w-none dark:prose-invert"
-            dangerouslySetInnerHTML={{ __html: content }}
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(content) }}
           />
         )}
       </div>
