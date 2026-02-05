@@ -3,6 +3,8 @@
 // Allowed origins for CORS - add your production domains here
 const PRODUCTION_ORIGINS = [
   'https://doorasho-kaab-hub.lovable.app',
+  'https://doorashokaab.org',
+  'https://www.doorashokaab.org',
 ];
 
 // Lovable preview domain pattern
