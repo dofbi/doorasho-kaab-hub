@@ -1,7 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useCallback, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { useNotificationPreferences, useNotificationSound, useBrowserNotification } from "./useNotificationPreferences";
 
 export interface AdminNotification {
   id: string;
@@ -123,6 +124,31 @@ export function useDeleteNotification() {
 export function useNotificationsRealtime() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const { preferences } = useNotificationPreferences();
+  const { playSound } = useNotificationSound();
+  const { showNotification } = useBrowserNotification();
+  
+  // Use ref to avoid stale closures in the subscription callback
+  const preferencesRef = useRef(preferences);
+  preferencesRef.current = preferences;
+
+  const handleNewNotification = useCallback((payload: { new: AdminNotification }) => {
+    const notification = payload.new;
+    
+    // Play sound if enabled
+    if (preferencesRef.current.soundEnabled) {
+      playSound();
+    }
+    
+    // Show browser notification if enabled
+    if (preferencesRef.current.browserEnabled) {
+      showNotification(notification.title, {
+        body: notification.message,
+        tag: `notification-${notification.id}`,
+        data: { incidentId: notification.incident_id },
+      });
+    }
+  }, [playSound, showNotification]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -137,9 +163,12 @@ export function useNotificationsRealtime() {
           table: 'admin_notifications',
           filter: `user_id=eq.${user.id}`,
         },
-        () => {
+        (payload) => {
           queryClient.invalidateQueries({ queryKey: ["admin-notifications", user.id] });
           queryClient.invalidateQueries({ queryKey: ["admin-notifications-unread-count", user.id] });
+          
+          // Trigger sound and browser notification
+          handleNewNotification(payload as unknown as { new: AdminNotification });
         }
       )
       .on(
@@ -173,5 +202,5 @@ export function useNotificationsRealtime() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user?.id, queryClient]);
+  }, [user?.id, queryClient, handleNewNotification]);
 }
