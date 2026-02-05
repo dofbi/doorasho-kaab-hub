@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { ProfileForm } from "@/components/admin/settings/ProfileForm";
 import { PasswordChange } from "@/components/admin/settings/PasswordChange";
 import { TwoFactorAuth } from "@/components/admin/settings/TwoFactorAuth";
+import { NotificationSettings } from "@/components/admin/settings/NotificationSettings";
 
 export default function Settings() {
   const { user } = useAuth();
@@ -23,6 +24,7 @@ export default function Settings() {
 
         <div className="space-y-6">
           <ProfileForm userId={user?.id} userEmail={user?.email} />
+          <NotificationSettings />
           <PasswordChange userEmail={user?.email} />
           <TwoFactorAuth />
         </div>
