@@ -53,19 +53,22 @@ const handler = async (req: Request): Promise<Response> => {
     // Use service role client to check admin status
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
     
-    const { data: adminRoleData } = await supabaseAdmin
+    // Check if caller is admin or moderator
+    const { data: callerRoleData } = await supabaseAdmin
       .from("user_roles")
       .select("role")
       .eq("user_id", callerUserId)
-      .eq("role", "admin")
+      .in("role", ["admin", "moderator"])
       .single();
 
-    if (!adminRoleData) {
-      return new Response(JSON.stringify({ error: "Only admins can manage users" }), {
+    if (!callerRoleData) {
+      return new Response(JSON.stringify({ error: "Only admins and moderators can manage users" }), {
         status: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    const callerRole = callerRoleData.role;
 
     const { action, userId, password, isActive }: ManageUserRequest = await req.json();
 
@@ -207,6 +210,22 @@ const handler = async (req: Request): Promise<Response> => {
             status: 400,
             headers: { ...corsHeaders, "Content-Type": "application/json" },
           });
+        }
+
+        // If caller is moderator, check they created this user
+        if (callerRole === "moderator") {
+          const { data: targetUserRole, error: targetError } = await supabaseAdmin
+            .from("user_roles")
+            .select("created_by")
+            .eq("user_id", userId)
+            .single();
+
+          if (targetError || !targetUserRole || targetUserRole.created_by !== callerUserId) {
+            return new Response(JSON.stringify({ error: "You can only manage users you created" }), {
+              status: 403,
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+            });
+          }
         }
 
         // Update profiles.is_active

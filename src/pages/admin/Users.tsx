@@ -70,6 +70,7 @@ interface UserWithRole {
   user_id: string;
   role: AppRole;
   created_at: string;
+  created_by: string | null;
   profile: {
     email: string;
     full_name: string | null;
@@ -126,7 +127,7 @@ export default function AdminUsers() {
     queryFn: async () => {
       const { data: roles, error: rolesError } = await supabase
         .from("user_roles")
-        .select("id, user_id, role, created_at");
+        .select("id, user_id, role, created_at, created_by");
 
       if (rolesError) throw rolesError;
 
@@ -897,13 +898,14 @@ export default function AdminUsers() {
                   <TableHead>City</TableHead>
                   <TableHead>Station</TableHead>
                   <TableHead>Joined</TableHead>
-                  {isAdmin && <TableHead className="w-[80px]">Actions</TableHead>}
+                  {(isAdmin || isModerator) && <TableHead className="w-[80px]">Actions</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {users?.map((user) => {
                   const isCurrentUser = user.user_id === session?.user?.id;
                   const isActive = user.profile?.is_active !== false;
+                  const canManageUser = isAdmin || (isModerator && user.created_by === session?.user?.id);
                   
                   return (
                     <TableRow key={user.id} className={!isActive ? "opacity-60" : undefined}>
@@ -924,9 +926,9 @@ export default function AdminUsers() {
                       <TableCell>
                         {format(new Date(user.created_at), "MMM d, yyyy")}
                       </TableCell>
-                      {isAdmin && (
+                      {(isAdmin || isModerator) && (
                         <TableCell>
-                          {!isCurrentUser && (
+                          {!isCurrentUser && canManageUser && (
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button variant="ghost" size="icon">
@@ -934,10 +936,12 @@ export default function AdminUsers() {
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => handleEditRole(user)}>
-                                  <Pencil className="h-4 w-4 mr-2" />
-                                  Edit Role
-                                </DropdownMenuItem>
+                                {isAdmin && (
+                                  <DropdownMenuItem onClick={() => handleEditRole(user)}>
+                                    <Pencil className="h-4 w-4 mr-2" />
+                                    Edit Role
+                                  </DropdownMenuItem>
+                                )}
                                 <DropdownMenuItem onClick={() => handleOpenPasswordDialog(user)}>
                                   <Key className="h-4 w-4 mr-2" />
                                   Change Password
