@@ -24,7 +24,7 @@ export function NotificationBell() {
   const markAsRead = useMarkAsRead();
   const markAllAsRead = useMarkAllAsRead();
 
-  const recentNotifications = notifications.slice(0, 5);
+  const unreadNotifications = notifications.filter(n => !n.is_read).slice(0, 5);
 
   const handleNotificationClick = (notification: typeof notifications[0]) => {
     // Mark as read
@@ -69,12 +69,12 @@ export function NotificationBell() {
         </div>
         
         <ScrollArea className="max-h-80">
-          {recentNotifications.length === 0 ? (
+          {unreadNotifications.length === 0 ? (
             <div className="px-4 py-6 text-center text-muted-foreground text-sm">
-              No notifications yet
+              No unread notifications
             </div>
           ) : (
-            recentNotifications.map((notification) => (
+            unreadNotifications.map((notification) => (
               <DropdownMenuItem
                 key={notification.id}
                 className={cn(
