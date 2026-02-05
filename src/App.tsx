@@ -83,7 +83,7 @@ const App = () => {
             <Route
               path="/admin/incidents"
               element={
-                <ProtectedRoute allowedRoles={["admin", "moderator", "viewer"]}>
+                <ProtectedRoute allowedRoles={["admin", "moderator", "viewer", "supervision"]}>
                   <AdminIncidents />
                 </ProtectedRoute>
               }
@@ -91,7 +91,7 @@ const App = () => {
             <Route
               path="/admin/incidents/:id"
               element={
-                <ProtectedRoute allowedRoles={["admin", "moderator", "viewer"]}>
+                <ProtectedRoute allowedRoles={["admin", "moderator", "viewer", "supervision"]}>
                   <AdminIncidentDetail />
                 </ProtectedRoute>
               }
@@ -111,7 +111,7 @@ const App = () => {
             <Route
               path="/admin/settings"
               element={
-                <ProtectedRoute allowedRoles={["admin", "moderator", "viewer"]}>
+                <ProtectedRoute allowedRoles={["admin", "moderator", "viewer", "supervision"]}>
                   <AdminSettings />
                 </ProtectedRoute>
               }
@@ -209,7 +209,7 @@ const App = () => {
             <Route
               path="/admin/notifications"
               element={
-                <ProtectedRoute allowedRoles={["admin", "moderator", "viewer"]}>
+                <ProtectedRoute allowedRoles={["admin", "moderator", "viewer", "supervision"]}>
                   <AdminNotifications />
                 </ProtectedRoute>
               }

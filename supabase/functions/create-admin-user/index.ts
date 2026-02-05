@@ -11,7 +11,7 @@ interface CreateUserRequest {
   email: string;
   password: string;
   fullName: string;
-  role: "admin" | "moderator" | "viewer";
+  role: "admin" | "moderator" | "viewer" | "supervision";
   currentCity?: string;
   pollingStationId?: string;
 }
@@ -128,7 +128,7 @@ const handler = async (req: Request): Promise<Response> => {
       });
     }
 
-    const validRoles = ["admin", "moderator", "viewer"];
+    const validRoles = ["admin", "moderator", "viewer", "supervision"];
     if (!validRoles.includes(role)) {
       return new Response(JSON.stringify({ error: "Invalid role" }), {
         status: 400,
