@@ -1,76 +1,164 @@
 
-# Show Only Unread Notifications in Bell Dropdown
+# Email Verification Code on Every Login
 
 ## Overview
 
-Update the notification bell dropdown to display only unread notifications instead of the 5 most recent notifications (which may include already-read items). This provides a more focused view of what needs attention.
+Implement a two-step login process where users first enter their credentials, then receive a 6-digit verification code via email that they must enter to complete the login. This provides an additional security layer without requiring users to set up an authenticator app.
 
 ---
 
-## Current Behavior
-
-The dropdown currently shows the 5 most recent notifications regardless of read status:
-```typescript
-const recentNotifications = notifications.slice(0, 5);
-```
-
----
-
-## Proposed Change
-
-Filter to show only unread notifications (up to 5):
-```typescript
-const unreadNotifications = notifications.filter(n => !n.is_read).slice(0, 5);
-```
-
----
-
-## Changes Required
-
-### File: `src/components/admin/NotificationBell.tsx`
-
-| Line | Change |
-|------|--------|
-| 27 | Replace `recentNotifications` with `unreadNotifications` that filters for `is_read === false` |
-| 72-76 | Update empty state message from "No notifications yet" to "No unread notifications" |
-| 77-101 | Update to use `unreadNotifications` instead of `recentNotifications` |
-
----
-
-## Updated Logic
+## Authentication Flow
 
 ```text
-Before:
-┌─────────────────────────────────────┐
-│ Notifications          Mark all read│
-├─────────────────────────────────────┤
-│ ● Unread notification 1             │
-│   Read notification 2               │
-│ ● Unread notification 3             │
-│   Read notification 4               │
-│   Read notification 5               │
-├─────────────────────────────────────┤
-│       View all notifications        │
-└─────────────────────────────────────┘
-
-After:
-┌─────────────────────────────────────┐
-│ Notifications          Mark all read│
-├─────────────────────────────────────┤
-│ ● Unread notification 1             │
-│ ● Unread notification 2             │
-│ ● Unread notification 3             │
-│ ● Unread notification 4             │
-│ ● Unread notification 5             │
-├─────────────────────────────────────┤
-│       View all notifications        │
-└─────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────┐
+│                           LOGIN FLOW                                     │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                          │
+│  Step 1: Credentials                    Step 2: Email Verification       │
+│  ┌─────────────────────────┐           ┌─────────────────────────┐      │
+│  │                         │           │                         │      │
+│  │  Email: [___________]   │           │   Enter the 6-digit     │      │
+│  │                         │  ───────► │   code sent to your     │      │
+│  │  Password: [_________]  │           │   email                 │      │
+│  │                         │           │                         │      │
+│  │     [Continue]          │           │   [  ][  ][  ][  ][  ][  ]   │      │
+│  │                         │           │                         │      │
+│  └─────────────────────────┘           │   [Verify]  [Resend]    │      │
+│                                        │                         │      │
+│  - Validates credentials               └─────────────────────────┘      │
+│  - Sends verification email                                              │
+│  - Does NOT complete login yet         - Verifies code                  │
+│                                        - Completes login on success     │
+│                                                                          │
+└─────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## Files to Modify
+## Implementation Components
 
-| File | Change |
-|------|--------|
-| `src/components/admin/NotificationBell.tsx` | Filter notifications to show only unread items |
+### 1. Database: Verification Codes Table
+
+Create a new table to store temporary verification codes:
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | uuid | Primary key |
+| user_id | uuid | Reference to auth user |
+| email | text | User's email address |
+| code | text | 6-digit verification code (hashed) |
+| created_at | timestamp | When code was generated |
+| expires_at | timestamp | Expiration (5 minutes) |
+| attempts | integer | Failed attempt counter (max 5) |
+| used | boolean | Whether code has been used |
+
+### 2. Edge Function: `send-login-verification`
+
+New edge function to:
+- Validate user credentials (email/password)
+- Generate a 6-digit random code
+- Hash and store the code in the database
+- Send the code via email using Resend
+- Return success without completing the login
+
+### 3. Edge Function: `verify-login-code`
+
+New edge function to:
+- Validate the verification code
+- Check expiration and attempt limits
+- Sign in the user using service role
+- Return a session token on success
+
+### 4. Updated Login Page
+
+Modify `Login.tsx` to support two-step flow:
+- Step 1: Email and password form
+- Step 2: OTP input form with timer and resend option
+- Use existing `InputOTP` component for code entry
+
+---
+
+## Files to Create/Modify
+
+| File | Action | Description |
+|------|--------|-------------|
+| `supabase/functions/send-login-verification/index.ts` | Create | Send verification code to email |
+| `supabase/functions/verify-login-code/index.ts` | Create | Verify code and complete login |
+| `src/pages/admin/Login.tsx` | Modify | Add two-step verification UI |
+| `supabase/config.toml` | Modify | Add new function configurations |
+| **Database Migration** | Create | Add `login_verification_codes` table |
+
+---
+
+## Technical Details
+
+### Code Generation and Storage
+
+```text
+1. Generate 6-digit random code (100000-999999)
+2. Hash code with SHA-256 before storing
+3. Set expiration to 5 minutes from creation
+4. Store with user_id, email, hashed code, expiration
+```
+
+### Security Measures
+
+- Codes expire after 5 minutes
+- Maximum 5 verification attempts per code
+- Codes are hashed in the database
+- Rate limiting: 1 code per email per minute
+- Old unused codes are invalidated when new code is sent
+- Account lockout after 5 failed codes in 15 minutes
+
+### Email Template
+
+```text
+Subject: Your Doorasho Kaab Login Code
+
+Your verification code is: 123456
+
+This code will expire in 5 minutes.
+If you didn't request this code, please ignore this email.
+```
+
+---
+
+## Database Schema
+
+```text
+Table: login_verification_codes
+├── id (uuid, primary key)
+├── user_id (uuid, not null)
+├── email (text, not null)
+├── code_hash (text, not null)
+├── created_at (timestamptz, default now())
+├── expires_at (timestamptz, not null)
+├── attempts (integer, default 0)
+├── used (boolean, default false)
+└── RLS: Service role only (edge functions access via service key)
+```
+
+---
+
+## User Experience
+
+1. User enters email and password, clicks "Continue"
+2. If credentials valid, verification code is emailed
+3. User sees OTP input screen with:
+   - 6 input boxes for the code
+   - Countdown timer showing time remaining
+   - "Resend Code" button (disabled for 60 seconds)
+   - "Back" button to return to credentials form
+4. User enters code and clicks "Verify"
+5. On success, user is logged in and redirected
+
+---
+
+## Edge Cases Handled
+
+- Invalid credentials: Show error, don't send code
+- Code expired: Show expiration message, allow resend
+- Too many attempts: Lock out for 15 minutes
+- Email delivery failure: Show retry option
+- Browser refresh: User must restart flow
+- Inactive account: Reject at credentials step
