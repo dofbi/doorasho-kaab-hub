@@ -1107,6 +1107,47 @@ export type Database = {
         }
         Relationships: []
       }
+      profiles_public: {
+        Row: {
+          avatar_url: string | null
+          created_at: string | null
+          current_city: string | null
+          full_name: string | null
+          id: string | null
+          is_active: boolean | null
+          polling_station_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string | null
+          current_city?: string | null
+          full_name?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          polling_station_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string | null
+          current_city?: string | null
+          full_name?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          polling_station_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_polling_station_id_fkey"
+            columns: ["polling_station_id"]
+            isOneToOne: false
+            referencedRelation: "polling_stations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       cleanup_expired_verification_codes: { Args: never; Returns: undefined }
