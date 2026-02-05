@@ -1,59 +1,71 @@
 
-# Add Copy Button for Tracking Code on Report Success Screen
+# Show Only Unread Notifications in Bell Dropdown
 
 ## Overview
 
-Add a "Copy" button next to the tracking code on the report success screen, allowing users to easily copy their tracking code to clipboard with one click. This improves user experience since they need to save this code to track their case status.
+Update the notification bell dropdown to display only unread notifications instead of the 5 most recent notifications (which may include already-read items). This provides a more focused view of what needs attention.
+
+---
+
+## Current Behavior
+
+The dropdown currently shows the 5 most recent notifications regardless of read status:
+```typescript
+const recentNotifications = notifications.slice(0, 5);
+```
+
+---
+
+## Proposed Change
+
+Filter to show only unread notifications (up to 5):
+```typescript
+const unreadNotifications = notifications.filter(n => !n.is_read).slice(0, 5);
+```
 
 ---
 
 ## Changes Required
 
-### 1. Update Report.tsx - Add Copy Functionality
+### File: `src/components/admin/NotificationBell.tsx`
 
-Add a copy button with visual feedback (checkmark icon when copied) next to the tracking code display.
-
-**Changes:**
-- Import `Copy` and `Check` icons from lucide-react
-- Add `useState` for tracking copy state
-- Create a `copyTrackingCode` function using `navigator.clipboard.writeText()`
-- Add a copy button in the success screen that shows a checkmark briefly after copying
-- Show toast notification on successful copy
-
-### 2. Add Translation Strings
-
-Add new translation keys for the copy functionality in both English and Somali.
-
-**New keys:**
-- `report.success.copyCode`: Button label
-- `report.success.codeCopied`: Toast message on success
+| Line | Change |
+|------|--------|
+| 27 | Replace `recentNotifications` with `unreadNotifications` that filters for `is_read === false` |
+| 72-76 | Update empty state message from "No notifications yet" to "No unread notifications" |
+| 77-101 | Update to use `unreadNotifications` instead of `recentNotifications` |
 
 ---
 
-## Implementation Details
-
-### Report.tsx Success Screen Update
+## Updated Logic
 
 ```text
-Current:
+Before:
 ┌─────────────────────────────────────┐
-│        Your Tracking Code           │
-│         DK-XXXX-XXXX                │
-│   Save this code to track...        │
+│ Notifications          Mark all read│
+├─────────────────────────────────────┤
+│ ● Unread notification 1             │
+│   Read notification 2               │
+│ ● Unread notification 3             │
+│   Read notification 4               │
+│   Read notification 5               │
+├─────────────────────────────────────┤
+│       View all notifications        │
 └─────────────────────────────────────┘
 
 After:
 ┌─────────────────────────────────────┐
-│        Your Tracking Code           │
-│    DK-XXXX-XXXX  [Copy Button]      │
-│   Save this code to track...        │
+│ Notifications          Mark all read│
+├─────────────────────────────────────┤
+│ ● Unread notification 1             │
+│ ● Unread notification 2             │
+│ ● Unread notification 3             │
+│ ● Unread notification 4             │
+│ ● Unread notification 5             │
+├─────────────────────────────────────┤
+│       View all notifications        │
 └─────────────────────────────────────┘
 ```
-
-The copy button will:
-- Show a `Copy` icon by default
-- Change to a `Check` icon for 2 seconds after clicking
-- Display a toast notification confirming the copy
 
 ---
 
@@ -61,15 +73,4 @@ The copy button will:
 
 | File | Change |
 |------|--------|
-| `src/pages/Report.tsx` | Add copy button with clipboard functionality |
-| `src/i18n/translations/en.json` | Add copy-related translation strings |
-| `src/i18n/translations/so.json` | Add Somali translations for copy strings |
-
----
-
-## Technical Notes
-
-- Uses `navigator.clipboard.writeText()` API (standard browser API)
-- Uses existing `useToast` hook for feedback
-- Follows existing pattern from `ArticleDetail.tsx` and `Users.tsx`
-- Uses existing icons from lucide-react (Copy, Check)
+| `src/components/admin/NotificationBell.tsx` | Filter notifications to show only unread items |
