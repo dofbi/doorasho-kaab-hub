@@ -164,25 +164,53 @@ export default function AdminIncidentDetail() {
         setCoordLatitude(incidentData.latitude?.toString() || "");
         setCoordLongitude(incidentData.longitude?.toString() || "");
 
-        // Fetch team members (admins and moderators)
-        const { data: rolesData, error: rolesError } = await supabase
-          .from("user_roles")
-          .select("user_id, role")
-          .in("role", ["admin", "moderator"]);
+        // Fetch team members based on user role
+        if (isAdmin) {
+          // Admins can assign to anyone (all roles)
+          const { data: rolesData, error: rolesError } = await supabase
+            .from("user_roles")
+            .select("user_id, role");
 
-        if (!rolesError && rolesData) {
-          const userIds = rolesData.map((r) => r.user_id);
-          const { data: profilesData } = await supabase
-            .from("profiles")
-            .select("id, email, full_name")
-            .in("id", userIds);
+          if (!rolesError && rolesData) {
+            const userIds = rolesData.map((r) => r.user_id);
+            const { data: profilesData } = await supabase
+              .from("profiles")
+              .select("id, email, full_name")
+              .in("id", userIds);
 
-          const members: TeamMember[] = rolesData.map((role) => ({
-            user_id: role.user_id,
-            role: role.role,
-            profile: profilesData?.find((p) => p.id === role.user_id) || null,
-          }));
-          setTeamMembers(members);
+            const members: TeamMember[] = rolesData.map((role) => ({
+              user_id: role.user_id,
+              role: role.role,
+              profile: profilesData?.find((p) => p.id === role.user_id) || null,
+            }));
+            setTeamMembers(members);
+          }
+        } else if (isModerator && user) {
+          // Moderators can only assign to viewers they created
+          const { data: rolesData, error: rolesError } = await supabase
+            .from("user_roles")
+            .select("user_id, role")
+            .eq("role", "viewer")
+            .eq("created_by", user.id);
+
+          if (!rolesError && rolesData) {
+            const userIds = rolesData.map((r) => r.user_id);
+            if (userIds.length > 0) {
+              const { data: profilesData } = await supabase
+                .from("profiles")
+                .select("id, email, full_name")
+                .in("id", userIds);
+
+              const members: TeamMember[] = rolesData.map((role) => ({
+                user_id: role.user_id,
+                role: role.role,
+                profile: profilesData?.find((p) => p.id === role.user_id) || null,
+              }));
+              setTeamMembers(members);
+            } else {
+              setTeamMembers([]);
+            }
+          }
         }
 
         // Fetch notes
@@ -246,7 +274,7 @@ export default function AdminIncidentDetail() {
     };
 
     fetchIncident();
-  }, [id, navigate, toast]);
+  }, [id, navigate, toast, isAdmin, isModerator, user]);
 
   const sendStatusNotification = async (
     oldStatus: IncidentStatus,
@@ -1416,6 +1444,12 @@ export default function AdminIncidentDetail() {
                     {teamMembers.find((m) => m.user_id === incident.assigned_to)?.profile?.full_name ||
                       teamMembers.find((m) => m.user_id === incident.assigned_to)?.profile?.email ||
                       "team member"}
+                  </p>
+                )}
+
+                {canEdit && teamMembers.length === 0 && isModerator && (
+                  <p className="text-xs text-muted-foreground">
+                    You haven't created any team members yet. Add viewers from the Team page to assign incidents.
                   </p>
                 )}
               </div>
