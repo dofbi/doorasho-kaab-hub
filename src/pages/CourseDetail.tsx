@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
+import { sanitizeHtml } from "@/lib/sanitize";
 
 interface Lesson {
   id: string;
@@ -341,7 +342,7 @@ export default function CourseDetail() {
                   <div className="bg-card rounded-lg border border-border p-6">
                     <div 
                       className="prose prose-sm max-w-none text-foreground"
-                      dangerouslySetInnerHTML={{ __html: currentLesson.content }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(currentLesson.content) }}
                     />
                   </div>
                 )}

@@ -1,4 +1,5 @@
 import { MapPin, Calendar, Share2, Newspaper } from "lucide-react";
+import { sanitizeHtml } from "@/lib/sanitize";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 
@@ -105,7 +106,7 @@ export function ArticlePreview({
               prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm
               prose-ul:text-muted-foreground prose-ol:text-muted-foreground
               prose-li:marker:text-primary"
-            dangerouslySetInnerHTML={{ __html: body }}
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(body) }}
           />
         ) : (
           <div className="text-center py-12 text-muted-foreground">

@@ -8,6 +8,7 @@ import { Link } from "react-router-dom";
 import { WidgetRenderer } from "@/components/widgets/WidgetRenderer";
 import { useSectionWidgets } from "@/hooks/useWidgets";
 import type { Widget } from "@/hooks/useWidgets";
+import { sanitizeHtml } from "@/lib/sanitize";
 import { 
   TestimonialsSection, 
   TeamSection, 
@@ -143,7 +144,7 @@ function ContentSection({
         {content && (
           <div 
             className="prose prose-lg max-w-none dark:prose-invert"
-            dangerouslySetInnerHTML={{ __html: content }}
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(content) }}
           />
         )}
       </div>

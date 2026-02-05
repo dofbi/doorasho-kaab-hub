@@ -7,6 +7,7 @@ import { Layout } from "@/components/layout/Layout";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { sanitizeHtml } from "@/lib/sanitize";
 
 export default function ArticleDetail() {
   const { id } = useParams<{ id: string }>();
@@ -170,7 +171,7 @@ export default function ArticleDetail() {
               prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm
               prose-ul:text-muted-foreground prose-ol:text-muted-foreground
               prose-li:marker:text-primary"
-            dangerouslySetInnerHTML={{ __html: article.body }}
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(article.body) }}
           />
         ) : (
           <p className="text-muted-foreground">No content available.</p>

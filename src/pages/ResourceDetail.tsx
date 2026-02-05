@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Layout } from "@/components/layout/Layout";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { sanitizeHtml } from "@/lib/sanitize";
 
 export default function ResourceDetail() {
   const { id } = useParams<{ id: string }>();
@@ -166,7 +167,7 @@ export default function ResourceDetail() {
               prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm
               prose-ul:text-muted-foreground prose-ol:text-muted-foreground
               prose-li:marker:text-primary"
-            dangerouslySetInnerHTML={{ __html: resource.body }}
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(resource.body) }}
           />
         ) : (
           <div className="text-center py-8 bg-muted/30 rounded-lg">

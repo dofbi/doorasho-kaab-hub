@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { useLanguage } from "@/contexts/LanguageContext";
 import type { Widget } from "@/hooks/useWidgets";
+import { sanitizeHtml } from "@/lib/sanitize";
 
 interface WidgetRendererProps {
   widget: Widget;
@@ -214,7 +215,7 @@ function HTMLWidget({ settings }: { settings: WidgetSettings }) {
   return (
     <div 
       className="prose prose-lg max-w-none dark:prose-invert"
-      dangerouslySetInnerHTML={{ __html: content }}
+      dangerouslySetInnerHTML={{ __html: sanitizeHtml(content) }}
     />
   );
 }

@@ -52,8 +52,10 @@ export function RichTextEditor({ content, onChange, onBlur, placeholder = "Start
       }),
       Link.configure({
         openOnClick: false,
+        validate: href => !/^javascript:/i.test(href),
         HTMLAttributes: {
           class: "text-primary underline",
+          rel: "noopener noreferrer",
         },
       }),
       Placeholder.configure({
