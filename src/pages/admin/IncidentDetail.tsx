@@ -108,7 +108,7 @@ export default function AdminIncidentDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { user, isAdmin, isModerator, isViewer } = useAuth();
+  const { user, isAdmin, isModerator, isViewer, isSupervision } = useAuth();
 
   const [incident, setIncident] = useState<Incident | null>(null);
   const [notes, setNotes] = useState<IncidentNote[]>([]);

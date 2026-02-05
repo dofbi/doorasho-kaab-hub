@@ -138,7 +138,7 @@ export default function AdminIncidents() {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const { toast } = useToast();
-  const { user, isAdmin, isViewer } = useAuth();
+  const { user, isAdmin, isViewer, isSupervision } = useAuth();
   const canDelete = isAdmin; // Only admins can delete incidents
 
   useEffect(() => {
