@@ -11,6 +11,9 @@ const LOVABLE_PREVIEW_PATTERN = /^https:\/\/id-preview--[a-f0-9-]+\.lovable\.app
 // Lovable project domain pattern (for development/preview URLs)
 const LOVABLE_PROJECT_PATTERN = /^https:\/\/[a-f0-9-]+\.lovableproject\.com$/;
 
+// Localhost pattern for development
+const LOCALHOST_PATTERN = /^http:\/\/localhost(:\d+)?$/;
+
 /**
  * Get CORS headers with origin validation
  * Only allows requests from known production domains and Lovable preview domains
@@ -21,7 +24,8 @@ export function getCorsHeaders(req: Request): Record<string, string> {
   // Check if origin is allowed
   const isAllowed = PRODUCTION_ORIGINS.includes(origin) || 
                     LOVABLE_PREVIEW_PATTERN.test(origin) ||
-                    LOVABLE_PROJECT_PATTERN.test(origin);
+                    LOVABLE_PROJECT_PATTERN.test(origin) ||
+                    LOCALHOST_PATTERN.test(origin);
   
   return {
     'Access-Control-Allow-Origin': isAllowed ? origin : PRODUCTION_ORIGINS[0],
