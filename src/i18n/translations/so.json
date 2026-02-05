@@ -90,7 +90,9 @@
       "trackingCode": "Koodhkaaga Raadraaca",
       "saveCode": "Kaydi koodkan si aad u raadiso xaaladda kiiskaaga",
       "trackCase": "Raadi Kiiskaaga",
-      "submitAnother": "Gudbi Warbixin Kale"
+      "submitAnother": "Gudbi Warbixin Kale",
+      "copyCode": "Koobi Koodhka",
+      "codeCopied": "Koodhka raadraaca waa lagu koobiyay clipboard-ka"
     },
     "form": {
       "incidentType": "Nooca Dhacdada",

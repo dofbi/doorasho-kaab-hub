@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { AlertTriangle, CheckCircle2, Info, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Info, Loader2, ChevronLeft, ChevronRight, Copy, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Layout } from "@/components/layout/Layout";
 import { useToast } from "@/hooks/use-toast";
@@ -63,6 +63,7 @@ export default function Report() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [coordinates, setCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
   const [currentStep, setCurrentStep] = useState(0);
+  const [copied, setCopied] = useState(false);
 
   // Group fields into steps based on page_break fields
   const formSteps = useMemo(() => {
@@ -331,7 +332,24 @@ export default function Report() {
             
             <div className="mt-8 p-6 rounded-xl bg-muted">
               <p className="text-sm text-muted-foreground mb-2">{t('report.success.trackingCode')}</p>
-              <p className="text-2xl font-mono font-bold text-primary">{trackingCode}</p>
+              <div className="flex items-center justify-center gap-3">
+                <p className="text-2xl font-mono font-bold text-primary">{trackingCode}</p>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => {
+                    navigator.clipboard.writeText(trackingCode);
+                    setCopied(true);
+                    toast({
+                      title: t('report.success.codeCopied'),
+                    });
+                    setTimeout(() => setCopied(false), 2000);
+                  }}
+                  className="h-8 w-8"
+                >
+                  {copied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
+                </Button>
+              </div>
               <p className="text-xs text-muted-foreground mt-2">{t('report.success.saveCode')}</p>
             </div>
 
