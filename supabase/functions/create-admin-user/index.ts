@@ -157,7 +157,17 @@ const handler = async (req: Request): Promise<Response> => {
 
     if (createError) {
       console.error("Error creating user:", createError);
-      // Sanitize error message before returning
+      
+      // Check for duplicate email error specifically
+      if (createError.message?.includes("already been registered") || 
+          (createError as { code?: string }).code === "email_exists") {
+        return new Response(JSON.stringify({ error: "This email address is already registered" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      
+      // Sanitize other error messages before returning
       const safeMessage = sanitizeErrorMessage(createError, "create-admin-user");
       return new Response(JSON.stringify({ error: safeMessage }), {
         status: 400,
