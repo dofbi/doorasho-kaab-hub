@@ -38,7 +38,7 @@ interface AdminLayoutProps {
   children: React.ReactNode;
 }
 
-type AppRole = "admin" | "moderator" | "viewer";
+type AppRole = "admin" | "moderator" | "viewer" | "supervision";
 
 interface NavItem {
   label: string;
@@ -49,7 +49,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard, roles: ["admin"] },
-  { label: "Incidents", href: "/admin/incidents", icon: FileText, roles: ["admin", "moderator", "viewer"] },
+  { label: "Incidents", href: "/admin/incidents", icon: FileText, roles: ["admin", "moderator", "viewer", "supervision"] },
   { label: "Form Builder", href: "/admin/form-builder", icon: FormInput, roles: ["admin"] },
   { label: "Content", href: "/admin/content", icon: Newspaper, roles: ["admin"] },
   { label: "Pages", href: "/admin/pages", icon: FileText, roles: ["admin"] },
@@ -59,7 +59,7 @@ const navItems: NavItem[] = [
   { label: "Polling Stations", href: "/admin/polling-stations", icon: MapPin, roles: ["admin"] },
   { label: "Site Settings", href: "/admin/site-settings", icon: Palette, roles: ["admin"] },
   { label: "Team", href: "/admin/users", icon: Users, roles: ["admin", "moderator"] },
-  { label: "Settings", href: "/admin/settings", icon: Settings, roles: ["admin", "moderator", "viewer"] },
+  { label: "Settings", href: "/admin/settings", icon: Settings, roles: ["admin", "moderator", "viewer", "supervision"] },
 ];
 
 export function AdminLayout({ children }: AdminLayoutProps) {

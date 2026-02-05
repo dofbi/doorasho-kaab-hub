@@ -15,6 +15,7 @@ interface AuthContextType {
   isAdmin: boolean;
   isModerator: boolean;
   isViewer: boolean;
+  isSupervision: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -135,6 +136,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isAdmin: userRole === "admin",
     isModerator: userRole === "moderator",
     isViewer: userRole === "viewer",
+    isSupervision: userRole === "supervision",
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -480,6 +480,8 @@ export default function AdminUsers() {
     switch (role) {
       case "admin":
         return "default";
+      case "supervision":
+        return "secondary";
       case "moderator":
         return "secondary";
       default:
@@ -502,7 +504,7 @@ export default function AdminUsers() {
 
   // Available roles for the add user dialog based on caller role
   const availableRoles: AppRole[] = isAdmin 
-    ? ["viewer", "moderator", "admin"] 
+    ? ["viewer", "supervision", "moderator", "admin"] 
     : ["viewer"];
 
   return (
@@ -633,7 +635,7 @@ export default function AdminUsers() {
                     <p className="text-xs text-muted-foreground">
                       {isModerator && !isAdmin 
                         ? "As a moderator, you can only add viewers"
-                        : "Viewers can view incidents. Moderators can update them. Admins have full access."
+                        : "Viewers can view incidents. Supervision can oversee operations. Moderators can update incidents. Admins have full access."
                       }
                     </p>
                   </div>
@@ -724,12 +726,13 @@ export default function AdminUsers() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="viewer">Viewer</SelectItem>
+                    <SelectItem value="supervision">Supervision</SelectItem>
                     <SelectItem value="moderator">Moderator</SelectItem>
                     <SelectItem value="admin">Admin</SelectItem>
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground">
-                  Viewers can view incidents. Moderators can update them. Admins have full access.
+                  Viewers can view incidents. Supervision can oversee operations. Moderators can update incidents. Admins have full access.
                 </p>
               </div>
             </div>

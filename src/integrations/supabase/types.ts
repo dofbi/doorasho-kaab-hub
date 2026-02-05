@@ -1091,10 +1091,11 @@ export type Database = {
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       is_admin_user: { Args: { _user_id: string }; Returns: boolean }
       is_moderator: { Args: { _user_id: string }; Returns: boolean }
+      is_supervision: { Args: { _user_id: string }; Returns: boolean }
       is_viewer: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
-      app_role: "admin" | "moderator" | "viewer"
+      app_role: "admin" | "moderator" | "viewer" | "supervision"
       content_type: "course" | "news" | "resource" | "voter_guide"
       form_field_type:
         | "text"
@@ -1248,7 +1249,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "moderator", "viewer"],
+      app_role: ["admin", "moderator", "viewer", "supervision"],
       content_type: ["course", "news", "resource", "voter_guide"],
       form_field_type: [
         "text",
