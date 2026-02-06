@@ -1,9 +1,10 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { Navigate, useNavigate, Link } from "react-router-dom";
 import { Mail, Lock, Loader2, Shield, Home, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { useHeaderSettings } from "@/hooks/useSiteSettings";
@@ -17,6 +18,30 @@ const loginSchema = z.object({
 
 type LoginStep = "credentials" | "verification";
 
+const DEVICE_TOKEN_KEY = "dk_trusted_device";
+
+// Get browser/device name for identification
+function getDeviceName(): string {
+  const ua = navigator.userAgent;
+  let browser = "Unknown Browser";
+  let os = "Unknown OS";
+
+  // Detect browser
+  if (ua.includes("Firefox")) browser = "Firefox";
+  else if (ua.includes("Edg")) browser = "Edge";
+  else if (ua.includes("Chrome")) browser = "Chrome";
+  else if (ua.includes("Safari")) browser = "Safari";
+
+  // Detect OS
+  if (ua.includes("Windows")) os = "Windows";
+  else if (ua.includes("Mac")) os = "macOS";
+  else if (ua.includes("Linux")) os = "Linux";
+  else if (ua.includes("Android")) os = "Android";
+  else if (ua.includes("iPhone") || ua.includes("iPad")) os = "iOS";
+
+  return `${browser} on ${os}`;
+}
+
 export default function AdminLogin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -28,6 +53,7 @@ export default function AdminLogin() {
   const [timeRemaining, setTimeRemaining] = useState(0);
   const [resendDisabled, setResendDisabled] = useState(true);
   const [resendCountdown, setResendCountdown] = useState(60);
+  const [trustDevice, setTrustDevice] = useState(false);
   
   const { user, isLoading: authLoading, userRole } = useAuth();
   const { data: headerSettings } = useHeaderSettings();
@@ -74,6 +100,22 @@ export default function AdminLogin() {
     return <Navigate to={redirectPath} replace />;
   }
 
+  const handleTrustedDeviceLogin = async (sessionData: any) => {
+    const { error: sessionError } = await supabase.auth.setSession({
+      access_token: sessionData.session.access_token,
+      refresh_token: sessionData.session.refresh_token,
+    });
+
+    if (sessionError) {
+      throw sessionError;
+    }
+
+    toast({
+      title: "Welcome back!",
+      description: "You have been logged in successfully.",
+    });
+  };
+
   const handleCredentialsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -92,8 +134,11 @@ export default function AdminLogin() {
     setIsLoading(true);
 
     try {
+      // Check for existing trusted device token
+      const deviceToken = localStorage.getItem(DEVICE_TOKEN_KEY);
+
       const { data, error } = await supabase.functions.invoke("send-login-verification", {
-        body: { email, password },
+        body: { email, password, deviceToken },
       });
 
       if (error) {
@@ -106,6 +151,12 @@ export default function AdminLogin() {
           description: data.error,
           variant: "destructive",
         });
+        return;
+      }
+
+      // Check if trusted device login was successful
+      if (data?.trustedDevice && data?.session) {
+        await handleTrustedDeviceLogin(data);
         return;
       }
 
@@ -148,7 +199,13 @@ export default function AdminLogin() {
 
     try {
       const { data, error } = await supabase.functions.invoke("verify-login-code", {
-        body: { email, password, code: verificationCode },
+        body: { 
+          email, 
+          password, 
+          code: verificationCode,
+          trustDevice,
+          deviceName: trustDevice ? getDeviceName() : undefined,
+        },
       });
 
       if (error) {
@@ -166,6 +223,11 @@ export default function AdminLogin() {
       }
 
       if (data?.session) {
+        // Store device token if provided
+        if (data.deviceToken) {
+          localStorage.setItem(DEVICE_TOKEN_KEY, data.deviceToken);
+        }
+
         // Set the session in Supabase client
         const { error: sessionError } = await supabase.auth.setSession({
           access_token: data.session.access_token,
@@ -178,7 +240,9 @@ export default function AdminLogin() {
 
         toast({
           title: "Welcome back!",
-          description: "You have been logged in successfully.",
+          description: trustDevice 
+            ? "You have been logged in. This device is now trusted for 30 days."
+            : "You have been logged in successfully.",
         });
 
         // Navigate will happen automatically through auth state change
@@ -244,6 +308,7 @@ export default function AdminLogin() {
     setVerificationCode("");
     setExpiresAt(null);
     setTimeRemaining(0);
+    setTrustDevice(false);
   };
 
   const formatTime = (seconds: number) => {
@@ -342,7 +407,7 @@ export default function AdminLogin() {
                 {isLoading ? (
                   <>
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Sending code...
+                    Signing in...
                   </>
                 ) : (
                   "Continue"
@@ -384,6 +449,22 @@ export default function AdminLogin() {
                     <InputOTPSlot index={5} />
                   </InputOTPGroup>
                 </InputOTP>
+              </div>
+
+              {/* Trust Device Checkbox */}
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="trustDevice"
+                  checked={trustDevice}
+                  onCheckedChange={(checked) => setTrustDevice(checked === true)}
+                  disabled={isLoading}
+                />
+                <label
+                  htmlFor="trustDevice"
+                  className="text-sm text-muted-foreground cursor-pointer select-none"
+                >
+                  Trust this device for 30 days
+                </label>
               </div>
 
               <div className="space-y-3">
