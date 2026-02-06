@@ -14,6 +14,7 @@ const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 interface LoginVerificationRequest {
   email: string;
   password: string;
+  deviceToken?: string;
 }
 
 // Generate a 6-digit verification code
@@ -38,7 +39,7 @@ Deno.serve(async (req: Request) => {
   const corsHeaders = getCorsHeaders(req);
 
   try {
-    const { email, password }: LoginVerificationRequest = await req.json();
+    const { email, password, deviceToken }: LoginVerificationRequest = await req.json();
 
     // Validate input
     if (!email || !password) {
@@ -95,6 +96,46 @@ Deno.serve(async (req: Request) => {
         JSON.stringify({ error: "Your account has been deactivated. Please contact an administrator." }),
         { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
+    }
+
+    // Check if device token is provided and valid
+    if (deviceToken) {
+      const deviceTokenHash = await hashCode(deviceToken);
+      
+      const { data: trustedDevice, error: deviceError } = await supabaseAdmin
+        .from("trusted_devices")
+        .select("*")
+        .eq("user_id", userId)
+        .eq("device_token_hash", deviceTokenHash)
+        .gt("expires_at", new Date().toISOString())
+        .single();
+
+      if (!deviceError && trustedDevice) {
+        // Valid trusted device - update last_used_at and return session directly
+        await supabaseAdmin
+          .from("trusted_devices")
+          .update({ last_used_at: new Date().toISOString() })
+          .eq("id", trustedDevice.id);
+
+        console.log("Trusted device login for:", email);
+
+        // Return the session directly - skip email verification
+        return createSuccessResponse({
+          success: true,
+          trustedDevice: true,
+          session: {
+            access_token: signInData.session.access_token,
+            refresh_token: signInData.session.refresh_token,
+            expires_in: signInData.session.expires_in,
+            expires_at: signInData.session.expires_at,
+            token_type: signInData.session.token_type,
+          },
+          user: {
+            id: signInData.user.id,
+            email: signInData.user.email,
+          },
+        }, req);
+      }
     }
 
     // Sign out immediately - we don't want to complete login yet
@@ -200,6 +241,7 @@ Deno.serve(async (req: Request) => {
 
     return createSuccessResponse({
       success: true,
+      trustedDevice: false,
       message: "Verification code sent to your email",
       expiresAt,
     }, req);

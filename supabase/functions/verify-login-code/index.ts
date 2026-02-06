@@ -11,6 +11,8 @@ interface VerifyCodeRequest {
   email: string;
   password: string;
   code: string;
+  trustDevice?: boolean;
+  deviceName?: string;
 }
 
 // Hash code using SHA-256
@@ -22,6 +24,20 @@ async function hashCode(code: string): Promise<string> {
   return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
+// Generate a secure random device token (32 bytes = 256 bits)
+function generateDeviceToken(): string {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return btoa(String.fromCharCode(...bytes));
+}
+
+// Get client IP from request headers
+function getClientIP(req: Request): string {
+  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || 
+         req.headers.get("x-real-ip") || 
+         "unknown";
+}
+
 Deno.serve(async (req: Request) => {
   // Handle CORS preflight
   const corsResponse = handleCorsPreflightRequest(req);
@@ -30,7 +46,7 @@ Deno.serve(async (req: Request) => {
   const corsHeaders = getCorsHeaders(req);
 
   try {
-    const { email, password, code }: VerifyCodeRequest = await req.json();
+    const { email, password, code, trustDevice, deviceName }: VerifyCodeRequest = await req.json();
 
     // Validate input
     if (!email || !password || !code) {
@@ -142,6 +158,63 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    let deviceToken: string | null = null;
+
+    // If trust device is requested, create a trusted device record
+    if (trustDevice) {
+      const userId = signInData.user.id;
+      
+      // Check device limit (max 10 per user)
+      const { count } = await supabaseAdmin
+        .from("trusted_devices")
+        .select("*", { count: "exact", head: true })
+        .eq("user_id", userId);
+
+      if (count && count >= 10) {
+        // Remove the oldest trusted device
+        const { data: oldestDevice } = await supabaseAdmin
+          .from("trusted_devices")
+          .select("id")
+          .eq("user_id", userId)
+          .order("last_used_at", { ascending: true })
+          .limit(1)
+          .single();
+
+        if (oldestDevice) {
+          await supabaseAdmin
+            .from("trusted_devices")
+            .delete()
+            .eq("id", oldestDevice.id);
+        }
+      }
+
+      // Generate new device token
+      deviceToken = generateDeviceToken();
+      const deviceTokenHash = await hashCode(deviceToken);
+      const clientIP = getClientIP(req);
+      
+      // Set expiration to 30 days from now
+      const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+
+      const { error: insertError } = await supabaseAdmin
+        .from("trusted_devices")
+        .insert({
+          user_id: userId,
+          device_token_hash: deviceTokenHash,
+          device_name: deviceName || "Unknown Device",
+          ip_address: clientIP,
+          expires_at: expiresAt,
+        });
+
+      if (insertError) {
+        console.error("Failed to create trusted device:", insertError);
+        // Don't fail the login, just log the error
+        deviceToken = null;
+      } else {
+        console.log("Trusted device created for user:", email);
+      }
+    }
+
     console.log("Login verification successful for:", email);
 
     // Return the session data for the client
@@ -158,6 +231,7 @@ Deno.serve(async (req: Request) => {
         id: signInData.user.id,
         email: signInData.user.email,
       },
+      deviceToken, // Will be null if trust device wasn't requested or failed
     }, req);
 
   } catch (error) {
