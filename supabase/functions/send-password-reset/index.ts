@@ -4,10 +4,18 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { 
   getCorsHeaders, 
   handleCorsPreflightRequest,
-  isValidEmail
+  isValidEmail,
+  checkRateLimit,
+  incrementRateLimit,
+  createRateLimitResponse,
+  getClientIP
 } from "../_shared/security.ts";
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
+
+// Rate limit: 5 requests per 15 minutes per IP+email combination
+const RATE_LIMIT_MAX_REQUESTS = 5;
+const RATE_LIMIT_WINDOW_SECONDS = 15 * 60; // 15 minutes
 
 interface ResetRequest {
   email: string;
@@ -43,6 +51,24 @@ const handler = async (req: Request): Promise<Response> => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    // Rate limiting: check before processing
+    const clientIP = getClientIP(req);
+    const rateLimitIdentifier = `${clientIP}:${email.toLowerCase()}`;
+    const rateLimitResult = await checkRateLimit(
+      rateLimitIdentifier,
+      'send-password-reset',
+      RATE_LIMIT_MAX_REQUESTS,
+      RATE_LIMIT_WINDOW_SECONDS
+    );
+
+    if (!rateLimitResult.allowed) {
+      console.log(`Rate limit exceeded for password reset: ${rateLimitIdentifier}`);
+      return createRateLimitResponse(req, rateLimitResult.retryAfterSeconds, 'send-password-reset');
+    }
+
+    // Increment rate limit counter
+    await incrementRateLimit(rateLimitIdentifier, 'send-password-reset', RATE_LIMIT_WINDOW_SECONDS);
 
     // Always return the same response to prevent user enumeration
     const successResponse = { success: true, message: "If an account exists, a reset email has been sent" };

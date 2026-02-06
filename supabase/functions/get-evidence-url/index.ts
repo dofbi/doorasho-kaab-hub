@@ -1,8 +1,16 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.91.1";
 import { 
   getCorsHeaders, 
-  handleCorsPreflightRequest 
+  handleCorsPreflightRequest,
+  checkRateLimit,
+  incrementRateLimit,
+  createRateLimitResponse,
+  getClientIP
 } from "../_shared/security.ts";
+
+// Rate limit: 30 requests per 5 minutes per IP
+const RATE_LIMIT_MAX_REQUESTS = 30;
+const RATE_LIMIT_WINDOW_SECONDS = 5 * 60; // 5 minutes
 
 Deno.serve(async (req) => {
   // Handle CORS preflight requests
@@ -12,6 +20,23 @@ Deno.serve(async (req) => {
   const corsHeaders = getCorsHeaders(req);
 
   try {
+    // Rate limiting: check before processing
+    const clientIP = getClientIP(req);
+    const rateLimitResult = await checkRateLimit(
+      clientIP,
+      'get-evidence-url',
+      RATE_LIMIT_MAX_REQUESTS,
+      RATE_LIMIT_WINDOW_SECONDS
+    );
+
+    if (!rateLimitResult.allowed) {
+      console.log(`Rate limit exceeded for get-evidence-url: ${clientIP}`);
+      return createRateLimitResponse(req, rateLimitResult.retryAfterSeconds, 'get-evidence-url');
+    }
+
+    // Increment rate limit counter
+    await incrementRateLimit(clientIP, 'get-evidence-url', RATE_LIMIT_WINDOW_SECONDS);
+
     const { trackingCode, filePath } = await req.json();
 
     if (!trackingCode || !filePath) {

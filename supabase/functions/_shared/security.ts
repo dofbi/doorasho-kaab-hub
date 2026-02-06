@@ -150,3 +150,197 @@ export function createSuccessResponse(
     }
   );
 }
+
+// ============================================
+// Rate Limiting Utilities
+// ============================================
+
+import { createClient, SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.91.1";
+
+interface RateLimitResult {
+  allowed: boolean;
+  remaining: number;
+  resetAt: Date;
+  retryAfterSeconds: number;
+}
+
+/**
+ * Get or create a Supabase admin client for rate limiting operations
+ */
+function getSupabaseAdmin(): SupabaseClient {
+  return createClient(
+    Deno.env.get('SUPABASE_URL') ?? '',
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+  );
+}
+
+/**
+ * Check rate limit for an identifier and endpoint
+ * Uses fixed window algorithm with database persistence
+ */
+export async function checkRateLimit(
+  identifier: string,
+  endpoint: string,
+  maxRequests: number,
+  windowSeconds: number
+): Promise<RateLimitResult> {
+  const supabaseAdmin = getSupabaseAdmin();
+  const windowStart = new Date(Date.now() - windowSeconds * 1000);
+  
+  try {
+    // Check current rate limit record
+    const { data, error } = await supabaseAdmin
+      .from('rate_limits')
+      .select('request_count, window_start')
+      .eq('identifier', identifier)
+      .eq('endpoint', endpoint)
+      .gte('window_start', windowStart.toISOString())
+      .maybeSingle();
+    
+    if (error) {
+      console.error('Rate limit check error:', error);
+      // Fail open - allow request if rate limiting fails
+      return { 
+        allowed: true, 
+        remaining: maxRequests, 
+        resetAt: new Date(Date.now() + windowSeconds * 1000),
+        retryAfterSeconds: 0
+      };
+    }
+    
+    if (!data) {
+      // No record in current window - allowed
+      return { 
+        allowed: true, 
+        remaining: maxRequests - 1, 
+        resetAt: new Date(Date.now() + windowSeconds * 1000),
+        retryAfterSeconds: 0
+      };
+    }
+    
+    const remaining = Math.max(0, maxRequests - data.request_count);
+    const resetAt = new Date(new Date(data.window_start).getTime() + windowSeconds * 1000);
+    const retryAfterSeconds = Math.ceil((resetAt.getTime() - Date.now()) / 1000);
+    
+    return {
+      allowed: data.request_count < maxRequests,
+      remaining: Math.max(0, remaining - 1),
+      resetAt,
+      retryAfterSeconds: Math.max(0, retryAfterSeconds)
+    };
+  } catch (err) {
+    console.error('Rate limit check exception:', err);
+    // Fail open
+    return { 
+      allowed: true, 
+      remaining: maxRequests, 
+      resetAt: new Date(Date.now() + windowSeconds * 1000),
+      retryAfterSeconds: 0
+    };
+  }
+}
+
+/**
+ * Increment the rate limit counter for an identifier and endpoint
+ * Creates a new record if none exists in current window
+ */
+export async function incrementRateLimit(
+  identifier: string,
+  endpoint: string,
+  windowSeconds: number
+): Promise<void> {
+  const supabaseAdmin = getSupabaseAdmin();
+  const windowStart = new Date(Date.now() - windowSeconds * 1000);
+  
+  try {
+    // First, try to update existing record in current window
+    const { data: existing } = await supabaseAdmin
+      .from('rate_limits')
+      .select('id, request_count, window_start')
+      .eq('identifier', identifier)
+      .eq('endpoint', endpoint)
+      .gte('window_start', windowStart.toISOString())
+      .maybeSingle();
+    
+    if (existing) {
+      // Update existing record
+      await supabaseAdmin
+        .from('rate_limits')
+        .update({ request_count: existing.request_count + 1 })
+        .eq('id', existing.id);
+    } else {
+      // Create new record, using upsert to handle race conditions
+      await supabaseAdmin
+        .from('rate_limits')
+        .upsert({
+          identifier,
+          endpoint,
+          request_count: 1,
+          window_start: new Date().toISOString()
+        }, {
+          onConflict: 'identifier,endpoint'
+        });
+    }
+  } catch (err) {
+    // Log but don't fail the request
+    console.error('Rate limit increment error:', err);
+  }
+}
+
+/**
+ * Create a standardized 429 Too Many Requests response
+ */
+export function createRateLimitResponse(
+  req: Request,
+  retryAfterSeconds: number,
+  endpoint: string
+): Response {
+  return new Response(
+    JSON.stringify({ 
+      error: 'Too many requests. Please try again later.',
+      retryAfter: retryAfterSeconds,
+      endpoint
+    }),
+    { 
+      status: 429, 
+      headers: { 
+        ...getCorsHeaders(req), 
+        'Content-Type': 'application/json',
+        'Retry-After': String(retryAfterSeconds)
+      } 
+    }
+  );
+}
+
+/**
+ * Get client IP address from request headers
+ * Supports various proxy headers
+ */
+export function getClientIP(req: Request): string {
+  // Check common proxy headers
+  const forwardedFor = req.headers.get('x-forwarded-for');
+  if (forwardedFor) {
+    // Take the first IP in the chain
+    return forwardedFor.split(',')[0].trim();
+  }
+  
+  const realIP = req.headers.get('x-real-ip');
+  if (realIP) {
+    return realIP.trim();
+  }
+  
+  const cfConnectingIP = req.headers.get('cf-connecting-ip');
+  if (cfConnectingIP) {
+    return cfConnectingIP.trim();
+  }
+  
+  // Fallback to a generic identifier if no IP found
+  return 'unknown';
+  return new Response(
+    JSON.stringify(data),
+    { 
+      status: statusCode, 
+      headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } 
+    }
+  );
+}
