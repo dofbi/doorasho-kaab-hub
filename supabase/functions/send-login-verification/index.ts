@@ -145,7 +145,7 @@ Deno.serve(async (req: Request) => {
 
     // Send verification email
     const emailResponse = await resend.emails.send({
-      from: "Doorasho Kaab <support@doorashokaab.org>",
+      from: "Doorasho Kaab <support@support.doorashokaab.org>",
       to: [email],
       subject: "Your Doorasho Kaab Login Code",
       html: `
