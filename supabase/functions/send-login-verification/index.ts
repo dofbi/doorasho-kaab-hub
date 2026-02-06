@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { sendEmail } from "../_shared/email.ts";
+import { Resend } from "npm:resend@2.0.0";
 import { 
   getCorsHeaders, 
   handleCorsPreflightRequest, 
@@ -8,6 +8,8 @@ import {
   isValidEmail,
   escapeHtml
 } from "../_shared/security.ts";
+
+const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 
 interface LoginVerificationRequest {
   email: string;
@@ -141,9 +143,10 @@ Deno.serve(async (req: Request) => {
       return createErrorResponse(insertError, "send-login-verification", req, 500);
     }
 
-    // Send verification email via SMTP
-    const emailResult = await sendEmail({
-      to: email,
+    // Send verification email
+    const emailResponse = await resend.emails.send({
+      from: "Doorasho Kaab <support@doorashokaab.org>",
+      to: [email],
       subject: "Your Doorasho Kaab Login Code",
       html: `
         <!DOCTYPE html>
@@ -178,8 +181,8 @@ Deno.serve(async (req: Request) => {
       `,
     });
 
-    if (!emailResult.success) {
-      console.error("Email send error:", emailResult.error);
+    if (emailResponse.error) {
+      console.error("Email send error:", emailResponse.error);
       // Delete the verification code since email failed
       await supabaseAdmin
         .from("login_verification_codes")
@@ -192,6 +195,8 @@ Deno.serve(async (req: Request) => {
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
+
+    console.log("Verification email sent successfully to:", email);
 
     return createSuccessResponse({
       success: true,

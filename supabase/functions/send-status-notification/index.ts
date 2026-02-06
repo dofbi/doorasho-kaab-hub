@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { sendEmail } from "../_shared/email.ts";
+import { Resend } from "https://esm.sh/resend@2.0.0";
 import { 
   getCorsHeaders, 
   handleCorsPreflightRequest, 
@@ -8,6 +8,8 @@ import {
   escapeHtml,
   isValidEmail 
 } from "../_shared/security.ts";
+
+const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 
 interface NotificationRequest {
   reporterEmail: string;
@@ -57,6 +59,8 @@ const handler = async (req: Request): Promise<Response> => {
   const preflightResponse = handleCorsPreflightRequest(req);
   if (preflightResponse) return preflightResponse;
 
+  const corsHeaders = getCorsHeaders(req);
+
   try {
     const { 
       reporterEmail, 
@@ -71,7 +75,7 @@ const handler = async (req: Request): Promise<Response> => {
     if (!reporterEmail || !trackingCode || !newStatus) {
       return new Response(
         JSON.stringify({ error: "Missing required fields" }),
-        { status: 400, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
@@ -79,15 +83,16 @@ const handler = async (req: Request): Promise<Response> => {
     if (!isValidEmail(reporterEmail)) {
       return new Response(
         JSON.stringify({ error: "Invalid email format" }),
-        { status: 400, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
     const statusMessage = getStatusMessage(newStatus, resolution);
     const greeting = reporterName ? `Hello ${escapeHtml(reporterName)}` : "Hello";
 
-    const emailResult = await sendEmail({
-      to: reporterEmail,
+    const emailResponse = await resend.emails.send({
+      from: "Doorasho Kaab <support@doorashokaab.org>",
+      to: [reporterEmail],
       subject: `Update on your report ${escapeHtml(trackingCode)}: ${statusLabels[newStatus] || newStatus}`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
@@ -137,15 +142,7 @@ const handler = async (req: Request): Promise<Response> => {
       `,
     });
 
-    if (!emailResult.success) {
-      console.error("Status notification email failed:", emailResult.error);
-      return new Response(
-        JSON.stringify({ error: "Failed to send notification email" }),
-        { status: 500, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
-      );
-    }
-
-    console.log("Status notification email sent to:", reporterEmail);
+    console.log("Status notification email sent:", emailResponse);
 
     return createSuccessResponse({ success: true, message: "Notification sent successfully" }, req);
   } catch (error: unknown) {
