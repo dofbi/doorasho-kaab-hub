@@ -6,10 +6,18 @@ import {
   handleCorsPreflightRequest,
   createErrorResponse,
   createSuccessResponse,
-  escapeHtml 
+  escapeHtml,
+  checkRateLimit,
+  incrementRateLimit,
+  createRateLimitResponse,
+  getClientIP
 } from "../_shared/security.ts";
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
+
+// Rate limit: 10 requests per 1 minute per IP
+const RATE_LIMIT_MAX_REQUESTS = 10;
+const RATE_LIMIT_WINDOW_SECONDS = 60; // 1 minute
 
 interface NotificationRequest {
   incidentId: string;
@@ -48,6 +56,23 @@ const handler = async (req: Request): Promise<Response> => {
   if (preflightResponse) return preflightResponse;
 
   try {
+    // Rate limiting: check before processing
+    const clientIP = getClientIP(req);
+    const rateLimitResult = await checkRateLimit(
+      clientIP,
+      'notify-admin-new-incident',
+      RATE_LIMIT_MAX_REQUESTS,
+      RATE_LIMIT_WINDOW_SECONDS
+    );
+
+    if (!rateLimitResult.allowed) {
+      console.log(`Rate limit exceeded for notify-admin-new-incident: ${clientIP}`);
+      return createRateLimitResponse(req, rateLimitResult.retryAfterSeconds, 'notify-admin-new-incident');
+    }
+
+    // Increment rate limit counter
+    await incrementRateLimit(clientIP, 'notify-admin-new-incident', RATE_LIMIT_WINDOW_SECONDS);
+
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     
