@@ -127,7 +127,7 @@ const handler = async (req: Request): Promise<Response> => {
     
     try {
       const emailResponse = await resend.emails.send({
-        from: "Doorasho Kaab <support@doorashokaab.org>",
+        from: "Doorasho Kaab <support@support.doorashokaab.org>",
         to: adminEmails,
         subject: `New Incident Report: ${escapeHtml(trackingCode)}`,
         html: `
