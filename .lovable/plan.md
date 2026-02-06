@@ -1,159 +1,35 @@
 
-
-## Switch to SMTP for Email Sending
+## Change Email Sender Domain to support.doorashokaab.org
 
 ### Overview
-Replace the Resend REST API with SMTP for sending emails. This can improve deliverability as SMTP is often handled differently by email servers and may have better success rates than API-based sending.
+Update the email sender address in all edge functions from `support@doorashokaab.org` to use the verified subdomain `support.doorashokaab.org`.
 
-### Current State
-All email-sending edge functions currently use the Resend REST API:
-- `send-login-verification` - Sends OTP codes for 2FA login
-- `verify-login-code` - No email sending
-- `send-password-reset` - Sends password reset links
-- `send-status-notification` - Sends incident status updates to reporters
-- `notify-admin-new-incident` - Notifies admins of new incidents
+### Changes Required
 
-### Solution
-Use **denomailer** (a Deno SMTP client) with Resend's SMTP server. The existing `RESEND_API_KEY` will be reused as the SMTP password.
+The following 4 edge functions need their `from` address updated:
 
-### SMTP Configuration (Resend)
-| Setting | Value |
-|---------|-------|
-| Host | `smtp.resend.com` |
-| Port | `465` (SSL/TLS) |
-| Username | `resend` |
-| Password | `RESEND_API_KEY` (already configured) |
+| File | Current | New |
+|------|---------|-----|
+| `send-login-verification/index.ts` | `support@doorashokaab.org` | `support@support.doorashokaab.org` |
+| `send-password-reset/index.ts` | `support@doorashokaab.org` | `support@support.doorashokaab.org` |
+| `send-status-notification/index.ts` | `support@doorashokaab.org` | `support@support.doorashokaab.org` |
+| `notify-admin-new-incident/index.ts` | `support@doorashokaab.org` | `support@support.doorashokaab.org` |
 
-### Implementation
+### Implementation Steps
 
-#### Step 1: Create Shared Email Utility
-Create a new shared module for SMTP email sending:
+1. Update `supabase/functions/send-login-verification/index.ts`
+   - Change line 148: `from: "Doorasho Kaab <support@support.doorashokaab.org>"`
 
-**File: `supabase/functions/_shared/email.ts`**
+2. Update `supabase/functions/send-password-reset/index.ts`
+   - Change line 101: `from: "Doorasho Kaab <support@support.doorashokaab.org>"`
 
-```typescript
-import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
+3. Update `supabase/functions/send-status-notification/index.ts`
+   - Change line 94: `from: "Doorasho Kaab <support@support.doorashokaab.org>"`
 
-export interface EmailOptions {
-  to: string | string[];
-  subject: string;
-  html: string;
-  from?: string;
-}
+4. Update `supabase/functions/notify-admin-new-incident/index.ts`
+   - Change line 130: `from: "Doorasho Kaab <support@support.doorashokaab.org>"`
 
-export async function sendEmail(options: EmailOptions): Promise<{ success: boolean; error?: string }> {
-  const apiKey = Deno.env.get("RESEND_API_KEY");
-  
-  if (!apiKey) {
-    console.error("RESEND_API_KEY not configured");
-    return { success: false, error: "Email service not configured" };
-  }
+5. Redeploy all 4 edge functions to apply the changes
 
-  const client = new SMTPClient({
-    connection: {
-      hostname: "smtp.resend.com",
-      port: 465,
-      tls: true,
-      auth: {
-        username: "resend",
-        password: apiKey,
-      },
-    },
-  });
-
-  try {
-    const toAddresses = Array.isArray(options.to) ? options.to : [options.to];
-    
-    await client.send({
-      from: options.from || "Doorasho Kaab <support@doorashokaab.org>",
-      to: toAddresses,
-      subject: options.subject,
-      html: options.html,
-    });
-
-    await client.close();
-    
-    return { success: true };
-  } catch (error) {
-    console.error("SMTP email error:", error);
-    await client.close();
-    return { 
-      success: false, 
-      error: error instanceof Error ? error.message : "Failed to send email" 
-    };
-  }
-}
-```
-
-#### Step 2: Update Edge Functions
-
-**Changes to each function:**
-
-1. **`send-login-verification/index.ts`**
-   - Replace `import { Resend }` with `import { sendEmail }` from shared module
-   - Replace `resend.emails.send()` with `sendEmail()`
-
-2. **`send-password-reset/index.ts`**
-   - Same pattern as above
-
-3. **`send-status-notification/index.ts`**
-   - Same pattern as above
-
-4. **`notify-admin-new-incident/index.ts`**
-   - Same pattern as above
-
-#### Example: Updated `send-login-verification/index.ts`
-
-```typescript
-import { createClient } from "npm:@supabase/supabase-js@2";
-import { sendEmail } from "../_shared/email.ts";
-import { 
-  getCorsHeaders, 
-  handleCorsPreflightRequest, 
-  createErrorResponse, 
-  createSuccessResponse,
-  isValidEmail,
-  escapeHtml
-} from "../_shared/security.ts";
-
-// ... rest of the code remains similar ...
-
-// Replace the Resend API call:
-const emailResult = await sendEmail({
-  to: email,
-  subject: "Your Doorasho Kaab Login Code",
-  html: `<!-- HTML content -->`,
-});
-
-if (!emailResult.success) {
-  console.error("Email send error:", emailResult.error);
-  // ... error handling
-}
-```
-
-### Files to Create/Modify
-
-| File | Action |
-|------|--------|
-| `supabase/functions/_shared/email.ts` | Create new |
-| `supabase/functions/send-login-verification/index.ts` | Modify |
-| `supabase/functions/send-password-reset/index.ts` | Modify |
-| `supabase/functions/send-status-notification/index.ts` | Modify |
-| `supabase/functions/notify-admin-new-incident/index.ts` | Modify |
-
-### Benefits of SMTP over REST API
-- **Better deliverability**: SMTP connections are often treated more favorably by receiving mail servers
-- **Connection reuse**: Can send multiple emails over a single connection (for batch sends)
-- **More control**: Direct SMTP gives more control over the email sending process
-- **Fallback options**: Easier to switch SMTP providers if needed (just change host/credentials)
-
-### No New Secrets Required
-The existing `RESEND_API_KEY` secret will be reused as the SMTP password, so no configuration changes are needed in Supabase.
-
-### Testing
-After deployment:
-1. Go to `/admin/login`
-2. Enter valid credentials
-3. Verify that the OTP email is received
-4. Complete the login flow to confirm everything works
-
+### Prerequisites
+Make sure the subdomain `support.doorashokaab.org` is verified in your Resend dashboard at https://resend.com/domains with the correct DNS records (SPF, DKIM, DMARC).
