@@ -1,95 +1,121 @@
 
-## Trust Device Feature for Email Verification
+## Rate Limiting Protection for Edge Functions
 
 ### Overview
-Add a "Trust this device" option during login verification that allows users to skip the email verification code for 30 days on recognized devices. This improves user experience while maintaining security.
+Add rate limiting to protect vulnerable edge functions from abuse scenarios like DoS attacks, resource exhaustion, and automated attacks. This will be implemented using a database-backed approach for persistent rate limiting across serverless invocations.
 
-### How It Works
-1. After entering the verification code, users can check "Trust this device for 30 days"
-2. A unique device token is generated and stored in the database linked to the user
-3. On subsequent logins from the same device, the system checks for a valid trusted device token
-4. If found and not expired, the user skips email verification and logs in directly
+### Current State Analysis
 
-### Changes Required
+| Function | Current Protection | Risk Level |
+|----------|-------------------|------------|
+| `send-password-reset` | None | **High** - Can spam emails, enumerate users |
+| `get-evidence-url` | None | **Medium** - Can enumerate tracking codes |
+| `send-login-verification` | ✅ 1 code/minute per email | Protected |
+| `verify-login-code` | ✅ 5 attempts/code, 15 attempts/15min | Protected |
+| `notify-admin-new-incident` | None | **Low** - Called after incident creation |
 
-#### 1. Database - New Table
-Create a `trusted_devices` table to store device trust tokens:
+### Implementation Approach
+
+Create a centralized rate limiting system using a database table to track request counts per IP address and/or identifier.
+
+#### 1. Database Table for Rate Limiting
+
+Create a `rate_limits` table to store rate limit records:
 
 | Column | Type | Description |
 |--------|------|-------------|
 | id | uuid | Primary key |
-| user_id | uuid | Foreign key to auth.users |
-| device_token_hash | text | SHA-256 hash of the device token |
-| device_name | text | Browser/device identifier |
-| ip_address | text | IP address when trusted |
-| trusted_at | timestamptz | When device was trusted |
-| expires_at | timestamptz | When trust expires (30 days) |
-| last_used_at | timestamptz | Last login using this token |
+| identifier | text | IP address or email |
+| endpoint | text | Edge function name |
+| request_count | integer | Number of requests |
+| window_start | timestamptz | Start of current window |
+| created_at | timestamptz | Record creation time |
 
-#### 2. Frontend - Login Page Updates
-- Add a checkbox "Trust this device for 30 days" on the verification step
-- Store device token in localStorage after successful verification with trust enabled
-- Send device token with credentials on login to check for trusted device
-- Show option to manage trusted devices (future enhancement)
+Unique constraint on (identifier, endpoint) to ensure one record per identifier per endpoint.
 
-#### 3. Edge Function - send-login-verification
-- Accept optional `deviceToken` parameter
-- Check if device token exists and is valid for this user
-- If valid trusted device: skip email verification, return session directly
-- If not valid: proceed with normal verification flow
+#### 2. Shared Rate Limiting Utilities
 
-#### 4. Edge Function - verify-login-code
-- Accept optional `trustDevice` boolean parameter
-- If trustDevice is true after successful verification:
-  - Generate a secure random device token
-  - Hash and store in `trusted_devices` table
-  - Return the plain token to the client for localStorage storage
+Add functions to `_shared/security.ts`:
 
-### Security Considerations
-- Device tokens are cryptographically random (256-bit)
-- Only the hash is stored in the database (like passwords)
-- Tokens expire after 30 days
-- Users can revoke trusted devices (future admin panel feature)
-- IP address logged for audit purposes
-- Limit of 10 trusted devices per user
+- `checkRateLimit(identifier, endpoint, maxRequests, windowSeconds)` - Check if rate limit exceeded
+- `incrementRateLimit(identifier, endpoint, windowSeconds)` - Increment counter
+- `createRateLimitResponse()` - Return standardized 429 response
 
-### Technical Details
+#### 3. Rate Limit Configuration
 
-**Device Token Format:**
-- 32-byte random value, base64 encoded
-- Stored in localStorage as `dk_trusted_device`
-
-**Token Validation Flow:**
-```text
-Login Request
-     │
-     ▼
-Check deviceToken in request
-     │
-     ├─ Token exists ──▶ Validate against trusted_devices
-     │                          │
-     │                    ├─ Valid ──▶ Complete login (skip 2FA)
-     │                    │
-     │                    └─ Invalid ──▶ Proceed with 2FA
-     │
-     └─ No token ──▶ Proceed with 2FA
-```
+| Endpoint | Limit | Window | Identifier |
+|----------|-------|--------|------------|
+| `send-password-reset` | 5 requests | 15 minutes | IP + Email |
+| `get-evidence-url` | 30 requests | 5 minutes | IP address |
+| `notify-admin-new-incident` | 10 requests | 1 minute | IP address |
 
 ### Files to Create/Modify
 
 | File | Action |
 |------|--------|
-| Database migration | Create `trusted_devices` table with RLS |
-| `send-login-verification/index.ts` | Add trusted device check |
-| `verify-login-code/index.ts` | Add device trust creation |
-| `src/pages/admin/Login.tsx` | Add trust checkbox and token handling |
+| Database migration | Create `rate_limits` table with cleanup function |
+| `_shared/security.ts` | Add rate limiting utility functions |
+| `send-password-reset/index.ts` | Add rate limit check at entry |
+| `get-evidence-url/index.ts` | Add rate limit check at entry |
+| `notify-admin-new-incident/index.ts` | Add rate limit check at entry |
+
+### Technical Details
+
+**Rate Limiting Algorithm: Fixed Window**
+- Simple and efficient for our use case
+- Records are keyed by (identifier, endpoint)
+- Counter resets when window expires
+- Automatic cleanup of old records via scheduled function
+
+**Identifier Strategy:**
+- For password reset: Use both IP and email (combined key prevents both IP flooding and email targeting)
+- For evidence URL: Use IP address (prevents tracking code enumeration)
+- For notifications: Use IP address (prevents spam from single source)
+
+**Response Behavior:**
+- Return HTTP 429 with `Retry-After` header
+- Include time remaining until reset in response body
+- Use standardized response format from security utilities
+
+### Database Migration SQL
+
+```sql
+-- Rate limiting table
+CREATE TABLE public.rate_limits (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  identifier TEXT NOT NULL,
+  endpoint TEXT NOT NULL,
+  request_count INTEGER NOT NULL DEFAULT 1,
+  window_start TIMESTAMPTZ NOT NULL DEFAULT now(),
+  created_at TIMESTAMPTZ DEFAULT now(),
+  CONSTRAINT rate_limits_unique UNIQUE (identifier, endpoint)
+);
+
+-- Index for faster lookups
+CREATE INDEX idx_rate_limits_lookup ON public.rate_limits (identifier, endpoint, window_start);
+
+-- Cleanup function for old records
+CREATE OR REPLACE FUNCTION cleanup_old_rate_limits()
+RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path TO 'public'
+AS $$ DELETE FROM rate_limits WHERE window_start < now() - interval '1 hour'; $$;
+
+-- RLS - service role only (no public access)
+ALTER TABLE public.rate_limits ENABLE ROW LEVEL SECURITY;
+```
 
 ### Implementation Steps
 
-1. Create database migration for `trusted_devices` table
-2. Update `send-login-verification` edge function to check for trusted devices
-3. Update `verify-login-code` edge function to create trusted device records
-4. Update Login.tsx to add "Trust this device" checkbox
-5. Add localStorage handling for device tokens
-6. Deploy edge functions and test the flow
+1. **Create database migration** for `rate_limits` table with cleanup function and RLS
+2. **Update `_shared/security.ts`** with rate limiting helper functions
+3. **Update `send-password-reset/index.ts`** to check rate limit before processing
+4. **Update `get-evidence-url/index.ts`** to check rate limit before processing  
+5. **Update `notify-admin-new-incident/index.ts`** to check rate limit before processing
+6. **Deploy all edge functions** and test rate limiting behavior
 
+### Security Benefits
+
+- Prevents email spam through password reset endpoint
+- Blocks tracking code enumeration attacks on evidence endpoint
+- Limits notification flooding
+- Minimal performance overhead (single DB query per request)
+- Graceful degradation if rate limiting fails (allows request through)
