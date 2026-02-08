@@ -336,11 +336,4 @@ export function getClientIP(req: Request): string {
   
   // Fallback to a generic identifier if no IP found
   return 'unknown';
-  return new Response(
-    JSON.stringify(data),
-    { 
-      status: statusCode, 
-      headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } 
-    }
-  );
 }
