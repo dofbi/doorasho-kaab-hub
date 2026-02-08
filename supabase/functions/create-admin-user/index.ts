@@ -320,7 +320,7 @@ const handler = async (req: Request): Promise<Response> => {
     try {
       const emailHtml = generateWelcomeEmailHtml(fullName, email, password, role);
       const { error: emailError } = await resend.emails.send({
-        from: "Doorasho Kaab <support@support.doorashokaab.org>",
+        from: "Doorasho Kaab <noreply@doorashokaab.org>",
         to: [email],
         subject: "Welcome to Doorasho Kaab Admin Portal - Your Login Credentials",
         html: emailHtml,
