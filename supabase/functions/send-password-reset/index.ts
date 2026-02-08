@@ -124,7 +124,7 @@ const handler = async (req: Request): Promise<Response> => {
     
     // Send password reset email
     const emailResponse = await resend.emails.send({
-      from: "Doorasho Kaab <support@support.doorashokaab.org>",
+      from: "Doorasho Kaab <noreply@doorashokaab.org>",
       to: [email],
       subject: "Reset your password",
       html: `

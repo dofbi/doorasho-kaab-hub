@@ -91,7 +91,7 @@ const handler = async (req: Request): Promise<Response> => {
     const greeting = reporterName ? `Hello ${escapeHtml(reporterName)}` : "Hello";
 
     const emailResponse = await resend.emails.send({
-      from: "Doorasho Kaab <support@support.doorashokaab.org>",
+      from: "Doorasho Kaab <noreply@doorashokaab.org>",
       to: [reporterEmail],
       subject: `Update on your report ${escapeHtml(trackingCode)}: ${statusLabels[newStatus] || newStatus}`,
       html: `
