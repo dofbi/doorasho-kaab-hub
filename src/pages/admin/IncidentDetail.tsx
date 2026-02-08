@@ -51,6 +51,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { format } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIncidentFormResponses } from "@/hooks/useIncidentForm";
+import { 
+  fetchIncidentByIdForRole, 
+  useCanViewReporterPII, 
+  type IncidentWithOptionalPII 
+} from "@/hooks/useIncidents";
 import type { Database } from "@/integrations/supabase/types";
 
 type Incident = Database["public"]["Tables"]["incidents"]["Row"];
@@ -108,9 +113,10 @@ export default function AdminIncidentDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { user, isAdmin, isModerator, isViewer, isSupervision } = useAuth();
+  const { user, userRole, isAdmin, isModerator, isViewer, isSupervision } = useAuth();
+  const canViewReporterPII = useCanViewReporterPII();
 
-  const [incident, setIncident] = useState<Incident | null>(null);
+  const [incident, setIncident] = useState<IncidentWithOptionalPII | null>(null);
   const [notes, setNotes] = useState<IncidentNote[]>([]);
   const [evidenceFiles, setEvidenceFiles] = useState<EvidenceFile[]>([]);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
@@ -144,12 +150,8 @@ export default function AdminIncidentDetail() {
       if (!id) return;
 
       try {
-        // Fetch incident
-        const { data: incidentData, error: incidentError } = await supabase
-          .from("incidents")
-          .select("*")
-          .eq("id", id)
-          .maybeSingle();
+        // Use role-based fetch to protect reporter PII
+        const { data: incidentData, error: incidentError } = await fetchIncidentByIdForRole(id, userRole);
 
         if (incidentError) throw incidentError;
         if (!incidentData) {
@@ -274,7 +276,7 @@ export default function AdminIncidentDetail() {
     };
 
     fetchIncident();
-  }, [id, navigate, toast, isAdmin, isModerator, user]);
+  }, [id, navigate, toast, isAdmin, isModerator, user, userRole]);
 
   const sendStatusNotification = async (
     oldStatus: IncidentStatus,
@@ -780,9 +782,9 @@ export default function AdminIncidentDetail() {
       `;
     }
     
-    // Reporter info HTML
+    // Reporter info HTML - Only include for roles that can view PII
     let reporterHtml = "";
-    if (!incident.is_anonymous) {
+    if (canViewReporterPII && !incident.is_anonymous) {
       const reporterFields = [];
       if (incident.reporter_name) reporterFields.push(`<p><strong>Name:</strong> ${incident.reporter_name}</p>`);
       if (incident.reporter_phone) reporterFields.push(`<p><strong>Phone:</strong> ${incident.reporter_phone}</p>`);
@@ -796,11 +798,18 @@ export default function AdminIncidentDetail() {
           </div>
         `;
       }
-    } else {
+    } else if (incident.is_anonymous) {
       reporterHtml = `
         <div class="section">
           <h2>Reporter Information</h2>
           <p><em>Anonymous submission</em></p>
+        </div>
+      `;
+    } else if (!canViewReporterPII) {
+      reporterHtml = `
+        <div class="section">
+          <h2>Reporter Information</h2>
+          <p><em>Access restricted</em></p>
         </div>
       `;
     }
@@ -1229,8 +1238,8 @@ export default function AdminIncidentDetail() {
               </div>
             </div>
 
-            {/* Reporter Info */}
-            {!incident.is_anonymous && (
+            {/* Reporter Info - Only show for roles that can view PII */}
+            {canViewReporterPII && !incident.is_anonymous && (
               <div className="card-elevated p-6">
                 <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
                   <User className="h-5 w-5 text-primary" />
@@ -1256,6 +1265,17 @@ export default function AdminIncidentDetail() {
                     </div>
                   )}
                 </div>
+              </div>
+            )}
+            
+            {/* Anonymous indicator for viewers/supervision */}
+            {!canViewReporterPII && incident.is_anonymous && (
+              <div className="card-elevated p-6">
+                <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
+                  <User className="h-5 w-5 text-primary" />
+                  Reporter Information
+                </h2>
+                <p className="text-sm text-muted-foreground italic">Anonymous submission</p>
               </div>
             )}
 
