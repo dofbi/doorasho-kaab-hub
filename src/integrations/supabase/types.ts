@@ -54,6 +54,13 @@ export type Database = {
             referencedRelation: "incidents_public"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "activity_logs_incident_id_fkey"
+            columns: ["incident_id"]
+            isOneToOne: false
+            referencedRelation: "incidents_restricted"
+            referencedColumns: ["id"]
+          },
         ]
       }
       admin_invitations: {
@@ -66,6 +73,7 @@ export type Database = {
           invited_by: string
           role: Database["public"]["Enums"]["app_role"]
           token: string
+          token_hash: string | null
         }
         Insert: {
           accepted_at?: string | null
@@ -76,6 +84,7 @@ export type Database = {
           invited_by: string
           role?: Database["public"]["Enums"]["app_role"]
           token: string
+          token_hash?: string | null
         }
         Update: {
           accepted_at?: string | null
@@ -86,6 +95,7 @@ export type Database = {
           invited_by?: string
           role?: Database["public"]["Enums"]["app_role"]
           token?: string
+          token_hash?: string | null
         }
         Relationships: []
       }
@@ -133,6 +143,13 @@ export type Database = {
             columns: ["incident_id"]
             isOneToOne: false
             referencedRelation: "incidents_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admin_notifications_incident_id_fkey"
+            columns: ["incident_id"]
+            isOneToOne: false
+            referencedRelation: "incidents_restricted"
             referencedColumns: ["id"]
           },
         ]
@@ -465,6 +482,13 @@ export type Database = {
             referencedRelation: "incidents_public"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "incident_form_responses_incident_id_fkey"
+            columns: ["incident_id"]
+            isOneToOne: false
+            referencedRelation: "incidents_restricted"
+            referencedColumns: ["id"]
+          },
         ]
       }
       incident_notes: {
@@ -505,6 +529,13 @@ export type Database = {
             columns: ["incident_id"]
             isOneToOne: false
             referencedRelation: "incidents_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incident_notes_incident_id_fkey"
+            columns: ["incident_id"]
+            isOneToOne: false
+            referencedRelation: "incidents_restricted"
             referencedColumns: ["id"]
           },
         ]
@@ -980,6 +1011,13 @@ export type Database = {
             referencedRelation: "incidents_public"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "status_history_incident_id_fkey"
+            columns: ["incident_id"]
+            isOneToOne: false
+            referencedRelation: "incidents_restricted"
+            referencedColumns: ["id"]
+          },
         ]
       }
       tags: {
@@ -1170,6 +1208,90 @@ export type Database = {
         }
         Relationships: []
       }
+      incidents_restricted: {
+        Row: {
+          admin_region: string | null
+          assigned_to: string | null
+          city: string | null
+          created_at: string | null
+          description: string | null
+          district: string | null
+          evidence_files: string[] | null
+          id: string | null
+          incident_date: string | null
+          incident_time: string | null
+          incident_type: Database["public"]["Enums"]["incident_type"] | null
+          is_anonymous: boolean | null
+          latitude: number | null
+          location: string | null
+          longitude: number | null
+          pending_status: Database["public"]["Enums"]["incident_status"] | null
+          pending_status_requested_at: string | null
+          pending_status_requested_by: string | null
+          priority: string | null
+          region: string | null
+          resolution: string | null
+          status: Database["public"]["Enums"]["incident_status"] | null
+          title: string | null
+          tracking_code: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          admin_region?: string | null
+          assigned_to?: string | null
+          city?: string | null
+          created_at?: string | null
+          description?: string | null
+          district?: string | null
+          evidence_files?: string[] | null
+          id?: string | null
+          incident_date?: string | null
+          incident_time?: string | null
+          incident_type?: Database["public"]["Enums"]["incident_type"] | null
+          is_anonymous?: boolean | null
+          latitude?: number | null
+          location?: string | null
+          longitude?: number | null
+          pending_status?: Database["public"]["Enums"]["incident_status"] | null
+          pending_status_requested_at?: string | null
+          pending_status_requested_by?: string | null
+          priority?: string | null
+          region?: string | null
+          resolution?: string | null
+          status?: Database["public"]["Enums"]["incident_status"] | null
+          title?: string | null
+          tracking_code?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          admin_region?: string | null
+          assigned_to?: string | null
+          city?: string | null
+          created_at?: string | null
+          description?: string | null
+          district?: string | null
+          evidence_files?: string[] | null
+          id?: string | null
+          incident_date?: string | null
+          incident_time?: string | null
+          incident_type?: Database["public"]["Enums"]["incident_type"] | null
+          is_anonymous?: boolean | null
+          latitude?: number | null
+          location?: string | null
+          longitude?: number | null
+          pending_status?: Database["public"]["Enums"]["incident_status"] | null
+          pending_status_requested_at?: string | null
+          pending_status_requested_by?: string | null
+          priority?: string | null
+          region?: string | null
+          resolution?: string | null
+          status?: Database["public"]["Enums"]["incident_status"] | null
+          title?: string | null
+          tracking_code?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       profiles_public: {
         Row: {
           avatar_url: string | null
@@ -1213,9 +1335,11 @@ export type Database = {
       }
     }
     Functions: {
+      can_view_reporter_pii: { Args: never; Returns: boolean }
       cleanup_expired_verification_codes: { Args: never; Returns: undefined }
       cleanup_old_rate_limits: { Args: never; Returns: undefined }
       generate_tracking_code: { Args: never; Returns: string }
+      get_incident_for_user: { Args: { incident_id: string }; Returns: Json }
       get_user_role: {
         Args: { _user_id: string }
         Returns: Database["public"]["Enums"]["app_role"]
@@ -1227,6 +1351,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      hash_token: { Args: { token: string }; Returns: string }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       is_admin_user: { Args: { _user_id: string }; Returns: boolean }
       is_moderator: { Args: { _user_id: string }; Returns: boolean }

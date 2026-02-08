@@ -52,6 +52,11 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import type { Database } from "@/integrations/supabase/types";
+import { 
+  fetchIncidentsForRole, 
+  useCanViewReporterPII,
+  type IncidentWithOptionalPII 
+} from "@/hooks/useIncidents";
 
 // Lazy load the map component for better performance
 const IncidentMap = lazy(() => import("@/components/admin/IncidentMap").then(m => ({ default: m.IncidentMap })));
@@ -109,7 +114,8 @@ const ITEMS_PER_PAGE_OPTIONS = [10, 25, 50, 100];
 
 export default function AdminIncidents() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [incidents, setIncidents] = useState<Incident[]>([]);
+  const [incidents, setIncidents] = useState<IncidentWithOptionalPII[]>([]);
+  const canViewReporterPII = useCanViewReporterPII();
   const [isLoading, setIsLoading] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
   const [searchQuery, setSearchQuery] = useState(searchParams.get("search") || "");
@@ -138,52 +144,54 @@ export default function AdminIncidents() {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const { toast } = useToast();
-  const { user, isAdmin, isViewer, isSupervision } = useAuth();
+  const { user, userRole, isAdmin, isViewer, isSupervision } = useAuth();
   const canDelete = isAdmin; // Only admins can delete incidents
 
   useEffect(() => {
-    const fetchIncidents = async () => {
+    const loadIncidents = async () => {
       setIsLoading(true);
       try {
-        let query = supabase
-          .from("incidents")
-          .select("*")
-          .order("created_at", { ascending: false });
-
-        if (statusFilter !== "all") {
-          query = query.eq("status", statusFilter as IncidentStatus);
-        }
-
-        if (typeFilter !== "all") {
-          query = query.eq("incident_type", typeFilter as IncidentType);
-        }
-
-        if (priorityFilter !== "all") {
-          query = query.eq("priority", priorityFilter);
-        }
-
-        if (regionFilter !== "all") {
-          query = query.eq("region", regionFilter);
-        }
-
-        if (dateFrom) {
-          query = query.gte("created_at", startOfDay(dateFrom).toISOString());
-        }
-
-        if (dateTo) {
-          query = query.lte("created_at", endOfDay(dateTo).toISOString());
-        }
-
-        if (myAssignedOnly && user) {
-          query = query.eq("assigned_to", user.id);
-        }
-
-        const { data, error } = await query;
-
+        // Use role-based fetch to protect reporter PII
+        const { data, error } = await fetchIncidentsForRole(userRole);
+        
         if (error) throw error;
+        
+        let filtered = data || [];
+        
+        // Apply filters client-side
+        if (statusFilter !== "all") {
+          filtered = filtered.filter(inc => inc.status === statusFilter);
+        }
+        
+        if (typeFilter !== "all") {
+          filtered = filtered.filter(inc => inc.incident_type === typeFilter);
+        }
+        
+        if (priorityFilter !== "all") {
+          filtered = filtered.filter(inc => inc.priority === priorityFilter);
+        }
+        
+        if (regionFilter !== "all") {
+          filtered = filtered.filter(inc => inc.region === regionFilter);
+        }
+        
+        if (dateFrom) {
+          filtered = filtered.filter(inc => 
+            new Date(inc.created_at) >= startOfDay(dateFrom)
+          );
+        }
+        
+        if (dateTo) {
+          filtered = filtered.filter(inc => 
+            new Date(inc.created_at) <= endOfDay(dateTo)
+          );
+        }
+        
+        if (myAssignedOnly && user) {
+          filtered = filtered.filter(inc => inc.assigned_to === user.id);
+        }
 
         // Client-side search filter
-        let filtered = data || [];
         if (searchQuery.trim()) {
           const q = searchQuery.toLowerCase();
           filtered = filtered.filter(
@@ -196,7 +204,6 @@ export default function AdminIncidents() {
         }
 
         setIncidents(filtered);
-        // Reset to page 1 if filters change (but not on initial load)
       } catch (err) {
         console.error("Error fetching incidents:", err);
       } finally {
@@ -204,8 +211,8 @@ export default function AdminIncidents() {
       }
     };
 
-    fetchIncidents();
-  }, [statusFilter, typeFilter, priorityFilter, regionFilter, searchQuery, dateFrom, dateTo, myAssignedOnly, user]);
+    loadIncidents();
+  }, [statusFilter, typeFilter, priorityFilter, regionFilter, searchQuery, dateFrom, dateTo, myAssignedOnly, user, userRole]);
 
   // Reset to page 1 when filters change
   useEffect(() => {
@@ -442,45 +449,79 @@ export default function AdminIncidents() {
 
     setIsExporting(true);
     try {
-      const headers = [
-        "Tracking Code",
-        "Title",
-        "Status",
-        "Type",
-        "Priority",
-        "Region",
-        "Location",
-        "Description",
-        "Incident Date",
-        "Incident Time",
-        "Reporter Name",
-        "Reporter Email",
-        "Reporter Phone",
-        "Anonymous",
-        "Resolution",
-        "Created At",
-        "Updated At",
-      ];
+      // Only include reporter PII columns for roles that can view them
+      const headers = canViewReporterPII
+        ? [
+            "Tracking Code",
+            "Title",
+            "Status",
+            "Type",
+            "Priority",
+            "Region",
+            "Location",
+            "Description",
+            "Incident Date",
+            "Incident Time",
+            "Reporter Name",
+            "Reporter Email",
+            "Reporter Phone",
+            "Anonymous",
+            "Resolution",
+            "Created At",
+            "Updated At",
+          ]
+        : [
+            "Tracking Code",
+            "Title",
+            "Status",
+            "Type",
+            "Priority",
+            "Region",
+            "Location",
+            "Description",
+            "Incident Date",
+            "Incident Time",
+            "Anonymous",
+            "Resolution",
+            "Created At",
+            "Updated At",
+          ];
 
-      const rows = incidents.map((inc) => [
-        escapeCSVField(inc.tracking_code),
-        escapeCSVField(inc.title),
-        escapeCSVField(statusConfig[inc.status]?.label || inc.status),
-        escapeCSVField(incidentTypeLabels[inc.incident_type] || inc.incident_type),
-        escapeCSVField(inc.priority),
-        escapeCSVField(inc.region?.replace("_", " ")),
-        escapeCSVField(inc.location),
-        escapeCSVField(inc.description),
-        escapeCSVField(inc.incident_date),
-        escapeCSVField(inc.incident_time),
-        escapeCSVField(inc.is_anonymous ? "Anonymous" : inc.reporter_name),
-        escapeCSVField(inc.is_anonymous ? "" : inc.reporter_email),
-        escapeCSVField(inc.is_anonymous ? "" : inc.reporter_phone),
-        escapeCSVField(inc.is_anonymous ? "Yes" : "No"),
-        escapeCSVField(inc.resolution),
-        escapeCSVField(format(new Date(inc.created_at), "yyyy-MM-dd HH:mm:ss")),
-        escapeCSVField(format(new Date(inc.updated_at), "yyyy-MM-dd HH:mm:ss")),
-      ]);
+      const rows = incidents.map((inc) => {
+        const baseFields = [
+          escapeCSVField(inc.tracking_code),
+          escapeCSVField(inc.title),
+          escapeCSVField(statusConfig[inc.status]?.label || inc.status),
+          escapeCSVField(incidentTypeLabels[inc.incident_type] || inc.incident_type),
+          escapeCSVField(inc.priority),
+          escapeCSVField(inc.region?.replace("_", " ")),
+          escapeCSVField(inc.location),
+          escapeCSVField(inc.description),
+          escapeCSVField(inc.incident_date),
+          escapeCSVField(inc.incident_time),
+        ];
+        
+        if (canViewReporterPII) {
+          return [
+            ...baseFields,
+            escapeCSVField(inc.is_anonymous ? "Anonymous" : inc.reporter_name),
+            escapeCSVField(inc.is_anonymous ? "" : inc.reporter_email),
+            escapeCSVField(inc.is_anonymous ? "" : inc.reporter_phone),
+            escapeCSVField(inc.is_anonymous ? "Yes" : "No"),
+            escapeCSVField(inc.resolution),
+            escapeCSVField(format(new Date(inc.created_at), "yyyy-MM-dd HH:mm:ss")),
+            escapeCSVField(format(new Date(inc.updated_at), "yyyy-MM-dd HH:mm:ss")),
+          ];
+        } else {
+          return [
+            ...baseFields,
+            escapeCSVField(inc.is_anonymous ? "Yes" : "No"),
+            escapeCSVField(inc.resolution),
+            escapeCSVField(format(new Date(inc.created_at), "yyyy-MM-dd HH:mm:ss")),
+            escapeCSVField(format(new Date(inc.updated_at), "yyyy-MM-dd HH:mm:ss")),
+          ];
+        }
+      });
 
       const csvContent = [headers.join(","), ...rows.map((row) => row.join(","))].join("\n");
       const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
