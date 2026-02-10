@@ -379,6 +379,178 @@ function FooterSettingsTab() {
 
       <Card>
         <CardHeader>
+          <CardTitle>Quick Links</CardTitle>
+          <CardDescription>Links shown in the "Quick Links" column of the footer</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {(footerSettings.quick_links || []).map((link, index) => (
+            <div key={link.key} className="flex items-center gap-3 p-3 border rounded-lg">
+              <GripVertical className="h-5 w-5 text-muted-foreground" />
+              <div className="flex-1 grid grid-cols-4 gap-3">
+                <Input
+                  value={link.label}
+                  onChange={(e) => {
+                    const newLinks = [...(footerSettings.quick_links || [])];
+                    newLinks[index] = { ...newLinks[index], label: e.target.value };
+                    setFooterSettings({ ...footerSettings, quick_links: newLinks });
+                  }}
+                  placeholder="Label"
+                />
+                <Input
+                  value={link.label_so}
+                  onChange={(e) => {
+                    const newLinks = [...(footerSettings.quick_links || [])];
+                    newLinks[index] = { ...newLinks[index], label_so: e.target.value };
+                    setFooterSettings({ ...footerSettings, quick_links: newLinks });
+                  }}
+                  placeholder="Label (Somali)"
+                />
+                <Input
+                  value={link.href}
+                  onChange={(e) => {
+                    const newLinks = [...(footerSettings.quick_links || [])];
+                    newLinks[index] = { ...newLinks[index], href: e.target.value };
+                    setFooterSettings({ ...footerSettings, quick_links: newLinks });
+                  }}
+                  placeholder="/path"
+                />
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => {
+                      const newLinks = [...(footerSettings.quick_links || [])];
+                      newLinks[index] = { ...newLinks[index], visible: !newLinks[index].visible };
+                      setFooterSettings({ ...footerSettings, quick_links: newLinks });
+                    }}
+                  >
+                    {link.visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => {
+                      const newLinks = (footerSettings.quick_links || []).filter((_, i) => i !== index);
+                      setFooterSettings({ ...footerSettings, quick_links: newLinks });
+                    }}
+                  >
+                    <Trash2 className="h-4 w-4 text-destructive" />
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ))}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              const newLink: NavLink = {
+                key: `quick-${Date.now()}`,
+                label: "New Link",
+                label_so: "",
+                href: "/",
+                visible: true,
+                sort_order: (footerSettings.quick_links || []).length,
+              };
+              setFooterSettings({ ...footerSettings, quick_links: [...(footerSettings.quick_links || []), newLink] });
+            }}
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            Add Quick Link
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Resource Links</CardTitle>
+          <CardDescription>Links shown in the "Resources" column of the footer</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {(footerSettings.resource_links || []).map((link, index) => (
+            <div key={link.key} className="flex items-center gap-3 p-3 border rounded-lg">
+              <GripVertical className="h-5 w-5 text-muted-foreground" />
+              <div className="flex-1 grid grid-cols-4 gap-3">
+                <Input
+                  value={link.label}
+                  onChange={(e) => {
+                    const newLinks = [...(footerSettings.resource_links || [])];
+                    newLinks[index] = { ...newLinks[index], label: e.target.value };
+                    setFooterSettings({ ...footerSettings, resource_links: newLinks });
+                  }}
+                  placeholder="Label"
+                />
+                <Input
+                  value={link.label_so}
+                  onChange={(e) => {
+                    const newLinks = [...(footerSettings.resource_links || [])];
+                    newLinks[index] = { ...newLinks[index], label_so: e.target.value };
+                    setFooterSettings({ ...footerSettings, resource_links: newLinks });
+                  }}
+                  placeholder="Label (Somali)"
+                />
+                <Input
+                  value={link.href}
+                  onChange={(e) => {
+                    const newLinks = [...(footerSettings.resource_links || [])];
+                    newLinks[index] = { ...newLinks[index], href: e.target.value };
+                    setFooterSettings({ ...footerSettings, resource_links: newLinks });
+                  }}
+                  placeholder="/path"
+                />
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => {
+                      const newLinks = [...(footerSettings.resource_links || [])];
+                      newLinks[index] = { ...newLinks[index], visible: !newLinks[index].visible };
+                      setFooterSettings({ ...footerSettings, resource_links: newLinks });
+                    }}
+                  >
+                    {link.visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => {
+                      const newLinks = (footerSettings.resource_links || []).filter((_, i) => i !== index);
+                      setFooterSettings({ ...footerSettings, resource_links: newLinks });
+                    }}
+                  >
+                    <Trash2 className="h-4 w-4 text-destructive" />
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ))}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              const newLink: NavLink = {
+                key: `resource-${Date.now()}`,
+                label: "New Link",
+                label_so: "",
+                href: "/",
+                visible: true,
+                sort_order: (footerSettings.resource_links || []).length,
+              };
+              setFooterSettings({ ...footerSettings, resource_links: [...(footerSettings.resource_links || []), newLink] });
+            }}
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            Add Resource Link
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>Copyright</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
