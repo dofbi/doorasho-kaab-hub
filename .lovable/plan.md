@@ -1,30 +1,18 @@
 
-## Rate Limiting Protection for Edge Functions
 
-### Status: ✅ IMPLEMENTED
+## Fix: Dialog Forms Too Tall for Screens
 
-Rate limiting has been successfully implemented for the following edge functions:
+### Problem
+The `DialogContent` component in `src/components/ui/dialog.tsx` lacks a maximum height constraint. Dialogs with many form fields (like the "Add Team Member" dialog on the Users page with 6+ fields) overflow the viewport on smaller screens, making buttons unreachable.
 
-| Endpoint | Limit | Window | Identifier | Status |
-|----------|-------|--------|------------|--------|
-| `send-password-reset` | 5 requests | 15 minutes | IP + Email | ✅ Done |
-| `get-evidence-url` | 30 requests | 5 minutes | IP address | ✅ Done |
-| `notify-admin-new-incident` | 10 requests | 1 minute | IP address | ✅ Done |
+### Solution
+Add `max-h-[85vh]` and `overflow-y-auto` to the `DialogContent` component so all dialogs automatically scroll when their content exceeds 85% of the viewport height.
 
-### Implementation Details
+### Technical Details
 
-1. **Database Table**: Created `rate_limits` table with RLS (service role only access)
-2. **Shared Utilities**: Added to `_shared/security.ts`:
-   - `checkRateLimit()` - Check if rate limit exceeded
-   - `incrementRateLimit()` - Increment counter
-   - `createRateLimitResponse()` - Return 429 with Retry-After header
-   - `getClientIP()` - Extract client IP from proxy headers
-3. **Algorithm**: Fixed window rate limiting with database persistence
-4. **Graceful Degradation**: If rate limiting fails, requests are allowed through
+**File: `src/components/ui/dialog.tsx`**
 
-### Security Benefits
+Add `max-h-[85vh] overflow-y-auto` to the `DialogContent` className, right after the existing positioning/animation classes. This is a single-line CSS change that fixes all dialogs project-wide.
 
-- Prevents email spam through password reset endpoint
-- Blocks tracking code enumeration attacks on evidence endpoint
-- Limits notification flooding
-- Minimal performance overhead (single DB query per request)
+No other files need to change.
+
