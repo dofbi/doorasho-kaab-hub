@@ -215,8 +215,8 @@ const App = () => {
               }
             />
             
-            {/* Dynamic Custom Pages */}
-            <Route path="/page/:slug" element={<DynamicPage />} />
+            {/* Dynamic Custom Pages - top-level permalink (post name) */}
+            <Route path="/:slug" element={<DynamicPage />} />
             
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
