@@ -108,7 +108,7 @@ export function RecentNewsSection({ title, content, settings }: RecentNewsSectio
             
             return (
               <Link 
-                to={`/updates/${article.id}`} 
+                to={`/updates/${article.slug || article.id}`} 
                 key={article.id}
                 className={isFeatured ? 'lg:row-span-2' : ''}
               >

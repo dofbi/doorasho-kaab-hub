@@ -10,16 +10,16 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { sanitizeHtml } from "@/lib/sanitize";
 
 export default function ArticleDetail() {
-  const { id } = useParams<{ id: string }>();
+  const { slug } = useParams<{ slug: string }>();
   const { t } = useLanguage();
 
   const { data: article, isLoading, error } = useQuery({
-    queryKey: ["article", id],
+    queryKey: ["article", slug],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("content_items")
         .select("*")
-        .eq("id", id)
+        .eq("slug", slug)
         .eq("content_type", "news")
         .eq("is_published", true)
         .maybeSingle();
@@ -27,7 +27,7 @@ export default function ArticleDetail() {
       if (error) throw error;
       return data;
     },
-    enabled: !!id,
+    enabled: !!slug,
   });
 
   const getMetadata = () => {

@@ -155,7 +155,7 @@ export default function Resources() {
 
               return (
                 <Link
-                  to={`/resources/${resource.id}`}
+                  to={`/resources/${resource.slug || resource.id}`}
                   key={resource.id}
                   className="card-elevated p-5 flex gap-4 group"
                 >

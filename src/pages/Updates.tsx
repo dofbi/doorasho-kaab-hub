@@ -156,7 +156,7 @@ export default function Updates() {
                 <h2 className="text-lg font-semibold text-foreground mb-4">{t("updates.featured")}</h2>
                 <div className="grid gap-6 md:grid-cols-2">
                   {featuredUpdates.map((update) => (
-                    <Link key={update.id} to={`/updates/${update.id}`}>
+                    <Link key={update.id} to={`/updates/${update.slug || update.id}`}>
                       <article className="card-elevated overflow-hidden group cursor-pointer h-full">
                         <div className="aspect-video bg-gradient-to-br from-primary/20 to-secondary/20 relative">
                           {update.featured_image ? (
@@ -205,7 +205,7 @@ export default function Updates() {
                   {regularUpdates.map((update) => {
                     const meta = getMetadata(update);
                     return (
-                      <Link key={update.id} to={`/updates/${update.id}`}>
+                      <Link key={update.id} to={`/updates/${update.slug || update.id}`}>
                         <article className="card-elevated p-5 flex gap-4 group cursor-pointer">
                           <div className="flex-1">
                             <div className="flex items-center gap-2 text-xs mb-2">
