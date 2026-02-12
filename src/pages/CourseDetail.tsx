@@ -46,7 +46,8 @@ export default function CourseDetail() {
   const { data: course, isLoading: courseLoading, error: courseError } = useQuery({
     queryKey: ["public-course", slug],
     queryFn: async () => {
-      const { data, error } = await supabase
+      // Try slug first, then fall back to id
+      let { data, error } = await supabase
         .from("content_items")
         .select("*")
         .eq("slug", slug!)
@@ -54,6 +55,16 @@ export default function CourseDetail() {
         .eq("is_published", true)
         .maybeSingle();
       
+      if (!data && !error) {
+        ({ data, error } = await supabase
+          .from("content_items")
+          .select("*")
+          .eq("id", slug!)
+          .eq("content_type", "course")
+          .eq("is_published", true)
+          .maybeSingle());
+      }
+
       if (error) throw error;
       return data;
     },

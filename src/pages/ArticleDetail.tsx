@@ -16,13 +16,24 @@ export default function ArticleDetail() {
   const { data: article, isLoading, error } = useQuery({
     queryKey: ["article", slug],
     queryFn: async () => {
-      const { data, error } = await supabase
+      // Try slug first, then fall back to id
+      let { data, error } = await supabase
         .from("content_items")
         .select("*")
-        .eq("slug", slug)
+        .eq("slug", slug!)
         .eq("content_type", "news")
         .eq("is_published", true)
         .maybeSingle();
+
+      if (!data && !error) {
+        ({ data, error } = await supabase
+          .from("content_items")
+          .select("*")
+          .eq("id", slug!)
+          .eq("content_type", "news")
+          .eq("is_published", true)
+          .maybeSingle());
+      }
 
       if (error) throw error;
       return data;
