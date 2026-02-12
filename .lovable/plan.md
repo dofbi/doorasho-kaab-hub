@@ -1,18 +1,33 @@
 
 
-## Fix: Dialog Forms Too Tall for Screens
+## Change Detail Page URLs to Use Post Name (Slug) Instead of ID
 
-### Problem
-The `DialogContent` component in `src/components/ui/dialog.tsx` lacks a maximum height constraint. Dialogs with many form fields (like the "Add Team Member" dialog on the Users page with 6+ fields) overflow the viewport on smaller screens, making buttons unreachable.
+### What Changes
+Currently, article, resource, and course detail pages use UUIDs in the URL (e.g., `/updates/c9d41b7a-05fb-475b-...`). After this change, they will use human-readable slugs (e.g., `/updates/my-article-title`).
 
-### Solution
-Add `max-h-[85vh]` and `overflow-y-auto` to the `DialogContent` component so all dialogs automatically scroll when their content exceeds 85% of the viewport height.
+### Files to Update
 
-### Technical Details
+**1. Routes -- `src/App.tsx`**
+- `/updates/:id` becomes `/updates/:slug`
+- `/resources/:id` becomes `/resources/:slug`
+- `/learn/:courseId` becomes `/learn/:slug`
 
-**File: `src/components/ui/dialog.tsx`**
+**2. Detail Pages -- query by slug instead of id**
 
-Add `max-h-[85vh] overflow-y-auto` to the `DialogContent` className, right after the existing positioning/animation classes. This is a single-line CSS change that fixes all dialogs project-wide.
+- `src/pages/ArticleDetail.tsx`: Change `useParams` to get `slug`, query with `.eq("slug", slug)` instead of `.eq("id", id)`
+- `src/pages/ResourceDetail.tsx`: Same change -- query by `slug`
+- `src/pages/CourseDetail.tsx`: Same change -- query by `slug`, also update the lessons query to use the fetched course's `id`
 
-No other files need to change.
+**3. Links -- use slug in URLs**
+
+- `src/pages/Updates.tsx`: Change links from `/updates/${update.id}` to `/updates/${update.slug}`
+- `src/pages/Resources.tsx`: Change link from `/resources/${resource.id}` to `/resources/${resource.slug}`
+- `src/pages/Learn.tsx`: Change link from `/learn/${course.id}` to `/learn/${course.slug}`
+- `src/components/widgets/WidgetRenderer.tsx`: Update links to use slug (already partially does this as fallback)
+- `src/components/sections/RecentNewsSection.tsx`: Change link from `/updates/${article.id}` to `/updates/${article.slug}`
+
+### Important Notes
+- The `content_items` table already has a `slug` column, so no database changes are needed.
+- For CourseDetail, the lessons query currently uses `courseId` (the UUID). After switching to slug-based routing, we first fetch the course by slug, then use the returned `course.id` to fetch lessons.
+- If any content item lacks a slug, we fall back to the `id` in the link URL to avoid broken links.
 
