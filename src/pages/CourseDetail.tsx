@@ -38,18 +38,18 @@ interface Lesson {
 }
 
 export default function CourseDetail() {
-  const { courseId } = useParams<{ courseId: string }>();
+  const { slug } = useParams<{ slug: string }>();
   const [currentLessonIndex, setCurrentLessonIndex] = useState(0);
   const [showLessonList, setShowLessonList] = useState(false);
 
-  // Fetch course
+  // Fetch course by slug
   const { data: course, isLoading: courseLoading, error: courseError } = useQuery({
-    queryKey: ["public-course", courseId],
+    queryKey: ["public-course", slug],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("content_items")
         .select("*")
-        .eq("id", courseId!)
+        .eq("slug", slug!)
         .eq("content_type", "course")
         .eq("is_published", true)
         .maybeSingle();
@@ -57,24 +57,24 @@ export default function CourseDetail() {
       if (error) throw error;
       return data;
     },
-    enabled: !!courseId,
+    enabled: !!slug,
   });
 
-  // Fetch lessons
+  // Fetch lessons using the course's actual id
   const { data: lessons, isLoading: lessonsLoading } = useQuery({
-    queryKey: ["public-course-lessons", courseId],
+    queryKey: ["public-course-lessons", course?.id],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("course_lessons")
         .select("*")
-        .eq("course_id", courseId!)
+        .eq("course_id", course!.id)
         .eq("is_published", true)
         .order("lesson_number", { ascending: true });
       
       if (error) throw error;
       return data as Lesson[];
     },
-    enabled: !!courseId,
+    enabled: !!course?.id,
   });
 
   const getMetadata = () => {

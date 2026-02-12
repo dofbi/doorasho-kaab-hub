@@ -55,14 +55,14 @@ const App = () => {
               {/* Public Routes */}
             <Route path="/" element={<Index />} />
             <Route path="/learn" element={<Learn />} />
-            <Route path="/learn/:courseId" element={<CourseDetail />} />
+            <Route path="/learn/:slug" element={<CourseDetail />} />
             <Route path="/voter-guide" element={<VoterGuide />} />
             <Route path="/updates" element={<Updates />} />
-            <Route path="/updates/:id" element={<ArticleDetail />} />
+            <Route path="/updates/:slug" element={<ArticleDetail />} />
             <Route path="/report" element={<Report />} />
             <Route path="/track" element={<Track />} />
             <Route path="/resources" element={<Resources />} />
-            <Route path="/resources/:id" element={<ResourceDetail />} />
+            <Route path="/resources/:slug" element={<ResourceDetail />} />
             
             {/* Admin Routes */}
             <Route path="/admin/login" element={<AdminLogin />} />

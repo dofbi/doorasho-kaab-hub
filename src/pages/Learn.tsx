@@ -155,7 +155,7 @@ export default function Learn() {
               return (
                 <Link
                   key={course.id}
-                  to={`/learn/${course.id}`}
+                  to={`/learn/${course.slug || course.id}`}
                   className="card-elevated overflow-hidden group"
                 >
                   {/* Thumbnail */}

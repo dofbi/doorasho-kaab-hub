@@ -9,16 +9,16 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { sanitizeHtml } from "@/lib/sanitize";
 
 export default function ResourceDetail() {
-  const { id } = useParams<{ id: string }>();
+  const { slug } = useParams<{ slug: string }>();
   const { t, language } = useLanguage();
 
   const { data: resource, isLoading, error } = useQuery({
-    queryKey: ["resource", id],
+    queryKey: ["resource", slug],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("content_items")
         .select("*")
-        .eq("id", id)
+        .eq("slug", slug)
         .eq("content_type", "resource")
         .eq("is_published", true)
         .maybeSingle();
@@ -26,7 +26,7 @@ export default function ResourceDetail() {
       if (error) throw error;
       return data;
     },
-    enabled: !!id,
+    enabled: !!slug,
   });
 
   const getMetadata = () => {
