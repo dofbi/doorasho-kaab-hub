@@ -47,8 +47,10 @@ export function Footer() {
 
   // Get localized label for nav link
   const getNavLabel = (link: NavLink) => {
-    if (link.key) {
-      return t(link.key);
+    // Only use translation key if it looks like a valid i18n key (contains a dot like "nav.learn")
+    if (link.key && link.key.includes('.')) {
+      const translated = t(link.key);
+      if (translated !== link.key) return translated;
     }
     return language === "so" ? (link.label_so || link.label) : link.label;
   };
