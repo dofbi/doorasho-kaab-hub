@@ -76,6 +76,15 @@ import type { Database } from "@/integrations/supabase/types";
 
 type ContentType = Database["public"]["Enums"]["content_type"];
 
+const generateSlug = (title: string): string => {
+  return title
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+};
+
 
 
 const baseSchema = z.object({
@@ -304,6 +313,7 @@ export default function ContentForm() {
 
       const payload = {
         title: values.title,
+        slug: generateSlug(values.title),
         excerpt: values.excerpt || null,
         body: values.body || null,
         category: values.category,
