@@ -216,6 +216,15 @@ function HeaderSettingsTab() {
   );
 }
 
+const slugifyLabel = (text: string): string => {
+  return '/' + text
+    .toLowerCase()
+    .replace(/[^\w\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+};
+
 function FooterSettingsTab() {
   const { data: settings, isLoading } = useSiteSettings();
   const updateMutation = useUpdateSiteSetting();
@@ -391,7 +400,14 @@ function FooterSettingsTab() {
                   value={link.label}
                   onChange={(e) => {
                     const newLinks = [...(footerSettings.quick_links || [])];
-                    newLinks[index] = { ...newLinks[index], label: e.target.value };
+                    const newLabel = e.target.value;
+                    const currentHref = newLinks[index].href;
+                    const updates: Partial<NavLink> = { label: newLabel };
+                    // Auto-fill href if it's still default or matches previous slug
+                    if (currentHref === '/' || currentHref === slugifyLabel(newLinks[index].label)) {
+                      updates.href = slugifyLabel(newLabel);
+                    }
+                    newLinks[index] = { ...newLinks[index], ...updates };
                     setFooterSettings({ ...footerSettings, quick_links: newLinks });
                   }}
                   placeholder="Label"
@@ -477,7 +493,13 @@ function FooterSettingsTab() {
                   value={link.label}
                   onChange={(e) => {
                     const newLinks = [...(footerSettings.resource_links || [])];
-                    newLinks[index] = { ...newLinks[index], label: e.target.value };
+                    const newLabel = e.target.value;
+                    const currentHref = newLinks[index].href;
+                    const updates: Partial<NavLink> = { label: newLabel };
+                    if (currentHref === '/' || currentHref === slugifyLabel(newLinks[index].label)) {
+                      updates.href = slugifyLabel(newLabel);
+                    }
+                    newLinks[index] = { ...newLinks[index], ...updates };
                     setFooterSettings({ ...footerSettings, resource_links: newLinks });
                   }}
                   placeholder="Label"
