@@ -15,4 +15,5 @@ export { RecentNewsSection } from "./RecentNewsSection";
 export { IncidentChartSection } from "./IncidentChartSection";
 export { DocumentsSection } from "./DocumentsSection";
 export { ChecklistSection } from "./ChecklistSection";
+export { ContactFormSection } from "./ContactFormSection";
 export { SectionRenderer } from "./SectionRenderer";

@@ -45,6 +45,7 @@ import {
   PieChart,
   FileDown,
   CheckSquare,
+  MessageSquare,
 } from "lucide-react";
 import { 
   usePage, 
@@ -77,6 +78,7 @@ import {
   IncidentChartEditor,
   DocumentsEditor,
   ChecklistEditor,
+  ContactFormEditor,
 } from "@/components/admin/section-editors";
 import type { Json } from "@/integrations/supabase/types";
 
@@ -103,6 +105,7 @@ const SECTION_TYPES = [
   { value: "incidentchart", label: "Incident Chart", icon: <PieChart className="h-4 w-4" /> },
   { value: "documents", label: "Downloadable Documents", icon: <FileDown className="h-4 w-4" /> },
   { value: "checklist", label: "Checklist", icon: <CheckSquare className="h-4 w-4" /> },
+  { value: "contactform", label: "Contact Form", icon: <MessageSquare className="h-4 w-4" /> },
 ];
 
 interface SectionEditorProps {
@@ -456,6 +459,29 @@ function SectionEditor({ section, pageId, onUpdate, onDelete, dragControls }: Se
             onShowProgressChange={(show) => updateSettings("show_progress", show)}
             allowInteraction={(settings.allow_interaction as boolean) !== false}
             onAllowInteractionChange={(allow) => updateSettings("allow_interaction", allow)}
+          />
+        );
+      case "contactform":
+        return (
+          <ContactFormEditor
+            phone={(settings.phone as string) || ""}
+            onPhoneChange={(value) => updateSettings("phone", value)}
+            email={(settings.email as string) || ""}
+            onEmailChange={(value) => updateSettings("email", value)}
+            address={(settings.address as string) || ""}
+            onAddressChange={(value) => updateSettings("address", value)}
+            addressSo={(settings.address_so as string) || ""}
+            onAddressSoChange={(value) => updateSettings("address_so", value)}
+            hours={(settings.hours as string) || ""}
+            onHoursChange={(value) => updateSettings("hours", value)}
+            hoursSo={(settings.hours_so as string) || ""}
+            onHoursSoChange={(value) => updateSettings("hours_so", value)}
+            notificationEmail={(settings.notification_email as string) || ""}
+            onNotificationEmailChange={(value) => updateSettings("notification_email", value)}
+            buttonText={(settings.button_text as string) || ""}
+            onButtonTextChange={(value) => updateSettings("button_text", value)}
+            buttonTextSo={(settings.button_text_so as string) || ""}
+            onButtonTextSoChange={(value) => updateSettings("button_text_so", value)}
           />
         );
       default:

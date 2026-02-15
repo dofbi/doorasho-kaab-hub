@@ -15,3 +15,4 @@ export { RecentNewsEditor } from "./RecentNewsEditor";
 export { IncidentChartEditor } from "./IncidentChartEditor";
 export { DocumentsEditor } from "./DocumentsEditor";
 export { ChecklistEditor } from "./ChecklistEditor";
+export { ContactFormEditor } from "./ContactFormEditor";

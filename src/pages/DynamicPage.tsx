@@ -25,6 +25,7 @@ import {
   QuickActionsSection,
   RecentNewsSection,
   IncidentChartSection,
+  ContactFormSection,
 } from "@/components/sections";
 
 interface SectionSettings {
@@ -405,6 +406,9 @@ export default function DynamicPage() {
               height: settings.height,
               show_legend: settings.show_legend,
             }} />;
+            break;
+          case 'contactform':
+            sectionContent = <ContactFormSection key={section.id} title={title} content={content} settings={settings} pageId={page?.id} />;
             break;
           default:
             sectionContent = null;
