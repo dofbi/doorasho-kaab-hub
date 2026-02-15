@@ -18,6 +18,7 @@ import {
   IncidentChartSection,
   DocumentsSection,
   ChecklistSection,
+  ContactFormSection,
 } from "@/components/sections";
 
 interface SectionRendererProps {
@@ -74,6 +75,8 @@ export function SectionRenderer({ section }: SectionRendererProps) {
       return <DocumentsSection title={title} content={content} settings={settings} />;
     case 'checklist':
       return <ChecklistSection title={title} content={content} settings={settings} />;
+    case 'contactform':
+      return <ContactFormSection title={title} content={content} settings={settings} />;
     case 'hero':
     case 'content':
     case 'cta':
