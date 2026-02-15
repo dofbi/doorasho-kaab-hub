@@ -17,6 +17,7 @@ import {
   LayoutGrid,
   Palette,
   FormInput,
+  MessageSquare,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
@@ -57,6 +58,7 @@ const navItems: NavItem[] = [
   { label: "Categories", href: "/admin/categories", icon: FolderTree, roles: ["admin"] },
   { label: "Tags", href: "/admin/tags", icon: Tag, roles: ["admin"] },
   { label: "Polling Stations", href: "/admin/polling-stations", icon: MapPin, roles: ["admin"] },
+  { label: "Contact Submissions", href: "/admin/contact-submissions", icon: MessageSquare, roles: ["admin"] },
   { label: "Site Settings", href: "/admin/site-settings", icon: Palette, roles: ["admin"] },
   { label: "Team", href: "/admin/users", icon: Users, roles: ["admin", "moderator"] },
   { label: "Settings", href: "/admin/settings", icon: Settings, roles: ["admin", "moderator", "viewer", "supervision"] },
