@@ -35,6 +35,7 @@ import AdminWidgets from "./pages/admin/Widgets";
 import AdminSiteSettings from "./pages/admin/SiteSettings";
 import AdminFormBuilder from "./pages/admin/IncidentFormBuilder";
 import AdminNotifications from "./pages/admin/Notifications";
+import AdminContactSubmissions from "./pages/admin/ContactSubmissions";
 
 import ForgotPassword from "./pages/admin/ForgotPassword";
 import ResetPassword from "./pages/admin/ResetPassword";
@@ -203,6 +204,14 @@ const App = () => {
               element={
                 <ProtectedRoute allowedRoles={["admin"]}>
                   <AdminFormBuilder />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/contact-submissions"
+              element={
+                <ProtectedRoute allowedRoles={["admin"]}>
+                  <AdminContactSubmissions />
                 </ProtectedRoute>
               }
             />
