@@ -201,14 +201,27 @@ export default function Updates() {
             {regularUpdates.length > 0 && (
               <div>
                 <h2 className="text-lg font-semibold text-foreground mb-4">{t("updates.title")}</h2>
-                <div className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {regularUpdates.map((update) => {
                     const meta = getMetadata(update);
                     return (
                       <Link key={update.id} to={`/updates/${update.slug || update.id}`}>
-                        <article className="card-elevated p-5 flex gap-4 group cursor-pointer">
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2 text-xs mb-2">
+                        <article className="card-elevated overflow-hidden group cursor-pointer h-full">
+                          <div className="aspect-video bg-gradient-to-br from-primary/20 to-secondary/20 relative">
+                            {update.featured_image ? (
+                              <img 
+                                src={update.featured_image} 
+                                alt={update.title}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <div className="absolute inset-0 flex items-center justify-center">
+                                <Newspaper className="h-12 w-12 text-primary/40" />
+                              </div>
+                            )}
+                          </div>
+                          <div className="p-5">
+                            <div className="flex items-center gap-2 text-xs">
                               <span className="status-chip status-verified">{update.category}</span>
                               <span className="flex items-center gap-1 text-muted-foreground">
                                 <MapPin className="h-3 w-3" />
@@ -221,12 +234,15 @@ export default function Updates() {
                                 }
                               </span>
                             </div>
-                            <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors">
+                            <h3 className="mt-3 font-semibold text-foreground group-hover:text-primary transition-colors line-clamp-2">
                               {update.title}
                             </h3>
-                            <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{update.excerpt}</p>
+                            <p className="mt-2 text-sm text-muted-foreground line-clamp-2">{update.excerpt}</p>
+                            <div className="mt-4 flex items-center text-sm font-medium text-primary">
+                              {t("common.readMore")}
+                              <ChevronRight className="h-4 w-4 ml-1 group-hover:ml-2 transition-all" />
+                            </div>
                           </div>
-                          <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-primary shrink-0 self-center" />
                         </article>
                       </Link>
                     );
