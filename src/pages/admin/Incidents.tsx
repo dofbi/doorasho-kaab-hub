@@ -553,14 +553,14 @@ export default function AdminIncidents() {
   return (
     <AdminLayout>
       <div className="p-6 lg:p-8">
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
           <div>
             <h1 className="text-2xl font-bold text-foreground">Incidents</h1>
             <p className="text-muted-foreground mt-1">
               Manage and review all reported incidents
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 w-full sm:w-auto flex-wrap">
             {/* View Mode Toggle */}
             <Tabs value={viewMode} onValueChange={handleViewModeChange}>
               <TabsList className="grid w-[140px] grid-cols-2">
@@ -602,9 +602,9 @@ export default function AdminIncidents() {
                 className="pl-10"
               />
             </div>
-            <div className="flex gap-3 flex-wrap">
+            <div className="grid grid-cols-2 sm:flex gap-3 sm:flex-wrap">
               <Select value={statusFilter} onValueChange={handleStatusFilter}>
-                <SelectTrigger className="w-40 bg-background">
+                <SelectTrigger className="w-full sm:w-40 bg-background">
                   <Filter className="h-4 w-4 mr-2" />
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
@@ -619,7 +619,7 @@ export default function AdminIncidents() {
               </Select>
 
               <Select value={typeFilter} onValueChange={handleTypeFilter}>
-                <SelectTrigger className="w-48 bg-background">
+                <SelectTrigger className="w-full sm:w-48 bg-background">
                   <SelectValue placeholder="Type" />
                 </SelectTrigger>
                 <SelectContent className="bg-background z-50">
@@ -633,7 +633,7 @@ export default function AdminIncidents() {
               </Select>
 
               <Select value={priorityFilter} onValueChange={handlePriorityFilter}>
-                <SelectTrigger className="w-36 bg-background">
+                <SelectTrigger className="w-full sm:w-36 bg-background">
                   <SelectValue placeholder="Priority" />
                 </SelectTrigger>
                 <SelectContent className="bg-background z-50">
@@ -647,7 +647,7 @@ export default function AdminIncidents() {
               </Select>
 
               <Select value={regionFilter} onValueChange={handleRegionFilter}>
-                <SelectTrigger className="w-48 bg-background">
+                <SelectTrigger className="w-full sm:w-48 bg-background">
                   <MapPin className="h-4 w-4 mr-2" />
                   <SelectValue placeholder="Region" />
                 </SelectTrigger>
@@ -664,7 +664,7 @@ export default function AdminIncidents() {
               <Button
                 variant={myAssignedOnly ? "default" : "outline"}
                 onClick={handleMyAssignedToggle}
-                className="gap-2"
+                className="gap-2 w-full sm:w-auto col-span-2 sm:col-span-1"
               >
                 <UserCheck className="h-4 w-4" />
                 My Assigned
@@ -766,7 +766,7 @@ export default function AdminIncidents() {
 
         {/* Incidents List */}
         {viewMode === "list" && (
-          <div className="card-elevated overflow-hidden">
+          <div className="card-elevated overflow-x-auto">
             {isLoading ? (
               <div className="flex items-center justify-center py-16">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -825,9 +825,9 @@ export default function AdminIncidents() {
                         to={`/admin/incidents/${incident.id}`}
                         className="flex-1 min-w-0"
                       >
-                        <div className="flex items-start justify-between gap-4">
+                        <div className="flex items-start justify-between gap-2 sm:gap-4">
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-3 mb-2">
+                            <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-2">
                               <span className="font-mono text-sm text-primary font-medium">
                                 {incident.tracking_code}
                               </span>
