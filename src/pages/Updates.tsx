@@ -21,9 +21,12 @@ import { useUpdatesPageSettings } from "@/hooks/useSiteSettings";
 import { useSystemPageSections, SYSTEM_PAGE_SLUGS } from "@/hooks/useSystemPageSections";
 import { SectionRenderer } from "@/components/sections";
 
+const ITEMS_PER_PAGE = 9;
+
 export default function Updates() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedRegion, setSelectedRegion] = useState("All Regions");
+  const [visibleCount, setVisibleCount] = useState(ITEMS_PER_PAGE);
   const { t, language } = useLanguage();
   const { data: pageSettings } = useUpdatesPageSettings();
   const { data: additionalSections = [] } = useSystemPageSections(SYSTEM_PAGE_SLUGS.updates);
@@ -69,6 +72,8 @@ export default function Updates() {
 
   const featuredUpdates = filteredUpdates.filter(u => getMetadata(u).featured);
   const regularUpdates = filteredUpdates.filter(u => !getMetadata(u).featured);
+  const visibleRegularUpdates = regularUpdates.slice(0, visibleCount);
+  const hasMore = visibleCount < regularUpdates.length;
 
   return (
     <Layout>
@@ -104,7 +109,7 @@ export default function Updates() {
               {categories.map((category) => (
                 <button
                   key={category.key}
-                  onClick={() => setSelectedCategory(category.key)}
+                  onClick={() => { setSelectedCategory(category.key); setVisibleCount(ITEMS_PER_PAGE); }}
                   className={cn(
                     "px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors",
                     selectedCategory === category.key
@@ -122,7 +127,7 @@ export default function Updates() {
               <Globe className="h-4 w-4 text-muted-foreground shrink-0" />
               <select
                 value={selectedRegion}
-                onChange={(e) => setSelectedRegion(e.target.value)}
+                onChange={(e) => { setSelectedRegion(e.target.value); setVisibleCount(ITEMS_PER_PAGE); }}
                 className="bg-muted text-foreground text-sm rounded-lg px-3 py-1.5 border-0 focus:ring-2 focus:ring-primary"
               >
                 {regions.map((region) => (
@@ -202,7 +207,7 @@ export default function Updates() {
               <div>
                 <h2 className="text-lg font-semibold text-foreground mb-4">{t("updates.title")}</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {regularUpdates.map((update) => {
+                  {visibleRegularUpdates.map((update) => {
                     const meta = getMetadata(update);
                     return (
                       <Link key={update.id} to={`/updates/${update.slug || update.id}`}>
@@ -253,10 +258,22 @@ export default function Updates() {
           </>
         )}
 
-        {/* All updates shown message */}
+        {/* Load More / Count */}
         {filteredUpdates.length > 0 && (
-          <div className="mt-8 text-center text-sm text-muted-foreground">
-            {t("updates.allUpdatesShown")} ({filteredUpdates.length})
+          <div className="mt-8 text-center">
+            {hasMore ? (
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={() => setVisibleCount(prev => prev + ITEMS_PER_PAGE)}
+              >
+                {t("updates.loadMore") || "Load More"} ({regularUpdates.length - visibleCount} {t("updates.remaining") || "remaining"})
+              </Button>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                {t("updates.allUpdatesShown")} ({filteredUpdates.length})
+              </p>
+            )}
           </div>
         )}
       </section>
