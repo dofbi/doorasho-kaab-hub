@@ -805,7 +805,8 @@ export default function AdminIncidents() {
                     )}
                   </div>
                 )}
-                <div className="divide-y divide-border">
+                {/* Desktop list view */}
+                <div className="hidden sm:block divide-y divide-border">
                   {paginatedIncidents.map((incident) => (
                     <div
                       key={incident.id}
@@ -825,9 +826,9 @@ export default function AdminIncidents() {
                         to={`/admin/incidents/${incident.id}`}
                         className="flex-1 min-w-0"
                       >
-                        <div className="flex items-start justify-between gap-2 sm:gap-4">
+                        <div className="flex items-start justify-between gap-4">
                           <div className="flex-1 min-w-0">
-                            <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-2">
+                            <div className="flex flex-wrap items-center gap-3 mb-2">
                               <span className="font-mono text-sm text-primary font-medium">
                                 {incident.tracking_code}
                               </span>
@@ -880,6 +881,68 @@ export default function AdminIncidents() {
                         </div>
                       </Link>
                     </div>
+                  ))}
+                </div>
+
+                {/* Mobile card view */}
+                <div className="sm:hidden grid gap-3 p-3">
+                  {paginatedIncidents.map((incident) => (
+                    <Link
+                      key={incident.id}
+                      to={`/admin/incidents/${incident.id}`}
+                      className="block rounded-lg border border-border bg-background p-4 hover:bg-muted/50 transition-colors"
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="font-mono text-sm text-primary font-medium">
+                          {incident.tracking_code}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded text-xs font-medium ${
+                            statusConfig[incident.status].color
+                          }`}
+                        >
+                          {statusConfig[incident.status].label}
+                        </span>
+                      </div>
+                      {incident.pending_status && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 mb-2">
+                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                          Pending: {statusConfig[incident.pending_status].label}
+                        </span>
+                      )}
+                      <h3 className="font-medium text-foreground mb-2 line-clamp-2">
+                        {incident.title}
+                      </h3>
+                      <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                        <span className="flex items-center gap-1">
+                          <MapPin className="h-3 w-3" />
+                          {incident.location}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <Calendar className="h-3 w-3" />
+                          {format(new Date(incident.created_at), "MMM d, yyyy")}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 mt-2">
+                        <span className="px-2 py-0.5 bg-muted rounded text-xs">
+                          {incidentTypeLabels[incident.incident_type]}
+                        </span>
+                        {incident.priority && priorityConfig[incident.priority] && (
+                          <span
+                            className={`px-2 py-0.5 rounded text-xs font-medium ${priorityConfig[incident.priority].color}`}
+                          >
+                            {priorityConfig[incident.priority].label}
+                          </span>
+                        )}
+                        {incident.region && somaliRegions[incident.region] && (
+                          <span
+                            className={`px-2 py-0.5 rounded text-xs font-medium ${somaliRegions[incident.region].color}`}
+                          >
+                            {somaliRegions[incident.region].label}
+                          </span>
+                        )}
+                      </div>
+                    </Link>
                   ))}
                 </div>
               </>
