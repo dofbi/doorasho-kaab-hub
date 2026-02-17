@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Menu, X, Search, LogIn, LogOut, LayoutDashboard } from "lucide-react";
+import { Menu, Search, LogIn, LogOut, LayoutDashboard } from "lucide-react";
 import { NotificationBell } from "@/components/admin/NotificationBell";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -8,7 +8,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { SearchDialog } from "./SearchDialog";
-import { toast } from "@/hooks/use-toast";
 import { useHeaderSettings, type NavLink } from "@/hooks/useSiteSettings";
 import {
   DropdownMenu,
@@ -19,6 +18,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 
 // Fallback navigation for when settings haven't loaded
 const defaultNavLinks: NavLink[] = [
@@ -32,7 +36,7 @@ const defaultNavLinks: NavLink[] = [
 ];
 
 export function Header() {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -47,7 +51,12 @@ export function Header() {
   const showLanguageSwitcher = headerSettings?.show_language_switcher ?? true;
   const logoText = headerSettings?.logo_text || "Doorasho Kaab";
 
-  // Get localized label for nav link - prioritize database values
+  // Close sidebar on route change
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [location.pathname]);
+
+  // Get localized label for nav link
   const getNavLabel = (link: NavLink) => {
     if (language === "so") {
       return link.label_so || link.label;
@@ -82,12 +91,13 @@ export function Header() {
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <nav className="container-app flex h-16 items-center justify-between" aria-label="Global">
+        {/* Logo */}
         <div className="flex items-center gap-2">
           <Link to="/" className="flex items-center gap-2">
-          {headerSettings?.logo_url && (
-              <img 
-                src={headerSettings.logo_url} 
-                alt={logoText} 
+            {headerSettings?.logo_url && (
+              <img
+                src={headerSettings.logo_url}
+                alt={logoText}
                 className="h-10 max-w-[200px] object-contain"
               />
             )}
@@ -115,9 +125,9 @@ export function Header() {
         {/* Desktop Actions */}
         <div className="hidden lg:flex lg:items-center lg:gap-2">
           {showSearch && (
-            <Button 
-              variant="ghost" 
-              size="icon" 
+            <Button
+              variant="ghost"
+              size="icon"
               className="text-muted-foreground"
               onClick={() => setSearchOpen(true)}
             >
@@ -125,9 +135,8 @@ export function Header() {
             </Button>
           )}
           {showNotifications && user && <NotificationBell />}
-          
           {showLanguageSwitcher && <LanguageSwitcher />}
-          
+
           {user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -178,93 +187,107 @@ export function Header() {
         {/* Mobile Actions */}
         <div className="flex items-center gap-2 lg:hidden">
           {showNotifications && user && <NotificationBell />}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          >
-            <span className="sr-only">Open menu</span>
-            {mobileMenuOpen ? (
-              <X className="h-6 w-6" />
-            ) : (
-              <Menu className="h-6 w-6" />
-            )}
-          </Button>
+
+          {/* Mobile Sidebar Sheet */}
+          <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon">
+                <span className="sr-only">Open menu</span>
+                <Menu className="h-6 w-6" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-72 p-0 flex flex-col">
+              {/* Sidebar Header */}
+              <div className="flex items-center gap-3 px-5 py-4 border-b border-border">
+                {headerSettings?.logo_url ? (
+                  <img
+                    src={headerSettings.logo_url}
+                    alt={logoText}
+                    className="h-8 max-w-[140px] object-contain"
+                  />
+                ) : (
+                  <span className="text-base font-bold text-foreground">{logoText}</span>
+                )}
+              </div>
+
+              {/* Nav Links */}
+              <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+                {navLinks.map((link) => (
+                  <Link
+                    key={link.href}
+                    to={link.href}
+                    className={cn(
+                      "flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-colors",
+                      location.pathname === link.href
+                        ? "bg-primary/10 text-primary"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                    )}
+                  >
+                    {getNavLabel(link)}
+                  </Link>
+                ))}
+              </nav>
+
+              {/* Sidebar Footer */}
+              <div className="px-3 py-4 border-t border-border space-y-3">
+                {/* Language + Search row */}
+                <div className="flex items-center gap-2 px-1">
+                  {showSearch && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-muted-foreground"
+                      onClick={() => {
+                        setSidebarOpen(false);
+                        setSearchOpen(true);
+                      }}
+                    >
+                      <Search className="h-5 w-5" />
+                    </Button>
+                  )}
+                  {showLanguageSwitcher && <LanguageSwitcher variant="mobile" />}
+                </div>
+
+                {/* Auth Section */}
+                {user ? (
+                  <div className="space-y-1">
+                    <div className="px-4 py-2 rounded-lg bg-muted/50">
+                      <p className="text-sm font-medium text-foreground truncate">{user.email}</p>
+                      {userRole && (
+                        <p className="text-xs text-muted-foreground capitalize">{userRole}</p>
+                      )}
+                    </div>
+                    {userRole && (
+                      <Link
+                        to="/admin"
+                        className="flex items-center px-4 py-3 text-sm font-medium rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
+                      >
+                        <LayoutDashboard className="mr-2 h-4 w-4" />
+                        {t("nav.dashboard")}
+                      </Link>
+                    )}
+                    <button
+                      onClick={handleSignOut}
+                      className="flex items-center w-full px-4 py-3 text-sm font-medium rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
+                    >
+                      <LogOut className="mr-2 h-4 w-4" />
+                      {t("nav.signOut")}
+                    </button>
+                  </div>
+                ) : (
+                  <Link
+                    to="/admin/login"
+                    className="flex items-center px-4 py-3 text-sm font-medium rounded-lg text-primary hover:bg-primary/10"
+                  >
+                    <LogIn className="mr-2 h-4 w-4" />
+                    {t("nav.login")}
+                  </Link>
+                )}
+              </div>
+            </SheetContent>
+          </Sheet>
         </div>
       </nav>
-
-      {/* Mobile Navigation */}
-      {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-border animate-fade-in">
-          <div className="container-app py-4 space-y-1">
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                to={link.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className={cn(
-                  "block px-4 py-3 text-base font-medium rounded-lg transition-colors",
-                  location.pathname === link.href
-                    ? "bg-primary/10 text-primary"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
-                )}
-              >
-                {getNavLabel(link)}
-              </Link>
-            ))}
-            
-            {/* Mobile Language Switcher */}
-            {showLanguageSwitcher && (
-              <div className="pt-4 mt-4 border-t border-border">
-                <LanguageSwitcher variant="mobile" />
-              </div>
-            )}
-            
-            {/* Mobile Auth Section */}
-            <div className="pt-4 mt-4 border-t border-border">
-              {user ? (
-                <>
-                  <div className="px-4 py-2 mb-2">
-                    <p className="text-sm font-medium">{user.email}</p>
-                    {userRole && (
-                      <p className="text-xs text-muted-foreground capitalize">{userRole}</p>
-                    )}
-                  </div>
-                  {userRole && (
-                    <Link
-                      to="/admin"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center px-4 py-3 text-base font-medium rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
-                    >
-                      <LayoutDashboard className="mr-2 h-5 w-5" />
-                      {t("nav.dashboard")}
-                    </Link>
-                  )}
-                  <button
-                    onClick={() => {
-                      handleSignOut();
-                      setMobileMenuOpen(false);
-                    }}
-                    className="flex items-center w-full px-4 py-3 text-base font-medium rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
-                  >
-                    <LogOut className="mr-2 h-5 w-5" />
-                    {t("nav.signOut")}
-                  </button>
-                </>
-              ) : (
-                <Link
-                  to="/admin/login"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center px-4 py-3 text-base font-medium rounded-lg text-primary hover:bg-primary/10"
-                >
-                  <LogIn className="mr-2 h-5 w-5" />
-                  {t("nav.login")}
-                </Link>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Search Dialog */}
       <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
