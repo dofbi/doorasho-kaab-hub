@@ -150,21 +150,16 @@ export function Footer() {
           <div>
             <h3 className="text-sm font-semibold uppercase tracking-wider mb-4">{t("footer.resources")}</h3>
             <ul className="space-y-3">
-              {resourceLinks.map((link) => {
-                // Resource category links go to /resources?category=key
-                const isResourceCategory = link.href === "/resources" || link.href.startsWith("/resources/");
-                const linkTo = isResourceCategory ? `/resources?category=${link.key}` : link.href;
-                return (
-                  <li key={link.key || link.href}>
-                    <Link
-                      to={linkTo}
-                      className="text-sm text-primary-foreground/70 hover:text-primary-foreground transition-colors"
-                    >
-                      {getNavLabel(link)}
-                    </Link>
-                  </li>
-                );
-              })}
+              {resourceLinks.map((link) => (
+                <li key={link.key || link.href}>
+                  <Link
+                    to={`/resources?category=${encodeURIComponent(link.label)}`}
+                    className="text-sm text-primary-foreground/70 hover:text-primary-foreground transition-colors"
+                  >
+                    {getNavLabel(link)}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
