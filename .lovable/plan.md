@@ -1,22 +1,29 @@
 
-# Convert Regular Updates from List to Card Grid Layout
 
-## What Changes
-The "Regular Updates" section on the Updates page currently displays articles as horizontal list items (rows with text and a chevron). This will be changed to a card-based grid layout matching the style of the "Featured" section above it -- each update shown as a vertical card with an image area, category badge, date, title, excerpt, and a "Read More" link.
+## Make Footer Resource Links Filter by Category on Resources Page
 
-## Technical Details
+### What this changes
+Currently, the footer "Resource Links" navigate to separate pages. You want them to link to the Resources page and automatically show only that category's content when clicked.
 
-### File Modified
-- `src/pages/Updates.tsx` (lines 200-235)
+### How it will work
+- Clicking a resource link in the footer (e.g., "Laws") will navigate to `/resources?category=Laws`
+- The Resources page will read the `category` parameter from the URL and pre-select that category filter
+- The filter buttons on the Resources page will also update the URL, so the selected category is shareable via URL
 
-### Changes
-1. **Grid layout**: Replace `<div className="space-y-4">` with a responsive grid: `grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6`
-2. **Card structure**: Replace the horizontal list `<article>` with a vertical card layout matching the featured cards:
-   - Image area (or gradient placeholder with Newspaper icon when no image)
-   - Category badge, region, and relative timestamp
-   - Title with hover effect
-   - Excerpt (2-line clamp)
-   - "Read More" link with arrow
-3. **Remove** the `ChevronRight` icon (not needed in card layout)
+### Technical details
 
-The featured section remains unchanged -- only the regular updates list becomes a card grid.
+**1. Update `src/pages/Resources.tsx`**
+- Import `useSearchParams` from `react-router-dom`
+- Initialize `selectedCategory` from the URL query parameter `category` (defaulting to "All")
+- When a user clicks a category filter button, update the URL search params instead of just local state
+- This keeps the URL and filter state in sync
+
+**2. Update `src/components/layout/Footer.tsx`**
+- Change resource links from `<Link to={link.href}>` to `<Link to={"/resources?category=" + link.key}>`
+- Only apply this for links that represent resource categories (use the `href` or `key` to determine)
+- Links that aren't resource categories (like "/updates") will continue to navigate normally
+
+**3. No changes needed to admin settings or database**
+- The existing resource link configuration in Site Settings remains unchanged
+- The `key` field on each resource link already matches the category filter key used on the Resources page
+
