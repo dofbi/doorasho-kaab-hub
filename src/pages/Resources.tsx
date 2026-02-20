@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { 
@@ -33,8 +33,27 @@ const categoryIcons: Record<string, React.ElementType> = {
 };
 
 export default function Resources() {
-  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [selectedCategory, setSelectedCategory] = useState(searchParams.get("category") || "All");
   const [searchQuery, setSearchQuery] = useState("");
+
+  // Sync URL param to state when it changes externally (e.g. footer link click)
+  useEffect(() => {
+    const cat = searchParams.get("category");
+    if (cat && cat !== selectedCategory) {
+      setSelectedCategory(cat);
+    }
+  }, [searchParams]);
+
+  const handleCategoryChange = (category: string) => {
+    setSelectedCategory(category);
+    if (category === "All") {
+      searchParams.delete("category");
+    } else {
+      searchParams.set("category", category);
+    }
+    setSearchParams(searchParams, { replace: true });
+  };
   const { language } = useLanguage();
   const { data: pageSettings } = useResourcesPageSettings();
   const { data: additionalSections = [] } = useSystemPageSections(SYSTEM_PAGE_SLUGS.resources);
@@ -115,7 +134,7 @@ export default function Resources() {
               {categories.map((category) => (
                 <button
                   key={category.key}
-                  onClick={() => setSelectedCategory(category.key)}
+                  onClick={() => handleCategoryChange(category.key)}
                   className={cn(
                     "px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors",
                     selectedCategory === category.key
