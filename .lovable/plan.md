@@ -1,29 +1,35 @@
 
 
-## Make Footer Resource Links Filter by Category on Resources Page
+## Fix: Rich Text Editor Cannot Create Lists, Quotes, etc.
 
-### What this changes
-Currently, the footer "Resource Links" navigate to separate pages. You want them to link to the Resources page and automatically show only that category's content when clicked.
+### Root Cause
 
-### How it will work
-- Clicking a resource link in the footer (e.g., "Laws") will navigate to `/resources?category=Laws`
-- The Resources page will read the `category` parameter from the URL and pre-select that category filter
-- The filter buttons on the Resources page will also update the URL, so the selected category is shareable via URL
+There is a feedback loop in `src/components/admin/RichTextEditor.tsx`:
 
-### Technical details
+1. User clicks "Bullet List" button -- editor toggles the list
+2. `onUpdate` fires, calling `onChange(editor.getHTML())` which updates the parent's `content` state
+3. The `useEffect` on lines 81-85 detects `content !== editor.getHTML()` (because the HTML may serialize slightly differently mid-update) and calls `editor.commands.setContent(content)`, which **resets the editor** and destroys the list/quote formatting
 
-**1. Update `src/pages/Resources.tsx`**
-- Import `useSearchParams` from `react-router-dom`
-- Initialize `selectedCategory` from the URL query parameter `category` (defaulting to "All")
-- When a user clicks a category filter button, update the URL search params instead of just local state
-- This keeps the URL and filter state in sync
+### Fix
 
-**2. Update `src/components/layout/Footer.tsx`**
-- Change resource links from `<Link to={link.href}>` to `<Link to={"/resources?category=" + link.key}>`
-- Only apply this for links that represent resource categories (use the `href` or `key` to determine)
-- Links that aren't resource categories (like "/updates") will continue to navigate normally
+**File: `src/components/admin/RichTextEditor.tsx`**
 
-**3. No changes needed to admin settings or database**
-- The existing resource link configuration in Site Settings remains unchanged
-- The `key` field on each resource link already matches the category filter key used on the Resources page
+- Remove the problematic `useEffect` that syncs external content changes on every render
+- Replace it with a more targeted approach: only sync content when the editor is first created or when content changes **and the editor is not focused** (i.e., the change came from outside, not from user typing)
+- This prevents the feedback loop while still allowing programmatic content updates (e.g., loading saved content)
+
+The updated `useEffect` will check `editor.isFocused` before overwriting content:
+
+```typescript
+useEffect(() => {
+  if (editor && !editor.isFocused && content !== editor.getHTML()) {
+    editor.commands.setContent(content);
+  }
+}, [content, editor]);
+```
+
+### What This Fixes
+- Bullet lists, ordered lists, blockquotes, headings, and all other block-level formatting will work correctly
+- External content updates (e.g., loading saved data) still sync properly
+- No visual or UX changes -- the editor looks and behaves the same, but formatting now works
 
