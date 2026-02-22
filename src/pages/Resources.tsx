@@ -43,7 +43,6 @@ export default function Resources() {
     if (cat && cat !== selectedCategory) {
       setSelectedCategory(cat);
     }
-    window.scrollTo(0, 0);
   }, [searchParams]);
 
   const handleCategoryChange = (category: string) => {
