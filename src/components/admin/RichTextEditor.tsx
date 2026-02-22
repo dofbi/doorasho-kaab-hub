@@ -77,9 +77,9 @@ export function RichTextEditor({ content, onChange, onBlur, placeholder = "Start
     },
   });
 
-  // Sync external content changes
+  // Sync external content changes (only when editor is not focused to avoid feedback loop)
   useEffect(() => {
-    if (editor && content !== editor.getHTML()) {
+    if (editor && !editor.isFocused && content !== editor.getHTML()) {
       editor.commands.setContent(content);
     }
   }, [content, editor]);
