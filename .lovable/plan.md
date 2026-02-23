@@ -1,35 +1,52 @@
 
 
-## Fix: Rich Text Editor Cannot Create Lists, Quotes, etc.
+## Fix: Rich Text Editor Formatting (Lists, Blockquotes, etc.)
+
+### Problem
+
+When you click the bullet list, numbered list, or blockquote buttons in the editor, the formatting is immediately stripped away. The editor appears to "eat" the formatting as soon as it's applied.
 
 ### Root Cause
 
-There is a feedback loop in `src/components/admin/RichTextEditor.tsx`:
+The current fix (checking `!editor.isFocused`) is insufficient. When you click a toolbar button:
 
-1. User clicks "Bullet List" button -- editor toggles the list
-2. `onUpdate` fires, calling `onChange(editor.getHTML())` which updates the parent's `content` state
-3. The `useEffect` on lines 81-85 detects `content !== editor.getHTML()` (because the HTML may serialize slightly differently mid-update) and calls `editor.commands.setContent(content)`, which **resets the editor** and destroys the list/quote formatting
+1. The editor loses focus momentarily (the button receives focus)
+2. The toolbar handler calls `editor.chain().focus().toggleBulletList().run()` which re-focuses the editor and applies formatting
+3. `onUpdate` fires, calling `onChange(newHTML)` which updates the parent form state
+4. React re-renders with the new `content` prop
+5. The `useEffect` sees `content !== editor.getHTML()` -- and since the editor briefly lost focus during the button click, `!editor.isFocused` can be true at the wrong moment, causing `setContent()` to reset the editor
 
-### Fix
+### Solution
+
+Replace the fragile focus-based check with a ref-based approach that tracks what content we last emitted via `onChange`. This way, the `useEffect` only resets editor content when the parent sends truly external changes (e.g., loading saved data), not when it echoes back what the editor itself just produced.
+
+### Technical Details
 
 **File: `src/components/admin/RichTextEditor.tsx`**
 
-- Remove the problematic `useEffect` that syncs external content changes on every render
-- Replace it with a more targeted approach: only sync content when the editor is first created or when content changes **and the editor is not focused** (i.e., the change came from outside, not from user typing)
-- This prevents the feedback loop while still allowing programmatic content updates (e.g., loading saved content)
-
-The updated `useEffect` will check `editor.isFocused` before overwriting content:
+1. Add a `useRef` to track the last HTML string sent via `onChange`
+2. In the `onUpdate` callback, store `editor.getHTML()` in the ref before calling `onChange`
+3. In the `useEffect`, only call `setContent()` when `content` differs from both the ref value AND the current editor HTML -- this means the change came from outside, not from the editor itself
 
 ```typescript
+// Add ref to track last emitted content
+const lastEmittedHtml = useRef(content);
+
+// In useEditor config:
+onUpdate: ({ editor }) => {
+  const html = editor.getHTML();
+  lastEmittedHtml.current = html;
+  onChange(html);
+},
+
+// Replace the useEffect:
 useEffect(() => {
-  if (editor && !editor.isFocused && content !== editor.getHTML()) {
+  if (editor && content !== lastEmittedHtml.current) {
+    lastEmittedHtml.current = content;
     editor.commands.setContent(content);
   }
 }, [content, editor]);
 ```
 
-### What This Fixes
-- Bullet lists, ordered lists, blockquotes, headings, and all other block-level formatting will work correctly
-- External content updates (e.g., loading saved data) still sync properly
-- No visual or UX changes -- the editor looks and behaves the same, but formatting now works
+This completely eliminates the feedback loop regardless of focus state, while still allowing external content updates (loading saved articles, reverting to a version) to work correctly.
 
