@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -37,6 +37,7 @@ interface RichTextEditorProps {
 export function RichTextEditor({ content, onChange, onBlur, placeholder = "Start writing..." }: RichTextEditorProps) {
   const { toast } = useToast();
   const [uploading, setUploading] = useState(false);
+  const lastEmittedHtml = useRef(content);
 
   const editor = useEditor({
     extensions: [
@@ -70,16 +71,19 @@ export function RichTextEditor({ content, onChange, onBlur, placeholder = "Start
       },
     },
     onUpdate: ({ editor }) => {
-      onChange(editor.getHTML());
+      const html = editor.getHTML();
+      lastEmittedHtml.current = html;
+      onChange(html);
     },
     onBlur: ({ editor }) => {
       onBlur?.(editor.getHTML());
     },
   });
 
-  // Sync external content changes (only when editor is not focused to avoid feedback loop)
+  // Sync external content changes (only when content comes from outside, not echoed back)
   useEffect(() => {
-    if (editor && !editor.isFocused && content !== editor.getHTML()) {
+    if (editor && content !== lastEmittedHtml.current) {
+      lastEmittedHtml.current = content;
       editor.commands.setContent(content);
     }
   }, [content, editor]);
