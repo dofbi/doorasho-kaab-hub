@@ -3,50 +3,56 @@
 ## Fix: Rich Text Editor Formatting (Lists, Blockquotes, etc.)
 
 ### Problem
-
-When you click the bullet list, numbered list, or blockquote buttons in the editor, the formatting is immediately stripped away. The editor appears to "eat" the formatting as soon as it's applied.
+Formatting buttons (bullet list, numbered list, blockquote) still don't work despite the ref-based synchronization fix already in place.
 
 ### Root Cause
+Two issues are likely at play:
 
-The current fix (checking `!editor.isFocused`) is insufficient. When you click a toolbar button:
+1. **Focus stealing by toolbar buttons**: When you click a toolbar button, the browser's default `mousedown` behavior moves focus from the editor to the button. This causes `onBlur` to fire and can interfere with the editor's transaction handling. The standard TipTap solution is to call `e.preventDefault()` on `mousedown` for toolbar buttons, which prevents focus from leaving the editor in the first place.
 
-1. The editor loses focus momentarily (the button receives focus)
-2. The toolbar handler calls `editor.chain().focus().toggleBulletList().run()` which re-focuses the editor and applies formatting
-3. `onUpdate` fires, calling `onChange(newHTML)` which updates the parent form state
-4. React re-renders with the new `content` prop
-5. The `useEffect` sees `content !== editor.getHTML()` -- and since the editor briefly lost focus during the button click, `!editor.isFocused` can be true at the wrong moment, causing `setContent()` to reset the editor
+2. **ToolbarButton re-created every render**: The `ToolbarButton` component is defined inside the render body of `RichTextEditor`. This means React creates a new component type on every render, causing unnecessary unmount/remount of every toolbar button. While not the primary cause, this adds instability.
 
 ### Solution
 
-Replace the fragile focus-based check with a ref-based approach that tracks what content we last emitted via `onChange`. This way, the `useEffect` only resets editor content when the parent sends truly external changes (e.g., loading saved data), not when it echoes back what the editor itself just produced.
+**File: `src/components/admin/RichTextEditor.tsx`**
+
+1. Add `onMouseDown={(e) => e.preventDefault()}` to the `ToolbarButton` component so clicking toolbar buttons never steals focus from the editor -- this is the standard TipTap toolbar pattern
+2. Move the `ToolbarButton` component definition outside of the `RichTextEditor` function so it isn't recreated on every render
 
 ### Technical Details
 
-**File: `src/components/admin/RichTextEditor.tsx`**
-
-1. Add a `useRef` to track the last HTML string sent via `onChange`
-2. In the `onUpdate` callback, store `editor.getHTML()` in the ref before calling `onChange`
-3. In the `useEffect`, only call `setContent()` when `content` differs from both the ref value AND the current editor HTML -- this means the change came from outside, not from the editor itself
-
+**ToolbarButton change:**
 ```typescript
-// Add ref to track last emitted content
-const lastEmittedHtml = useRef(content);
-
-// In useEditor config:
-onUpdate: ({ editor }) => {
-  const html = editor.getHTML();
-  lastEmittedHtml.current = html;
-  onChange(html);
-},
-
-// Replace the useEffect:
-useEffect(() => {
-  if (editor && content !== lastEmittedHtml.current) {
-    lastEmittedHtml.current = content;
-    editor.commands.setContent(content);
-  }
-}, [content, editor]);
+// Move OUTSIDE the RichTextEditor component
+const ToolbarButton = ({
+  onClick,
+  isActive = false,
+  disabled = false,
+  children,
+  title,
+}: {
+  onClick: () => void;
+  isActive?: boolean;
+  disabled?: boolean;
+  children: React.ReactNode;
+  title: string;
+}) => (
+  <Button
+    type="button"
+    variant="ghost"
+    size="sm"
+    onClick={onClick}
+    onMouseDown={(e) => e.preventDefault()}  // Prevent focus stealing
+    disabled={disabled}
+    title={title}
+    className={cn(
+      "h-8 w-8 p-0",
+      isActive && "bg-muted text-foreground"
+    )}
+  >
+    {children}
+  </Button>
+);
 ```
 
-This completely eliminates the feedback loop regardless of focus state, while still allowing external content updates (loading saved articles, reverting to a version) to work correctly.
-
+The `onMouseDown={(e) => e.preventDefault()}` is the key fix -- it stops the browser from moving focus away from the editor when a toolbar button is clicked, which prevents any chain of events that could reset the editor content.
