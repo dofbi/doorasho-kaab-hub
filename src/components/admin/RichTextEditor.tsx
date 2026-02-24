@@ -94,6 +94,7 @@ export function RichTextEditor({ content, onChange, onBlur, placeholder = "Start
       }),
     ],
     content,
+    immediatelyRender: false,
     editorProps: {
       attributes: {
         class:

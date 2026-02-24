@@ -842,11 +842,13 @@ export default function ContentForm() {
                             Optional. Add additional information, summaries, or key points about this resource.
                           </FormDescription>
                           <FormControl>
-                            <RichTextEditor
-                              content={field.value || ""}
-                              onChange={field.onChange}
-                              placeholder="Add detailed resource information..."
-                            />
+                            <div>
+                              <RichTextEditor
+                                content={field.value || ""}
+                                onChange={field.onChange}
+                                placeholder="Add detailed resource information..."
+                              />
+                            </div>
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -870,11 +872,13 @@ export default function ContentForm() {
                       <FormItem>
                         <FormLabel>Article Content</FormLabel>
                         <FormControl>
-                          <RichTextEditor
-                            content={field.value || ""}
-                            onChange={field.onChange}
-                            placeholder="Write your article content..."
-                          />
+                          <div>
+                            <RichTextEditor
+                              content={field.value || ""}
+                              onChange={field.onChange}
+                              placeholder="Write your article content..."
+                            />
+                          </div>
                         </FormControl>
                         <FormMessage />
                       </FormItem>
