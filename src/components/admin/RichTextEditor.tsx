@@ -27,6 +27,36 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
+const ToolbarButton = ({
+  onClick,
+  isActive = false,
+  disabled = false,
+  children,
+  title,
+}: {
+  onClick: () => void;
+  isActive?: boolean;
+  disabled?: boolean;
+  children: React.ReactNode;
+  title: string;
+}) => (
+  <Button
+    type="button"
+    variant="ghost"
+    size="sm"
+    onClick={onClick}
+    onMouseDown={(e) => e.preventDefault()}
+    disabled={disabled}
+    title={title}
+    className={cn(
+      "h-8 w-8 p-0",
+      isActive && "bg-muted text-foreground"
+    )}
+  >
+    {children}
+  </Button>
+);
+
 interface RichTextEditorProps {
   content: string;
   onChange: (content: string) => void;
@@ -145,34 +175,6 @@ export function RichTextEditor({ content, onChange, onBlur, placeholder = "Start
     );
   }
 
-  const ToolbarButton = ({
-    onClick,
-    isActive = false,
-    disabled = false,
-    children,
-    title,
-  }: {
-    onClick: () => void;
-    isActive?: boolean;
-    disabled?: boolean;
-    children: React.ReactNode;
-    title: string;
-  }) => (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      onClick={onClick}
-      disabled={disabled}
-      title={title}
-      className={cn(
-        "h-8 w-8 p-0",
-        isActive && "bg-muted text-foreground"
-      )}
-    >
-      {children}
-    </Button>
-  );
 
   return (
     <div className="border border-input rounded-lg bg-background overflow-hidden">
