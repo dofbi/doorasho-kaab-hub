@@ -342,3 +342,49 @@
     background: hsl(var(--destructive));
   }
 }
+
+/* TipTap / ProseMirror Editor Styles */
+.ProseMirror p {
+  margin-bottom: 1em;
+}
+
+.ProseMirror p:last-child {
+  margin-bottom: 0;
+}
+
+.ProseMirror p.is-editor-empty:first-child::before {
+  color: hsl(var(--muted-foreground));
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+/* Ensure proper spacing for lists in editor */
+.ProseMirror ul,
+.ProseMirror ol {
+  margin-bottom: 1em;
+  padding-left: 1.5em;
+}
+
+.ProseMirror li {
+  margin-bottom: 0.25em;
+}
+
+.ProseMirror blockquote {
+  margin-bottom: 1em;
+  padding-left: 1em;
+  border-left: 3px solid hsl(var(--primary));
+}
+
+.ProseMirror h1,
+.ProseMirror h2,
+.ProseMirror h3 {
+  margin-top: 1.5em;
+  margin-bottom: 0.5em;
+}
+
+.ProseMirror hr {
+  margin: 1.5em 0;
+  border-color: hsl(var(--border));
+}
