@@ -247,7 +247,7 @@ export default function Resources() {
 
         {/* Quick Links */}
         <div className="mt-12 grid gap-4 sm:grid-cols-3">
-          <a href="/policies/privacy" className="card-elevated p-5 flex items-center gap-4 group">
+          <Link to="/privacy" className="card-elevated p-5 flex items-center gap-4 group">
             <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center">
               <Shield className="h-5 w-5 text-muted-foreground" />
             </div>
@@ -260,8 +260,8 @@ export default function Resources() {
               </p>
             </div>
             <ChevronRight className="h-5 w-5 text-muted-foreground" />
-          </a>
-          <a href="/policies/terms" className="card-elevated p-5 flex items-center gap-4 group">
+          </Link>
+          <Link to="/terms" className="card-elevated p-5 flex items-center gap-4 group">
             <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center">
               <FileText className="h-5 w-5 text-muted-foreground" />
             </div>
@@ -274,8 +274,8 @@ export default function Resources() {
               </p>
             </div>
             <ChevronRight className="h-5 w-5 text-muted-foreground" />
-          </a>
-          <a href="/policies/accessibility" className="card-elevated p-5 flex items-center gap-4 group">
+          </Link>
+          <Link to="/accessibility" className="card-elevated p-5 flex items-center gap-4 group">
             <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center">
               <BookOpen className="h-5 w-5 text-muted-foreground" />
             </div>
@@ -288,7 +288,7 @@ export default function Resources() {
               </p>
             </div>
             <ChevronRight className="h-5 w-5 text-muted-foreground" />
-          </a>
+          </Link>
         </div>
       </section>
 
