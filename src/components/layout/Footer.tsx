@@ -198,7 +198,7 @@ export function Footer() {
                 {t("footer.privacyPolicy")}
               </Link>
               <Link
-                to="/policies/terms"
+                to="/terms-of-service"
                 className="block text-sm text-primary-foreground/70 hover:text-primary-foreground transition-colors"
               >
                 {t("footer.termsOfService")}
