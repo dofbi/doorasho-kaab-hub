@@ -44,6 +44,10 @@ export default function Resources() {
     if (cat && cat !== selectedCategory) {
       setSelectedCategory(cat);
     }
+    const src = searchParams.get("source");
+    if (src && src !== selectedSource) {
+      setSelectedSource(src);
+    }
   }, [searchParams]);
 
   const handleCategoryChange = (category: string) => {
