@@ -20,6 +20,7 @@ import { Layout } from "@/components/layout/Layout";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useResourcesPageSettings } from "@/hooks/useSiteSettings";
 import { useSystemPageSections, SYSTEM_PAGE_SLUGS } from "@/hooks/useSystemPageSections";
 import { SectionRenderer } from "@/components/sections";
@@ -35,6 +36,7 @@ const categoryIcons: Record<string, React.ElementType> = {
 export default function Resources() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get("category") || "All");
+  const [selectedSource, setSelectedSource] = useState(searchParams.get("source") || "All");
   const [searchQuery, setSearchQuery] = useState("");
 
   // Sync URL param to state when it changes externally (e.g. footer link click)
@@ -42,6 +44,10 @@ export default function Resources() {
     const cat = searchParams.get("category");
     if (cat && cat !== selectedCategory) {
       setSelectedCategory(cat);
+    }
+    const src = searchParams.get("source");
+    if (src && src !== selectedSource) {
+      setSelectedSource(src);
     }
   }, [searchParams]);
 
@@ -51,6 +57,15 @@ export default function Resources() {
       searchParams.delete("category");
     } else {
       searchParams.set("category", category);
+    }
+    setSearchParams(searchParams, { replace: true });
+  };
+  const handleSourceChange = (source: string) => {
+    setSelectedSource(source);
+    if (source === "All") {
+      searchParams.delete("source");
+    } else {
+      searchParams.set("source", source);
     }
     setSearchParams(searchParams, { replace: true });
   };
@@ -81,11 +96,22 @@ export default function Resources() {
     },
   });
 
+  // Extract unique sources from resources
+  const uniqueSources = Array.from(
+    new Set(
+      resources
+        ?.map(r => (r.metadata as Record<string, any> | null)?.source as string | undefined)
+        .filter(Boolean) as string[]
+    )
+  ).sort();
+
   const filteredResources = resources?.filter(resource => {
     const categoryMatch = selectedCategory === "All" || resource.category === selectedCategory;
+    const meta = resource.metadata as Record<string, any> | null;
+    const sourceMatch = selectedSource === "All" || meta?.source === selectedSource;
     const searchMatch = resource.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
                        resource.excerpt?.toLowerCase().includes(searchQuery.toLowerCase());
-    return categoryMatch && searchMatch;
+    return categoryMatch && sourceMatch && searchMatch;
   }) ?? [];
 
   const getMetadata = (resource: typeof resources extends (infer T)[] | null | undefined ? T : never) => {
@@ -145,8 +171,25 @@ export default function Resources() {
                   {getText(category.label, category.label_so)}
                 </button>
               ))}
-            </div>
-          </div>
+             </div>
+
+              {/* Source Filter */}
+              {uniqueSources.length > 0 && (
+                <Select value={selectedSource} onValueChange={handleSourceChange}>
+                  <SelectTrigger className="w-[180px] shrink-0">
+                    <SelectValue placeholder={language === "so" ? "Isha" : "Source"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="All">{language === "so" ? "Dhammaan Ilaha" : "All Sources"}</SelectItem>
+                    {uniqueSources.map((source) => (
+                      <SelectItem key={source} value={source}>
+                        {source}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+           </div>
         </div>
       </section>
 
