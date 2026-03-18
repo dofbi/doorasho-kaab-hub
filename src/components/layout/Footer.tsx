@@ -192,13 +192,13 @@ export function Footer() {
             </ul>
             <div className="mt-6 space-y-2">
               <Link
-                to="/policies/privacy"
+                to="/privacy-policy"
                 className="block text-sm text-primary-foreground/70 hover:text-primary-foreground transition-colors"
               >
                 {t("footer.privacyPolicy")}
               </Link>
               <Link
-                to="/policies/terms"
+                to="/terms-of-service"
                 className="block text-sm text-primary-foreground/70 hover:text-primary-foreground transition-colors"
               >
                 {t("footer.termsOfService")}
