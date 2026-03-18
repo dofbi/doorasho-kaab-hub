@@ -35,6 +35,7 @@ const categoryIcons: Record<string, React.ElementType> = {
 export default function Resources() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get("category") || "All");
+  const [selectedSource, setSelectedSource] = useState(searchParams.get("source") || "All");
   const [searchQuery, setSearchQuery] = useState("");
 
   // Sync URL param to state when it changes externally (e.g. footer link click)
