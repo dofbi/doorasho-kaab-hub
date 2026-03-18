@@ -59,6 +59,15 @@ export default function Resources() {
     }
     setSearchParams(searchParams, { replace: true });
   };
+  const handleSourceChange = (source: string) => {
+    setSelectedSource(source);
+    if (source === "All") {
+      searchParams.delete("source");
+    } else {
+      searchParams.set("source", source);
+    }
+    setSearchParams(searchParams, { replace: true });
+  };
   const { language } = useLanguage();
   const { data: pageSettings } = useResourcesPageSettings();
   const { data: additionalSections = [] } = useSystemPageSections(SYSTEM_PAGE_SLUGS.resources);
@@ -86,11 +95,22 @@ export default function Resources() {
     },
   });
 
+  // Extract unique sources from resources
+  const uniqueSources = Array.from(
+    new Set(
+      resources
+        ?.map(r => (r.metadata as Record<string, any> | null)?.source as string | undefined)
+        .filter(Boolean) as string[]
+    )
+  ).sort();
+
   const filteredResources = resources?.filter(resource => {
     const categoryMatch = selectedCategory === "All" || resource.category === selectedCategory;
+    const meta = resource.metadata as Record<string, any> | null;
+    const sourceMatch = selectedSource === "All" || meta?.source === selectedSource;
     const searchMatch = resource.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
                        resource.excerpt?.toLowerCase().includes(searchQuery.toLowerCase());
-    return categoryMatch && searchMatch;
+    return categoryMatch && sourceMatch && searchMatch;
   }) ?? [];
 
   const getMetadata = (resource: typeof resources extends (infer T)[] | null | undefined ? T : never) => {
