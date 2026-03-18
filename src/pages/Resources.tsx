@@ -261,7 +261,7 @@ export default function Resources() {
             </div>
             <ChevronRight className="h-5 w-5 text-muted-foreground" />
           </Link>
-          <Link to="/terms-of-use" className="card-elevated p-5 flex items-center gap-4 group">
+          <Link to="/terms-of-service" className="card-elevated p-5 flex items-center gap-4 group">
             <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center">
               <FileText className="h-5 w-5 text-muted-foreground" />
             </div>
