@@ -170,8 +170,25 @@ export default function Resources() {
                   {getText(category.label, category.label_so)}
                 </button>
               ))}
-            </div>
-          </div>
+             </div>
+
+              {/* Source Filter */}
+              {uniqueSources.length > 0 && (
+                <Select value={selectedSource} onValueChange={handleSourceChange}>
+                  <SelectTrigger className="w-[180px] shrink-0">
+                    <SelectValue placeholder={language === "so" ? "Isha" : "Source"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="All">{language === "so" ? "Dhammaan Ilaha" : "All Sources"}</SelectItem>
+                    {uniqueSources.map((source) => (
+                      <SelectItem key={source} value={source}>
+                        {source}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+           </div>
         </div>
       </section>
 
