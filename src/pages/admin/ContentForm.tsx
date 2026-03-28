@@ -593,6 +593,20 @@ export default function ContentForm() {
 
                 <FormField
                   control={form.control}
+                  name="title_so"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Title (Somali)</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Geli cinwaanka (Soomaali)..." {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
                   name="excerpt"
                   render={({ field }) => (
                     <FormItem>
@@ -602,6 +616,27 @@ export default function ContentForm() {
                       <FormControl>
                         <Textarea
                           placeholder="Brief description..."
+                          className="resize-none"
+                          rows={3}
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="excerpt_so"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        {contentType === "resource" ? "Description (Somali)" : "Excerpt (Somali)"}
+                      </FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Sharaxaad gaaban (Soomaali)..."
                           className="resize-none"
                           rows={3}
                           {...field}
