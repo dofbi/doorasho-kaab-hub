@@ -123,6 +123,8 @@ export default function Resources() {
       source: metadata?.source as string | undefined,
       source_url: metadata?.source_url as string | undefined,
       updated_date: metadata?.updated_date as string | undefined,
+      title_so: metadata?.title_so as string | undefined,
+      excerpt_so: metadata?.excerpt_so as string | undefined,
     };
   };
 
