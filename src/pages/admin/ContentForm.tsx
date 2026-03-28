@@ -89,7 +89,9 @@ const generateSlug = (title: string): string => {
 
 const baseSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters").max(200),
+  title_so: z.string().max(200).optional(),
   excerpt: z.string().max(500).optional(),
+  excerpt_so: z.string().max(500).optional(),
   body: z.string().optional(),
   category: z.string().min(1, "Category is required"),
   tags: z.string().optional(),
@@ -194,7 +196,9 @@ export default function ContentForm() {
     resolver: zodResolver(getSchema()),
     defaultValues: {
       title: "",
+      title_so: "",
       excerpt: "",
+      excerpt_so: "",
       body: "",
       category: "",
       tags: "",
@@ -238,7 +242,9 @@ export default function ContentForm() {
       }
       form.reset({
         title: existingContent.title,
+        title_so: (metadata?.title_so as string) || "",
         excerpt: existingContent.excerpt || "",
+        excerpt_so: (metadata?.excerpt_so as string) || "",
         body: existingContent.body || "",
         category: existingContent.category || "",
         tags: existingContent.tags?.join(", ") || "",
@@ -273,6 +279,8 @@ export default function ContentForm() {
       let metadata: Record<string, string | number | boolean | null | undefined> = {
         source: values.source || null,
         source_url: values.source_url || null,
+        title_so: values.title_so || null,
+        excerpt_so: values.excerpt_so || null,
       };
       if (contentType === "resource") {
         metadata = {
