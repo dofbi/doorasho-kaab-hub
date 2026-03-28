@@ -134,7 +134,7 @@ export default function ResourceDetail() {
         {/* Excerpt */}
         {resource.excerpt && (
           <p className="text-lg text-muted-foreground mb-6 leading-relaxed">
-            {resource.excerpt}
+            {language === "so" && meta.excerpt_so ? meta.excerpt_so : resource.excerpt}
           </p>
         )}
 
