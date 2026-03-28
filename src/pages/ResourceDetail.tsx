@@ -49,6 +49,8 @@ export default function ResourceDetail() {
       source: (metadata?.source as string) || null,
       source_url: (metadata?.source_url as string) || null,
       updated_date: (metadata?.updated_date as string) || null,
+      title_so: (metadata?.title_so as string) || null,
+      excerpt_so: (metadata?.excerpt_so as string) || null,
     };
   };
 
@@ -126,7 +128,7 @@ export default function ResourceDetail() {
 
         {/* Title */}
         <h1 className="text-3xl lg:text-4xl font-bold text-foreground leading-tight mb-4">
-          {resource.title}
+          {language === "so" && meta.title_so ? meta.title_so : resource.title}
         </h1>
 
         {/* Excerpt */}
