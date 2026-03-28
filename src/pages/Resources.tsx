@@ -123,6 +123,8 @@ export default function Resources() {
       source: metadata?.source as string | undefined,
       source_url: metadata?.source_url as string | undefined,
       updated_date: metadata?.updated_date as string | undefined,
+      title_so: metadata?.title_so as string | undefined,
+      excerpt_so: metadata?.excerpt_so as string | undefined,
     };
   };
 
@@ -229,11 +231,11 @@ export default function Resources() {
                       <div>
                         <span className="text-xs font-medium text-secondary">{resource.category}</span>
                         <h3 className="font-semibold text-foreground mt-1 group-hover:text-primary transition-colors">
-                          {resource.title}
+                          {language === "so" && meta?.title_so ? meta.title_so : resource.title}
                         </h3>
                       </div>
                     </div>
-                    <p className="text-sm text-muted-foreground mt-2 line-clamp-2">{resource.excerpt}</p>
+                    <p className="text-sm text-muted-foreground mt-2 line-clamp-2">{language === "so" && meta?.excerpt_so ? meta.excerpt_so : resource.excerpt}</p>
                     {meta.source && (
                       <p className="text-xs mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
                         <span className="text-primary/70">{language === "so" ? "Isha" : "Source"}:</span>
