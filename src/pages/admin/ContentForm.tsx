@@ -93,6 +93,7 @@ const baseSchema = z.object({
   excerpt: z.string().max(500).optional(),
   excerpt_so: z.string().max(500).optional(),
   body: z.string().optional(),
+  body_so: z.string().optional(),
   category: z.string().min(1, "Category is required"),
   tags: z.string().optional(),
   is_published: z.boolean().default(false),
