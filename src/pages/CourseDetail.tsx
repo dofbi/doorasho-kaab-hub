@@ -42,6 +42,7 @@ export default function CourseDetail() {
   const { slug } = useParams<{ slug: string }>();
   const [currentLessonIndex, setCurrentLessonIndex] = useState(0);
   const [showLessonList, setShowLessonList] = useState(false);
+  const { language } = useLanguage();
 
   // Fetch course by slug
   const { data: course, isLoading: courseLoading, error: courseError } = useQuery({
