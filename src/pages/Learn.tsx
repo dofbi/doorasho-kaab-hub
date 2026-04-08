@@ -149,8 +149,11 @@ export default function Learn() {
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {filteredCourses.map((course) => {
-              const meta = getMetadata(course);
-              const progress = getCourseProgress(course.id);
+                const meta = getMetadata(course);
+                const courseMeta = course.metadata as Record<string, string | number | boolean | null> | null;
+                const courseTitle = language === "so" && courseMeta?.title_so ? courseMeta.title_so as string : course.title;
+                const courseExcerpt = language === "so" && courseMeta?.excerpt_so ? courseMeta.excerpt_so as string : course.excerpt;
+                const progress = getCourseProgress(course.id);
 
               return (
                 <Link
