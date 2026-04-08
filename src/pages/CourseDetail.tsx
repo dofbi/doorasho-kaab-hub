@@ -407,7 +407,7 @@ export default function CourseDetail() {
                   <div className="aspect-video rounded-lg overflow-hidden">
                     <img 
                       src={course.featured_image} 
-                      alt={course.title}
+                      alt={language === "so" && (course.metadata as any)?.title_so ? (course.metadata as any).title_so : course.title}
                       className="w-full h-full object-cover"
                     />
                   </div>
