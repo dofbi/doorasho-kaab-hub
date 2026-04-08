@@ -100,6 +100,21 @@ function HeaderSettingsTab() {
     setHeaderSettings({ ...headerSettings, nav_links: newLinks });
   };
 
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
+  const handleNavDragEnd = useCallback((event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const oldIndex = headerSettings.nav_links.findIndex((l) => l.key === active.id);
+    const newIndex = headerSettings.nav_links.findIndex((l) => l.key === over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
+    const reordered = arrayMove(headerSettings.nav_links, oldIndex, newIndex).map((l, i) => ({ ...l, sort_order: i }));
+    setHeaderSettings({ ...headerSettings, nav_links: reordered });
+  }, [headerSettings]);
+
   return (
     <div className="space-y-6">
       <Card>
@@ -134,49 +149,22 @@ function HeaderSettingsTab() {
       <Card>
         <CardHeader>
           <CardTitle>Navigation Links</CardTitle>
-          <CardDescription>Manage the links in your site header</CardDescription>
+          <CardDescription>Manage the links in your site header. Drag to reorder.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {headerSettings.nav_links.map((link, index) => (
-            <div key={link.key} className="flex items-center gap-3 p-3 border rounded-lg">
-              <GripVertical className="h-5 w-5 text-muted-foreground cursor-move" />
-              <div className="flex-1 grid grid-cols-4 gap-3">
-                <Input
-                  value={link.label}
-                  onChange={(e) => updateNavLink(index, { label: e.target.value })}
-                  placeholder="Label"
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleNavDragEnd}>
+            <SortableContext items={headerSettings.nav_links.map((l) => l.key)} strategy={verticalListSortingStrategy}>
+              {headerSettings.nav_links.map((link, index) => (
+                <SortableNavLinkItem
+                  key={link.key}
+                  link={link}
+                  index={index}
+                  onUpdate={updateNavLink}
+                  onRemove={removeNavLink}
                 />
-                <Input
-                  value={link.label_so}
-                  onChange={(e) => updateNavLink(index, { label_so: e.target.value })}
-                  placeholder="Label (Somali)"
-                />
-                <Input
-                  value={link.href}
-                  onChange={(e) => updateNavLink(index, { href: e.target.value })}
-                  placeholder="/path"
-                />
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => updateNavLink(index, { visible: !link.visible })}
-                  >
-                    {link.visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => removeNavLink(index)}
-                  >
-                    <Trash2 className="h-4 w-4 text-destructive" />
-                  </Button>
-                </div>
-              </div>
-            </div>
-          ))}
+              ))}
+            </SortableContext>
+          </DndContext>
           <Button type="button" variant="outline" onClick={addNavLink}>
             <Plus className="mr-2 h-4 w-4" />
             Add Link
