@@ -149,8 +149,11 @@ export default function Learn() {
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {filteredCourses.map((course) => {
-              const meta = getMetadata(course);
-              const progress = getCourseProgress(course.id);
+                const meta = getMetadata(course);
+                const courseMeta = course.metadata as Record<string, string | number | boolean | null> | null;
+                const courseTitle = language === "so" && courseMeta?.title_so ? courseMeta.title_so as string : course.title;
+                const courseExcerpt = language === "so" && courseMeta?.excerpt_so ? courseMeta.excerpt_so as string : course.excerpt;
+                const progress = getCourseProgress(course.id);
 
               return (
                 <Link
@@ -163,7 +166,7 @@ export default function Learn() {
                     {course.featured_image ? (
                       <img 
                         src={course.featured_image} 
-                        alt={course.title}
+                        alt={courseTitle}
                         className="w-full h-full object-cover"
                       />
                     ) : (
@@ -197,8 +200,8 @@ export default function Learn() {
                   {/* Content */}
                   <div className="p-5">
                     <span className="text-xs font-medium text-secondary">{course.category}</span>
-                    <h3 className="mt-1 font-semibold text-foreground line-clamp-2">{course.title}</h3>
-                    <p className="mt-2 text-sm text-muted-foreground line-clamp-2">{course.excerpt}</p>
+                    <h3 className="mt-1 font-semibold text-foreground line-clamp-2">{courseTitle}</h3>
+                    <p className="mt-2 text-sm text-muted-foreground line-clamp-2">{courseExcerpt}</p>
                     
                     {/* Meta */}
                     <div className="mt-4 flex items-center gap-4 text-xs text-muted-foreground">
