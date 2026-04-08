@@ -116,6 +116,21 @@ function HeaderSettingsTab() {
     }
   }, [settings]);
 
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
+  const handleNavDragEnd = useCallback((event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id || !headerSettings) return;
+    const oldIndex = headerSettings.nav_links.findIndex((l) => l.key === active.id);
+    const newIndex = headerSettings.nav_links.findIndex((l) => l.key === over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
+    const reordered = arrayMove(headerSettings.nav_links, oldIndex, newIndex).map((l, i) => ({ ...l, sort_order: i }));
+    setHeaderSettings({ ...headerSettings, nav_links: reordered });
+  }, [headerSettings]);
+
   if (isLoading || !headerSettings) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -156,20 +171,6 @@ function HeaderSettingsTab() {
     const newLinks = headerSettings.nav_links.filter((_, i) => i !== index);
     setHeaderSettings({ ...headerSettings, nav_links: newLinks });
   };
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
-  );
-
-  const handleNavDragEnd = useCallback((event: DragEndEvent) => {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-    const oldIndex = headerSettings.nav_links.findIndex((l) => l.key === active.id);
-    const newIndex = headerSettings.nav_links.findIndex((l) => l.key === over.id);
-    if (oldIndex === -1 || newIndex === -1) return;
-    const reordered = arrayMove(headerSettings.nav_links, oldIndex, newIndex).map((l, i) => ({ ...l, sort_order: i }));
-    setHeaderSettings({ ...headerSettings, nav_links: reordered });
   }, [headerSettings]);
 
   return (
