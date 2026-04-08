@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +21,23 @@ import {
   Globe,
   FileText,
 } from "lucide-react";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { SystemPagesEditor } from "@/components/admin/settings/SystemPagesEditor";
 import {
   useSiteSettings,
@@ -30,6 +47,63 @@ import {
   type BrandingSettings,
   type NavLink,
 } from "@/hooks/useSiteSettings";
+
+function SortableNavLinkItem({ link, index, onUpdate, onRemove }: {
+  link: NavLink;
+  index: number;
+  onUpdate: (index: number, updates: Partial<NavLink>) => void;
+  onRemove: (index: number) => void;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: link.key });
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <div ref={setNodeRef} style={style} className="flex items-center gap-3 p-3 border rounded-lg bg-background">
+      <button type="button" {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing touch-none">
+        <GripVertical className="h-5 w-5 text-muted-foreground" />
+      </button>
+      <div className="flex-1 grid grid-cols-4 gap-3">
+        <Input
+          value={link.label}
+          onChange={(e) => onUpdate(index, { label: e.target.value })}
+          placeholder="Label"
+        />
+        <Input
+          value={link.label_so}
+          onChange={(e) => onUpdate(index, { label_so: e.target.value })}
+          placeholder="Label (Somali)"
+        />
+        <Input
+          value={link.href}
+          onChange={(e) => onUpdate(index, { href: e.target.value })}
+          placeholder="/path"
+        />
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => onUpdate(index, { visible: !link.visible })}
+          >
+            {link.visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => onRemove(index)}
+          >
+            <Trash2 className="h-4 w-4 text-destructive" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function HeaderSettingsTab() {
   const { data: settings, isLoading } = useSiteSettings();
@@ -41,6 +115,21 @@ function HeaderSettingsTab() {
       setHeaderSettings(settings.header.setting_value as HeaderSettings);
     }
   }, [settings]);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
+  const handleNavDragEnd = useCallback((event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id || !headerSettings) return;
+    const oldIndex = headerSettings.nav_links.findIndex((l) => l.key === active.id);
+    const newIndex = headerSettings.nav_links.findIndex((l) => l.key === over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
+    const reordered = arrayMove(headerSettings.nav_links, oldIndex, newIndex).map((l, i) => ({ ...l, sort_order: i }));
+    setHeaderSettings({ ...headerSettings, nav_links: reordered });
+  }, [headerSettings]);
 
   if (isLoading || !headerSettings) {
     return (
@@ -117,49 +206,22 @@ function HeaderSettingsTab() {
       <Card>
         <CardHeader>
           <CardTitle>Navigation Links</CardTitle>
-          <CardDescription>Manage the links in your site header</CardDescription>
+          <CardDescription>Manage the links in your site header. Drag to reorder.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {headerSettings.nav_links.map((link, index) => (
-            <div key={link.key} className="flex items-center gap-3 p-3 border rounded-lg">
-              <GripVertical className="h-5 w-5 text-muted-foreground cursor-move" />
-              <div className="flex-1 grid grid-cols-4 gap-3">
-                <Input
-                  value={link.label}
-                  onChange={(e) => updateNavLink(index, { label: e.target.value })}
-                  placeholder="Label"
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleNavDragEnd}>
+            <SortableContext items={headerSettings.nav_links.map((l) => l.key)} strategy={verticalListSortingStrategy}>
+              {headerSettings.nav_links.map((link, index) => (
+                <SortableNavLinkItem
+                  key={link.key}
+                  link={link}
+                  index={index}
+                  onUpdate={updateNavLink}
+                  onRemove={removeNavLink}
                 />
-                <Input
-                  value={link.label_so}
-                  onChange={(e) => updateNavLink(index, { label_so: e.target.value })}
-                  placeholder="Label (Somali)"
-                />
-                <Input
-                  value={link.href}
-                  onChange={(e) => updateNavLink(index, { href: e.target.value })}
-                  placeholder="/path"
-                />
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => updateNavLink(index, { visible: !link.visible })}
-                  >
-                    {link.visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => removeNavLink(index)}
-                  >
-                    <Trash2 className="h-4 w-4 text-destructive" />
-                  </Button>
-                </div>
-              </div>
-            </div>
-          ))}
+              ))}
+            </SortableContext>
+          </DndContext>
           <Button type="button" variant="outline" onClick={addNavLink}>
             <Plus className="mr-2 h-4 w-4" />
             Add Link
