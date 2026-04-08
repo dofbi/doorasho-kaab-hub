@@ -1051,6 +1051,7 @@ export default function ContentForm() {
                     )}
                   />
 
+                  <div className="grid gap-4 sm:grid-cols-3">
                     <FormField
                       control={form.control}
                       name="duration"
