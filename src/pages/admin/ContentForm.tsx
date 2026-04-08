@@ -201,6 +201,7 @@ export default function ContentForm() {
       excerpt: "",
       excerpt_so: "",
       body: "",
+      body_so: "",
       category: "",
       tags: "",
       is_published: false,
