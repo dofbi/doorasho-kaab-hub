@@ -282,6 +282,7 @@ export default function ContentForm() {
         source_url: values.source_url || null,
         title_so: values.title_so || null,
         excerpt_so: values.excerpt_so || null,
+        body_so: values.body_so || null,
       };
       if (contentType === "resource") {
         metadata = {
