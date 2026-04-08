@@ -200,8 +200,8 @@ export default function Learn() {
                   {/* Content */}
                   <div className="p-5">
                     <span className="text-xs font-medium text-secondary">{course.category}</span>
-                    <h3 className="mt-1 font-semibold text-foreground line-clamp-2">{course.title}</h3>
-                    <p className="mt-2 text-sm text-muted-foreground line-clamp-2">{course.excerpt}</p>
+                    <h3 className="mt-1 font-semibold text-foreground line-clamp-2">{courseTitle}</h3>
+                    <p className="mt-2 text-sm text-muted-foreground line-clamp-2">{courseExcerpt}</p>
                     
                     {/* Meta */}
                     <div className="mt-4 flex items-center gap-4 text-xs text-muted-foreground">

@@ -172,7 +172,9 @@ export default function CourseDetail() {
                 <Badge className="mb-1 bg-primary-foreground/20 text-primary-foreground border-0 text-xs">
                   {course.category}
                 </Badge>
-                <h1 className="text-xl lg:text-2xl font-bold truncate">{course.title}</h1>
+                <h1 className="text-xl lg:text-2xl font-bold truncate">
+                  {language === "so" && (course.metadata as any)?.title_so ? (course.metadata as any).title_so : course.title}
+                </h1>
               </div>
             </div>
             
