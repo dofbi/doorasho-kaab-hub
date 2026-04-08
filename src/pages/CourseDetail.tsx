@@ -469,18 +469,23 @@ export default function CourseDetail() {
                 )}
 
                 {/* Course Description */}
-                {course.body && (
-                  <div className="bg-card rounded-lg border border-border p-6">
-                    <h2 className="text-xl font-semibold text-foreground mb-4">About This Course</h2>
-                    <div className="prose prose-sm max-w-none text-foreground">
-                      {course.body.split('\n').map((paragraph, index) => (
-                        <p key={index} className="mb-3 last:mb-0 text-muted-foreground">
-                          {paragraph}
-                        </p>
-                      ))}
+                {(() => {
+                  const meta = course.metadata as any;
+                  const bodyText = language === "so" && meta?.body_so ? meta.body_so : course.body;
+                  if (!bodyText) return null;
+                  return (
+                    <div className="bg-card rounded-lg border border-border p-6">
+                      <h2 className="text-xl font-semibold text-foreground mb-4">About This Course</h2>
+                      <div className="prose prose-sm max-w-none text-foreground">
+                        {bodyText.split('\n').map((paragraph: string, index: number) => (
+                          <p key={index} className="mb-3 last:mb-0 text-muted-foreground">
+                            {paragraph}
+                          </p>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
 
                 {/* Course Info */}
                 <div className="bg-card rounded-lg border border-border p-6">

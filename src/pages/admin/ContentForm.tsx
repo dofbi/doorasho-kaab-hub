@@ -93,6 +93,7 @@ const baseSchema = z.object({
   excerpt: z.string().max(500).optional(),
   excerpt_so: z.string().max(500).optional(),
   body: z.string().optional(),
+  body_so: z.string().optional(),
   category: z.string().min(1, "Category is required"),
   tags: z.string().optional(),
   is_published: z.boolean().default(false),
@@ -200,6 +201,7 @@ export default function ContentForm() {
       excerpt: "",
       excerpt_so: "",
       body: "",
+      body_so: "",
       category: "",
       tags: "",
       is_published: false,
@@ -246,6 +248,7 @@ export default function ContentForm() {
         excerpt: existingContent.excerpt || "",
         excerpt_so: (metadata?.excerpt_so as string) || "",
         body: existingContent.body || "",
+        body_so: (metadata?.body_so as string) || "",
         category: existingContent.category || "",
         tags: existingContent.tags?.join(", ") || "",
         is_published: existingContent.is_published ?? false,
@@ -281,6 +284,7 @@ export default function ContentForm() {
         source_url: values.source_url || null,
         title_so: values.title_so || null,
         excerpt_so: values.excerpt_so || null,
+        body_so: values.body_so || null,
       };
       if (contentType === "resource") {
         metadata = {
@@ -1022,6 +1026,24 @@ export default function ContentForm() {
                         <FormControl>
                           <Textarea
                             placeholder="Detailed course description..."
+                            className="resize-none min-h-[150px]"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="body_so"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Course Description (Somali)</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Sharaxaadda koorsada (Soomaali)..."
                             className="resize-none min-h-[150px]"
                             {...field}
                           />
