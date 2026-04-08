@@ -248,6 +248,7 @@ export default function ContentForm() {
         excerpt: existingContent.excerpt || "",
         excerpt_so: (metadata?.excerpt_so as string) || "",
         body: existingContent.body || "",
+        body_so: (metadata?.body_so as string) || "",
         category: existingContent.category || "",
         tags: existingContent.tags?.join(", ") || "",
         is_published: existingContent.is_published ?? false,
