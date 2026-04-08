@@ -171,7 +171,6 @@ function HeaderSettingsTab() {
     const newLinks = headerSettings.nav_links.filter((_, i) => i !== index);
     setHeaderSettings({ ...headerSettings, nav_links: newLinks });
   };
-  }, [headerSettings]);
 
   return (
     <div className="space-y-6">
