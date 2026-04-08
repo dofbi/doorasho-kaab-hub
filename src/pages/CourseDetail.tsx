@@ -21,6 +21,7 @@ import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { sanitizeHtml } from "@/lib/sanitize";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface Lesson {
   id: string;
