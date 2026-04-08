@@ -1033,7 +1033,24 @@ export default function ContentForm() {
                     )}
                   />
 
-                  <div className="grid gap-4 sm:grid-cols-3">
+                  <FormField
+                    control={form.control}
+                    name="body_so"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Course Description (Somali)</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Sharaxaadda koorsada (Soomaali)..."
+                            className="resize-none min-h-[150px]"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
                     <FormField
                       control={form.control}
                       name="duration"
