@@ -48,6 +48,63 @@ import {
   type NavLink,
 } from "@/hooks/useSiteSettings";
 
+function SortableNavLinkItem({ link, index, onUpdate, onRemove }: {
+  link: NavLink;
+  index: number;
+  onUpdate: (index: number, updates: Partial<NavLink>) => void;
+  onRemove: (index: number) => void;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: link.key });
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <div ref={setNodeRef} style={style} className="flex items-center gap-3 p-3 border rounded-lg bg-background">
+      <button type="button" {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing touch-none">
+        <GripVertical className="h-5 w-5 text-muted-foreground" />
+      </button>
+      <div className="flex-1 grid grid-cols-4 gap-3">
+        <Input
+          value={link.label}
+          onChange={(e) => onUpdate(index, { label: e.target.value })}
+          placeholder="Label"
+        />
+        <Input
+          value={link.label_so}
+          onChange={(e) => onUpdate(index, { label_so: e.target.value })}
+          placeholder="Label (Somali)"
+        />
+        <Input
+          value={link.href}
+          onChange={(e) => onUpdate(index, { href: e.target.value })}
+          placeholder="/path"
+        />
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => onUpdate(index, { visible: !link.visible })}
+          >
+            {link.visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => onRemove(index)}
+          >
+            <Trash2 className="h-4 w-4 text-destructive" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function HeaderSettingsTab() {
   const { data: settings, isLoading } = useSiteSettings();
   const updateMutation = useUpdateSiteSetting();
