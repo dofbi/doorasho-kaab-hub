@@ -166,7 +166,7 @@ export default function Learn() {
                     {course.featured_image ? (
                       <img 
                         src={course.featured_image} 
-                        alt={course.title}
+                        alt={courseTitle}
                         className="w-full h-full object-cover"
                       />
                     ) : (
