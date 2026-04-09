@@ -201,6 +201,59 @@ export type Database = {
           },
         ]
       }
+      chapter_quizzes: {
+        Row: {
+          chapter_id: string
+          correct_answer_index: number
+          created_at: string | null
+          explanation: string | null
+          explanation_so: string | null
+          id: string
+          options: Json
+          options_so: Json | null
+          question: string
+          question_so: string | null
+          sort_order: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          chapter_id: string
+          correct_answer_index?: number
+          created_at?: string | null
+          explanation?: string | null
+          explanation_so?: string | null
+          id?: string
+          options?: Json
+          options_so?: Json | null
+          question: string
+          question_so?: string | null
+          sort_order?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          chapter_id?: string
+          correct_answer_index?: number
+          created_at?: string | null
+          explanation?: string | null
+          explanation_so?: string | null
+          id?: string
+          options?: Json
+          options_so?: Json | null
+          question?: string
+          question_so?: string | null
+          sort_order?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chapter_quizzes_chapter_id_fkey"
+            columns: ["chapter_id"]
+            isOneToOne: false
+            referencedRelation: "lesson_chapters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contact_submissions: {
         Row: {
           created_at: string
@@ -371,14 +424,17 @@ export type Database = {
           audio_size: string | null
           audio_url: string | null
           content: string | null
+          content_so: string | null
           course_id: string
           created_at: string
           description: string | null
+          description_so: string | null
           duration: string | null
           id: string
           is_published: boolean | null
           lesson_number: number
           title: string
+          title_so: string | null
           updated_at: string
           video_size: string | null
           video_url: string | null
@@ -387,14 +443,17 @@ export type Database = {
           audio_size?: string | null
           audio_url?: string | null
           content?: string | null
+          content_so?: string | null
           course_id: string
           created_at?: string
           description?: string | null
+          description_so?: string | null
           duration?: string | null
           id?: string
           is_published?: boolean | null
           lesson_number: number
           title: string
+          title_so?: string | null
           updated_at?: string
           video_size?: string | null
           video_url?: string | null
@@ -403,14 +462,17 @@ export type Database = {
           audio_size?: string | null
           audio_url?: string | null
           content?: string | null
+          content_so?: string | null
           course_id?: string
           created_at?: string
           description?: string | null
+          description_so?: string | null
           duration?: string | null
           id?: string
           is_published?: boolean | null
           lesson_number?: number
           title?: string
+          title_so?: string | null
           updated_at?: string
           video_size?: string | null
           video_url?: string | null
@@ -676,6 +738,50 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      lesson_chapters: {
+        Row: {
+          content: string | null
+          content_so: string | null
+          created_at: string | null
+          id: string
+          lesson_id: string
+          sort_order: number | null
+          title: string
+          title_so: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          content?: string | null
+          content_so?: string | null
+          created_at?: string | null
+          id?: string
+          lesson_id: string
+          sort_order?: number | null
+          title: string
+          title_so?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          content?: string | null
+          content_so?: string | null
+          created_at?: string | null
+          id?: string
+          lesson_id?: string
+          sort_order?: number | null
+          title?: string
+          title_so?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lesson_chapters_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "course_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       login_verification_codes: {
         Row: {
