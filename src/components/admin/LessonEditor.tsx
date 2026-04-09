@@ -40,6 +40,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { RichTextEditor } from "./RichTextEditor";
+import { ChapterEditor } from "./ChapterEditor";
 
 interface Lesson {
   id: string;
@@ -374,6 +375,20 @@ export function LessonEditor({ courseId }: LessonEditorProps) {
                         />
                       </div>
                       <div className="space-y-2">
+                        <Label>Lesson Title (Somali)</Label>
+                        <Input
+                          defaultValue={(lesson as any).title_so || ""}
+                          onBlur={(e) => {
+                            if (e.target.value !== ((lesson as any).title_so || "")) {
+                              updateLessonMutation.mutate({ id: lesson.id, title: lesson.title, ...(({ title_so: e.target.value || null }) as any) } as any);
+                            }
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="space-y-2">
                         <Label>Duration</Label>
                         <Input
                           placeholder="e.g., 10 min"
@@ -387,18 +402,33 @@ export function LessonEditor({ courseId }: LessonEditorProps) {
                       </div>
                     </div>
 
-                    <div className="space-y-2">
-                      <Label>Description</Label>
-                      <Textarea
-                        placeholder="Brief description of this lesson..."
-                        rows={2}
-                        defaultValue={lesson.description || ""}
-                        onBlur={(e) => {
-                          if (e.target.value !== (lesson.description || "")) {
-                            updateLessonMutation.mutate({ id: lesson.id, description: e.target.value || null });
-                          }
-                        }}
-                      />
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="space-y-2">
+                        <Label>Description</Label>
+                        <Textarea
+                          placeholder="Brief description of this lesson..."
+                          rows={2}
+                          defaultValue={lesson.description || ""}
+                          onBlur={(e) => {
+                            if (e.target.value !== (lesson.description || "")) {
+                              updateLessonMutation.mutate({ id: lesson.id, description: e.target.value || null });
+                            }
+                          }}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Description (Somali)</Label>
+                        <Textarea
+                          placeholder="Somali description..."
+                          rows={2}
+                          defaultValue={(lesson as any).description_so || ""}
+                          onBlur={(e) => {
+                            if (e.target.value !== ((lesson as any).description_so || "")) {
+                              updateLessonMutation.mutate({ id: lesson.id, ...(({ description_so: e.target.value || null }) as any) } as any);
+                            }
+                          }}
+                        />
+                      </div>
                     </div>
 
                     {/* Lesson Content */}
@@ -406,9 +436,7 @@ export function LessonEditor({ courseId }: LessonEditorProps) {
                       <Label>Lesson Content</Label>
                       <RichTextEditor
                         content={lesson.content || ""}
-                        onChange={(value) => {
-                          // Debounced update handled on blur
-                        }}
+                        onChange={() => {}}
                         onBlur={(value) => {
                           if (value !== (lesson.content || "")) {
                             updateLessonMutation.mutate({ id: lesson.id, content: value || null });
@@ -416,6 +444,25 @@ export function LessonEditor({ courseId }: LessonEditorProps) {
                         }}
                         placeholder="Write lesson content..."
                       />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>Lesson Content (Somali)</Label>
+                      <RichTextEditor
+                        content={(lesson as any).content_so || ""}
+                        onChange={() => {}}
+                        onBlur={(value) => {
+                          if (value !== ((lesson as any).content_so || "")) {
+                            updateLessonMutation.mutate({ id: lesson.id, ...(({ content_so: value || null }) as any) } as any);
+                          }
+                        }}
+                        placeholder="Somali content..."
+                      />
+                    </div>
+
+                    {/* Chapters */}
+                    <div className="border-t border-border pt-4">
+                      <ChapterEditor lessonId={lesson.id} />
                     </div>
 
                     {/* Media Uploads */}
