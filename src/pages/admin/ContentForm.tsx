@@ -906,6 +906,7 @@ export default function ContentForm() {
                     />
                   </CardContent>
                 </Card>
+                <Card>
                   <CardHeader>
                     <CardTitle>Resource Details</CardTitle>
                   </CardHeader>
