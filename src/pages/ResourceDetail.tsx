@@ -1,6 +1,6 @@
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Calendar, Download, ExternalLink, FileText, Loader2 } from "lucide-react";
+import { ArrowLeft, Calendar, Download, ExternalLink, FileText, Globe, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Layout } from "@/components/layout/Layout";
@@ -51,6 +51,7 @@ export default function ResourceDetail() {
       updated_date: (metadata?.updated_date as string) || null,
       title_so: (metadata?.title_so as string) || null,
       excerpt_so: (metadata?.excerpt_so as string) || null,
+      document_language: (metadata?.document_language as string) || null,
     };
   };
 
@@ -112,6 +113,12 @@ export default function ResourceDetail() {
               {resource.category}
             </span>
           )}
+          {meta.document_language && (
+            <span className="px-3 py-1 rounded-full bg-accent text-accent-foreground font-medium inline-flex items-center gap-1">
+              <Globe className="h-3.5 w-3.5" />
+              {meta.document_language}
+            </span>
+          )}
           {meta.file_type && (
             <span className="px-2 py-0.5 rounded bg-muted text-muted-foreground uppercase text-xs font-medium">
               {meta.file_type}
@@ -167,7 +174,6 @@ export default function ResourceDetail() {
           </div>
         )}
 
-        {/* Resource Body */}
         {resource.body ? (
           <div
             className="prose prose-lg dark:prose-invert max-w-none
@@ -182,13 +188,33 @@ export default function ResourceDetail() {
               prose-li:marker:text-primary"
             dangerouslySetInnerHTML={{ __html: sanitizeHtml(resource.body) }}
           />
-        ) : (
-          <div className="text-center py-8 bg-muted/30 rounded-lg">
-            <FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground/50" />
-            <p className="text-muted-foreground">
-              {language === "so" 
-                ? "Fadlan soo degso faylka si aad u aragto nuxurka." 
-                : "Please download the file to view its contents."}
+        ) : null}
+
+        {/* Embedded Document Preview */}
+        {meta.file_url && (
+          <div className="mt-8">
+            <h2 className="text-xl font-bold text-foreground mb-4">
+              {language === "so" ? "Daawo Dukumentiga" : "Document Preview"}
+            </h2>
+            <div className="border border-border rounded-xl overflow-hidden bg-muted/30">
+              {meta.file_type?.toLowerCase() === "pdf" || meta.file_url.toLowerCase().endsWith(".pdf") ? (
+                <iframe
+                  src={`${meta.file_url}#toolbar=1&navpanes=1`}
+                  className="w-full h-[70vh] min-h-[500px]"
+                  title={resource.title}
+                />
+              ) : (
+                <iframe
+                  src={`https://docs.google.com/gview?url=${encodeURIComponent(meta.file_url)}&embedded=true`}
+                  className="w-full h-[70vh] min-h-[500px]"
+                  title={resource.title}
+                />
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground mt-2 text-center">
+              {language === "so"
+                ? "Haddii dukumentiga aan soo muuqan, fadlan soo degso si aad u aragto."
+                : "If the document doesn't load, please download it to view."}
             </p>
           </div>
         )}

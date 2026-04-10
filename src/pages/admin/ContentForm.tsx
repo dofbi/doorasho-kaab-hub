@@ -106,6 +106,7 @@ const resourceSchema = baseSchema.extend({
   file_size: z.string().optional(),
   file_type: z.string().optional(),
   updated_date: z.string().optional(),
+  document_language: z.string().optional(),
 });
 
 const newsSchema = baseSchema.extend({
@@ -136,6 +137,7 @@ type FormValues = z.infer<typeof baseSchema> & {
   file_size?: string;
   file_type?: string;
   updated_date?: string;
+  document_language?: string;
   region?: string;
   featured?: boolean;
   featured_image?: string;
@@ -216,6 +218,7 @@ export default function ContentForm() {
       source: "",
       source_url: "",
       updated_date: "",
+      document_language: "",
     },
   });
 
@@ -268,6 +271,7 @@ export default function ContentForm() {
         source: (metadata?.source as string) || "",
         source_url: (metadata?.source_url as string) || "",
         updated_date: (metadata?.updated_date as string) || "",
+        document_language: (metadata?.document_language as string) || "",
       });
     }
   }, [existingContent, form]);
@@ -293,6 +297,7 @@ export default function ContentForm() {
           file_size: values.file_size,
           file_type: values.file_type,
           updated_date: values.updated_date,
+          document_language: values.document_language,
         };
       } else if (contentType === "news") {
         metadata = {
@@ -871,9 +876,36 @@ export default function ContentForm() {
                         </FormItem>
                       )}
                     />
+
+                    {/* Document Language */}
+                    <FormField
+                      control={form.control}
+                      name="document_language"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Document Language</FormLabel>
+                          <FormDescription>
+                            What language is this document written in?
+                          </FormDescription>
+                          <Select onValueChange={field.onChange} value={field.value || ""}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select language" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="Soomaali">Soomaali</SelectItem>
+                              <SelectItem value="English">English</SelectItem>
+                              <SelectItem value="Arabic">Arabic / Carabi</SelectItem>
+                              <SelectItem value="Bilingual">Bilingual / Labo-luuqadle</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                   </CardContent>
                 </Card>
-
                 <Card>
                   <CardHeader>
                     <CardTitle>Resource Details</CardTitle>
