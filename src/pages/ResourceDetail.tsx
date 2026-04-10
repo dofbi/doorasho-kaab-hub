@@ -1,6 +1,6 @@
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Calendar, Download, ExternalLink, FileText, Loader2 } from "lucide-react";
+import { ArrowLeft, Calendar, Download, ExternalLink, FileText, Globe, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Layout } from "@/components/layout/Layout";
@@ -51,6 +51,7 @@ export default function ResourceDetail() {
       updated_date: (metadata?.updated_date as string) || null,
       title_so: (metadata?.title_so as string) || null,
       excerpt_so: (metadata?.excerpt_so as string) || null,
+      document_language: (metadata?.document_language as string) || null,
     };
   };
 
