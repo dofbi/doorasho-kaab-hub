@@ -876,10 +876,36 @@ export default function ContentForm() {
                         </FormItem>
                       )}
                     />
+
+                    {/* Document Language */}
+                    <FormField
+                      control={form.control}
+                      name="document_language"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Document Language</FormLabel>
+                          <FormDescription>
+                            What language is this document written in?
+                          </FormDescription>
+                          <Select onValueChange={field.onChange} value={field.value || ""}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select language" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="Soomaali">Soomaali</SelectItem>
+                              <SelectItem value="English">English</SelectItem>
+                              <SelectItem value="Arabic">Arabic / Carabi</SelectItem>
+                              <SelectItem value="Bilingual">Bilingual / Labo-luuqadle</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                   </CardContent>
                 </Card>
-
-                <Card>
                   <CardHeader>
                     <CardTitle>Resource Details</CardTitle>
                   </CardHeader>
