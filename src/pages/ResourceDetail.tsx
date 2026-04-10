@@ -174,7 +174,6 @@ export default function ResourceDetail() {
           </div>
         )}
 
-        {/* Resource Body */}
         {resource.body ? (
           <div
             className="prose prose-lg dark:prose-invert max-w-none
@@ -189,13 +188,33 @@ export default function ResourceDetail() {
               prose-li:marker:text-primary"
             dangerouslySetInnerHTML={{ __html: sanitizeHtml(resource.body) }}
           />
-        ) : (
-          <div className="text-center py-8 bg-muted/30 rounded-lg">
-            <FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground/50" />
-            <p className="text-muted-foreground">
-              {language === "so" 
-                ? "Fadlan soo degso faylka si aad u aragto nuxurka." 
-                : "Please download the file to view its contents."}
+        ) : null}
+
+        {/* Embedded Document Preview */}
+        {meta.file_url && (
+          <div className="mt-8">
+            <h2 className="text-xl font-bold text-foreground mb-4">
+              {language === "so" ? "Daawo Dukumentiga" : "Document Preview"}
+            </h2>
+            <div className="border border-border rounded-xl overflow-hidden bg-muted/30">
+              {meta.file_type?.toLowerCase() === "pdf" || meta.file_url.toLowerCase().endsWith(".pdf") ? (
+                <iframe
+                  src={`${meta.file_url}#toolbar=1&navpanes=1`}
+                  className="w-full h-[70vh] min-h-[500px]"
+                  title={resource.title}
+                />
+              ) : (
+                <iframe
+                  src={`https://docs.google.com/gview?url=${encodeURIComponent(meta.file_url)}&embedded=true`}
+                  className="w-full h-[70vh] min-h-[500px]"
+                  title={resource.title}
+                />
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground mt-2 text-center">
+              {language === "so"
+                ? "Haddii dukumentiga aan soo muuqan, fadlan soo degso si aad u aragto."
+                : "If the document doesn't load, please download it to view."}
             </p>
           </div>
         )}
