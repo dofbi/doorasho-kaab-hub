@@ -125,6 +125,7 @@ export default function Resources() {
       updated_date: metadata?.updated_date as string | undefined,
       title_so: metadata?.title_so as string | undefined,
       excerpt_so: metadata?.excerpt_so as string | undefined,
+      document_language: metadata?.document_language as string | undefined,
     };
   };
 
@@ -212,7 +213,7 @@ export default function Resources() {
             </p>
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {filteredResources.map((resource) => {
               const Icon = categoryIcons[resource.category || ""] || FileText;
               const meta = getMetadata(resource);
@@ -221,61 +222,57 @@ export default function Resources() {
                 <Link
                   to={`/resources/${resource.slug || resource.id}`}
                   key={resource.id}
-                  className="card-elevated p-5 flex gap-4 group"
+                  className="card-elevated rounded-xl overflow-hidden group flex flex-col"
                 >
-                  <div className="h-12 w-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                    <Icon className="h-6 w-6" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <span className="text-xs font-medium text-secondary">{resource.category}</span>
-                        <h3 className="font-semibold text-foreground mt-1 group-hover:text-primary transition-colors">
-                          {language === "so" && meta?.title_so ? meta.title_so : resource.title}
-                        </h3>
-                      </div>
+                  {/* Card Header with Icon */}
+                  <div className="p-5 pb-3 flex items-start gap-4">
+                    <div className="h-12 w-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                      <Icon className="h-6 w-6" />
                     </div>
-                    <p className="text-sm text-muted-foreground mt-2 line-clamp-2">{language === "so" && meta?.excerpt_so ? meta.excerpt_so : resource.excerpt}</p>
-                    {meta.source && (
-                      <p className="text-xs mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
-                        <span className="text-primary/70">{language === "so" ? "Isha" : "Source"}:</span>
-                        {meta.source_url ? (
-                          <a 
-                            href={meta.source_url} 
-                            target="_blank" 
-                            rel="noopener noreferrer"
-                            className="font-semibold hover:underline"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            {meta.source}
-                          </a>
-                        ) : (
-                          <span className="font-semibold">{meta.source}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap mb-1">
+                        <span className="text-xs font-medium text-secondary">{resource.category}</span>
+                        {meta.document_language && (
+                          <span className="text-xs px-2 py-0.5 rounded-full bg-accent text-accent-foreground font-medium">
+                            {meta.document_language}
+                          </span>
                         )}
-                      </p>
-                    )}
-                    {meta.updated_date && (
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {language === 'so' ? 'La cusbooneysiiyey' : 'Updated'}: {format(new Date(meta.updated_date), 'PP')}
-                      </p>
-                    )}
-                    <div className="flex items-center justify-between mt-4">
-                      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                      </div>
+                      <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors line-clamp-2">
+                        {language === "so" && meta?.title_so ? meta.title_so : resource.title}
+                      </h3>
+                    </div>
+                  </div>
+
+                  {/* Card Body */}
+                  <div className="px-5 pb-3 flex-1">
+                    <p className="text-sm text-muted-foreground line-clamp-2">
+                      {language === "so" && meta?.excerpt_so ? meta.excerpt_so : resource.excerpt}
+                    </p>
+                  </div>
+
+                  {/* Card Footer */}
+                  <div className="px-5 pb-4 pt-2 border-t border-border mt-auto">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
                         {meta.file_type && (
-                          <span className="px-2 py-0.5 rounded bg-muted">{meta.file_type}</span>
+                          <span className="px-2 py-0.5 rounded bg-muted uppercase font-medium">{meta.file_type}</span>
                         )}
                         {meta.file_size && <span>{meta.file_size}</span>}
+                        {meta.source && (
+                          <span className="truncate max-w-[120px]">{meta.source}</span>
+                        )}
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex gap-1">
                         {meta.file_url && (
                           <>
-                            <Button variant="ghost" size="sm" asChild>
-                              <a href={meta.file_url} target="_blank" rel="noopener noreferrer">
+                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0" asChild>
+                              <a href={meta.file_url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
                                 <ExternalLink className="h-4 w-4" />
                               </a>
                             </Button>
-                            <Button variant="ghost" size="sm" asChild>
-                              <a href={meta.file_url} download>
+                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0" asChild>
+                              <a href={meta.file_url} download onClick={(e) => e.stopPropagation()}>
                                 <Download className="h-4 w-4" />
                               </a>
                             </Button>
