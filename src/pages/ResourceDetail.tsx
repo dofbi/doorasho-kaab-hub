@@ -113,6 +113,12 @@ export default function ResourceDetail() {
               {resource.category}
             </span>
           )}
+          {meta.document_language && (
+            <span className="px-3 py-1 rounded-full bg-accent text-accent-foreground font-medium inline-flex items-center gap-1">
+              <Globe className="h-3.5 w-3.5" />
+              {meta.document_language}
+            </span>
+          )}
           {meta.file_type && (
             <span className="px-2 py-0.5 rounded bg-muted text-muted-foreground uppercase text-xs font-medium">
               {meta.file_type}
