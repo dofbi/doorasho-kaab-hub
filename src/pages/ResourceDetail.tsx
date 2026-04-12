@@ -242,19 +242,12 @@ export default function ResourceDetail() {
                   </div>
                 </div>
                 <div className="flex-1 min-h-0">
-                  {meta.file_type?.toLowerCase() === "pdf" || meta.file_url.toLowerCase().endsWith(".pdf") ? (
-                    <iframe
-                      src={`${meta.file_url}#toolbar=1&navpanes=1`}
-                      className="w-full h-full border-0"
-                      title={resource.title}
-                    />
-                  ) : (
-                    <iframe
-                      src={`https://docs.google.com/gview?url=${encodeURIComponent(meta.file_url)}&embedded=true`}
-                      className="w-full h-full border-0"
-                      title={resource.title}
-                    />
-                  )}
+                  <iframe
+                    src={`https://docs.google.com/gview?url=${encodeURIComponent(meta.file_url)}&embedded=true`}
+                    className="w-full h-full border-0"
+                    title={resource.title}
+                    allow="autoplay"
+                  />
                 </div>
               </div>
             )}
