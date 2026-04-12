@@ -232,23 +232,19 @@ export default function ResourceDetail() {
 
             {/* Fullscreen Overlay */}
             {isFullscreen && (
-              <div className="fixed inset-0 z-50 bg-background flex flex-col">
-                <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-card shrink-0">
-                  <h2 className="text-sm font-semibold text-foreground truncate mr-4">
+              <div className="fixed inset-0 z-[100] bg-background flex flex-col">
+                <div className="flex items-center justify-between px-3 py-2 border-b border-border bg-card shrink-0 gap-2">
+                  <h2 className="text-xs sm:text-sm font-semibold text-foreground truncate min-w-0 flex-1">
                     {language === "so" && getMetadata().title_so ? getMetadata().title_so : resource.title}
                   </h2>
-                  <div className="flex items-center gap-2 shrink-0">
-                    {meta.file_url && (
-                      <Button variant="outline" size="sm" asChild>
-                        <a href={meta.file_url} download>
-                          <Download className="h-4 w-4 mr-1" />
-                          {language === "so" ? "Soo Degso" : "Download"}
-                        </a>
-                      </Button>
-                    )}
-                    <Button variant="ghost" size="sm" onClick={() => setIsFullscreen(false)}>
-                      <X className="h-4 w-4 mr-1" />
-                      {language === "so" ? "Xir" : "Close"}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <Button variant="outline" size="icon" className="h-8 w-8" asChild>
+                      <a href={meta.file_url} download>
+                        <Download className="h-4 w-4" />
+                      </a>
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setIsFullscreen(false)}>
+                      <X className="h-4 w-4" />
                     </Button>
                   </div>
                 </div>
@@ -256,13 +252,13 @@ export default function ResourceDetail() {
                   {meta.file_type?.toLowerCase() === "pdf" || meta.file_url.toLowerCase().endsWith(".pdf") ? (
                     <iframe
                       src={`${meta.file_url}#toolbar=1&navpanes=1`}
-                      className="w-full h-full"
+                      className="w-full h-full border-0"
                       title={resource.title}
                     />
                   ) : (
                     <iframe
                       src={`https://docs.google.com/gview?url=${encodeURIComponent(meta.file_url)}&embedded=true`}
-                      className="w-full h-full"
+                      className="w-full h-full border-0"
                       title={resource.title}
                     />
                   )}
