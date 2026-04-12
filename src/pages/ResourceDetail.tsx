@@ -193,28 +193,46 @@ export default function ResourceDetail() {
         {/* Embedded Document Preview */}
         {meta.file_url && (
           <div className="mt-8">
-            <h2 className="text-xl font-bold text-foreground mb-4">
-              {language === "so" ? "Daawo Dukumentiga" : "Document Preview"}
-            </h2>
-            <div className="border border-border rounded-xl overflow-hidden bg-muted/30">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+              <h2 className="text-xl font-bold text-foreground">
+                {language === "so" ? "Daawo Dukumentiga" : "Document Preview"}
+              </h2>
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant="outline" asChild>
+                  <a href={meta.file_url} target="_blank" rel="noopener noreferrer">
+                    <ExternalLink className="h-3.5 w-3.5 mr-1.5" />
+                    {language === "so" ? "Fur Daaqad Cusub" : "Open Full Screen"}
+                  </a>
+                </Button>
+                <Button size="sm" asChild>
+                  <a href={meta.file_url} download>
+                    <Download className="h-3.5 w-3.5 mr-1.5" />
+                    {language === "so" ? "Soo Degso" : "Download"}
+                  </a>
+                </Button>
+              </div>
+            </div>
+            <div className="border border-border rounded-xl overflow-hidden bg-muted/30 relative">
               {meta.file_type?.toLowerCase() === "pdf" || meta.file_url.toLowerCase().endsWith(".pdf") ? (
                 <iframe
-                  src={`${meta.file_url}#toolbar=1&navpanes=1`}
-                  className="w-full h-[70vh] min-h-[500px]"
+                  src={`${meta.file_url}#toolbar=1&navpanes=1&view=FitH`}
+                  className="w-full h-[50vh] sm:h-[60vh] md:h-[70vh] lg:h-[80vh] min-h-[300px]"
                   title={resource.title}
+                  style={{ border: "none" }}
                 />
               ) : (
                 <iframe
                   src={`https://docs.google.com/gview?url=${encodeURIComponent(meta.file_url)}&embedded=true`}
-                  className="w-full h-[70vh] min-h-[500px]"
+                  className="w-full h-[50vh] sm:h-[60vh] md:h-[70vh] lg:h-[80vh] min-h-[300px]"
                   title={resource.title}
+                  style={{ border: "none" }}
                 />
               )}
             </div>
-            <p className="text-xs text-muted-foreground mt-2 text-center">
+            <p className="text-xs text-muted-foreground mt-3 text-center">
               {language === "so"
-                ? "Haddii dukumentiga aan soo muuqan, fadlan soo degso si aad u aragto."
-                : "If the document doesn't load, please download it to view."}
+                ? "Haddii dukumentiga aan soo muuqan, fadlan soo degso ama fur daaqad cusub si aad u aragto."
+                : "If the document doesn't load properly, try opening it full screen or downloading it."}
             </p>
           </div>
         )}
