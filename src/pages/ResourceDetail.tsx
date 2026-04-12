@@ -194,31 +194,82 @@ export default function ResourceDetail() {
 
         {/* Embedded Document Preview */}
         {meta.file_url && (
-          <div className="mt-8">
-            <h2 className="text-xl font-bold text-foreground mb-4">
-              {language === "so" ? "Daawo Dukumentiga" : "Document Preview"}
-            </h2>
-            <div className="border border-border rounded-xl overflow-hidden bg-muted/30">
-              {meta.file_type?.toLowerCase() === "pdf" || meta.file_url.toLowerCase().endsWith(".pdf") ? (
-                <iframe
-                  src={`${meta.file_url}#toolbar=1&navpanes=1`}
-                  className="w-full h-[70vh] min-h-[500px]"
-                  title={resource.title}
-                />
-              ) : (
-                <iframe
-                  src={`https://docs.google.com/gview?url=${encodeURIComponent(meta.file_url)}&embedded=true`}
-                  className="w-full h-[70vh] min-h-[500px]"
-                  title={resource.title}
-                />
-              )}
-            </div>
-            <p className="text-xs text-muted-foreground mt-2 text-center">
-              {language === "so"
-                ? "Haddii dukumentiga aan soo muuqan, fadlan soo degso si aad u aragto."
-                : "If the document doesn't load, please download it to view."}
-            </p>
-          </div>
+          <>
+            {/* Inline Preview */}
+            {!isFullscreen && (
+              <div className="mt-8">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-xl font-bold text-foreground">
+                    {language === "so" ? "Daawo Dukumentiga" : "Document Preview"}
+                  </h2>
+                  <Button variant="outline" size="sm" onClick={() => setIsFullscreen(true)}>
+                    <Maximize2 className="h-4 w-4 mr-2" />
+                    {language === "so" ? "Buuxi Shaashadda" : "Full Screen"}
+                  </Button>
+                </div>
+                <div className="border border-border rounded-xl overflow-hidden bg-muted/30">
+                  {meta.file_type?.toLowerCase() === "pdf" || meta.file_url.toLowerCase().endsWith(".pdf") ? (
+                    <iframe
+                      src={`${meta.file_url}#toolbar=1&navpanes=1`}
+                      className="w-full h-[70vh] min-h-[500px]"
+                      title={resource.title}
+                    />
+                  ) : (
+                    <iframe
+                      src={`https://docs.google.com/gview?url=${encodeURIComponent(meta.file_url)}&embedded=true`}
+                      className="w-full h-[70vh] min-h-[500px]"
+                      title={resource.title}
+                    />
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground mt-2 text-center">
+                  {language === "so"
+                    ? "Haddii dukumentiga aan soo muuqan, fadlan soo degso si aad u aragto."
+                    : "If the document doesn't load, please download it to view."}
+                </p>
+              </div>
+            )}
+
+            {/* Fullscreen Overlay */}
+            {isFullscreen && (
+              <div className="fixed inset-0 z-50 bg-background flex flex-col">
+                <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-card shrink-0">
+                  <h2 className="text-sm font-semibold text-foreground truncate mr-4">
+                    {language === "so" && getMetadata().title_so ? getMetadata().title_so : resource.title}
+                  </h2>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {meta.file_url && (
+                      <Button variant="outline" size="sm" asChild>
+                        <a href={meta.file_url} download>
+                          <Download className="h-4 w-4 mr-1" />
+                          {language === "so" ? "Soo Degso" : "Download"}
+                        </a>
+                      </Button>
+                    )}
+                    <Button variant="ghost" size="sm" onClick={() => setIsFullscreen(false)}>
+                      <X className="h-4 w-4 mr-1" />
+                      {language === "so" ? "Xir" : "Close"}
+                    </Button>
+                  </div>
+                </div>
+                <div className="flex-1 min-h-0">
+                  {meta.file_type?.toLowerCase() === "pdf" || meta.file_url.toLowerCase().endsWith(".pdf") ? (
+                    <iframe
+                      src={`${meta.file_url}#toolbar=1&navpanes=1`}
+                      className="w-full h-full"
+                      title={resource.title}
+                    />
+                  ) : (
+                    <iframe
+                      src={`https://docs.google.com/gview?url=${encodeURIComponent(meta.file_url)}&embedded=true`}
+                      className="w-full h-full"
+                      title={resource.title}
+                    />
+                  )}
+                </div>
+              </div>
+            )}
+          </>
         )}
 
         {/* Source Attribution & Updated Date */}
