@@ -208,19 +208,12 @@ export default function ResourceDetail() {
                   </Button>
                 </div>
                 <div className="border border-border rounded-xl overflow-hidden bg-muted/30">
-                  {meta.file_type?.toLowerCase() === "pdf" || meta.file_url.toLowerCase().endsWith(".pdf") ? (
-                    <iframe
-                      src={`${meta.file_url}#toolbar=1&navpanes=1`}
-                      className="w-full h-[70vh] min-h-[500px]"
-                      title={resource.title}
-                    />
-                  ) : (
-                    <iframe
-                      src={`https://docs.google.com/gview?url=${encodeURIComponent(meta.file_url)}&embedded=true`}
-                      className="w-full h-[70vh] min-h-[500px]"
-                      title={resource.title}
-                    />
-                  )}
+                  <iframe
+                    src={`https://docs.google.com/gview?url=${encodeURIComponent(meta.file_url)}&embedded=true`}
+                    className="w-full h-[60vh] sm:h-[70vh] min-h-[400px]"
+                    title={resource.title}
+                    allow="autoplay"
+                  />
                 </div>
                 <p className="text-xs text-muted-foreground mt-2 text-center">
                   {language === "so"
