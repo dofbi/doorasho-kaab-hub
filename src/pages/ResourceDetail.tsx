@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Calendar, Download, ExternalLink, FileText, Globe, Loader2 } from "lucide-react";
+import { ArrowLeft, Calendar, Download, ExternalLink, FileText, Globe, Loader2, Maximize2, Minimize2, X } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Layout } from "@/components/layout/Layout";
