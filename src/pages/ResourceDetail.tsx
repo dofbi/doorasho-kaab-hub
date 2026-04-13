@@ -116,7 +116,7 @@ export default function ResourceDetail() {
             </span>
           )}
           {meta.document_language && (
-            <span className="px-3 py-1 rounded-full bg-accent text-accent-foreground font-medium inline-flex items-center gap-1">
+            <span className="px-3 py-1 rounded-full font-medium inline-flex items-center gap-1 bg-primary text-secondary-foreground">
               <Globe className="h-3.5 w-3.5" />
               {meta.document_language}
             </span>
