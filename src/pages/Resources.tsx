@@ -233,7 +233,7 @@ export default function Resources() {
                       <div className="flex items-center gap-2 flex-wrap mb-1">
                         <span className="text-xs font-medium text-secondary">{resource.category}</span>
                         {meta.document_language && (
-                          <span className="text-xs px-2 py-0.5 rounded-full bg-accent text-accent-foreground font-medium">
+                          <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-primary text-secondary-foreground">
                             {meta.document_language}
                           </span>
                         )}
@@ -256,7 +256,7 @@ export default function Resources() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
                         {meta.file_type && (
-                          <span className="px-2 py-0.5 rounded bg-muted uppercase font-medium">{meta.file_type}</span>
+                          <span className="px-2 py-0.5 rounded uppercase font-medium bg-secondary text-secondary-foreground">{meta.file_type}</span>
                         )}
                         {meta.file_size && <span>{meta.file_size}</span>}
                         {meta.source && (
