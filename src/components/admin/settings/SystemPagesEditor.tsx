@@ -157,17 +157,10 @@ function HeroEditor({
         </Tabs>
 
         {/* Background Settings */}
-        <div className="pt-4 border-t space-y-4">
-          <Label className="text-base font-semibold block">Background Settings</Label>
-          <div className="space-y-2">
-            <Label>Background Image URL</Label>
-            <Input
-              placeholder="https://example.com/image.jpg"
-              value={hero.background_image || ""}
-              onChange={(e) => onChange({ ...hero, background_image: e.target.value })}
-            />
-            <p className="text-xs text-muted-foreground">Leave empty to use the default gradient background.</p>
-          </div>
+        <BackgroundImageUploader
+          imageUrl={hero.background_image || ""}
+          onChange={(url) => onChange({ ...hero, background_image: url })}
+        />
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Overlay Color</Label>
