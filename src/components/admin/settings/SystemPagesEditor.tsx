@@ -24,6 +24,9 @@ import {
   FileDown,
   CheckSquare,
   LayoutGrid,
+  Upload,
+  X,
+  Image,
 } from "lucide-react";
 import { SystemPageSectionManager } from "./SystemPageSectionManager";
 import { VoterGuideDocumentsManager } from "./VoterGuideDocumentsManager";
@@ -44,6 +47,8 @@ import {
   type CategoryItem,
   type QuickActionItem,
 } from "@/hooks/useSiteSettings";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "@/hooks/use-toast";
 
 // Hero Editor Component
 function HeroEditor({ 
