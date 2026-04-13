@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
-import MarkerClusterGroup from "react-leaflet-cluster";
+
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { MapPin, Clock, Phone, Users, Navigation } from "lucide-react";
@@ -14,26 +14,6 @@ L.Icon.Default.mergeOptions({
   shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
 });
 
-// Custom cluster icon - use any for the cluster type as react-leaflet-cluster doesn't export proper types
-const createClusterCustomIcon = (cluster: { getChildCount: () => number }) => {
-  const count = cluster.getChildCount();
-  let size = "small";
-  let dimensions = 36;
-  
-  if (count >= 10 && count < 50) {
-    size = "medium";
-    dimensions = 44;
-  } else if (count >= 50) {
-    size = "large";
-    dimensions = 52;
-  }
-
-  return L.divIcon({
-    html: `<div class="cluster-icon cluster-icon-${size}">${count}</div>`,
-    className: "custom-cluster-marker",
-    iconSize: L.point(dimensions, dimensions, true),
-  });
-};
 
 // Custom marker icon
 const createCustomIcon = (capacity: string | null) => {
@@ -247,14 +227,6 @@ export function PollingStationMap({
             </Popup>
           </Marker>
         )}
-      <MarkerClusterGroup
-        chunkedLoading
-        iconCreateFunction={createClusterCustomIcon}
-        maxClusterRadius={60}
-        spiderfyOnMaxZoom={true}
-        showCoverageOnHover={false}
-        zoomToBoundsOnClick={true}
-      >
         {mappableStations.map((station) => (
           <Marker
             key={station.id}
@@ -320,7 +292,6 @@ export function PollingStationMap({
             </Popup>
           </Marker>
         ))}
-      </MarkerClusterGroup>
     </MapContainer>
     
     {/* Map Legend */}
@@ -355,23 +326,6 @@ export function PollingStationMap({
           </div>
         </div>
         
-        <div className="border-t border-border pt-2">
-          <p className="text-muted-foreground text-xs mb-1">Cluster Size</p>
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-info border border-white shadow-sm" />
-              <span className="text-foreground">&lt; 10 stations</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-warning border border-white shadow-sm" />
-              <span className="text-foreground">10-49 stations</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-destructive border border-white shadow-sm" />
-              <span className="text-foreground">50+ stations</span>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   </div>
