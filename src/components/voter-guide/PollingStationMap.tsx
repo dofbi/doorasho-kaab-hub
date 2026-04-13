@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 
 import L from "leaflet";
@@ -119,30 +119,49 @@ const createUserLocationIcon = () => {
 // Component to handle map centering when a station is selected or user location changes
 function MapController({ 
   selectedStation, 
-  userLocation 
+  userLocation,
+  stations,
+  onVisibleCountChange,
 }: { 
   selectedStation?: PollingStation | null;
   userLocation?: { lat: number; lng: number } | null;
+  stations: PollingStation[];
+  onVisibleCountChange: (count: number) => void;
 }) {
   const map = useMap();
   const hasFlownToUser = useRef(false);
+
+  const updateVisibleCount = useCallback(() => {
+    const bounds = map.getBounds();
+    const count = stations.filter(
+      (s) =>
+        s.latitude !== null &&
+        s.longitude !== null &&
+        bounds.contains([s.latitude!, s.longitude!])
+    ).length;
+    onVisibleCountChange(count);
+  }, [map, stations, onVisibleCountChange]);
+
+  useEffect(() => {
+    updateVisibleCount();
+    map.on("moveend", updateVisibleCount);
+    map.on("zoomend", updateVisibleCount);
+    return () => {
+      map.off("moveend", updateVisibleCount);
+      map.off("zoomend", updateVisibleCount);
+    };
+  }, [map, updateVisibleCount]);
   
   useEffect(() => {
-    // Priority: fly to user location when first obtained
     if (userLocation && !hasFlownToUser.current) {
-      map.flyTo([userLocation.lat, userLocation.lng], 13, {
-        duration: 0.8,
-      });
+      map.flyTo([userLocation.lat, userLocation.lng], 13, { duration: 0.8 });
       hasFlownToUser.current = true;
     }
   }, [userLocation, map]);
   
   useEffect(() => {
-    // Fly to selected station
     if (selectedStation?.latitude && selectedStation?.longitude) {
-      map.flyTo([selectedStation.latitude, selectedStation.longitude], 15, {
-        duration: 0.5,
-      });
+      map.flyTo([selectedStation.latitude, selectedStation.longitude], 15, { duration: 0.5 });
     }
   }, [selectedStation, map]);
   
@@ -156,6 +175,7 @@ export function PollingStationMap({
   userLocation 
 }: PollingStationMapProps) {
   const mapRef = useRef<L.Map | null>(null);
+  const [visibleCount, setVisibleCount] = useState(0);
 
   // Filter stations with valid coordinates
   const mappableStations = stations.filter(
@@ -211,7 +231,7 @@ export function PollingStationMap({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         
-        <MapController selectedStation={selectedStation} userLocation={userLocation} />
+        <MapController selectedStation={selectedStation} userLocation={userLocation} stations={mappableStations} onVisibleCountChange={setVisibleCount} />
         
         {/* User location marker */}
         {userLocation && (
@@ -297,8 +317,8 @@ export function PollingStationMap({
     {/* Station Count Badge */}
     <div className="absolute top-4 left-4 z-[1000] bg-card/95 backdrop-blur-sm rounded-lg shadow-lg border border-border px-3 py-2 flex items-center gap-2">
       <MapPin className="h-4 w-4 text-primary" />
-      <span className="text-sm font-semibold text-foreground">{mappableStations.length}</span>
-      <span className="text-sm text-muted-foreground">stations</span>
+      <span className="text-sm font-semibold text-foreground">{visibleCount}</span>
+      <span className="text-sm text-muted-foreground">of {mappableStations.length} stations</span>
     </div>
 
     {/* Map Legend */}
