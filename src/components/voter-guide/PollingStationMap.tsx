@@ -247,14 +247,6 @@ export function PollingStationMap({
             </Popup>
           </Marker>
         )}
-      <MarkerClusterGroup
-        chunkedLoading
-        iconCreateFunction={createClusterCustomIcon}
-        maxClusterRadius={60}
-        spiderfyOnMaxZoom={true}
-        showCoverageOnHover={false}
-        zoomToBoundsOnClick={true}
-      >
         {mappableStations.map((station) => (
           <Marker
             key={station.id}
@@ -320,7 +312,6 @@ export function PollingStationMap({
             </Popup>
           </Marker>
         ))}
-      </MarkerClusterGroup>
     </MapContainer>
     
     {/* Map Legend */}
