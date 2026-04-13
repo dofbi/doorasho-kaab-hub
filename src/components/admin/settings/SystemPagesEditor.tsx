@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,6 +24,9 @@ import {
   FileDown,
   CheckSquare,
   LayoutGrid,
+  Upload,
+  X,
+  Image,
 } from "lucide-react";
 import { SystemPageSectionManager } from "./SystemPageSectionManager";
 import { VoterGuideDocumentsManager } from "./VoterGuideDocumentsManager";
@@ -44,6 +47,100 @@ import {
   type CategoryItem,
   type QuickActionItem,
 } from "@/hooks/useSiteSettings";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "@/hooks/use-toast";
+
+// Background Image Uploader Component
+function BackgroundImageUploader({ 
+  imageUrl, 
+  onChange 
+}: { 
+  imageUrl: string; 
+  onChange: (url: string) => void;
+}) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      toast({ title: "Please select an image file", variant: "destructive" });
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: "Image must be under 5MB", variant: "destructive" });
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const fileName = `hero-bg-${Date.now()}.${ext}`;
+      const filePath = `hero/${fileName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("content-files")
+        .upload(filePath, file, { upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from("content-files")
+        .getPublicUrl(filePath);
+
+      onChange(publicUrl);
+      toast({ title: "Background image uploaded successfully" });
+    } catch (err: any) {
+      toast({ title: "Upload failed", description: err.message, variant: "destructive" });
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  const handleRemove = () => {
+    onChange("");
+  };
+
+  return (
+    <div className="space-y-3">
+      <Label>Background Image</Label>
+      {imageUrl ? (
+        <div className="relative rounded-lg overflow-hidden border border-border">
+          <img src={imageUrl} alt="Hero background" className="w-full h-32 object-cover" />
+          <div className="absolute inset-0 bg-black/40 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+            <Button size="sm" variant="secondary" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
+              <Upload className="h-4 w-4 mr-1" /> Replace
+            </Button>
+            <Button size="sm" variant="destructive" onClick={handleRemove}>
+              <X className="h-4 w-4 mr-1" /> Remove
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div
+          onClick={() => fileInputRef.current?.click()}
+          className="border-2 border-dashed border-border rounded-lg p-6 text-center cursor-pointer hover:border-primary/50 hover:bg-muted/50 transition-colors"
+        >
+          {uploading ? (
+            <Loader2 className="h-8 w-8 mx-auto animate-spin text-muted-foreground" />
+          ) : (
+            <>
+              <Image className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+              <p className="text-sm font-medium text-foreground">Click to upload background image</p>
+              <p className="text-xs text-muted-foreground mt-1">JPG, PNG, WebP — max 5MB</p>
+            </>
+          )}
+        </div>
+      )}
+      <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleUpload} />
+      <p className="text-xs text-muted-foreground">Leave empty to use the default gradient background.</p>
+    </div>
+  );
+}
 
 // Hero Editor Component
 function HeroEditor({ 
@@ -154,15 +251,10 @@ function HeroEditor({
         {/* Background Settings */}
         <div className="pt-4 border-t space-y-4">
           <Label className="text-base font-semibold block">Background Settings</Label>
-          <div className="space-y-2">
-            <Label>Background Image URL</Label>
-            <Input
-              placeholder="https://example.com/image.jpg"
-              value={hero.background_image || ""}
-              onChange={(e) => onChange({ ...hero, background_image: e.target.value })}
-            />
-            <p className="text-xs text-muted-foreground">Leave empty to use the default gradient background.</p>
-          </div>
+          <BackgroundImageUploader
+            imageUrl={hero.background_image || ""}
+            onChange={(url) => onChange({ ...hero, background_image: url })}
+          />
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Overlay Color</Label>
