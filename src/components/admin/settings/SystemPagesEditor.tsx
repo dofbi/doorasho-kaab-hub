@@ -151,6 +151,49 @@ function HeroEditor({
           </TabsContent>
         </Tabs>
 
+        {/* Background Settings */}
+        <div className="pt-4 border-t space-y-4">
+          <Label className="text-base font-semibold block">Background Settings</Label>
+          <div className="space-y-2">
+            <Label>Background Image URL</Label>
+            <Input
+              placeholder="https://example.com/image.jpg"
+              value={hero.background_image || ""}
+              onChange={(e) => onChange({ ...hero, background_image: e.target.value })}
+            />
+            <p className="text-xs text-muted-foreground">Leave empty to use the default gradient background.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Overlay Color</Label>
+              <div className="flex gap-2">
+                <input
+                  type="color"
+                  value={hero.overlay_color || "#1a1a2e"}
+                  onChange={(e) => onChange({ ...hero, overlay_color: e.target.value })}
+                  className="h-10 w-14 rounded border cursor-pointer"
+                />
+                <Input
+                  value={hero.overlay_color || "#1a1a2e"}
+                  onChange={(e) => onChange({ ...hero, overlay_color: e.target.value })}
+                  placeholder="#1a1a2e"
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Overlay Opacity ({Math.round((hero.overlay_opacity ?? 0.7) * 100)}%)</Label>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={Math.round((hero.overlay_opacity ?? 0.7) * 100)}
+                onChange={(e) => onChange({ ...hero, overlay_opacity: parseInt(e.target.value) / 100 })}
+                className="w-full mt-2"
+              />
+            </div>
+          </div>
+        </div>
+
         {showCTAButtons && (
           <div className="pt-4 border-t">
             <Label className="mb-3 block">CTA Buttons</Label>

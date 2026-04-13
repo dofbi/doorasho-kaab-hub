@@ -69,6 +69,9 @@ export interface HeroSettings {
   subtitle: string;
   subtitle_so: string;
   cta_buttons?: CTAButton[];
+  background_image?: string;
+  overlay_color?: string;
+  overlay_opacity?: number;
 }
 
 export interface StatItem {
