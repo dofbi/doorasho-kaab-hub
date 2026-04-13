@@ -157,10 +157,12 @@ function HeroEditor({
         </Tabs>
 
         {/* Background Settings */}
-        <BackgroundImageUploader
-          imageUrl={hero.background_image || ""}
-          onChange={(url) => onChange({ ...hero, background_image: url })}
-        />
+        <div className="pt-4 border-t space-y-4">
+          <Label className="text-base font-semibold block">Background Settings</Label>
+          <BackgroundImageUploader
+            imageUrl={hero.background_image || ""}
+            onChange={(url) => onChange({ ...hero, background_image: url })}
+          />
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Overlay Color</Label>
