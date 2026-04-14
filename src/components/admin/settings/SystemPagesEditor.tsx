@@ -586,10 +586,59 @@ function HomePageEditor() {
         stats={pageSettings.stats} 
         onChange={(stats) => setPageSettings({ ...pageSettings, stats })}
       />
+      <Card>
+        <CardHeader>
+          <CardTitle>Quick Actions Section Header</CardTitle>
+          <CardDescription>Customize the title and subtitle above the quick action cards</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Tabs defaultValue="en">
+            <TabsList className="mb-4">
+              <TabsTrigger value="en">English</TabsTrigger>
+              <TabsTrigger value="so">Somali</TabsTrigger>
+            </TabsList>
+            <TabsContent value="en" className="space-y-4">
+              <div className="space-y-2">
+                <Label>Title</Label>
+                <Input 
+                  value={pageSettings.quick_actions_title || ""} 
+                  onChange={(e) => setPageSettings({ ...pageSettings, quick_actions_title: e.target.value })}
+                  placeholder="What would you like to do?"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Subtitle</Label>
+                <Input 
+                  value={pageSettings.quick_actions_subtitle || ""} 
+                  onChange={(e) => setPageSettings({ ...pageSettings, quick_actions_subtitle: e.target.value })}
+                  placeholder="Choose from the options below"
+                />
+              </div>
+            </TabsContent>
+            <TabsContent value="so" className="space-y-4">
+              <div className="space-y-2">
+                <Label>Title (Somali)</Label>
+                <Input 
+                  value={pageSettings.quick_actions_title_so || ""} 
+                  onChange={(e) => setPageSettings({ ...pageSettings, quick_actions_title_so: e.target.value })}
+                  placeholder="Waxaad Sameyn Kartaa"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Subtitle (Somali)</Label>
+                <Input 
+                  value={pageSettings.quick_actions_subtitle_so || ""} 
+                  onChange={(e) => setPageSettings({ ...pageSettings, quick_actions_subtitle_so: e.target.value })}
+                  placeholder="Dooro mid ka mid ah xulashooyinka hoose"
+                />
+              </div>
+            </TabsContent>
+          </Tabs>
+        </CardContent>
+      </Card>
       <QuickActionsEditor 
         actions={pageSettings.quick_actions} 
         onChange={(quick_actions) => setPageSettings({ ...pageSettings, quick_actions })}
-      />
       <div className="flex justify-end">
         <Button onClick={handleSave} disabled={updateMutation.isPending}>
           {updateMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
