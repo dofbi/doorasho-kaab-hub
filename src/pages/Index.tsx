@@ -18,6 +18,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useHomePageSettings } from "@/hooks/useSiteSettings";
 import { useSystemPageSections, SYSTEM_PAGE_SLUGS } from "@/hooks/useSystemPageSections";
 import { SectionRenderer } from "@/components/sections";
+import { HeroSection } from "@/components/shared/HeroSection";
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   GraduationCap,
@@ -76,49 +77,30 @@ export default function Index() {
   return (
     <Layout>
       {/* Hero Section */}
-      <section className={`relative overflow-hidden text-primary-foreground ${!hero?.background_image ? 'gradient-hero' : ''}`}>
-        {hero?.background_image ? (
-          <>
-            <div
-              className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-              style={{ backgroundImage: `url(${hero.background_image})` }}
-            />
-            <div
-              className="absolute inset-0"
-              style={{
-                backgroundColor: hero.overlay_color || '#1a1a2e',
-                opacity: hero.overlay_opacity ?? 0.7,
-              }}
-            />
-          </>
-        ) : (
-          <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmZmZmYiIGZpbGwtb3BhY2l0eT0iMC4wNSI+PHBhdGggZD0iTTM2IDM0djItSDI0di0yaDEyek0zNiAyNHYySDI0di0yaDEyeiIvPjwvZz48L2c+PC9zdmc+')] opacity-40" />
-        )}
-        <div className="container-app relative py-16 lg:py-24">
-          <div className="max-w-3xl">
-            <h1 className="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl animate-slide-up">
-              {getText(hero?.title, hero?.title_so)}
-              <br />
-              {getText(hero?.title_line2, hero?.title_line2_so)}
-              <br />
-              <span className="text-secondary">{getText(hero?.title_line3, hero?.title_line3_so)}</span>
-            </h1>
-            <p className="mt-6 text-lg text-primary-foreground/80 max-w-2xl animate-slide-up" style={{ animationDelay: "0.1s" }}>
-              {getText(hero?.subtitle, hero?.subtitle_so)}
-            </p>
-            <div className="mt-8 flex flex-wrap gap-4 animate-slide-up" style={{ animationDelay: "0.2s" }}>
-              {hero?.cta_buttons?.map((btn, index) => (
-                <Button key={index} asChild size="xl" variant="hero-outline">
-                  <Link to={btn.link}>
-                    {getText(btn.text, btn.text_so)}
-                    {index === 0 && <ArrowRight className="h-5 w-5" />}
-                  </Link>
-                </Button>
-              ))}
+      <HeroSection hero={hero} className="py-16 lg:py-24">
+            <div className="max-w-3xl">
+              <h1 className="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl animate-slide-up">
+                {getText(hero?.title, hero?.title_so)}
+                <br />
+                {getText(hero?.title_line2, hero?.title_line2_so)}
+                <br />
+                <span className="text-secondary">{getText(hero?.title_line3, hero?.title_line3_so)}</span>
+              </h1>
+              <p className="mt-6 text-lg text-primary-foreground/80 max-w-2xl animate-slide-up" style={{ animationDelay: "0.1s" }}>
+                {getText(hero?.subtitle, hero?.subtitle_so)}
+              </p>
+              <div className="mt-8 flex flex-wrap gap-4 animate-slide-up" style={{ animationDelay: "0.2s" }}>
+                {hero?.cta_buttons?.map((btn, index) => (
+                  <Button key={index} asChild size="xl" variant="hero-outline">
+                    <Link to={btn.link}>
+                      {getText(btn.text, btn.text_so)}
+                      {index === 0 && <ArrowRight className="h-5 w-5" />}
+                    </Link>
+                  </Button>
+                ))}
+              </div>
             </div>
-          </div>
-        </div>
-      </section>
+      </HeroSection>
 
       {/* Stats Section */}
       {stats.length > 0 && (
@@ -147,10 +129,10 @@ export default function Index() {
         <section className="container-app py-12 lg:py-16">
           <div className="text-center mb-10">
             <h2 className="text-2xl lg:text-3xl font-bold text-foreground">
-              {language === "so" ? "Waxaad Sameyn Kartaa" : "What would you like to do?"}
+              {getText(pageSettings?.quick_actions_title, pageSettings?.quick_actions_title_so) || (language === "so" ? "Waxaad Sameyn Kartaa" : "What would you like to do?")}
             </h2>
             <p className="mt-2 text-muted-foreground">
-              {language === "so" ? "Dooro mid ka mid ah xulashooyinka hoose" : "Choose from the options below"}
+              {getText(pageSettings?.quick_actions_subtitle, pageSettings?.quick_actions_subtitle_so) || (language === "so" ? "Dooro mid ka mid ah xulashooyinka hoose" : "Choose from the options below")}
             </p>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
