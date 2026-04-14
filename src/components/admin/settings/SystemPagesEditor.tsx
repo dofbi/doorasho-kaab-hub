@@ -639,6 +639,7 @@ function HomePageEditor() {
       <QuickActionsEditor 
         actions={pageSettings.quick_actions} 
         onChange={(quick_actions) => setPageSettings({ ...pageSettings, quick_actions })}
+      />
       <div className="flex justify-end">
         <Button onClick={handleSave} disabled={updateMutation.isPending}>
           {updateMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
