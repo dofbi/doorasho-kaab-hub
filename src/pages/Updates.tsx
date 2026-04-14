@@ -20,6 +20,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useUpdatesPageSettings } from "@/hooks/useSiteSettings";
 import { useSystemPageSections, SYSTEM_PAGE_SLUGS } from "@/hooks/useSystemPageSections";
 import { SectionRenderer } from "@/components/sections";
+import { HeroSection } from "@/components/shared/HeroSection";
 
 const ITEMS_PER_PAGE = 9;
 
@@ -78,8 +79,7 @@ export default function Updates() {
   return (
     <Layout>
       {/* Hero */}
-      <section className="gradient-hero text-primary-foreground py-12 lg:py-16">
-        <div className="container-app">
+      <HeroSection hero={hero}>
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-3xl lg:text-4xl font-bold">{getText(hero?.title, hero?.title_so) || t("updates.title")}</h1>
@@ -96,8 +96,7 @@ export default function Updates() {
               {t("updates.subscribeAlerts")}
             </Button>
           </div>
-        </div>
-      </section>
+      </HeroSection>
 
       {/* Filters */}
       <section className="border-b border-border bg-card sticky top-16 z-40">

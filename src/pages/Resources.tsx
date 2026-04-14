@@ -24,6 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useResourcesPageSettings } from "@/hooks/useSiteSettings";
 import { useSystemPageSections, SYSTEM_PAGE_SLUGS } from "@/hooks/useSystemPageSections";
 import { SectionRenderer } from "@/components/sections";
+import { HeroSection } from "@/components/shared/HeroSection";
 
 const categoryIcons: Record<string, React.ElementType> = {
   Laws: Scale,
@@ -132,14 +133,12 @@ export default function Resources() {
   return (
     <Layout>
       {/* Hero */}
-      <section className="gradient-hero text-primary-foreground py-12 lg:py-16">
-        <div className="container-app">
+      <HeroSection hero={hero}>
           <h1 className="text-3xl lg:text-4xl font-bold">{getText(hero?.title, hero?.title_so) || "Resources"}</h1>
           <p className="mt-2 text-primary-foreground/80 max-w-2xl">
             {getText(hero?.subtitle, hero?.subtitle_so) || "Access official election laws, guidelines, policies, and educational materials."}
           </p>
-        </div>
-      </section>
+      </HeroSection>
 
       {/* Search & Filters */}
       <section className="border-b border-border bg-card sticky top-16 z-40">

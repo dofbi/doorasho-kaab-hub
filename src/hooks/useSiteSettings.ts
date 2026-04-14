@@ -110,6 +110,10 @@ export interface HomePageSettings {
   hero: HeroSettings;
   stats: StatItem[];
   quick_actions: QuickActionItem[];
+  quick_actions_title?: string;
+  quick_actions_title_so?: string;
+  quick_actions_subtitle?: string;
+  quick_actions_subtitle_so?: string;
 }
 
 export interface LearnPageSettings {

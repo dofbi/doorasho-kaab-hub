@@ -295,7 +295,7 @@ export function PollingStationMap({
     </MapContainer>
     
     {/* Station Count Badge */}
-    <div className="absolute top-4 left-4 z-[1000] bg-card/95 backdrop-blur-sm rounded-lg shadow-lg border border-border px-3 py-2 flex items-center gap-2">
+    <div className="absolute top-4 right-4 z-[1000] bg-card/95 backdrop-blur-sm rounded-lg shadow-lg border border-border px-3 py-2 flex items-center gap-2">
       <MapPin className="h-4 w-4 text-primary" />
       <span className="text-sm font-semibold text-foreground">{mappableStations.length}</span>
       <span className="text-sm text-muted-foreground">stations</span>
