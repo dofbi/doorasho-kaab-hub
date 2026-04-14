@@ -23,6 +23,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useTrackPageSettings } from "@/hooks/useSiteSettings";
 import { useSystemPageSections, SYSTEM_PAGE_SLUGS } from "@/hooks/useSystemPageSections";
 import { SectionRenderer } from "@/components/sections";
+import { HeroSection } from "@/components/shared/HeroSection";
 import type { Tables } from "@/integrations/supabase/types";
 
 type IncidentStatus = Tables<"incidents">["status"];
@@ -207,14 +208,12 @@ export default function Track() {
   return (
     <Layout>
       {/* Hero */}
-      <section className="gradient-hero text-primary-foreground py-12 lg:py-16">
-        <div className="container-app">
+      <HeroSection hero={hero}>
           <h1 className="text-3xl lg:text-4xl font-bold">{getText(hero?.title, hero?.title_so) || "Track Your Case"}</h1>
           <p className="mt-2 text-primary-foreground/80 max-w-2xl">
             {getText(hero?.subtitle, hero?.subtitle_so) || "Enter your tracking code to view the status and updates on your submitted report."}
           </p>
-        </div>
-      </section>
+      </HeroSection>
 
       {/* Search */}
       <section className="container-app py-8 lg:py-12">

@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useReportPageSettings } from "@/hooks/useSiteSettings";
 import { useSystemPageSections, SYSTEM_PAGE_SLUGS } from "@/hooks/useSystemPageSections";
 import { SectionRenderer } from "@/components/sections";
+import { HeroSection } from "@/components/shared/HeroSection";
 import type { IncidentFormField } from "@/hooks/useIncidentForm";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -369,12 +370,10 @@ export default function Report() {
   return (
     <Layout>
       {/* Hero */}
-      <section className="gradient-hero text-primary-foreground py-12 lg:py-16">
-        <div className="container-app">
+      <HeroSection hero={hero}>
           <h1 className="text-3xl lg:text-4xl font-bold">{getText(hero?.title, hero?.title_so) || t('report.title')}</h1>
           <p className="mt-2 text-primary-foreground/80 max-w-2xl">{getText(hero?.subtitle, hero?.subtitle_so) || t('report.subtitle')}</p>
-        </div>
-      </section>
+      </HeroSection>
 
       {/* Form */}
       <section className="container-app py-8 lg:py-12">
