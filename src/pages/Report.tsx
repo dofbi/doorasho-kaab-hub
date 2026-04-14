@@ -276,7 +276,10 @@ export default function Report() {
           incidentDate: formData.date || null,
           incidentTime: formData.time || null,
         },
-      }).catch(err => console.error("Admin notification failed:", err));
+      }).then(({ data, error }) => {
+        if (error) console.error("Admin notification edge function error:", error);
+        else console.log("Admin notification sent successfully:", data);
+      }).catch(err => console.error("Admin notification network error:", err));
 
       toast({
         title: t('report.toast.reportSubmitted'),
