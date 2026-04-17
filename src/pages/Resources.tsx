@@ -259,7 +259,7 @@ export default function Resources() {
                         )}
                         {meta.file_size && <span>{meta.file_size}</span>}
                         {meta.source && (
-                          <span className="truncate max-w-[120px]">{meta.source}</span>
+                          <span className="truncate max-w-[120px] bg-primary text-primary-foreground rounded-full px-[8px] py-[2px]">{meta.source}</span>
                         )}
                       </div>
                       <div className="flex gap-1">
