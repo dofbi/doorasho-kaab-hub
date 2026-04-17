@@ -104,25 +104,39 @@ function HeroSection({
   settings: SectionSettings;
   language: string;
 }) {
-  const style: React.CSSProperties = {
-    backgroundColor: settings.background_color || 'hsl(var(--primary))',
-    backgroundImage: settings.background_image ? `url(${settings.background_image})` : undefined,
-    backgroundSize: 'cover',
-    backgroundPosition: 'center',
-  };
-
   const ctaText = language === 'so' ? (settings.cta_text_so || settings.cta_text) : settings.cta_text;
+  const hasImage = !!settings.background_image;
+
+  if (hasImage) {
+    const style: React.CSSProperties = {
+      backgroundColor: settings.background_color || 'hsl(var(--primary))',
+      backgroundImage: `url(${settings.background_image})`,
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
+    };
+    return (
+      <section className="relative py-20 md:py-32 text-primary-foreground bg-primary" style={style}>
+        <div className="absolute inset-0 bg-black/50" />
+        <div className="container-app relative z-10 text-center">
+          {title && <h1 className="text-4xl md:text-6xl font-bold mb-6">{title}</h1>}
+          {content && <p className="text-xl md:text-2xl max-w-3xl mx-auto mb-8 opacity-90">{content}</p>}
+          {ctaText && settings.cta_link && (
+            <Button size="lg" variant="secondary" asChild>
+              <Link to={settings.cta_link}>{ctaText}</Link>
+            </Button>
+          )}
+        </div>
+      </section>
+    );
+  }
 
   return (
-    <section className="relative py-20 md:py-32 text-primary-foreground bg-primary" style={style}>
-      {settings.background_image && (
-        <div className="absolute inset-0 bg-black/50" />
-      )}
-      <div className="container-app relative z-10 text-center">
-        {title && <h1 className="text-4xl md:text-6xl font-bold mb-6">{title}</h1>}
-        {content && <p className="text-xl md:text-2xl max-w-3xl mx-auto mb-8 opacity-90">{content}</p>}
+    <section className="py-8 md:py-12 border-b bg-background">
+      <div className="container-app">
+        {title && <h1 className="text-2xl md:text-3xl font-bold text-foreground">{title}</h1>}
+        {content && <p className="text-muted-foreground mt-1">{content}</p>}
         {ctaText && settings.cta_link && (
-          <Button size="lg" variant="secondary" asChild>
+          <Button className="mt-4" asChild>
             <Link to={settings.cta_link}>{ctaText}</Link>
           </Button>
         )}
