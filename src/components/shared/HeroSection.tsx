@@ -32,7 +32,7 @@ export function HeroSection({ hero, children, className }: HeroSectionProps) {
 
   return (
     <section className={`border-b bg-background ${className ?? "py-8 md:py-12"}`}>
-      <div className="container-app">
+      <div className="container-app text-foreground [&_h1]:!text-foreground [&_h2]:!text-foreground [&_p]:!text-muted-foreground [&_.text-primary-foreground]:!text-foreground [&_[class*='text-primary-foreground/']]:!text-muted-foreground">
         {children}
       </div>
     </section>
