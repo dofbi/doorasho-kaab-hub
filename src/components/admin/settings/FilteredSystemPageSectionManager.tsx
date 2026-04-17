@@ -78,6 +78,11 @@ import {
   QuickActionsEditor,
   RecentNewsEditor,
   IncidentChartEditor,
+  FeaturedVideosEditor,
+  VideoGridEditor,
+  EventsCarouselEditor,
+  EventsGridEditor,
+  ImageGalleryEditor,
 } from "@/components/admin/section-editors";
 
 // Section types WITHOUT documents and checklist
