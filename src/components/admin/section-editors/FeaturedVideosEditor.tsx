@@ -4,6 +4,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Plus, Trash2, GripVertical, ArrowUp, ArrowDown } from "lucide-react";
+import { ImageUploadButton } from "./ImageUploadButton";
 
 export interface VideoItem {
   title: string;
@@ -105,11 +106,24 @@ export function FeaturedVideosEditor({ videos, onChange }: Props) {
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Thumbnail URL</Label>
+                  <div className="flex items-center justify-between gap-2">
+                    <Label>Thumbnail URL</Label>
+                    <ImageUploadButton
+                      folder="video-thumbnails"
+                      onUploaded={(url) => update(i, { thumbnail: url })}
+                    />
+                  </div>
+                  {v.thumbnail && (
+                    <img
+                      src={v.thumbnail}
+                      alt=""
+                      className="h-24 w-full max-w-[200px] rounded-lg object-cover border"
+                    />
+                  )}
                   <Input
                     value={v.thumbnail || ""}
                     onChange={(e) => update(i, { thumbnail: e.target.value })}
-                    placeholder="https://..."
+                    placeholder="https://... or upload"
                   />
                 </div>
 
