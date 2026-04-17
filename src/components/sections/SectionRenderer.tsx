@@ -19,6 +19,11 @@ import {
   DocumentsSection,
   ChecklistSection,
   ContactFormSection,
+  FeaturedVideosSection,
+  VideoGridSection,
+  EventsCarouselSection,
+  EventsGridSection,
+  ImageGallerySection,
 } from "@/components/sections";
 
 interface SectionRendererProps {
@@ -77,6 +82,16 @@ export function SectionRenderer({ section }: SectionRendererProps) {
       return <ChecklistSection title={title} content={content} settings={settings} />;
     case 'contactform':
       return <ContactFormSection title={title} content={content} settings={settings} />;
+    case 'featured_videos':
+      return <FeaturedVideosSection title={title} content={content} settings={settings} />;
+    case 'video_grid':
+      return <VideoGridSection title={title} content={content} settings={settings} />;
+    case 'events_carousel':
+      return <EventsCarouselSection title={title} content={content} settings={settings} />;
+    case 'events_grid':
+      return <EventsGridSection title={title} content={content} settings={settings} />;
+    case 'image_gallery':
+      return <ImageGallerySection title={title} content={content} settings={settings} />;
     case 'hero':
     case 'content':
     case 'cta':
