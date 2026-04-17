@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { NotificationBell } from "@/components/admin/NotificationBell";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -113,6 +114,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         </div>
         
         <div className="flex items-center gap-2">
+          <ThemeToggle />
           <NotificationBell />
           
           <DropdownMenu>
@@ -224,6 +226,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         <main className="flex-1 min-h-screen lg:min-h-[calc(100vh)]">
           {/* Desktop Header */}
           <header className="hidden lg:flex sticky top-0 z-20 bg-background/95 backdrop-blur border-b border-border px-6 lg:px-8 py-4 items-center justify-end gap-4">
+            <ThemeToggle />
             <NotificationBell />
             
             <DropdownMenu>
