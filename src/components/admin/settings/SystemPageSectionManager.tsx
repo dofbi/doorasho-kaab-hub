@@ -82,6 +82,11 @@ import {
   IncidentChartEditor,
   DocumentsEditor,
   ChecklistEditor,
+  FeaturedVideosEditor,
+  VideoGridEditor,
+  EventsCarouselEditor,
+  EventsGridEditor,
+  ImageGalleryEditor,
 } from "@/components/admin/section-editors";
 
 const SECTION_TYPES = [
