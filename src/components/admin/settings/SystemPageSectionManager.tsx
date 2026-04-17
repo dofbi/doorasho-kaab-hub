@@ -107,6 +107,11 @@ const SECTION_TYPES = [
   { value: "incidentchart", label: "Incident Chart", icon: PieChart },
   { value: "documents", label: "Downloadable Documents", icon: FileDown },
   { value: "checklist", label: "Checklist", icon: CheckSquare },
+  { value: "featured_videos", label: "Featured Videos Carousel", icon: Video },
+  { value: "video_grid", label: "Video Grid", icon: Film },
+  { value: "events_carousel", label: "Events Carousel", icon: CalendarDays },
+  { value: "events_grid", label: "Events Grid", icon: CalendarRange },
+  { value: "image_gallery", label: "Image Gallery", icon: Images },
 ];
 
 interface SystemPageSectionManagerProps {
