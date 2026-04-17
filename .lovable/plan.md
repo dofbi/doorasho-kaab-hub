@@ -1,26 +1,18 @@
 
-Add the year to event cards. Currently the date badge on event cards shows only month abbreviation + day (e.g. "MAR 15"). User wants the year visible too.
+## Plan: Add Share button to Resource Detail page
 
-### Files & changes
+Add a Share button next to the Download / Open buttons on `/resources/:slug`.
 
-**1. `src/components/sections/EventsCarouselSection.tsx`** (date badge ~line 116-122)
-Add a year line below the day in the floating date badge:
-```tsx
-<div className="text-xs font-medium text-muted-foreground uppercase">
-  {format(dateObj, "MMM")}
-</div>
-<div className="text-2xl font-bold text-primary leading-none">
-  {format(dateObj, "d")}
-</div>
-<div className="text-[10px] font-medium text-muted-foreground mt-0.5">
-  {format(dateObj, "yyyy")}
-</div>
-```
+### Behavior
+- On click, use the **Web Share API** (`navigator.share`) on supported devices (mobile + most modern browsers) to open the native share sheet with title + URL.
+- Fallback (desktop browsers without `navigator.share`): copy the page URL to clipboard via `navigator.clipboard.writeText` and show a toast confirmation ("Link copied" / "Link-ka waa la koobiyeeyay").
 
-**2. `src/components/sections/EventsGridSection.tsx`**
-Apply the same date-badge change so grid cards match carousel cards.
+### File change
+**`src/pages/ResourceDetail.tsx`**
+1. Import `Share2` from `lucide-react` and `useToast` from `@/hooks/use-toast`.
+2. Add a `handleShare` function that builds `{ title, text: excerpt, url: window.location.href }`, tries `navigator.share`, falls back to clipboard + toast.
+3. Render a new outline `<Button>` with `Share2` icon in the action row (line 152–166), bilingual label: "Wadaag" / "Share". Always visible (even if no `file_url`) — move the share button into its own small row above/below the download row so it shows for resources without a downloadable file too. Simplest: keep the existing download row when `file_url` exists and add the Share button inside it; also render a standalone share row when `file_url` is missing.
 
-### Notes
-- Uses existing `date-fns` `format`. Year shown smaller below the day so the badge stays compact.
-- Inline meta rows (Clock/MapPin) untouched — the floating top-left badge is the only change.
-- No editor changes (year is derived from the existing `date` field).
+### Out of scope
+- No social-network-specific buttons (Facebook/Twitter/WhatsApp). Native share sheet covers all of these on mobile.
+- No share counts or analytics.
