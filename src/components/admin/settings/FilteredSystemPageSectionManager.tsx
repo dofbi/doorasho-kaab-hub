@@ -102,6 +102,11 @@ const SECTION_TYPES = [
   { value: "quickactions", label: "Quick Actions", icon: Zap },
   { value: "recentnews", label: "Recent News", icon: Newspaper },
   { value: "incidentchart", label: "Incident Chart", icon: PieChart },
+  { value: "featured_videos", label: "Featured Videos Carousel", icon: Video },
+  { value: "video_grid", label: "Video Grid", icon: Film },
+  { value: "events_carousel", label: "Events Carousel", icon: CalendarDays },
+  { value: "events_grid", label: "Events Grid", icon: CalendarRange },
+  { value: "image_gallery", label: "Image Gallery", icon: Images },
 ];
 
 interface FilteredSystemPageSectionManagerProps {
