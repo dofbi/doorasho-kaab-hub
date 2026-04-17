@@ -1,28 +1,31 @@
 
-## Plan: Add gradient color stop position controls
+## Plan: Add a dark mode toggle to the header
 
-Today the gradient is `linear-gradient(<dir>, <from>, <to>)` — colors are evenly distributed (0% → 100%). The user wants to control where each color stop sits (e.g. `from 20%` → `to 80%`) so they can shift the blend point.
+### Approach
+Use a lightweight theme system (no extra deps) that toggles a `dark` class on `<html>`, persists choice in `localStorage`, and respects the OS preference on first visit. Tailwind is already configured with CSS variables for both light and dark themes in `src/index.css`, so toggling the class is enough.
 
 ### Changes
 
-**1. Extend `SectionSettings`** in `src/pages/DynamicPage.tsx` and `src/components/admin/PagePreview.tsx`:
-- `gradient_from_position?: number` (0–100, default 0)
-- `gradient_to_position?: number` (0–100, default 100)
+**1. New `src/contexts/ThemeContext.tsx`**
+- Provides `theme` (`'light' | 'dark'`) and `setTheme` / `toggleTheme`.
+- On mount: read `localStorage.theme`; fall back to `window.matchMedia('(prefers-color-scheme: dark)')`.
+- Apply by adding/removing `dark` class on `document.documentElement`.
 
-**2. Update gradient render logic** (both files):
-```tsx
-const fromPos = settings.gradient_from_position ?? 0;
-const toPos = settings.gradient_to_position ?? 100;
-backgroundImage: `linear-gradient(${dir}, ${from} ${fromPos}%, ${to} ${toPos}%)`
-```
+**2. Wrap app in `src/App.tsx`**
+- Add `<ThemeProvider>` near the top of the provider tree (inside `QueryClientProvider`).
 
-**3. Add controls in `src/pages/admin/PageBuilder.tsx`** Hero editor (only when style = `gradient`):
-- Two sliders (shadcn `Slider`) labeled "From color position (%)" and "To color position (%)", range 0–100, shown next to the existing color pickers.
-- Persist to `gradient_from_position` / `gradient_to_position` in section settings.
+**3. New `src/components/layout/ThemeToggle.tsx`**
+- Small `Button` (ghost, icon size) showing `Sun` when dark, `Moon` when light (lucide-react).
+- Calls `toggleTheme()` on click. Includes `aria-label` for accessibility.
 
-### Backward compatibility
-Older pages without the new fields default to `0%` / `100%` — identical to current behavior.
+**4. Mount toggle in headers**
+- `src/components/layout/Header.tsx` — public header: place toggle next to the existing `LanguageSwitcher`.
+- `src/components/admin/AdminLayout.tsx` — admin header: place toggle next to the `NotificationBell` (both mobile and desktop header bars).
+
+### Notes
+- No DB or settings changes — purely client-side preference.
+- Verify dark mode tokens already exist in `src/index.css` (they do, since shadcn ships with them); if any custom colors look off in dark mode, that's a follow-up tweak.
 
 ### Out of scope
-- Multi-stop gradients (3+ colors).
-- Radial / conic gradients.
+- A "system / light / dark" three-way picker (sticking to a simple two-state toggle).
+- Per-user persistence in Supabase (localStorage only).
