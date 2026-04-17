@@ -221,6 +221,7 @@ function SectionEditor({ section, pageId, onUpdate, onDelete, dragControls }: Se
             </div>
           </div>
         );
+      }
       case "cta":
         return (
           <div className="space-y-4">
