@@ -114,7 +114,7 @@ function HeroSection({
   const ctaText = language === 'so' ? (settings.cta_text_so || settings.cta_text) : settings.cta_text;
 
   return (
-    <section className="relative py-20 md:py-32 text-primary-foreground" style={style}>
+    <section className="relative py-20 md:py-32 text-primary-foreground bg-primary" style={style}>
       {settings.background_image && (
         <div className="absolute inset-0 bg-black/50" />
       )}
