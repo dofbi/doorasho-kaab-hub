@@ -100,7 +100,7 @@ export function Header() {
               <img
                 src={headerSettings.logo_url}
                 alt={logoText}
-                className="h-10 max-w-[200px] object-contain"
+                className="h-10 max-w-[200px] object-contain dark:invert dark:brightness-0 dark:contrast-200"
               />
             )}
           </Link>
@@ -235,7 +235,7 @@ export function Header() {
                   <img
                     src={headerSettings.logo_url}
                     alt={logoText}
-                    className="h-8 max-w-[140px] object-contain"
+                    className="h-8 max-w-[140px] object-contain dark:invert dark:brightness-0 dark:contrast-200"
                   />
                 ) : (
                   <span className="text-base font-bold text-foreground">{logoText}</span>
