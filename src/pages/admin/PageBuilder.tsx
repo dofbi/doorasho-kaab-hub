@@ -140,26 +140,51 @@ function SectionEditor({ section, pageId, onUpdate, onDelete, dragControls }: Se
 
   const renderSettingsEditor = () => {
     switch (section.section_type) {
-      case "hero":
+      case "hero": {
+        const heroStyle = (settings.hero_style as string) || (settings.background_image ? "image" : "gradient");
         return (
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Background Image URL</Label>
-              <Input
-                value={(settings.background_image as string) || ""}
-                onChange={(e) => updateSettings("background_image", e.target.value)}
-                placeholder="https://..."
-              />
+              <Label>Hero Style</Label>
+              <Select
+                value={heroStyle}
+                onValueChange={(value) => updateSettings("hero_style", value)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="gradient">Gradient (Primary, left-aligned)</SelectItem>
+                  <SelectItem value="image">Background Image (centered)</SelectItem>
+                  <SelectItem value="color">Solid Color (centered)</SelectItem>
+                  <SelectItem value="clean">Clean (minimal, left-aligned)</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                Choose a preset visual style for this hero section.
+              </p>
             </div>
-            <div className="space-y-2">
-              <Label>Background Color</Label>
-              <Input
-                type="color"
-                value={(settings.background_color as string) || "#1e40af"}
-                onChange={(e) => updateSettings("background_color", e.target.value)}
-                className="w-20 h-10"
-              />
-            </div>
+            {heroStyle === "image" && (
+              <div className="space-y-2">
+                <Label>Background Image URL</Label>
+                <Input
+                  value={(settings.background_image as string) || ""}
+                  onChange={(e) => updateSettings("background_image", e.target.value)}
+                  placeholder="https://..."
+                />
+              </div>
+            )}
+            {(heroStyle === "image" || heroStyle === "color") && (
+              <div className="space-y-2">
+                <Label>Background Color</Label>
+                <Input
+                  type="color"
+                  value={(settings.background_color as string) || "#1e40af"}
+                  onChange={(e) => updateSettings("background_color", e.target.value)}
+                  className="w-20 h-10"
+                />
+              </div>
+            )}
             <Tabs defaultValue="english" className="w-full">
               <TabsList className="grid w-full grid-cols-2 max-w-[200px]">
                 <TabsTrigger value="english">English</TabsTrigger>
@@ -196,6 +221,7 @@ function SectionEditor({ section, pageId, onUpdate, onDelete, dragControls }: Se
             </div>
           </div>
         );
+      }
       case "cta":
         return (
           <div className="space-y-4">
