@@ -85,19 +85,19 @@ interface ActiveFilters {
 }
 
 const statusConfig: Record<IncidentStatus, { label: string; color: string; icon: typeof FileText }> = {
-  submitted: { label: "Submitted", color: "bg-slate-100 text-slate-700", icon: FileText },
-  verified: { label: "Verified", color: "bg-blue-100 text-blue-700", icon: CheckCircle2 },
-  assigned: { label: "Assigned", color: "bg-purple-100 text-purple-700", icon: Clock },
-  investigating: { label: "Investigating", color: "bg-amber-100 text-amber-700", icon: AlertTriangle },
-  resolved: { label: "Resolved", color: "bg-green-100 text-green-700", icon: CheckCircle2 },
-  closed: { label: "Closed", color: "bg-gray-100 text-gray-600", icon: CheckCircle2 },
+  submitted: { label: "Submitted", color: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200", icon: FileText },
+  verified: { label: "Verified", color: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300", icon: CheckCircle2 },
+  assigned: { label: "Assigned", color: "bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300", icon: Clock },
+  investigating: { label: "Investigating", color: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300", icon: AlertTriangle },
+  resolved: { label: "Resolved", color: "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300", icon: CheckCircle2 },
+  closed: { label: "Closed", color: "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300", icon: CheckCircle2 },
 };
 
 const priorityColors: Record<string, string> = {
-  low: "bg-slate-100 text-slate-700",
-  medium: "bg-blue-100 text-blue-700",
-  high: "bg-amber-100 text-amber-700",
-  critical: "bg-red-100 text-red-700",
+  low: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200",
+  medium: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
+  high: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
+  critical: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300",
 };
 
 function getDateRangeFromPreset(preset: DateRangePreset): DateRange {
