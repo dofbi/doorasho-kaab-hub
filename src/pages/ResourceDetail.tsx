@@ -97,6 +97,26 @@ export default function ResourceDetail() {
     ? new Date(resource.published_at) 
     : new Date(resource.created_at);
 
+  const shareTitle = language === "so" && meta.title_so ? meta.title_so : resource.title;
+  const handleShare = async () => {
+    const url = window.location.href;
+    const shareData = { title: shareTitle, text: resource.excerpt || "", url };
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share(shareData);
+        return;
+      } catch (err) {
+        if ((err as DOMException)?.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success(language === "so" ? "Link-ka waa la koobiyeeyay" : "Link copied");
+    } catch {
+      toast.error(language === "so" ? "Wadaagista way fashilantay" : "Unable to share");
+    }
+  };
+
   return (
     <Layout>
       <article className="container-app max-w-4xl py-8 lg:py-12">
