@@ -9,6 +9,7 @@ import { WidgetRenderer } from "@/components/widgets/WidgetRenderer";
 import { useSectionWidgets } from "@/hooks/useWidgets";
 import type { Widget } from "@/hooks/useWidgets";
 import { sanitizeHtml } from "@/lib/sanitize";
+import { applyColorOpacity } from "@/lib/colorOpacity";
 import { 
   TestimonialsSection, 
   TeamSection, 
@@ -98,6 +99,8 @@ interface SectionSettings {
   gradient_direction?: 'r' | 'br' | 'b' | 'tr';
   gradient_from_position?: number;
   gradient_to_position?: number;
+  gradient_from_opacity?: number;
+  gradient_to_opacity?: number;
 }
 
 function HeroSection({ 
@@ -175,8 +178,8 @@ function HeroSection({
   // gradient (default)
   const dirMap: Record<string, string> = { r: 'to right', br: 'to bottom right', b: 'to bottom', tr: 'to top right' };
   const dir = dirMap[settings.gradient_direction ?? 'r'];
-  const from = settings.gradient_from || 'hsl(var(--primary))';
-  const to = settings.gradient_to || 'hsl(var(--primary) / 0.7)';
+  const from = applyColorOpacity(settings.gradient_from || 'hsl(var(--primary))', settings.gradient_from_opacity ?? 100);
+  const to = applyColorOpacity(settings.gradient_to || 'hsl(var(--primary) / 0.7)', settings.gradient_to_opacity ?? 100);
   const fromPos = settings.gradient_from_position ?? 0;
   const toPos = settings.gradient_to_position ?? 100;
   const gradientStyle: React.CSSProperties = {
