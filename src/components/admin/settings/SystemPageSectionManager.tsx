@@ -404,6 +404,51 @@ export function SystemPageSectionManager({ pageKey }: SystemPageSectionManagerPr
             onAllowInteractionChange={(allow) => update("allow_interaction", allow)}
           />
         );
+      case "featured_videos":
+        return (
+          <FeaturedVideosEditor
+            videos={(settings.videos as Array<{ title: string; title_so?: string; thumbnail?: string; video_url: string; date?: string; duration?: string }>) || []}
+            onChange={(videos) => update("videos", videos)}
+          />
+        );
+      case "video_grid":
+        return (
+          <VideoGridEditor
+            videos={(settings.videos as Array<{ title: string; title_so?: string; thumbnail?: string; video_url: string; date?: string; duration?: string }>) || []}
+            onChange={(videos) => update("videos", videos)}
+            columns={(settings.columns as 2 | 3 | 4) || 3}
+            onColumnsChange={(columns) => update("columns", columns)}
+          />
+        );
+      case "events_carousel":
+        return (
+          <EventsCarouselEditor
+            events={(settings.events as Array<{ title: string; title_so?: string; image?: string; date: string; time?: string; location?: string; location_so?: string; link?: string }>) || []}
+            onChange={(events) => update("events", events)}
+          />
+        );
+      case "events_grid":
+        return (
+          <EventsGridEditor
+            events={(settings.events as Array<{ title: string; title_so?: string; image?: string; date: string; time?: string; location?: string; location_so?: string; link?: string }>) || []}
+            onChange={(events) => update("events", events)}
+            columns={(settings.columns as 2 | 3 | 4) || 3}
+            onColumnsChange={(columns) => update("columns", columns)}
+            showTabs={(settings.show_tabs as boolean) !== false}
+            onShowTabsChange={(v) => update("show_tabs", v)}
+          />
+        );
+      case "image_gallery":
+        return (
+          <ImageGalleryEditor
+            images={(settings.images as Array<{ src: string; alt?: string; alt_so?: string; caption?: string; caption_so?: string }>) || []}
+            onChange={(images) => update("images", images)}
+            columns={(settings.columns as 2 | 3 | 4) || 3}
+            onColumnsChange={(columns) => update("columns", columns)}
+            layout={(settings.layout as "grid" | "masonry") || "grid"}
+            onLayoutChange={(v) => update("layout", v)}
+          />
+        );
       default:
         return <p className="text-muted-foreground text-sm">No editor available for this section type.</p>;
     }
