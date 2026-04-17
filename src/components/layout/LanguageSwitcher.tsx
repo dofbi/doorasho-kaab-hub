@@ -61,12 +61,12 @@ export function LanguageSwitcher({ variant = "desktop" }: LanguageSwitcherProps)
             onClick={() => setLanguage(lang.code)}
             className={cn(
               "cursor-pointer",
-              language === lang.code && "bg-accent"
+              language === lang.code && "bg-primary text-primary-foreground"
             )}
           >
             <span className="flex-1">{lang.nativeLabel}</span>
             {language === lang.code && (
-              <span className="text-primary">✓</span>
+              <span>✓</span>
             )}
           </DropdownMenuItem>
         ))}
