@@ -148,23 +148,29 @@ export default function ResourceDetail() {
           </p>
         )}
 
-        {/* Download Button */}
-        {meta.file_url && (
-          <div className="flex items-center gap-3 mb-8 pb-6 border-b border-border">
-            <Button asChild>
-              <a href={meta.file_url} download>
-                <Download className="h-4 w-4 mr-2" />
-                {language === "so" ? "Soo Degso" : "Download"}
-              </a>
-            </Button>
-            <Button variant="outline" asChild>
-              <a href={meta.file_url} target="_blank" rel="noopener noreferrer">
-                <ExternalLink className="h-4 w-4 mr-2" />
-                {language === "so" ? "Fur Daaqad Cusub" : "Open in New Tab"}
-              </a>
-            </Button>
-          </div>
-        )}
+        {/* Action Buttons */}
+        <div className="flex flex-wrap items-center gap-3 mb-8 pb-6 border-b border-border">
+          {meta.file_url && (
+            <>
+              <Button asChild>
+                <a href={meta.file_url} download>
+                  <Download className="h-4 w-4 mr-2" />
+                  {language === "so" ? "Soo Degso" : "Download"}
+                </a>
+              </Button>
+              <Button variant="outline" asChild>
+                <a href={meta.file_url} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink className="h-4 w-4 mr-2" />
+                  {language === "so" ? "Fur Daaqad Cusub" : "Open in New Tab"}
+                </a>
+              </Button>
+            </>
+          )}
+          <Button variant="outline" onClick={handleShare}>
+            <Share2 className="h-4 w-4 mr-2" />
+            {language === "so" ? "Wadaag" : "Share"}
+          </Button>
+        </div>
 
         {/* Featured Image */}
         {resource.featured_image && (
