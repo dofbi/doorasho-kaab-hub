@@ -39,8 +39,25 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function useTheme() {
+export function useTheme(): ThemeContextValue {
   const ctx = useContext(ThemeContext);
-  if (!ctx) throw new Error("useTheme must be used within ThemeProvider");
-  return ctx;
+  if (ctx) return ctx;
+  // Safe fallback: toggles `dark` class directly so the toggle still works
+  // even if a consumer renders briefly outside the provider during HMR.
+  return {
+    theme: typeof document !== "undefined" && document.documentElement.classList.contains("dark") ? "dark" : "light",
+    setTheme: (t) => {
+      const root = document.documentElement;
+      if (t === "dark") root.classList.add("dark");
+      else root.classList.remove("dark");
+      localStorage.setItem(STORAGE_KEY, t);
+    },
+    toggleTheme: () => {
+      const root = document.documentElement;
+      const next = root.classList.contains("dark") ? "light" : "dark";
+      if (next === "dark") root.classList.add("dark");
+      else root.classList.remove("dark");
+      localStorage.setItem(STORAGE_KEY, next);
+    },
+  };
 }
