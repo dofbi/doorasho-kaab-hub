@@ -166,8 +166,15 @@ function HeroSection({
     );
   }
 
+  const dirMap: Record<string, string> = { r: 'to right', br: 'to bottom right', b: 'to bottom', tr: 'to top right' };
+  const dir = dirMap[settings.gradient_direction ?? 'r'];
+  const from = settings.gradient_from || 'hsl(var(--primary))';
+  const to = settings.gradient_to || 'hsl(var(--primary) / 0.7)';
+  const gradientStyle: React.CSSProperties = {
+    backgroundImage: `linear-gradient(${dir}, ${from}, ${to})`,
+  };
   return (
-    <section className="py-16 md:py-24 text-primary-foreground bg-gradient-to-r from-primary to-primary/70">
+    <section className="py-16 md:py-24 text-primary-foreground" style={gradientStyle}>
       <div className="max-w-7xl mx-auto px-4">
         {title && <h1 className="text-3xl md:text-5xl font-bold">{title}</h1>}
         {content && <p className="text-base md:text-lg mt-3 max-w-3xl opacity-90">{content}</p>}

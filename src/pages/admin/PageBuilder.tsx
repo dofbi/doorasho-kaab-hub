@@ -185,6 +185,47 @@ function SectionEditor({ section, pageId, onUpdate, onDelete, dragControls }: Se
                 />
               </div>
             )}
+            {heroStyle === "gradient" && (
+              <div className="space-y-3 rounded-md border p-3">
+                <Label className="text-sm font-semibold">Gradient Colors</Label>
+                <div className="flex items-end gap-3 flex-wrap">
+                  <div className="space-y-1">
+                    <Label className="text-xs">From</Label>
+                    <Input
+                      type="color"
+                      value={(settings.gradient_from as string) || "#1e40af"}
+                      onChange={(e) => updateSettings("gradient_from", e.target.value)}
+                      className="w-16 h-10"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">To</Label>
+                    <Input
+                      type="color"
+                      value={(settings.gradient_to as string) || "#3b82f6"}
+                      onChange={(e) => updateSettings("gradient_to", e.target.value)}
+                      className="w-16 h-10"
+                    />
+                  </div>
+                  <div className="space-y-1 flex-1 min-w-[140px]">
+                    <Label className="text-xs">Direction</Label>
+                    <Select
+                      value={(settings.gradient_direction as string) || "r"}
+                      onValueChange={(v) => updateSettings("gradient_direction", v)}
+                    >
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="r">Left → Right</SelectItem>
+                        <SelectItem value="br">Top-Left → Bottom-Right</SelectItem>
+                        <SelectItem value="b">Top → Bottom</SelectItem>
+                        <SelectItem value="tr">Bottom-Left → Top-Right</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground">Leave defaults for the theme's primary color.</p>
+              </div>
+            )}
             <Tabs defaultValue="english" className="w-full">
               <TabsList className="grid w-full grid-cols-2 max-w-[200px]">
                 <TabsTrigger value="english">English</TabsTrigger>
