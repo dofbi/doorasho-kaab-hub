@@ -93,6 +93,9 @@ interface SectionSettings {
   show_legend?: boolean;
   // Hero
   hero_style?: 'gradient' | 'image' | 'color' | 'clean';
+  gradient_from?: string;
+  gradient_to?: string;
+  gradient_direction?: 'r' | 'br' | 'b' | 'tr';
 }
 
 function HeroSection({ 
