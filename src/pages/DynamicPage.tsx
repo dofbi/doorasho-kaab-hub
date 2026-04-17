@@ -131,12 +131,12 @@ function HeroSection({
   }
 
   return (
-    <section className="py-8 md:py-12 border-b bg-background">
+    <section className="py-16 md:py-24 text-primary-foreground bg-gradient-to-r from-primary to-primary/70">
       <div className="container-app">
-        {title && <h1 className="text-2xl md:text-3xl font-bold text-foreground">{title}</h1>}
-        {content && <p className="text-muted-foreground mt-1">{content}</p>}
+        {title && <h1 className="text-3xl md:text-5xl font-bold">{title}</h1>}
+        {content && <p className="text-base md:text-lg mt-3 max-w-3xl opacity-90">{content}</p>}
         {ctaText && settings.cta_link && (
-          <Button className="mt-4" asChild>
+          <Button className="mt-6" variant="secondary" asChild>
             <Link to={settings.cta_link}>{ctaText}</Link>
           </Button>
         )}
