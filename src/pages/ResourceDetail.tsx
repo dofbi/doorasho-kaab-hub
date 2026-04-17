@@ -59,6 +59,16 @@ export default function ResourceDetail() {
     };
   };
 
+  const metaForHead = (resource?.metadata ?? null) as Record<string, string | null> | null;
+  const metaTitle = (language === "so" && metaForHead?.title_so) || resource?.title || "";
+  const metaExcerpt = (language === "so" && metaForHead?.excerpt_so) || resource?.excerpt || "";
+  useDocumentMeta({
+    title: metaTitle ? `${metaTitle} | Doorasho Kaab` : undefined,
+    description: metaExcerpt || undefined,
+    image: resource?.featured_image || undefined,
+    type: "article",
+  });
+
   if (isLoading) {
     return (
       <Layout>
