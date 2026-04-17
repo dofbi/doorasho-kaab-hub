@@ -9,6 +9,7 @@ import { WidgetRenderer } from "@/components/widgets/WidgetRenderer";
 import { useSectionWidgets } from "@/hooks/useWidgets";
 import type { Widget } from "@/hooks/useWidgets";
 import { sanitizeHtml } from "@/lib/sanitize";
+import { applyColorOpacity } from "@/lib/colorOpacity";
 import { 
   TestimonialsSection, 
   TeamSection, 

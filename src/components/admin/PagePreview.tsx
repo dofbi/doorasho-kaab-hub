@@ -6,6 +6,7 @@ import type { Widget } from "@/hooks/useWidgets";
 import type { PageSection } from "@/hooks/usePages";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { sanitizeHtml } from "@/lib/sanitize";
+import { applyColorOpacity } from "@/lib/colorOpacity";
 import { 
   TestimonialsSection, 
   TeamSection, 
