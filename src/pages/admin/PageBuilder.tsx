@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Slider } from "@/components/ui/slider";
 import { 
   ArrowLeft, 
   Save, 
@@ -223,7 +224,39 @@ function SectionEditor({ section, pageId, onUpdate, onDelete, dragControls }: Se
                     </Select>
                   </div>
                 </div>
-                <p className="text-xs text-muted-foreground">Leave defaults for the theme's primary color.</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-xs">From color position</Label>
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        {(settings.gradient_from_position as number) ?? 0}%
+                      </span>
+                    </div>
+                    <Slider
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={[(settings.gradient_from_position as number) ?? 0]}
+                      onValueChange={([v]) => updateSettings("gradient_from_position", v)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-xs">To color position</Label>
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        {(settings.gradient_to_position as number) ?? 100}%
+                      </span>
+                    </div>
+                    <Slider
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={[(settings.gradient_to_position as number) ?? 100]}
+                      onValueChange={([v]) => updateSettings("gradient_to_position", v)}
+                    />
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground">Leave defaults for the theme's primary color. Adjust positions to shift the blend point.</p>
               </div>
             )}
             <Tabs defaultValue="english" className="w-full">

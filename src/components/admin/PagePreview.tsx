@@ -92,6 +92,8 @@ interface SectionSettings {
   gradient_from?: string;
   gradient_to?: string;
   gradient_direction?: 'r' | 'br' | 'b' | 'tr';
+  gradient_from_position?: number;
+  gradient_to_position?: number;
 }
 
 function HeroSection({ 
@@ -170,8 +172,10 @@ function HeroSection({
   const dir = dirMap[settings.gradient_direction ?? 'r'];
   const from = settings.gradient_from || 'hsl(var(--primary))';
   const to = settings.gradient_to || 'hsl(var(--primary) / 0.7)';
+  const fromPos = settings.gradient_from_position ?? 0;
+  const toPos = settings.gradient_to_position ?? 100;
   const gradientStyle: React.CSSProperties = {
-    backgroundImage: `linear-gradient(${dir}, ${from}, ${to})`,
+    backgroundImage: `linear-gradient(${dir}, ${from} ${fromPos}%, ${to} ${toPos}%)`,
   };
   return (
     <section className="py-16 md:py-24 text-primary-foreground" style={gradientStyle}>
