@@ -1,20 +1,26 @@
 
-## Plan: Wire 5 New Sections into System Page Section Manager
+Add the year to event cards. Currently the date badge on event cards shows only month abbreviation + day (e.g. "MAR 15"). User wants the year visible too.
 
-The 5 new sections (Featured Videos, Video Grid, Events Carousel, Events Grid, Image Gallery) already render correctly on public pages and are wired into the custom Page Builder, but they are **missing from the "Add Section" dropdown** on system pages (Home, Learn, Voter Guide, etc.) — which is what's selected on the current `/admin/site-settings` view.
+### Files & changes
 
-### Changes
+**1. `src/components/sections/EventsCarouselSection.tsx`** (date badge ~line 116-122)
+Add a year line below the day in the floating date badge:
+```tsx
+<div className="text-xs font-medium text-muted-foreground uppercase">
+  {format(dateObj, "MMM")}
+</div>
+<div className="text-2xl font-bold text-primary leading-none">
+  {format(dateObj, "d")}
+</div>
+<div className="text-[10px] font-medium text-muted-foreground mt-0.5">
+  {format(dateObj, "yyyy")}
+</div>
+```
 
-**1. `src/components/admin/settings/SystemPageSectionManager.tsx`**
-- Add 5 entries to `SECTION_TYPES` array with icons (`Video`, `Film`, `CalendarDays`, `CalendarRange`, `Images` from lucide-react)
-- Import the 5 editor components from `@/components/admin/section-editors`
-- Add 5 new `case` branches in the `renderEditor` switch, wiring each to its editor with the same settings shape used in `PageBuilder.tsx` (videos[], events[], images[], columns, layout, etc.)
+**2. `src/components/sections/EventsGridSection.tsx`**
+Apply the same date-badge change so grid cards match carousel cards.
 
-**2. `src/components/admin/settings/FilteredSystemPageSectionManager.tsx`**
-- Mirror the same additions (this is the variant used on pages like Voter Guide that exclude certain types)
-
-### Result
-Admins on any system page settings panel will see the 5 new section types in the dropdown shown in the screenshot, can add them, and edit their content inline using the existing editors — same UX as all other sections.
-
-### Out of Scope
-No DB changes (jsonb settings already supported). No changes to the renderers — they're already done.
+### Notes
+- Uses existing `date-fns` `format`. Year shown smaller below the day so the badge stays compact.
+- Inline meta rows (Clock/MapPin) untouched — the floating top-left badge is the only change.
+- No editor changes (year is derived from the existing `date` field).
