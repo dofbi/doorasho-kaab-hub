@@ -1,18 +1,47 @@
 
-## Plan: Add Share button to Resource Detail page
+## Plan: Restyle Hero section to match Settings page header
 
-Add a Share button next to the Download / Open buttons on `/resources/:slug`.
+Change the `HeroSection` component in `src/pages/DynamicPage.tsx` (line ~96-132) from a large centered colored hero into a clean, left-aligned page header matching the Settings page style.
 
-### Behavior
-- On click, use the **Web Share API** (`navigator.share`) on supported devices (mobile + most modern browsers) to open the native share sheet with title + URL.
-- Fallback (desktop browsers without `navigator.share`): copy the page URL to clipboard via `navigator.clipboard.writeText` and show a toast confirmation ("Link copied" / "Link-ka waa la koobiyeeyay").
+### Changes to `HeroSection` in `src/pages/DynamicPage.tsx`
 
-### File change
-**`src/pages/ResourceDetail.tsx`**
-1. Import `Share2` from `lucide-react` and `useToast` from `@/hooks/use-toast`.
-2. Add a `handleShare` function that builds `{ title, text: excerpt, url: window.location.href }`, tries `navigator.share`, falls back to clipboard + toast.
-3. Render a new outline `<Button>` with `Share2` icon in the action row (line 152–166), bilingual label: "Wadaag" / "Share". Always visible (even if no `file_url`) — move the share button into its own small row above/below the download row so it shows for resources without a downloadable file too. Simplest: keep the existing download row when `file_url` exists and add the Share button inside it; also render a standalone share row when `file_url` is missing.
+**Before** (big colored hero, centered, white text on primary bg):
+- `py-20 md:py-32`, `bg-primary`, `text-primary-foreground`, centered text, `text-4xl md:text-6xl` heading.
+
+**After** (Settings-style header):
+- Section: `py-8 md:py-12 border-b bg-background` (no colored bg, no overlay).
+- Container: left-aligned (`container-app`, drop `text-center`).
+- Title: `text-2xl md:text-3xl font-bold text-foreground` — no icon (Settings uses one because it's a settings page; dynamic pages don't have a fixed icon, so omit it for cleanliness).
+- Subtitle/content: `text-muted-foreground mt-1` (smaller, muted, left-aligned).
+- CTA button: keep as-is but use default `variant` (not `secondary`), placed below subtitle with `mt-4`.
+- Background image support: keep optional — when `background_image` is set, still render it with the dark overlay + white text fallback so admins who intentionally set a hero image don't lose that capability. When no image, use the new clean style.
+
+### Logic
+```tsx
+const hasImage = !!settings.background_image;
+
+if (hasImage) {
+  // existing colored hero behavior (kept for backward compatibility)
+} else {
+  return (
+    <section className="py-8 md:py-12 border-b bg-background">
+      <div className="container-app">
+        {title && <h1 className="text-2xl md:text-3xl font-bold text-foreground">{title}</h1>}
+        {content && <p className="text-muted-foreground mt-1">{content}</p>}
+        {ctaText && settings.cta_link && (
+          <Button className="mt-4" asChild>
+            <Link to={settings.cta_link}>{ctaText}</Link>
+          </Button>
+        )}
+      </div>
+    </section>
+  );
+}
+```
 
 ### Out of scope
-- No social-network-specific buttons (Facebook/Twitter/WhatsApp). Native share sheet covers all of these on mobile.
-- No share counts or analytics.
+- No changes to other section types (Content, CTA, etc.) or to the custom `HeroSection` shared component used on system pages.
+- No DB / settings schema changes.
+
+### Note on Visual Edits
+Simple class tweaks like padding, text size, alignment, or background color on a static element can be done instantly for free using **Visual Edits** (Edit button at the bottom-left of the chat box) — no need to spend a prompt on them.
