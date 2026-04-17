@@ -10,6 +10,7 @@ export interface NavLink {
   href: string;
   visible: boolean;
   sort_order: number;
+  children?: NavLink[];
 }
 
 export interface HeaderSettings {
