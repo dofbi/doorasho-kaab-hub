@@ -16,3 +16,8 @@ export { IncidentChartEditor } from "./IncidentChartEditor";
 export { DocumentsEditor } from "./DocumentsEditor";
 export { ChecklistEditor } from "./ChecklistEditor";
 export { ContactFormEditor } from "./ContactFormEditor";
+export { FeaturedVideosEditor } from "./FeaturedVideosEditor";
+export { VideoGridEditor } from "./VideoGridEditor";
+export { EventsCarouselEditor } from "./EventsCarouselEditor";
+export { EventsGridEditor } from "./EventsGridEditor";
+export { ImageGalleryEditor } from "./ImageGalleryEditor";

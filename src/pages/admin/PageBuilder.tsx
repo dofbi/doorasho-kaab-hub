@@ -46,6 +46,11 @@ import {
   FileDown,
   CheckSquare,
   MessageSquare,
+  Film,
+  PlaySquare,
+  CalendarRange,
+  CalendarDays,
+  Images,
 } from "lucide-react";
 import { 
   usePage, 
@@ -79,6 +84,11 @@ import {
   DocumentsEditor,
   ChecklistEditor,
   ContactFormEditor,
+  FeaturedVideosEditor,
+  VideoGridEditor,
+  EventsCarouselEditor,
+  EventsGridEditor,
+  ImageGalleryEditor,
 } from "@/components/admin/section-editors";
 import type { Json } from "@/integrations/supabase/types";
 
@@ -106,6 +116,11 @@ const SECTION_TYPES = [
   { value: "documents", label: "Downloadable Documents", icon: <FileDown className="h-4 w-4" /> },
   { value: "checklist", label: "Checklist", icon: <CheckSquare className="h-4 w-4" /> },
   { value: "contactform", label: "Contact Form", icon: <MessageSquare className="h-4 w-4" /> },
+  { value: "featured_videos", label: "Featured Videos Carousel", icon: <Film className="h-4 w-4" /> },
+  { value: "video_grid", label: "Video Grid", icon: <PlaySquare className="h-4 w-4" /> },
+  { value: "events_carousel", label: "Events Carousel", icon: <CalendarRange className="h-4 w-4" /> },
+  { value: "events_grid", label: "Events Grid", icon: <CalendarDays className="h-4 w-4" /> },
+  { value: "image_gallery", label: "Image Gallery", icon: <Images className="h-4 w-4" /> },
 ];
 
 interface SectionEditorProps {
@@ -482,6 +497,51 @@ function SectionEditor({ section, pageId, onUpdate, onDelete, dragControls }: Se
             onButtonTextChange={(value) => updateSettings("button_text", value)}
             buttonTextSo={(settings.button_text_so as string) || ""}
             onButtonTextSoChange={(value) => updateSettings("button_text_so", value)}
+          />
+        );
+      case "featured_videos":
+        return (
+          <FeaturedVideosEditor
+            videos={(settings.videos as Array<{ title: string; title_so?: string; thumbnail?: string; video_url: string; date?: string; duration?: string }>) || []}
+            onChange={(videos) => updateSettings("videos", videos)}
+          />
+        );
+      case "video_grid":
+        return (
+          <VideoGridEditor
+            videos={(settings.videos as Array<{ title: string; title_so?: string; thumbnail?: string; video_url: string; date?: string; duration?: string }>) || []}
+            onChange={(videos) => updateSettings("videos", videos)}
+            columns={(settings.columns as 2 | 3 | 4) || 3}
+            onColumnsChange={(c) => updateSettings("columns", c)}
+          />
+        );
+      case "events_carousel":
+        return (
+          <EventsCarouselEditor
+            events={(settings.events as Array<{ title: string; title_so?: string; description?: string; description_so?: string; image?: string; date?: string; time?: string; location?: string; location_so?: string; link?: string }>) || []}
+            onChange={(events) => updateSettings("events", events)}
+          />
+        );
+      case "events_grid":
+        return (
+          <EventsGridEditor
+            events={(settings.events as Array<{ title: string; title_so?: string; description?: string; description_so?: string; image?: string; date?: string; time?: string; location?: string; location_so?: string; link?: string }>) || []}
+            onChange={(events) => updateSettings("events", events)}
+            columns={(settings.columns as 2 | 3 | 4) || 3}
+            onColumnsChange={(c) => updateSettings("columns", c)}
+            showTabs={(settings.show_tabs as boolean) !== false}
+            onShowTabsChange={(v) => updateSettings("show_tabs", v)}
+          />
+        );
+      case "image_gallery":
+        return (
+          <ImageGalleryEditor
+            images={(settings.images as Array<{ src: string; alt?: string; alt_so?: string; caption?: string; caption_so?: string }>) || []}
+            onChange={(images) => updateSettings("images", images)}
+            columns={(settings.columns as 2 | 3 | 4) || 3}
+            onColumnsChange={(c) => updateSettings("columns", c)}
+            layout={(settings.layout as "grid" | "masonry") || "grid"}
+            onLayoutChange={(l) => updateSettings("layout", l)}
           />
         );
       default:
