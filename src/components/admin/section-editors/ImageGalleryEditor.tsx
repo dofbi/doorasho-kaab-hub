@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Trash2, GripVertical, ArrowUp, ArrowDown } from "lucide-react";
+import { ImageUploadButton } from "./ImageUploadButton";
 
 export interface GalleryImage {
   src: string;
@@ -113,11 +114,17 @@ export function ImageGalleryEditor({
                     />
                   )}
                   <div className="flex-1 space-y-2">
-                    <Label>Image URL</Label>
+                    <div className="flex items-center justify-between gap-2">
+                      <Label>Image URL</Label>
+                      <ImageUploadButton
+                        folder="gallery"
+                        onUploaded={(url) => update(i, { src: url })}
+                      />
+                    </div>
                     <Input
                       value={img.src}
                       onChange={(e) => update(i, { src: e.target.value })}
-                      placeholder="https://..."
+                      placeholder="https://... or upload"
                     />
                   </div>
                 </div>

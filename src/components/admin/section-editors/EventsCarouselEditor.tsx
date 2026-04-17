@@ -5,6 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Plus, Trash2, GripVertical, ArrowUp, ArrowDown } from "lucide-react";
+import { ImageUploadButton } from "./ImageUploadButton";
 
 export interface EventItem {
   title: string;
@@ -146,11 +147,24 @@ export function EventsCarouselEditor({ events, onChange }: Props) {
                 </Tabs>
 
                 <div className="space-y-2">
-                  <Label>Image URL</Label>
+                  <div className="flex items-center justify-between gap-2">
+                    <Label>Image URL</Label>
+                    <ImageUploadButton
+                      folder="events"
+                      onUploaded={(url) => update(i, { image: url })}
+                    />
+                  </div>
+                  {ev.image && (
+                    <img
+                      src={ev.image}
+                      alt=""
+                      className="h-24 w-full max-w-[200px] rounded-lg object-cover border"
+                    />
+                  )}
                   <Input
                     value={ev.image || ""}
                     onChange={(e) => update(i, { image: e.target.value })}
-                    placeholder="https://..."
+                    placeholder="https://... or upload"
                   />
                 </div>
 
