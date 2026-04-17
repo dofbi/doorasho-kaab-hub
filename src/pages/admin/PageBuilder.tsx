@@ -255,6 +255,36 @@ function SectionEditor({ section, pageId, onUpdate, onDelete, dragControls }: Se
                       onValueChange={([v]) => updateSettings("gradient_to_position", v)}
                     />
                   </div>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-xs">From color opacity</Label>
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        {(settings.gradient_from_opacity as number) ?? 100}%
+                      </span>
+                    </div>
+                    <Slider
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={[(settings.gradient_from_opacity as number) ?? 100]}
+                      onValueChange={([v]) => updateSettings("gradient_from_opacity", v)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-xs">To color opacity</Label>
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        {(settings.gradient_to_opacity as number) ?? 100}%
+                      </span>
+                    </div>
+                    <Slider
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={[(settings.gradient_to_opacity as number) ?? 100]}
+                      onValueChange={([v]) => updateSettings("gradient_to_opacity", v)}
+                    />
+                  </div>
                 </div>
                 <p className="text-xs text-muted-foreground">Leave defaults for the theme's primary color. Adjust positions to shift the blend point.</p>
               </div>
