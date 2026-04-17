@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { ThemeToggle } from "./ThemeToggle";
 import { SearchDialog } from "./SearchDialog";
 import { useHeaderSettings, type NavLink } from "@/hooks/useSiteSettings";
 import {
@@ -164,6 +165,7 @@ export function Header() {
             </Button>
           )}
           {showNotifications && user && <NotificationBell />}
+          <ThemeToggle />
           {showLanguageSwitcher && <LanguageSwitcher />}
 
           {user ? (
@@ -216,6 +218,7 @@ export function Header() {
         {/* Mobile Actions */}
         <div className="flex items-center gap-2 lg:hidden">
           {showNotifications && user && <NotificationBell />}
+          <ThemeToggle />
 
           {/* Mobile Sidebar Sheet */}
           <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
