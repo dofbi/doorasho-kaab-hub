@@ -20,6 +20,9 @@ import {
   Palette,
   Globe,
   FileText,
+  ChevronUp,
+  ChevronDown,
+  CornerDownRight,
 } from "lucide-react";
 import {
   DndContext,
@@ -48,6 +51,40 @@ import {
   type NavLink,
 } from "@/hooks/useSiteSettings";
 
+function ChildNavRow({ child, childIndex, totalChildren, onUpdate, onRemove, onMove }: {
+  child: NavLink;
+  childIndex: number;
+  totalChildren: number;
+  onUpdate: (childIndex: number, updates: Partial<NavLink>) => void;
+  onRemove: (childIndex: number) => void;
+  onMove: (childIndex: number, direction: -1 | 1) => void;
+}) {
+  return (
+    <div className="flex items-center gap-2 p-2 border rounded-lg bg-muted/30 ml-8">
+      <CornerDownRight className="h-4 w-4 text-muted-foreground shrink-0" />
+      <div className="flex flex-col gap-0.5">
+        <Button type="button" variant="ghost" size="icon" className="h-5 w-5" disabled={childIndex === 0} onClick={() => onMove(childIndex, -1)}>
+          <ChevronUp className="h-3 w-3" />
+        </Button>
+        <Button type="button" variant="ghost" size="icon" className="h-5 w-5" disabled={childIndex === totalChildren - 1} onClick={() => onMove(childIndex, 1)}>
+          <ChevronDown className="h-3 w-3" />
+        </Button>
+      </div>
+      <div className="flex-1 grid grid-cols-3 gap-2">
+        <Input value={child.label} onChange={(e) => onUpdate(childIndex, { label: e.target.value })} placeholder="Label" className="h-9" />
+        <Input value={child.label_so} onChange={(e) => onUpdate(childIndex, { label_so: e.target.value })} placeholder="Label (Somali)" className="h-9" />
+        <Input value={child.href} onChange={(e) => onUpdate(childIndex, { href: e.target.value })} placeholder="/path" className="h-9" />
+      </div>
+      <Button type="button" variant="ghost" size="icon" onClick={() => onUpdate(childIndex, { visible: !child.visible })}>
+        {child.visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+      </Button>
+      <Button type="button" variant="ghost" size="icon" onClick={() => onRemove(childIndex)}>
+        <Trash2 className="h-4 w-4 text-destructive" />
+      </Button>
+    </div>
+  );
+}
+
 function SortableNavLinkItem({ link, index, onUpdate, onRemove }: {
   link: NavLink;
   index: number;
@@ -61,46 +98,104 @@ function SortableNavLinkItem({ link, index, onUpdate, onRemove }: {
     opacity: isDragging ? 0.5 : 1,
   };
 
+  const children = link.children || [];
+
+  const addChild = () => {
+    const newChild: NavLink = {
+      key: `child-${Date.now()}`,
+      label: "New Sublink",
+      label_so: "",
+      href: "/",
+      visible: true,
+      sort_order: children.length,
+    };
+    onUpdate(index, { children: [...children, newChild] });
+  };
+
+  const updateChild = (childIndex: number, updates: Partial<NavLink>) => {
+    const newChildren = [...children];
+    newChildren[childIndex] = { ...newChildren[childIndex], ...updates };
+    onUpdate(index, { children: newChildren });
+  };
+
+  const removeChild = (childIndex: number) => {
+    onUpdate(index, { children: children.filter((_, i) => i !== childIndex) });
+  };
+
+  const moveChild = (childIndex: number, direction: -1 | 1) => {
+    const target = childIndex + direction;
+    if (target < 0 || target >= children.length) return;
+    const newChildren = [...children];
+    [newChildren[childIndex], newChildren[target]] = [newChildren[target], newChildren[childIndex]];
+    onUpdate(index, { children: newChildren.map((c, i) => ({ ...c, sort_order: i })) });
+  };
+
   return (
-    <div ref={setNodeRef} style={style} className="flex items-center gap-3 p-3 border rounded-lg bg-background">
-      <button type="button" {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing touch-none">
-        <GripVertical className="h-5 w-5 text-muted-foreground" />
-      </button>
-      <div className="flex-1 grid grid-cols-4 gap-3">
-        <Input
-          value={link.label}
-          onChange={(e) => onUpdate(index, { label: e.target.value })}
-          placeholder="Label"
-        />
-        <Input
-          value={link.label_so}
-          onChange={(e) => onUpdate(index, { label_so: e.target.value })}
-          placeholder="Label (Somali)"
-        />
-        <Input
-          value={link.href}
-          onChange={(e) => onUpdate(index, { href: e.target.value })}
-          placeholder="/path"
-        />
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => onUpdate(index, { visible: !link.visible })}
-          >
-            {link.visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => onRemove(index)}
-          >
-            <Trash2 className="h-4 w-4 text-destructive" />
-          </Button>
+    <div ref={setNodeRef} style={style} className="space-y-2">
+      <div className="flex items-center gap-3 p-3 border rounded-lg bg-background">
+        <button type="button" {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing touch-none">
+          <GripVertical className="h-5 w-5 text-muted-foreground" />
+        </button>
+        <div className="flex-1 grid grid-cols-4 gap-3">
+          <Input
+            value={link.label}
+            onChange={(e) => onUpdate(index, { label: e.target.value })}
+            placeholder="Label"
+          />
+          <Input
+            value={link.label_so}
+            onChange={(e) => onUpdate(index, { label_so: e.target.value })}
+            placeholder="Label (Somali)"
+          />
+          <Input
+            value={link.href}
+            onChange={(e) => onUpdate(index, { href: e.target.value })}
+            placeholder="/path"
+          />
+          <div className="flex items-center gap-1">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              title="Add submenu item"
+              onClick={addChild}
+            >
+              <Plus className="h-4 w-4" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => onUpdate(index, { visible: !link.visible })}
+            >
+              {link.visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => onRemove(index)}
+            >
+              <Trash2 className="h-4 w-4 text-destructive" />
+            </Button>
+          </div>
         </div>
       </div>
+      {children.length > 0 && (
+        <div className="space-y-1">
+          {children.map((child, ci) => (
+            <ChildNavRow
+              key={child.key}
+              child={child}
+              childIndex={ci}
+              totalChildren={children.length}
+              onUpdate={updateChild}
+              onRemove={removeChild}
+              onMove={moveChild}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

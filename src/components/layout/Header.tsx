@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Menu, Search, LogIn, LogOut, LayoutDashboard } from "lucide-react";
+import { Menu, Search, LogIn, LogOut, LayoutDashboard, ChevronDown } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { NotificationBell } from "@/components/admin/NotificationBell";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -106,20 +107,48 @@ export function Header() {
 
         {/* Desktop Navigation */}
         <div className="hidden lg:flex lg:gap-1">
-          {navLinks.map((link) => (
-            <Link
-              key={link.href}
-              to={link.href}
-              className={cn(
-                "px-3 py-2 text-sm font-medium rounded-lg transition-colors",
-                location.pathname === link.href
-                  ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted"
-              )}
-            >
-              {getNavLabel(link)}
-            </Link>
-          ))}
+          {navLinks.map((link) => {
+            const visibleChildren = (link.children || []).filter((c) => c.visible);
+            const hasChildren = visibleChildren.length > 0;
+            const isActive =
+              location.pathname === link.href ||
+              visibleChildren.some((c) => location.pathname === c.href);
+            const triggerClass = cn(
+              "px-3 py-2 text-sm font-medium rounded-lg transition-colors inline-flex items-center gap-1",
+              isActive
+                ? "bg-primary/10 text-primary"
+                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+            );
+
+            if (hasChildren) {
+              return (
+                <DropdownMenu key={link.key}>
+                  <DropdownMenuTrigger className={triggerClass}>
+                    {getNavLabel(link)}
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-48">
+                    {link.href && link.href !== "#" && (
+                      <DropdownMenuItem asChild>
+                        <Link to={link.href} className="cursor-pointer">{getNavLabel(link)}</Link>
+                      </DropdownMenuItem>
+                    )}
+                    {visibleChildren.map((child) => (
+                      <DropdownMenuItem key={child.key} asChild>
+                        <Link to={child.href} className="cursor-pointer">{getNavLabel(child)}</Link>
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              );
+            }
+
+            return (
+              <Link key={link.key} to={link.href} className={triggerClass}>
+                {getNavLabel(link)}
+              </Link>
+            );
+          })}
         </div>
 
         {/* Desktop Actions */}
@@ -212,20 +241,57 @@ export function Header() {
 
               {/* Nav Links */}
               <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-                {navLinks.map((link) => (
-                  <Link
-                    key={link.href}
-                    to={link.href}
-                    className={cn(
-                      "flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-colors",
-                      location.pathname === link.href
-                        ? "bg-primary/10 text-primary"
-                        : "text-muted-foreground hover:text-foreground hover:bg-muted"
-                    )}
-                  >
-                    {getNavLabel(link)}
-                  </Link>
-                ))}
+                {navLinks.map((link) => {
+                  const visibleChildren = (link.children || []).filter((c) => c.visible);
+                  const hasChildren = visibleChildren.length > 0;
+                  const isActive =
+                    location.pathname === link.href ||
+                    visibleChildren.some((c) => location.pathname === c.href);
+                  const baseClass = cn(
+                    "flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-colors",
+                    isActive
+                      ? "bg-primary/10 text-primary"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                  );
+
+                  if (hasChildren) {
+                    return (
+                      <Collapsible key={link.key} defaultOpen={isActive}>
+                        <CollapsibleTrigger className={cn(baseClass, "w-full justify-between")}>
+                          {getNavLabel(link)}
+                          <ChevronDown className="h-4 w-4 transition-transform data-[state=open]:rotate-180" />
+                        </CollapsibleTrigger>
+                        <CollapsibleContent className="pl-4 space-y-1 mt-1">
+                          {link.href && link.href !== "#" && (
+                            <Link to={link.href} className={baseClass}>
+                              {getNavLabel(link)}
+                            </Link>
+                          )}
+                          {visibleChildren.map((child) => (
+                            <Link
+                              key={child.key}
+                              to={child.href}
+                              className={cn(
+                                "flex items-center px-4 py-2 text-sm font-medium rounded-lg transition-colors",
+                                location.pathname === child.href
+                                  ? "bg-primary/10 text-primary"
+                                  : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                              )}
+                            >
+                              {getNavLabel(child)}
+                            </Link>
+                          ))}
+                        </CollapsibleContent>
+                      </Collapsible>
+                    );
+                  }
+
+                  return (
+                    <Link key={link.key} to={link.href} className={baseClass}>
+                      {getNavLabel(link)}
+                    </Link>
+                  );
+                })}
               </nav>
 
               {/* Sidebar Footer */}
