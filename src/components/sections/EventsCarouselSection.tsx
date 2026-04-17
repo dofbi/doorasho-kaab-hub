@@ -120,6 +120,9 @@ export function EventsCarouselSection({ title, content, settings }: Props) {
                             <div className="text-2xl font-bold text-primary leading-none">
                               {format(dateObj, "d")}
                             </div>
+                            <div className="text-[10px] font-medium text-muted-foreground mt-0.5">
+                              {format(dateObj, "yyyy")}
+                            </div>
                           </div>
                         )}
                         <Badge
