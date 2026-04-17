@@ -23,6 +23,11 @@ import {
   Zap,
   Newspaper,
   PieChart,
+  Video,
+  Film,
+  CalendarDays,
+  CalendarRange,
+  Images,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -73,6 +78,11 @@ import {
   QuickActionsEditor,
   RecentNewsEditor,
   IncidentChartEditor,
+  FeaturedVideosEditor,
+  VideoGridEditor,
+  EventsCarouselEditor,
+  EventsGridEditor,
+  ImageGalleryEditor,
 } from "@/components/admin/section-editors";
 
 // Section types WITHOUT documents and checklist
@@ -92,6 +102,11 @@ const SECTION_TYPES = [
   { value: "quickactions", label: "Quick Actions", icon: Zap },
   { value: "recentnews", label: "Recent News", icon: Newspaper },
   { value: "incidentchart", label: "Incident Chart", icon: PieChart },
+  { value: "featured_videos", label: "Featured Videos Carousel", icon: Video },
+  { value: "video_grid", label: "Video Grid", icon: Film },
+  { value: "events_carousel", label: "Events Carousel", icon: CalendarDays },
+  { value: "events_grid", label: "Events Grid", icon: CalendarRange },
+  { value: "image_gallery", label: "Image Gallery", icon: Images },
 ];
 
 interface FilteredSystemPageSectionManagerProps {
@@ -352,6 +367,51 @@ export function FilteredSystemPageSectionManager({
             onHeightChange={(height) => update("height", height)}
             showLegend={(settings.show_legend as boolean) !== false}
             onShowLegendChange={(show) => update("show_legend", show)}
+          />
+        );
+      case "featured_videos":
+        return (
+          <FeaturedVideosEditor
+            videos={(settings.videos as Array<{ title: string; title_so?: string; thumbnail?: string; video_url: string; date?: string; duration?: string }>) || []}
+            onChange={(videos) => update("videos", videos)}
+          />
+        );
+      case "video_grid":
+        return (
+          <VideoGridEditor
+            videos={(settings.videos as Array<{ title: string; title_so?: string; thumbnail?: string; video_url: string; date?: string; duration?: string }>) || []}
+            onChange={(videos) => update("videos", videos)}
+            columns={(settings.columns as 2 | 3 | 4) || 3}
+            onColumnsChange={(columns) => update("columns", columns)}
+          />
+        );
+      case "events_carousel":
+        return (
+          <EventsCarouselEditor
+            events={(settings.events as Array<{ title: string; title_so?: string; image?: string; date: string; time?: string; location?: string; location_so?: string; link?: string }>) || []}
+            onChange={(events) => update("events", events)}
+          />
+        );
+      case "events_grid":
+        return (
+          <EventsGridEditor
+            events={(settings.events as Array<{ title: string; title_so?: string; image?: string; date: string; time?: string; location?: string; location_so?: string; link?: string }>) || []}
+            onChange={(events) => update("events", events)}
+            columns={(settings.columns as 2 | 3 | 4) || 3}
+            onColumnsChange={(columns) => update("columns", columns)}
+            showTabs={(settings.show_tabs as boolean) !== false}
+            onShowTabsChange={(v) => update("show_tabs", v)}
+          />
+        );
+      case "image_gallery":
+        return (
+          <ImageGalleryEditor
+            images={(settings.images as Array<{ src: string; alt?: string; alt_so?: string; caption?: string; caption_so?: string }>) || []}
+            onChange={(images) => update("images", images)}
+            columns={(settings.columns as 2 | 3 | 4) || 3}
+            onColumnsChange={(columns) => update("columns", columns)}
+            layout={(settings.layout as "grid" | "masonry") || "grid"}
+            onLayoutChange={(v) => update("layout", v)}
           />
         );
       default:
