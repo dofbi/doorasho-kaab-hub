@@ -94,6 +94,8 @@ interface SectionSettings {
   gradient_direction?: 'r' | 'br' | 'b' | 'tr';
   gradient_from_position?: number;
   gradient_to_position?: number;
+  gradient_from_opacity?: number;
+  gradient_to_opacity?: number;
 }
 
 function HeroSection({ 
