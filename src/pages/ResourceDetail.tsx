@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Calendar, Download, ExternalLink, FileText, Globe, Loader2, Maximize2, Minimize2, X } from "lucide-react";
+import { ArrowLeft, Calendar, Download, ExternalLink, FileText, Globe, Loader2, Maximize2, Minimize2, Share2, X } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Layout } from "@/components/layout/Layout";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { sanitizeHtml } from "@/lib/sanitize";
+import { toast } from "sonner";
 
 export default function ResourceDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -96,6 +97,26 @@ export default function ResourceDetail() {
     ? new Date(resource.published_at) 
     : new Date(resource.created_at);
 
+  const shareTitle = language === "so" && meta.title_so ? meta.title_so : resource.title;
+  const handleShare = async () => {
+    const url = window.location.href;
+    const shareData = { title: shareTitle, text: resource.excerpt || "", url };
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share(shareData);
+        return;
+      } catch (err) {
+        if ((err as DOMException)?.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success(language === "so" ? "Link-ka waa la koobiyeeyay" : "Link copied");
+    } catch {
+      toast.error(language === "so" ? "Wadaagista way fashilantay" : "Unable to share");
+    }
+  };
+
   return (
     <Layout>
       <article className="container-app max-w-4xl py-8 lg:py-12">
@@ -147,23 +168,29 @@ export default function ResourceDetail() {
           </p>
         )}
 
-        {/* Download Button */}
-        {meta.file_url && (
-          <div className="flex items-center gap-3 mb-8 pb-6 border-b border-border">
-            <Button asChild>
-              <a href={meta.file_url} download>
-                <Download className="h-4 w-4 mr-2" />
-                {language === "so" ? "Soo Degso" : "Download"}
-              </a>
-            </Button>
-            <Button variant="outline" asChild>
-              <a href={meta.file_url} target="_blank" rel="noopener noreferrer">
-                <ExternalLink className="h-4 w-4 mr-2" />
-                {language === "so" ? "Fur Daaqad Cusub" : "Open in New Tab"}
-              </a>
-            </Button>
-          </div>
-        )}
+        {/* Action Buttons */}
+        <div className="flex flex-wrap items-center gap-3 mb-8 pb-6 border-b border-border">
+          {meta.file_url && (
+            <>
+              <Button asChild>
+                <a href={meta.file_url} download>
+                  <Download className="h-4 w-4 mr-2" />
+                  {language === "so" ? "Soo Degso" : "Download"}
+                </a>
+              </Button>
+              <Button variant="outline" asChild>
+                <a href={meta.file_url} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink className="h-4 w-4 mr-2" />
+                  {language === "so" ? "Fur Daaqad Cusub" : "Open in New Tab"}
+                </a>
+              </Button>
+            </>
+          )}
+          <Button variant="outline" onClick={handleShare}>
+            <Share2 className="h-4 w-4 mr-2" />
+            {language === "so" ? "Wadaag" : "Share"}
+          </Button>
+        </div>
 
         {/* Featured Image */}
         {resource.featured_image && (
