@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Trash2, GripVertical, ArrowUp, ArrowDown } from "lucide-react";
 import { ImageUploadButton } from "./ImageUploadButton";
+import { MultiImageDropzone } from "./MultiImageDropzone";
 
 export interface GalleryImage {
   src: string;
@@ -74,9 +75,19 @@ export function ImageGalleryEditor({
       <div className="flex items-center justify-between">
         <Label className="text-base font-semibold">Images</Label>
         <Button type="button" variant="outline" size="sm" onClick={add}>
-          <Plus className="h-4 w-4 mr-1" /> Add Image
+          <Plus className="h-4 w-4 mr-1" /> Add Empty
         </Button>
       </div>
+
+      <MultiImageDropzone
+        folder="gallery"
+        onUploaded={(urls) =>
+          onChange([
+            ...images,
+            ...urls.map((src) => ({ src, alt: "", alt_so: "", caption: "", caption_so: "" })),
+          ])
+        }
+      />
 
       {images.length === 0 ? (
         <p className="text-sm text-muted-foreground text-center py-4">
