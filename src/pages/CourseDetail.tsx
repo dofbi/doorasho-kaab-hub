@@ -147,7 +147,7 @@ export default function CourseDetail() {
   const [currentLessonIndex, setCurrentLessonIndex] = useState(0);
   const [showLessonList, setShowLessonList] = useState(false);
   const [activeView, setActiveView] = useState<"overview" | "lessons">("overview");
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
