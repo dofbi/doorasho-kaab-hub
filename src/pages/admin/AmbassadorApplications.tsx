@@ -1,0 +1,465 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { format } from "date-fns";
+import {
+  Mail,
+  MailOpen,
+  Trash2,
+  Search,
+  Loader2,
+  Eye,
+  Check,
+  X,
+  Phone,
+  User,
+  Users,
+  Clock,
+  MapPin,
+  GraduationCap,
+  Briefcase,
+  CalendarDays,
+  Globe,
+} from "lucide-react";
+import { AdminLayout } from "@/components/admin/AdminLayout";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+
+type StatusFilter = "all" | "pending" | "accepted" | "rejected";
+
+const statusBadge = (status: string) => {
+  switch (status) {
+    case "accepted":
+      return <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30">Accepted</Badge>;
+    case "rejected":
+      return <Badge className="bg-destructive/15 text-destructive border-destructive/30">Rejected</Badge>;
+    default:
+      return <Badge variant="outline">Pending</Badge>;
+  }
+};
+
+export default function AmbassadorApplications() {
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [viewApp, setViewApp] = useState<any>(null);
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const { data: applications, isLoading } = useQuery({
+    queryKey: ["ambassador-applications"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("ambassador_applications")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const markReadMutation = useMutation({
+    mutationFn: async ({ id, is_read }: { id: string; is_read: boolean }) => {
+      const { error } = await supabase
+        .from("ambassador_applications")
+        .update({ is_read })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["ambassador-applications"] }),
+  });
+
+  const statusMutation = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: "accepted" | "rejected" | "pending" }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      const { error } = await supabase
+        .from("ambassador_applications")
+        .update({
+          status,
+          reviewed_at: status === "pending" ? null : new Date().toISOString(),
+          reviewed_by: status === "pending" ? null : user?.id ?? null,
+        })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: (_, vars) => {
+      queryClient.invalidateQueries({ queryKey: ["ambassador-applications"] });
+      toast({
+        title:
+          vars.status === "accepted"
+            ? "Application accepted"
+            : vars.status === "rejected"
+            ? "Application rejected"
+            : "Reset to pending",
+      });
+      setViewApp((prev: any) =>
+        prev && prev.id === vars.id ? { ...prev, status: vars.status } : prev
+      );
+    },
+    onError: (err: any) =>
+      toast({ title: "Update failed", description: err.message, variant: "destructive" }),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from("ambassador_applications")
+        .delete()
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["ambassador-applications"] });
+      toast({ title: "Application deleted" });
+      setDeleteId(null);
+      setViewApp(null);
+    },
+  });
+
+  const handleView = (app: any) => {
+    setViewApp(app);
+    if (!app.is_read) markReadMutation.mutate({ id: app.id, is_read: true });
+  };
+
+  const filtered = applications?.filter((a) => {
+    if (statusFilter !== "all" && a.status !== statusFilter) return false;
+    if (!search) return true;
+    const q = search.toLowerCase();
+    return (
+      a.full_name?.toLowerCase().includes(q) ||
+      a.email?.toLowerCase().includes(q) ||
+      a.phone?.toLowerCase().includes(q) ||
+      a.city?.toLowerCase().includes(q) ||
+      a.region?.toLowerCase().includes(q)
+    );
+  });
+
+  const unreadCount = applications?.filter((a) => !a.is_read).length || 0;
+  const pendingCount = applications?.filter((a) => a.status === "pending").length || 0;
+
+  return (
+    <AdminLayout>
+      <div className="p-4 lg:p-8 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-foreground">Ambassador Applications</h1>
+            <p className="text-muted-foreground text-sm mt-1">
+              {pendingCount} pending · {unreadCount} unread · {applications?.length || 0} total
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1 max-w-sm">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search name, email, city…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+          <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as StatusFilter)}>
+            <SelectTrigger className="w-full sm:w-44">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All statuses</SelectItem>
+              <SelectItem value="pending">Pending</SelectItem>
+              <SelectItem value="accepted">Accepted</SelectItem>
+              <SelectItem value="rejected">Rejected</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {isLoading ? (
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          </div>
+        ) : !filtered?.length ? (
+          <div className="text-center py-12 text-muted-foreground">
+            <Users className="h-10 w-10 mx-auto mb-3 opacity-40" />
+            <p>No ambassador applications found.</p>
+          </div>
+        ) : (
+          <div className="border rounded-lg overflow-hidden">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-10"></TableHead>
+                  <TableHead className="w-14">Photo</TableHead>
+                  <TableHead>Name</TableHead>
+                  <TableHead className="hidden md:table-cell">Email</TableHead>
+                  <TableHead className="hidden lg:table-cell">City</TableHead>
+                  <TableHead className="hidden sm:table-cell">Age</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="hidden md:table-cell">Date</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filtered.map((a) => (
+                  <TableRow
+                    key={a.id}
+                    className={!a.is_read ? "bg-primary/5 font-medium" : ""}
+                  >
+                    <TableCell>
+                      {a.is_read ? (
+                        <MailOpen className="h-4 w-4 text-muted-foreground" />
+                      ) : (
+                        <Mail className="h-4 w-4 text-primary" />
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {(a as any).photo_url ? (
+                        <img
+                          src={(a as any).photo_url}
+                          alt={a.full_name}
+                          className="h-9 w-9 rounded-full object-cover border border-border"
+                        />
+                      ) : (
+                        <div className="h-9 w-9 rounded-full bg-muted flex items-center justify-center">
+                          <User className="h-4 w-4 text-muted-foreground" />
+                        </div>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <button
+                        onClick={() => handleView(a)}
+                        className="text-left hover:underline"
+                      >
+                        {a.full_name}
+                      </button>
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell text-muted-foreground">
+                      {a.email}
+                    </TableCell>
+                    <TableCell className="hidden lg:table-cell text-muted-foreground">
+                      {a.city}
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell text-muted-foreground">
+                      {a.age}
+                    </TableCell>
+                    <TableCell>{statusBadge(a.status)}</TableCell>
+                    <TableCell className="hidden md:table-cell text-muted-foreground">
+                      {format(new Date(a.created_at), "MMM d, yyyy")}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <Button variant="ghost" size="icon" onClick={() => handleView(a)}>
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                        {a.status !== "accepted" && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="text-emerald-600 hover:text-emerald-700"
+                            onClick={() => statusMutation.mutate({ id: a.id, status: "accepted" })}
+                            title="Accept"
+                          >
+                            <Check className="h-4 w-4" />
+                          </Button>
+                        )}
+                        {a.status !== "rejected" && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="text-destructive hover:text-destructive"
+                            onClick={() => statusMutation.mutate({ id: a.id, status: "rejected" })}
+                            title="Reject"
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        )}
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="text-destructive hover:text-destructive"
+                          onClick={() => setDeleteId(a.id)}
+                          title="Delete"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </div>
+
+      {/* View Dialog */}
+      <Dialog open={!!viewApp} onOpenChange={() => setViewApp(null)}>
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center justify-between gap-3 pr-6">
+              <span>Ambassador Application</span>
+              {viewApp && statusBadge(viewApp.status)}
+            </DialogTitle>
+          </DialogHeader>
+          {viewApp && (
+            <div className="space-y-5">
+              <div className="flex items-start gap-4">
+                {viewApp.photo_url ? (
+                  <img
+                    src={viewApp.photo_url}
+                    alt={viewApp.full_name}
+                    className="h-24 w-24 rounded-lg object-cover border border-border"
+                  />
+                ) : (
+                  <div className="h-24 w-24 rounded-lg bg-muted flex items-center justify-center">
+                    <User className="h-8 w-8 text-muted-foreground" />
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-lg font-semibold">{viewApp.full_name}</h3>
+                  <p className="text-sm text-muted-foreground">Age {viewApp.age}</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Submitted {format(new Date(viewApp.created_at), "MMM d, yyyy h:mm a")}
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t pt-4">
+                <InfoRow icon={Mail} label="Email" value={viewApp.email} />
+                <InfoRow icon={Phone} label="Phone" value={viewApp.phone} />
+                <InfoRow icon={MapPin} label="City" value={viewApp.city} />
+                <InfoRow icon={MapPin} label="Region" value={viewApp.region} />
+                <InfoRow icon={GraduationCap} label="Education" value={viewApp.education} />
+                <InfoRow icon={Briefcase} label="Occupation" value={viewApp.occupation} />
+                <InfoRow icon={CalendarDays} label="Availability" value={viewApp.availability} />
+                <InfoRow icon={Globe} label="Social media" value={viewApp.social_media} />
+              </div>
+
+              <div className="border-t pt-4">
+                <p className="text-xs text-muted-foreground mb-1">Motivation</p>
+                <p className="text-sm whitespace-pre-wrap">{viewApp.motivation || "—"}</p>
+              </div>
+
+              {viewApp.experience && (
+                <div className="border-t pt-4">
+                  <p className="text-xs text-muted-foreground mb-1">Experience</p>
+                  <p className="text-sm whitespace-pre-wrap">{viewApp.experience}</p>
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-2 border-t pt-4">
+                <Button
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                  disabled={viewApp.status === "accepted" || statusMutation.isPending}
+                  onClick={() => statusMutation.mutate({ id: viewApp.id, status: "accepted" })}
+                >
+                  <Check className="h-4 w-4 mr-2" />
+                  Accept
+                </Button>
+                <Button
+                  variant="destructive"
+                  disabled={viewApp.status === "rejected" || statusMutation.isPending}
+                  onClick={() => statusMutation.mutate({ id: viewApp.id, status: "rejected" })}
+                >
+                  <X className="h-4 w-4 mr-2" />
+                  Reject
+                </Button>
+                {viewApp.status !== "pending" && (
+                  <Button
+                    variant="outline"
+                    disabled={statusMutation.isPending}
+                    onClick={() => statusMutation.mutate({ id: viewApp.id, status: "pending" })}
+                  >
+                    <Clock className="h-4 w-4 mr-2" />
+                    Reset to pending
+                  </Button>
+                )}
+                <Button
+                  variant="outline"
+                  className="ml-auto text-destructive hover:text-destructive"
+                  onClick={() => setDeleteId(viewApp.id)}
+                >
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Delete
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete confirmation */}
+      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete application</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete this ambassador application. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => deleteId && deleteMutation.mutate(deleteId)}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </AdminLayout>
+  );
+}
+
+function InfoRow({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: React.ElementType;
+  label: string;
+  value?: string | null;
+}) {
+  return (
+    <div className="flex items-start gap-2">
+      <Icon className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
+      <div className="min-w-0">
+        <p className="text-xs text-muted-foreground">{label}</p>
+        <p className="text-sm font-medium break-words">{value || "—"}</p>
+      </div>
+    </div>
+  );
+}
