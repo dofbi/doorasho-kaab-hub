@@ -653,9 +653,11 @@ export default function VoterGuide() {
       </section>
 
       {/* Voter Checklist & Documents */}
+      {(isAdmin || sectionChecklist.length > 0 || sectionDocuments.length > 0) && (
       <section className="container-app pb-12 lg:pb-16">
-        <div className="grid gap-8 lg:grid-cols-2">
+        <div className={`grid gap-8 ${(isAdmin || (sectionChecklist.length > 0 && sectionDocuments.length > 0)) ? 'lg:grid-cols-2' : 'lg:grid-cols-1'}`}>
           {/* Checklist */}
+          {(isAdmin || sectionChecklist.length > 0) && (
           <div className="card-elevated p-6">
             <div className="flex items-center justify-between mb-4 gap-2">
               <h2 className="text-xl font-bold text-foreground">{t("voterGuide.electionDayChecklist")}</h2>
@@ -728,8 +730,10 @@ export default function VoterGuide() {
               </div>
             )}
           </div>
+          )}
 
           {/* Documents */}
+          {(isAdmin || sectionDocuments.length > 0) && (
           <div className="card-elevated p-6">
             <div className="flex items-center justify-between mb-6 gap-2">
               <h2 className="text-xl font-bold text-foreground">{t("voterGuide.downloadableDocuments")}</h2>
@@ -801,8 +805,10 @@ export default function VoterGuide() {
               </div>
             )}
           </div>
+          )}
         </div>
       </section>
+      )}
 
       {/* Additional Sections from Page Builder (excluding documents and checklist which are shown in the cards above) */}
       {additionalSections
