@@ -1,8 +1,16 @@
 
-The Region/City Select dropdowns are appearing behind the Leaflet map. Leaflet map panes use high z-index values (z-index: 400-700), which overlap the Radix Select content (default z-50 = z-index: 50).
+The mobile nav drawer (Sheet) and its overlay both use `z-50`, but Leaflet map panes use z-index 400–700, so the map punches through both the dark overlay and the drawer panel.
 
 ### Fix
-In `src/pages/VoterGuide.tsx`, pass a higher `z-index` className to both `<SelectContent>` components for Region and City dropdowns — e.g. `className="z-[1000]"` (above Leaflet's top pane at 700).
+Pass `className="z-[1000]"` to the Sheet overlay and content so they sit above any Leaflet pane. Easiest scoped fix: target the only consumer affected (mobile nav on `/voter-guide`) by adding the class on the `<SheetContent>` in `Header.tsx`, and also bump `SheetOverlay` since it's a paired backdrop.
+
+Two options — I'll do the global fix (safer, fixes any other Sheet that ever sits over a map):
+
+**`src/components/ui/sheet.tsx`**
+- `SheetOverlay`: change `z-50` → `z-[1000]`
+- `sheetVariants` base: change `z-50` → `z-[1000]`
+
+This keeps Sheets above Leaflet everywhere without touching every call site. No other side effects expected — Sheets are top-level modal surfaces and `1000` is still below toasts/sonner if those are higher (they're not affected since they portal separately).
 
 ### Files to change
-- `src/pages/VoterGuide.tsx` — add `className="z-[1000]"` to both `<SelectContent>` elements
+- `src/components/ui/sheet.tsx` — bump overlay + content z-index from `z-50` to `z-[1000]`
