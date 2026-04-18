@@ -271,7 +271,11 @@
       "getDirections": "Get Directions",
       "capacity": "Capacity",
       "away": "away",
-      "searchPrompt": "Search for a location or switch to Map view to see all polling stations"
+      "searchPrompt": "Search for a location or switch to Map view to see all polling stations",
+      "regions": "Region",
+      "cities": "City",
+      "allRegions": "All regions",
+      "allCities": "All cities"
     },
     "electionDayChecklist": "Election Day Checklist",
     "downloadableDocuments": "Downloadable Documents",
