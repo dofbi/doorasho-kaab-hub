@@ -79,6 +79,7 @@ const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: numbe
 
 export default function VoterGuide() {
   const { language, t } = useLanguage();
+  const { isAdmin } = useAuth();
   const { data: pageSettings } = useVoterGuidePageSettings();
   const { data: additionalSections = [] } = useSystemPageSections(SYSTEM_PAGE_SLUGS["voter-guide"]);
   const [searchLocation, setSearchLocation] = useState("");
