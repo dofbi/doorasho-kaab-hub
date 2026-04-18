@@ -9,7 +9,6 @@ import {
   FileText,
   Scale,
   Shield,
-  Filter,
   ChevronRight,
   ExternalLink,
   Loader2
@@ -157,14 +156,13 @@ export default function Resources() {
             </div>
 
             {/* Category Filter */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0">
-              <Filter className="h-4 w-4 text-muted-foreground shrink-0" />
+            <div className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-2 sm:pb-0">
               {categories.map((category) => (
                 <button
                   key={category.key}
                   onClick={() => handleCategoryChange(category.key)}
                   className={cn(
-                    "px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors",
+                    "shrink-0 px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors",
                     selectedCategory === category.key
                       ? "bg-primary text-primary-foreground"
                       : "bg-muted text-muted-foreground hover:bg-muted/80"
