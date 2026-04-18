@@ -429,10 +429,12 @@ export type Database = {
           created_at: string
           description: string | null
           description_so: string | null
+          drip_days_after: number | null
           duration: string | null
           id: string
           is_published: boolean | null
           lesson_number: number
+          release_at: string | null
           title: string
           title_so: string | null
           updated_at: string
@@ -448,10 +450,12 @@ export type Database = {
           created_at?: string
           description?: string | null
           description_so?: string | null
+          drip_days_after?: number | null
           duration?: string | null
           id?: string
           is_published?: boolean | null
           lesson_number: number
+          release_at?: string | null
           title: string
           title_so?: string | null
           updated_at?: string
@@ -467,10 +471,12 @@ export type Database = {
           created_at?: string
           description?: string | null
           description_so?: string | null
+          drip_days_after?: number | null
           duration?: string | null
           id?: string
           is_published?: boolean | null
           lesson_number?: number
+          release_at?: string | null
           title?: string
           title_so?: string | null
           updated_at?: string

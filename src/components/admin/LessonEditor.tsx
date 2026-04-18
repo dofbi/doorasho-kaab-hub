@@ -14,6 +14,8 @@ import {
   Eye,
   EyeOff,
   Save,
+  Lock,
+  CalendarClock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,6 +57,8 @@ interface Lesson {
   audio_size: string | null;
   duration: string | null;
   is_published: boolean;
+  release_at: string | null;
+  drip_days_after: number | null;
 }
 
 interface LessonEditorProps {
@@ -571,6 +575,47 @@ export function LessonEditor({ courseId }: LessonEditorProps) {
                             />
                           </label>
                         )}
+                      </div>
+                    </div>
+
+                    {/* Drip Content Scheduling */}
+                    <div className="rounded-lg border border-border bg-muted/30 p-4 space-y-3">
+                      <div className="flex items-center gap-2">
+                        <CalendarClock className="h-4 w-4 text-primary" />
+                        <Label className="text-sm font-medium">Drip Content (Scheduled Release)</Label>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Lock this lesson until a specific date, OR unlock it a number of days after the course start. Leave both blank to make it available immediately.
+                      </p>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                          <Label className="text-xs">Release Date & Time</Label>
+                          <Input
+                            type="datetime-local"
+                            defaultValue={lesson.release_at ? new Date(lesson.release_at).toISOString().slice(0, 16) : ""}
+                            onBlur={(e) => {
+                              const newVal = e.target.value ? new Date(e.target.value).toISOString() : null;
+                              if (newVal !== lesson.release_at) {
+                                updateLessonMutation.mutate({ id: lesson.id, release_at: newVal } as any);
+                              }
+                            }}
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label className="text-xs">Or unlock after (days from course start)</Label>
+                          <Input
+                            type="number"
+                            min={0}
+                            placeholder="e.g., 7"
+                            defaultValue={lesson.drip_days_after ?? ""}
+                            onBlur={(e) => {
+                              const v = e.target.value === "" ? null : parseInt(e.target.value, 10);
+                              if (v !== lesson.drip_days_after) {
+                                updateLessonMutation.mutate({ id: lesson.id, drip_days_after: Number.isNaN(v as number) ? null : v } as any);
+                              }
+                            }}
+                          />
+                        </div>
                       </div>
                     </div>
 
