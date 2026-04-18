@@ -48,6 +48,11 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+
+const toTitleCase = (str: string | null | undefined): string => {
+  if (!str) return "";
+  return str.replace(/\w\S*/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+};
 import { format } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIncidentFormResponses } from "@/hooks/useIncidentForm";
