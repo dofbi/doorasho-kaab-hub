@@ -1,40 +1,36 @@
 
-## Plan: Course completion celebration popup
+## Plan: Allow course progress without sign-in
 
-When a learner marks the **last chapter of the last lesson** complete, show a celebratory modal with the Somali graduation message (and an English fallback for EN locale).
+Currently `markChapterComplete` requires `auth.uid()` (RLS on `lesson_chapter_progress`), and unauthenticated users see a "Sign in to continue" lock on lesson 2+. The user wants the full course experience — including chapter completion, sequential unlocking, and the celebration popup — to work without login.
 
-### Detection logic — `src/pages/CourseDetail.tsx`
-- After the existing `markChapterComplete` mutation succeeds, compute:
-  - `totalChapters` = sum of chapters across all published lessons
-  - `completedCount` = `completedChapterIds.size` (post-update)
-- If `completedCount === totalChapters` AND `totalChapters > 0` AND popup hasn't been shown yet for this course → open dialog.
-- Persist "shown" flag in `localStorage` under key `course-completed-{courseId}-{userId}` so it doesn't re-trigger on every revisit, but offer a "View again" path (re-opens if all complete and user clicks a small "Course completed ✓" badge in the header).
+### Approach: client-side progress (localStorage)
 
-### UI — new component `src/components/course/CourseCompletionDialog.tsx`
-- Uses shadcn `Dialog` (centered, max-w-md).
-- Content:
-  - 🎓 emoji header large
-  - **Title**: `t('course.completionTitle')` → SO: "Farriinta Dhammaadka" / EN: "Course Complete"
-  - **Body** (two paragraphs):
-    - SO: "Hambalyo! Waxaad dhammeysay koorsada DoorashoKaab."
-    - SO: "Hadda waxaad diyaar u tahay inaad si masuuliyad leh uga qayb qaadato hannaanka doorashooyinka dalka."
-    - EN equivalents.
-  - Confetti burst on open using `canvas-confetti` (lightweight, ~3KB) — fires once.
-  - Two buttons: "Back to Courses" (→ `/learn`) and "Close".
+No DB writes for anonymous users. Store completed chapter IDs in `localStorage` keyed by course; merge with DB rows when a user IS signed in (so admins/logged-in learners still get cross-device sync).
 
-### i18n — `src/i18n/translations/{en,so}.json`
-Add keys under `course`:
-- `completionTitle`
-- `completionCongrats`
-- `completionReady`
-- `backToCourses`
-- `close`
-- `courseCompleted` (badge)
+### Changes — `src/pages/CourseDetail.tsx`
 
-### Files
-- **new**: `src/components/course/CourseCompletionDialog.tsx`
-- **edit**: `src/pages/CourseDetail.tsx` — track total/completed, trigger dialog, render badge
-- **edit**: `src/i18n/translations/en.json`, `so.json`
-- **dep**: add `canvas-confetti` + `@types/canvas-confetti`
+1. **Progress source**:
+   - Build `completedChapterIds` from a union of:
+     - DB rows (`lesson_chapter_progress`) when `user` exists
+     - `localStorage` key `course-progress-{courseId}` (array of chapter UUIDs) — always
+2. **`markChapterComplete`**:
+   - Always update localStorage immediately (optimistic).
+   - If `user` exists, also insert into `lesson_chapter_progress` (existing path).
+   - If no user, skip the DB call — no toast error, no redirect.
+3. **`unmarkChapterComplete`** (if present): mirror the same dual-path.
+4. **Lock logic** (`isLessonLocked`):
+   - Remove the "no user → locked" branch. Sequential gating now works purely off `completedChapterIds` (which includes localStorage).
+   - Keep date-based drip and `allow_skip_prerequisites` checks unchanged.
+5. **Completion popup**:
+   - Trigger key changes from `course-completed-{courseId}-{userId}` to `course-completed-{courseId}-{userId ?? 'guest'}` so anonymous users see it once per browser.
 
-No DB changes — completion is derived from existing `lesson_chapter_progress`.
+### Remove sign-in prompts
+- Drop the `course.signInToContinue` lock-card variant; fall back to the prerequisite message for anonymous users (since they can now complete chapters freely).
+- Keep `course.signInToContinue` translation key in place (harmless) but stop rendering it.
+
+### Files to edit
+- `src/pages/CourseDetail.tsx` — progress source merge, mark/unmark dual-path, lock logic, popup key
+
+### Out of scope
+- Migrating localStorage progress into DB on later sign-in (can be a follow-up)
+- Server-side certificate generation (requires auth)
