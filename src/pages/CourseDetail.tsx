@@ -956,30 +956,24 @@ export default function CourseDetail() {
                                   {chQuizzes.length > 0 && (
                                     <QuizSection quizzes={chQuizzes} language={language} />
                                   )}
-                                  {user ? (
-                                    <div className="mt-4 pt-4 border-t border-border flex justify-end">
-                                      <Button
-                                        size="sm"
-                                        variant={completedChapterIds.has(chapter.id) ? "outline" : "default"}
-                                        disabled={markChapterMutation.isPending}
-                                        onClick={() => markChapterMutation.mutate({
-                                          chapterId: chapter.id,
-                                          lessonId: chapter.lesson_id,
-                                          completed: !completedChapterIds.has(chapter.id),
-                                        })}
-                                      >
-                                        {completedChapterIds.has(chapter.id) ? (
-                                          <><CheckCircle2 className="h-4 w-4 mr-2" />{language === "so" ? "La dhammeeyay" : "Completed"}</>
-                                        ) : (
-                                          <><Circle className="h-4 w-4 mr-2" />{language === "so" ? "Calaamadi sida la dhammeeyay" : "Mark as complete"}</>
-                                        )}
-                                      </Button>
-                                    </div>
-                                  ) : (
-                                    <div className="mt-4 pt-4 border-t border-border text-xs text-muted-foreground text-center">
-                                      {language === "so" ? "Soo gal si aad u xafidato horumarka." : "Sign in to track your progress."}
-                                    </div>
-                                  )}
+                                  <div className="mt-4 pt-4 border-t border-border flex justify-end">
+                                    <Button
+                                      size="sm"
+                                      variant={completedChapterIds.has(chapter.id) ? "outline" : "default"}
+                                      disabled={markChapterMutation.isPending}
+                                      onClick={() => markChapterMutation.mutate({
+                                        chapterId: chapter.id,
+                                        lessonId: chapter.lesson_id,
+                                        completed: !completedChapterIds.has(chapter.id),
+                                      })}
+                                    >
+                                      {completedChapterIds.has(chapter.id) ? (
+                                        <><CheckCircle2 className="h-4 w-4 mr-2" />{language === "so" ? "La dhammeeyay" : "Completed"}</>
+                                      ) : (
+                                        <><Circle className="h-4 w-4 mr-2" />{language === "so" ? "Calaamadi sida la dhammeeyay" : "Mark as complete"}</>
+                                      )}
+                                    </Button>
+                                  </div>
                                 </AccordionContent>
                               </AccordionItem>
                             );
