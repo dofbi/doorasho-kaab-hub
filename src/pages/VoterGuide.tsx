@@ -85,6 +85,9 @@ export default function VoterGuide() {
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [maxDistance, setMaxDistance] = useState<number>(0);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const suggestionsRef = useRef<HTMLDivElement>(null);
 
   // Get localized text helper
   const getText = (en: string | undefined, so: string | undefined) => {
