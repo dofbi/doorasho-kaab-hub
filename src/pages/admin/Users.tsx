@@ -108,6 +108,7 @@ export default function AdminUsers() {
   const [editCurrentCity, setEditCurrentCity] = useState("");
   const [editPollingStationId, setEditPollingStationId] = useState<string>("__none__");
   const [editSelectedRegion, setEditSelectedRegion] = useState<string>("all");
+  const [federalStateFilter, setFederalStateFilter] = useState<string>("all");
   const { toast } = useToast();
   const { session, isAdmin, userRole } = useAuth();
   const queryClient = useQueryClient();
@@ -1044,8 +1045,25 @@ export default function AdminUsers() {
 
         {/* Current Team Members */}
         <div className="rounded-lg border bg-card">
-          <div className="p-4 border-b">
+          <div className="p-4 border-b flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <h2 className="font-semibold">Team Members</h2>
+            <div className="flex items-center gap-2">
+              <Label htmlFor="fed-state-filter" className="text-sm text-muted-foreground whitespace-nowrap">
+                Federal State:
+              </Label>
+              <Select value={federalStateFilter} onValueChange={setFederalStateFilter}>
+                <SelectTrigger id="fed-state-filter" className="w-[200px]">
+                  <SelectValue placeholder="All federal states" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All federal states</SelectItem>
+                  <SelectItem value="__none__">Unassigned</SelectItem>
+                  {Object.entries(SOMALI_REGION_CONFIG).map(([key, cfg]) => (
+                    <SelectItem key={key} value={key}>{cfg.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
           {usersLoading ? (
             <div className="flex justify-center p-8">
@@ -1067,7 +1085,14 @@ export default function AdminUsers() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {users?.map((user) => {
+                {(users ?? [])
+                  .filter((u) => {
+                    if (federalStateFilter === "all") return true;
+                    const fs = u.profile?.polling_station?.federal_state ?? null;
+                    if (federalStateFilter === "__none__") return !fs;
+                    return fs === federalStateFilter;
+                  })
+                  .map((user) => {
                   const isCurrentUser = user.user_id === session?.user?.id;
                   const isActive = user.profile?.is_active !== false;
                   const canManageUser = isAdmin || (isModerator && user.created_by === session?.user?.id);
@@ -1163,13 +1188,22 @@ export default function AdminUsers() {
                     </TableRow>
                   );
                 })}
-                {!users?.length && (
-                  <TableRow>
-                    <TableCell colSpan={9} className="text-center text-muted-foreground py-8">
-                      No team members found
-                    </TableCell>
-                  </TableRow>
-                )}
+                {(() => {
+                  const filtered = (users ?? []).filter((u) => {
+                    if (federalStateFilter === "all") return true;
+                    const fs = u.profile?.polling_station?.federal_state ?? null;
+                    if (federalStateFilter === "__none__") return !fs;
+                    return fs === federalStateFilter;
+                  });
+                  if (filtered.length) return null;
+                  return (
+                    <TableRow>
+                      <TableCell colSpan={9} className="text-center text-muted-foreground py-8">
+                        {users?.length ? "No team members match this filter" : "No team members found"}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })()}
               </TableBody>
             </Table>
           )}
