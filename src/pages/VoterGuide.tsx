@@ -384,7 +384,13 @@ export default function VoterGuide() {
                             <div className="font-semibold text-sm truncate">{highlight(s.name)}</div>
                             {(s.region || s.city || s.address) && (
                               <div className="text-xs text-muted-foreground truncate">
-                                {[s.region, s.city].filter(Boolean).join(", ") || s.address}
+                                {[s.city, s.region].filter(Boolean).map((part, idx, arr) => (
+                                  <span key={idx}>
+                                    {highlight(part as string)}
+                                    {idx < arr.length - 1 ? " • " : ""}
+                                  </span>
+                                ))}
+                                {!s.city && !s.region && highlight(s.address)}
                               </div>
                             )}
                           </div>
