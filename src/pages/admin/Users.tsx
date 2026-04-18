@@ -1061,6 +1061,7 @@ export default function AdminUsers() {
                   <TableHead>Status</TableHead>
                   <TableHead>City</TableHead>
                   <TableHead>Station</TableHead>
+                  <TableHead>Federal State</TableHead>
                   <TableHead>Joined</TableHead>
                   {(isAdmin || isModerator) && <TableHead className="w-[80px]">Actions</TableHead>}
                 </TableRow>
