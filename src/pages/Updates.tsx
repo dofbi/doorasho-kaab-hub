@@ -5,7 +5,6 @@ import {
   Newspaper, 
   MapPin,
   Globe,
-  Filter,
   Bell,
   ChevronRight,
   Loader2
