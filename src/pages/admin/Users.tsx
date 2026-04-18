@@ -807,25 +807,27 @@ export default function AdminUsers() {
         }}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Edit User Role</DialogTitle>
+              <DialogTitle>Edit Team Member</DialogTitle>
               <DialogDescription>
-                Change the role for {editingUser?.profile?.full_name || editingUser?.profile?.email}
+                Update details for {editingUser?.profile?.full_name || editingUser?.profile?.email}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="space-y-2">
-                <Label>Current Role</Label>
-                <div>
-                  <Badge variant={getRoleBadgeVariant(editingUser?.role || "viewer")}>
-                    {editingUser?.role}
-                  </Badge>
-                </div>
+                <Label htmlFor="editFullName">Full Name</Label>
+                <Input
+                  id="editFullName"
+                  value={editFullName}
+                  onChange={(e) => setEditFullName(e.target.value)}
+                  placeholder="John Doe"
+                />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="editRole">New Role</Label>
+                <Label htmlFor="editRole">Role</Label>
                 <Select
                   value={editRole}
                   onValueChange={(v) => setEditRole(v as AppRole)}
+                  disabled={!isAdmin}
                 >
                   <SelectTrigger>
                     <SelectValue />
@@ -837,8 +839,59 @@ export default function AdminUsers() {
                     <SelectItem value="admin">Admin</SelectItem>
                   </SelectContent>
                 </Select>
+                {!isAdmin && (
+                  <p className="text-xs text-muted-foreground">Only admins can change roles.</p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="editCurrentCity">Current City</Label>
+                <Input
+                  id="editCurrentCity"
+                  value={editCurrentCity}
+                  onChange={(e) => setEditCurrentCity(e.target.value)}
+                  placeholder="e.g. Mogadishu"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="editRegion">Region</Label>
+                <Select
+                  value={editSelectedRegion}
+                  onValueChange={(v) => {
+                    setEditSelectedRegion(v);
+                    setEditPollingStationId("__none__");
+                  }}
+                >
+                  <SelectTrigger id="editRegion">
+                    <SelectValue placeholder="All regions" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All regions</SelectItem>
+                    {regions.map((r) => (
+                      <SelectItem key={r} value={r}>{r}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="editPollingStation">Poll Station</Label>
+                <Select
+                  value={editPollingStationId}
+                  onValueChange={setEditPollingStationId}
+                >
+                  <SelectTrigger id="editPollingStation">
+                    <SelectValue placeholder="Select a polling station" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">Unassigned</SelectItem>
+                    {filteredEditStations.map((station) => (
+                      <SelectItem key={station.id} value={station.id}>
+                        {station.name} {station.region && `(${station.region})`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 <p className="text-xs text-muted-foreground">
-                  Viewers can view incidents. Supervision can oversee operations. Moderators can update incidents. Admins have full access.
+                  The user's effective region is derived from their assigned polling station.
                 </p>
               </div>
             </div>
@@ -854,12 +907,12 @@ export default function AdminUsers() {
               </Button>
               <Button
                 onClick={handleUpdateRole}
-                disabled={updateRoleMutation.isPending || editRole === editingUser?.role}
+                disabled={updateUserMutation.isPending}
               >
-                {updateRoleMutation.isPending && (
+                {updateUserMutation.isPending && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 )}
-                Update Role
+                Save Changes
               </Button>
             </DialogFooter>
           </DialogContent>
