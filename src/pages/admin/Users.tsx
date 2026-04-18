@@ -100,6 +100,12 @@ export default function AdminUsers() {
   const [role, setRole] = useState<AppRole>("viewer");
   const [currentCity, setCurrentCity] = useState("");
   const [pollingStationId, setPollingStationId] = useState("");
+  const [selectedRegion, setSelectedRegion] = useState<string>("all");
+  // Edit dialog state
+  const [editFullName, setEditFullName] = useState("");
+  const [editCurrentCity, setEditCurrentCity] = useState("");
+  const [editPollingStationId, setEditPollingStationId] = useState<string>("__none__");
+  const [editSelectedRegion, setEditSelectedRegion] = useState<string>("all");
   const { toast } = useToast();
   const { session, isAdmin, userRole } = useAuth();
   const queryClient = useQueryClient();
