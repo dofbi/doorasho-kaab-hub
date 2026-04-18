@@ -891,6 +891,19 @@ export default function AdminIncidentDetail() {
               padding-bottom: 20px;
               margin-bottom: 30px;
             }
+            .logo {
+              max-height: 60px;
+              max-width: 220px;
+              object-fit: contain;
+              margin-bottom: 16px;
+              display: block;
+            }
+            .logo-text {
+              font-size: 20px;
+              font-weight: 700;
+              margin-bottom: 12px;
+              color: #1a1a1a;
+            }
             .header h1 {
               margin: 0 0 10px 0;
               font-size: 28px;
