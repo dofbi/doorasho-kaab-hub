@@ -1,27 +1,41 @@
 
-The user is on `/admin/notifications` and selected the admin header. They want a quick way to jump from the admin panel to the public-facing site.
+Add the site logo to the top of the exported Incident Detail PDF.
 
-## Plan: Add "View Public Site" button to Admin Header
+## Plan
 
-**File:** `src/components/admin/AdminLayout.tsx` (header area, around line 228)
+**File:** `src/pages/admin/IncidentDetail.tsx`
 
-**Change:** Add a new button in the header (next to the existing notification bell / user menu) labeled "View Site" with an external-link icon. Clicking it opens the public homepage (`/`) in a new browser tab.
+1. **Pull the logo URL from site settings**
+   - Import `useHeaderSettings` (or whichever hook the file already uses for site settings) and read `headerSettings?.logo_url` and `logo_text` near the top of the component.
 
-```tsx
-<Button
-  variant="outline"
-  size="sm"
-  onClick={() => window.open('/', '_blank')}
->
-  <ExternalLink className="h-4 w-4 mr-2" />
-  View Site
-</Button>
-```
+2. **Inject the logo into the print HTML** (inside `handleExportPDF`, around lines 985–995)
+   - Build a `logoHtml` string before the template:
+     ```
+     const logoHtml = logoUrl
+       ? `<img src="${logoUrl}" alt="${logoText}" class="logo" />`
+       : `<div class="logo-text">${logoText}</div>`;
+     ```
+   - Insert it as the first element inside `.header`, above the "INCIDENT REPORT" title.
 
-- Icon: `ExternalLink` from `lucide-react` (already used elsewhere in admin)
-- Opens in new tab so the admin session stays intact
-- Placed on the left side of the header action group so it's easy to spot on both desktop and mobile (icon-only on small screens)
+3. **Add CSS in the `<style>` block** (around lines 887–895)
+   ```css
+   .logo {
+     max-height: 60px;
+     max-width: 220px;
+     object-fit: contain;
+     margin-bottom: 16px;
+     display: block;
+   }
+   .logo-text {
+     font-size: 20px;
+     font-weight: 700;
+     margin-bottom: 12px;
+     color: #1a1a1a;
+   }
+   ```
 
-**Responsive behavior:** On mobile (<640px), hide the "View Site" label and show icon only to save space.
+4. **Fallback behavior**
+   - If `logo_url` is missing, render the `logo_text` as styled text so the PDF header always has branding.
+   - The logo URL is a public Supabase storage URL, so it loads fine in the new print window without auth.
 
-No other files need changes.
+No other files change. Print-trigger logic, layout, and existing sections remain untouched.
