@@ -99,43 +99,44 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
-    // Step 1: Get admin user IDs from user_roles
-    const { data: adminRoles, error: rolesError } = await supabaseAdmin
+    // Step 1: Get admin + moderator user IDs from user_roles
+    const { data: recipientRoles, error: rolesError } = await supabaseAdmin
       .from("user_roles")
       .select("user_id")
-      .eq("role", "admin");
+      .in("role", ["admin", "moderator"]);
 
     if (rolesError) {
-      console.error("Error fetching admin roles:", rolesError);
+      console.error("Error fetching recipient roles:", rolesError);
       return createErrorResponse(rolesError, "notify-admin-new-incident", req);
     }
 
-    if (!adminRoles || adminRoles.length === 0) {
-      console.log("No admin users found to notify");
-      return createSuccessResponse({ success: true, message: "No admins to notify" }, req);
+    if (!recipientRoles || recipientRoles.length === 0) {
+      console.log("No recipient users found to notify");
+      return createSuccessResponse({ success: true, message: "No recipients to notify" }, req);
     }
 
-    const adminUserIds = adminRoles.map(r => r.user_id);
+    // Deduplicate user IDs (in case a user has multiple roles)
+    const recipientUserIds = Array.from(new Set(recipientRoles.map(r => r.user_id)));
 
-    // Step 2: Get emails from profiles using the admin user IDs
-    const { data: adminProfiles, error: profilesError } = await supabaseAdmin
+    // Step 2: Get emails from profiles using the recipient user IDs
+    const { data: recipientProfiles, error: profilesError } = await supabaseAdmin
       .from("profiles")
       .select("email, full_name")
-      .in("id", adminUserIds);
+      .in("id", recipientUserIds);
 
     if (profilesError) {
-      console.error("Error fetching admin profiles:", profilesError);
+      console.error("Error fetching recipient profiles:", profilesError);
       return createErrorResponse(profilesError, "notify-admin-new-incident", req);
     }
 
-    // Extract admin emails
-    const adminEmails = adminProfiles
+    // Extract recipient emails
+    const recipientEmails = recipientProfiles
       ?.map(p => p.email)
       .filter((email): email is string => !!email) || [];
 
-    if (adminEmails.length === 0) {
-      console.log("No admin emails found");
-      return createSuccessResponse({ success: true, message: "No admin emails found" }, req);
+    if (recipientEmails.length === 0) {
+      console.log("No recipient emails found");
+      return createSuccessResponse({ success: true, message: "No recipient emails found" }, req);
     }
 
     const typeLabel = incidentTypeLabels[incidentType] || incidentType;
