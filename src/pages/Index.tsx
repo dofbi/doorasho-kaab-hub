@@ -86,7 +86,7 @@ export default function Index() {
                 <br />
                 <span className="text-secondary">{getText(hero?.title_line3, hero?.title_line3_so)}</span>
               </h1>
-              <p className="mt-6 text-lg text-primary-foreground/80 max-w-2xl animate-slide-up" style={{ animationDelay: "0.1s" }}>
+              <p className="mt-6 text-lg text-white/80 max-w-2xl animate-slide-up" style={{ animationDelay: "0.1s" }}>
                 {getText(hero?.subtitle, hero?.subtitle_so)}
               </p>
               <div className="mt-8 flex flex-wrap gap-4 animate-slide-up" style={{ animationDelay: "0.2s" }}>
@@ -167,7 +167,7 @@ export default function Index() {
           <h2 className="text-2xl lg:text-3xl font-bold mb-4">
             {getText(hero?.title, hero?.title_so)} {getText(hero?.title_line2, hero?.title_line2_so)} {getText(hero?.title_line3, hero?.title_line3_so)}
           </h2>
-          <p className="text-primary-foreground/80 mb-8 max-w-2xl mx-auto">
+          <p className="text-white/80 mb-8 max-w-2xl mx-auto">
             {getText(hero?.subtitle, hero?.subtitle_so)}
           </p>
           <div className="flex flex-wrap justify-center gap-4">

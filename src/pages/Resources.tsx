@@ -135,7 +135,7 @@ export default function Resources() {
       {/* Hero */}
       <HeroSection hero={hero}>
           <h1 className="text-3xl lg:text-4xl font-bold">{getText(hero?.title, hero?.title_so) || "Resources"}</h1>
-          <p className="mt-2 text-primary-foreground/80 max-w-2xl">
+          <p className="mt-2 text-white/80 max-w-2xl">
             {getText(hero?.subtitle, hero?.subtitle_so) || "Access official election laws, guidelines, policies, and educational materials."}
           </p>
       </HeroSection>
