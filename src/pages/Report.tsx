@@ -261,29 +261,7 @@ export default function Report() {
       }
 
       setTrackingCode(code);
-      
-      // Notify admins — await so the request isn't dropped when the UI transitions
-      try {
-        const { data: notifyData, error: notifyError } = await supabase.functions.invoke('notify-admin-new-incident', {
-          body: {
-            incidentId: incidentId,
-            trackingCode: code,
-            incidentTitle: title,
-            incidentType: formData.incidentType,
-            location: formData.location,
-            region: formData.region || null,
-            city: formData.city || null,
-            district: formData.district || null,
-            priority: formData.priority || null,
-            incidentDate: formData.date || null,
-            incidentTime: formData.time || null,
-          },
-        });
-        if (notifyError) console.error("Admin notification edge function error:", notifyError);
-        else console.log("Admin notification sent successfully:", notifyData);
-      } catch (err) {
-        console.error("Admin notification network error:", err);
-      }
+      // Admin notifications are dispatched by a database trigger (pg_net → notify-admin-new-incident)
 
       toast({
         title: t('report.toast.reportSubmitted'),
