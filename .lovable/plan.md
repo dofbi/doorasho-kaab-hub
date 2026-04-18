@@ -1,29 +1,34 @@
 
-The selected input is on `/voter-guide`. Looking at the page, this is likely the polling station search input. Let me confirm by checking the file.
+Extend the autocomplete/filtering on `/voter-guide` to also match by **region** and **city** (in addition to name and address which already work).
 
-Plan: Add live autocomplete suggestions dropdown to the polling station search input on the Voter Guide page. As the user types, show a dropdown listing matching stations (by name/region/district). Clicking a suggestion centers the map on that station and/or filters the list.
+### Current state
+In `src/pages/VoterGuide.tsx`, the search likely filters/suggests on `name` + `address` + `region`. Need to confirm and add `city` (which exists on `polling_stations` table).
 
-### Changes
-**`src/pages/VoterGuide.tsx`** (the page hosting the search input)
-- Wrap the search `<Input>` in a relative container
-- Below input, render an absolutely-positioned dropdown card (`bg-popover`, `border`, `rounded-md`, `shadow-lg`, `z-50`, `max-h-72 overflow-auto`) when:
-  - input is focused, AND
-  - query length ≥ 1, AND
-  - matching stations exist
-- Show top 8 matches with station name (bold) + region/district (muted text) + MapPin icon
-- On click: set the search to that station's name, select/highlight it on the map (pan/zoom via `PollingStationMap`), close dropdown
-- Highlight the matched substring in suggestion text
-- Close on: blur (with slight delay so click registers), Escape key, selection
-- Keyboard nav: ArrowUp/Down to move highlighted item, Enter to select
+### Changes — `src/pages/VoterGuide.tsx`
 
-**`src/components/voter-guide/PollingStationMap.tsx`** (if needed)
-- Accept optional `focusedStationId` prop; when it changes, pan map to that station's coords and open its popup
+**1. Suggestion filter logic**
+- Update the match predicate to include `city`:
+  ```
+  station.name?.toLowerCase().includes(q) ||
+  station.address?.toLowerCase().includes(q) ||
+  station.region?.toLowerCase().includes(q) ||
+  station.city?.toLowerCase().includes(q)
+  ```
+
+**2. Suggestion item display**
+- Show region + city together as the muted secondary line, e.g. `"{city} • {region}"` (skip empty parts gracefully).
+- Apply the existing `highlight()` helper to name, address, region, and city so the matched substring is marked wherever it appears.
+
+**3. Main results list filter**
+- Apply the same expanded predicate to the filtered station list rendered below the map, so typing "Mogadishu" or "Banadir" surfaces all matching stations even without exact name match.
+
+**4. Optional quick chips (nice-to-have)**
+- Above suggestions or below the input, render small chip buttons for the top 3–5 distinct regions present in the data. Clicking a chip sets the search to that region name. Skip if it clutters the UI — defer unless requested.
 
 ### Notes
-- Empty state: if query has no matches, show a single muted "No stations found" row inside the dropdown
-- Mobile: dropdown spans full width of input, scrollable
-- Uses existing design tokens only — no new colors
+- No DB changes needed — `city` and `region` columns already exist on `polling_stations`.
+- No changes to `PollingStationMap.tsx`.
+- Empty/null safety: use optional chaining everywhere since `region`/`city` are nullable.
 
 ### Files to change
 - `src/pages/VoterGuide.tsx`
-- `src/components/voter-guide/PollingStationMap.tsx` (only if focus-on-select is wanted)
