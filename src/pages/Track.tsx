@@ -54,23 +54,27 @@ type EvidenceFile = {
   isImage: boolean;
 };
 
-const statusConfig: Record<IncidentStatus, { label: string; color: string; icon: typeof FileText; step: number }> = {
-  submitted: { label: "Submitted", color: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200", icon: FileText, step: 1 },
-  verified: { label: "Verified", color: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300", icon: CheckCircle2, step: 2 },
-  assigned: { label: "Assigned", color: "bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300", icon: User, step: 3 },
-  investigating: { label: "Investigating", color: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300", icon: Search, step: 4 },
-  resolved: { label: "Resolved", color: "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300", icon: CheckCircle2, step: 5 },
-  closed: { label: "Closed", color: "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300", icon: CheckCircle2, step: 6 },
+import {
+  INCIDENT_STATUS_CONFIG,
+  INCIDENT_TYPE_LABELS as incidentTypeLabels,
+} from "@/lib/incidentBadges";
+
+const statusIcons: Record<IncidentStatus, typeof FileText> = {
+  submitted: FileText,
+  verified: CheckCircle2,
+  assigned: User,
+  investigating: Search,
+  resolved: CheckCircle2,
+  closed: CheckCircle2,
 };
 
-const incidentTypeLabels: Record<string, string> = {
-  voter_intimidation: "Voter Intimidation",
-  ballot_tampering: "Ballot Tampering",
-  polling_station_issues: "Polling Station Issues",
-  registration_problems: "Registration Problems",
-  campaign_violations: "Campaign Violations",
-  accessibility_issues: "Accessibility Issues",
-  other: "Other",
+const statusConfig: Record<IncidentStatus, { label: string; color: string; icon: typeof FileText; step: number }> = {
+  submitted: { ...INCIDENT_STATUS_CONFIG.submitted, icon: statusIcons.submitted, step: 1 },
+  verified: { ...INCIDENT_STATUS_CONFIG.verified, icon: statusIcons.verified, step: 2 },
+  assigned: { ...INCIDENT_STATUS_CONFIG.assigned, icon: statusIcons.assigned, step: 3 },
+  investigating: { ...INCIDENT_STATUS_CONFIG.investigating, icon: statusIcons.investigating, step: 4 },
+  resolved: { ...INCIDENT_STATUS_CONFIG.resolved, icon: statusIcons.resolved, step: 5 },
+  closed: { ...INCIDENT_STATUS_CONFIG.closed, icon: statusIcons.closed, step: 6 },
 };
 
 const statusSteps: IncidentStatus[] = ["submitted", "verified", "assigned", "investigating", "resolved", "closed"];
