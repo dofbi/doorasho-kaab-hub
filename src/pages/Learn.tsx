@@ -9,7 +9,6 @@ import {
   BookOpen,
   Users,
   Award,
-  Filter,
   Loader2,
   Video,
   Headphones
@@ -114,7 +113,6 @@ export default function Learn() {
       <section className="border-b border-border bg-card sticky top-16 z-40">
         <div className="container-app py-4">
           <div className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-2">
-            <Filter className="h-4 w-4 text-muted-foreground shrink-0" />
             {categories.map((category) => (
               <button
                 key={category.key}
