@@ -182,9 +182,9 @@ export default function Resources() {
                     <SelectValue placeholder={language === "so" ? "Isha" : "Source"} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="All" className="focus:bg-secondary focus:text-secondary-foreground hover:bg-secondary hover:text-secondary-foreground">{language === "so" ? "Dhammaan Ilaha" : "All Sources"}</SelectItem>
+                    <SelectItem value="All">{language === "so" ? "Dhammaan Ilaha" : "All Sources"}</SelectItem>
                     {uniqueSources.map((source) => (
-                      <SelectItem key={source} value={source} className="focus:bg-secondary focus:text-secondary-foreground hover:bg-secondary hover:text-secondary-foreground">
+                      <SelectItem key={source} value={source}>
                         {source}
                       </SelectItem>
                     ))}

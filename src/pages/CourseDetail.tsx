@@ -470,7 +470,7 @@ export default function CourseDetail() {
                 <ArrowLeft className="h-4 w-4" />
               </Link>
               <div className="min-w-0">
-                <Badge className="mb-1 bg-primary-foreground/20 text-primary-foreground border-0 text-xs dark:bg-primary/80 dark:hover:bg-primary">
+                <Badge className="mb-1 bg-primary-foreground/20 text-primary-foreground border-0 text-xs">
                   {course.category}
                 </Badge>
                 <h1 className="text-xl lg:text-2xl font-bold truncate">{courseTitle}</h1>
@@ -494,7 +494,7 @@ export default function CourseDetail() {
                 <div className="hidden sm:flex bg-primary-foreground/10 rounded-lg p-0.5">
                   <button
                     className={cn("px-3 py-1.5 text-xs rounded-md transition-colors",
-                      activeView === "overview" ? "bg-primary-foreground/20 text-white" : "text-white/70 hover:text-white dark:text-white dark:hover:text-white/70"
+                      activeView === "overview" ? "bg-primary-foreground/20 text-primary-foreground" : "text-primary-foreground/70 hover:text-primary-foreground"
                     )}
                     onClick={() => setActiveView("overview")}
                   >
@@ -502,7 +502,7 @@ export default function CourseDetail() {
                   </button>
                   <button
                     className={cn("px-3 py-1.5 text-xs rounded-md transition-colors",
-                      activeView === "lessons" ? "bg-primary-foreground/20 text-white" : "text-white/70 hover:text-white dark:text-white dark:hover:text-white/70"
+                      activeView === "lessons" ? "bg-primary-foreground/20 text-primary-foreground" : "text-primary-foreground/70 hover:text-primary-foreground"
                     )}
                     onClick={() => setActiveView("lessons")}
                   >
