@@ -1101,7 +1101,7 @@ export default function AdminUsers() {
                                 {isAdmin && (
                                   <DropdownMenuItem onClick={() => handleEditRole(user)}>
                                     <Pencil className="h-4 w-4 mr-2" />
-                                    Edit Role
+                                    Edit Member
                                   </DropdownMenuItem>
                                 )}
                                 <DropdownMenuItem onClick={() => handleOpenPasswordDialog(user)}>
