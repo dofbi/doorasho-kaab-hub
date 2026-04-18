@@ -28,6 +28,11 @@ import type { Tables } from "@/integrations/supabase/types";
 
 type IncidentStatus = Tables<"incidents">["status"];
 
+const toTitleCase = (str: string | null | undefined): string => {
+  if (!str) return "";
+  return str.replace(/\w\S*/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+};
+
 type PublicIncident = {
   id: string;
   tracking_code: string;
@@ -326,7 +331,7 @@ export default function Track() {
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground">Location</p>
-                    <p className="text-sm font-medium text-foreground mt-0.5">{incident.location}</p>
+                    <p className="text-sm font-medium text-foreground mt-0.5">{toTitleCase(incident.location)}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
@@ -343,7 +348,7 @@ export default function Track() {
               {/* Description */}
               <div className="mt-6 pt-6 border-t border-border">
                 <h4 className="text-sm font-medium text-foreground mb-2">Description</h4>
-                <p className="text-sm text-muted-foreground">{incident.description}</p>
+                <p className="text-sm text-muted-foreground">{toTitleCase(incident.description)}</p>
               </div>
 
               {/* Resolution */}
