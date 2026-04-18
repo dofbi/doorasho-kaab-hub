@@ -141,7 +141,7 @@ export function Footer() {
 
           {/* Quick Links */}
           <div>
-            <h3 className="text-sm font-semibold uppercase tracking-wider mb-4">{t("footer.quickLinks")}</h3>
+            <h3 className="text-sm font-semibold uppercase tracking-wider mb-4">{quickLinksTitle}</h3>
             <ul className="space-y-3">
               {quickLinks.map((link) => (
                 <li key={link.href}>
