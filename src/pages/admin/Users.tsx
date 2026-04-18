@@ -56,6 +56,7 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import type { Database } from "@/integrations/supabase/types";
+import { SOMALI_REGION_CONFIG } from "@/lib/incidentBadges";
 
 type AppRole = Database["public"]["Enums"]["app_role"];
 
@@ -63,6 +64,7 @@ interface PollingStation {
   id: string;
   name: string;
   region: string | null;
+  federal_state?: string | null;
 }
 
 interface UserWithRole {
@@ -119,7 +121,7 @@ export default function AdminUsers() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("polling_stations")
-        .select("id, name, region")
+        .select("id, name, region, federal_state")
         .eq("is_active", true)
         .order("name");
       if (error) throw error;
@@ -141,7 +143,7 @@ export default function AdminUsers() {
       const userIds = roles.map((r) => r.user_id);
       const { data: profiles, error: profilesError } = await supabase
         .from("profiles")
-        .select("id, email, full_name, current_city, is_active, polling_station:polling_stations(id, name, region)")
+        .select("id, email, full_name, current_city, is_active, polling_station:polling_stations(id, name, region, federal_state)")
         .in("id", userIds);
 
       if (profilesError) throw profilesError;
@@ -1059,6 +1061,7 @@ export default function AdminUsers() {
                   <TableHead>Status</TableHead>
                   <TableHead>City</TableHead>
                   <TableHead>Station</TableHead>
+                  <TableHead>Federal State</TableHead>
                   <TableHead>Joined</TableHead>
                   {(isAdmin || isModerator) && <TableHead className="w-[80px]">Actions</TableHead>}
                 </TableRow>
@@ -1085,6 +1088,18 @@ export default function AdminUsers() {
                       </TableCell>
                       <TableCell>{user.profile?.current_city || "—"}</TableCell>
                       <TableCell>{user.profile?.polling_station?.name || "—"}</TableCell>
+                      <TableCell>
+                        {(() => {
+                          const fs = user.profile?.polling_station?.federal_state;
+                          if (!fs) return <span className="text-muted-foreground">—</span>;
+                          const cfg = SOMALI_REGION_CONFIG[fs];
+                          return (
+                            <Badge variant="outline" className={cfg?.color}>
+                              {cfg?.label ?? fs}
+                            </Badge>
+                          );
+                        })()}
+                      </TableCell>
                       <TableCell>
                         {format(new Date(user.created_at), "MMM d, yyyy")}
                       </TableCell>
@@ -1150,7 +1165,7 @@ export default function AdminUsers() {
                 })}
                 {!users?.length && (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center text-muted-foreground py-8">
+                    <TableCell colSpan={9} className="text-center text-muted-foreground py-8">
                       No team members found
                     </TableCell>
                   </TableRow>
