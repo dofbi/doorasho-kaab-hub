@@ -107,6 +107,7 @@ export default function AdminIncidentDetail() {
   const { toast } = useToast();
   const { user, userRole, isAdmin, isModerator, isViewer, isSupervision } = useAuth();
   const canViewReporterPII = useCanViewReporterPII();
+  const { data: headerSettings } = useHeaderSettings();
 
   const [incident, setIncident] = useState<IncidentWithOptionalPII | null>(null);
   const [notes, setNotes] = useState<IncidentNote[]>([]);
