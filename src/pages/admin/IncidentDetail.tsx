@@ -71,6 +71,7 @@ type IncidentStatus = Database["public"]["Enums"]["incident_status"];
 import {
   INCIDENT_STATUS_CONFIG as statusConfig,
   INCIDENT_TYPE_LABELS as incidentTypeLabels,
+  SOMALI_REGION_CONFIG,
 } from "@/lib/incidentBadges";
 
 interface EvidenceFile {
