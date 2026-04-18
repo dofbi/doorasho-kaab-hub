@@ -130,6 +130,7 @@ export default function PollingStations() {
         name: data.name,
         address: data.address,
         region: data.region || null,
+        federal_state: data.federal_state || null,
         city: data.city || null,
         hours: data.hours || null,
         phone: data.phone || null,
