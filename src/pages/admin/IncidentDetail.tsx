@@ -85,6 +85,11 @@ interface TeamMember {
   profile: {
     email: string;
     full_name: string | null;
+    polling_station_id?: string | null;
+  } | null;
+  pollingStation?: {
+    name: string;
+    federal_state: string | null;
   } | null;
 }
 
