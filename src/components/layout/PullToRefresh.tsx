@@ -90,7 +90,7 @@ export function PullToRefresh({ children }: PullToRefreshProps) {
       window.removeEventListener("touchend", onTouchEnd);
       window.removeEventListener("touchcancel", onTouchEnd);
     };
-  }, [isMobile, pull, refreshing, haptic]);
+  }, [isMobile, pull, refreshing, haptic, queryClient]);
 
   if (!isMobile) return <>{children}</>;
 
