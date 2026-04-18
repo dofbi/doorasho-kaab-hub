@@ -421,6 +421,7 @@ export type Database = {
       }
       course_lessons: {
         Row: {
+          allow_skip_prerequisites: boolean
           audio_size: string | null
           audio_url: string | null
           content: string | null
@@ -442,6 +443,7 @@ export type Database = {
           video_url: string | null
         }
         Insert: {
+          allow_skip_prerequisites?: boolean
           audio_size?: string | null
           audio_url?: string | null
           content?: string | null
@@ -463,6 +465,7 @@ export type Database = {
           video_url?: string | null
         }
         Update: {
+          allow_skip_prerequisites?: boolean
           audio_size?: string | null
           audio_url?: string | null
           content?: string | null
