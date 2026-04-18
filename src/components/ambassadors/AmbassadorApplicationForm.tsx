@@ -256,7 +256,60 @@ export function AmbassadorApplicationForm() {
         />
       </Field>
 
-      <Button type="submit" size="lg" disabled={submitting} className="w-full md:w-auto">
+      <Field name="photo_url" label="Photo (optional)" label_so="Sawir (ikhtiyaari)">
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={handlePhotoUpload}
+        />
+        {form.photo_url ? (
+          <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/30 p-3">
+            <img
+              src={form.photo_url}
+              alt={t("Uploaded photo", "Sawirka la geliyay")}
+              className="h-16 w-16 rounded-md object-cover border border-border"
+            />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium truncate">
+                {t("Photo uploaded", "Sawirka waa la geliyay")}
+              </p>
+              <p className="text-xs text-muted-foreground truncate">
+                {t("Click remove to change", "Riix tirtir si aad u beddesho")}
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => update("photo_url", "")}
+            >
+              <X className="h-4 w-4 mr-1" />
+              {t("Remove", "Tirtir")}
+            </Button>
+          </div>
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploading}
+            className="w-full md:w-auto"
+          >
+            {uploading ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Upload className="h-4 w-4 mr-2" />
+            )}
+            {uploading
+              ? t("Uploading…", "Waa la gelinayaa…")
+              : t("Upload photo (max 5MB)", "Geli sawir (ugu badnaan 5MB)")}
+          </Button>
+        )}
+      </Field>
+
+      <Button type="submit" size="lg" disabled={submitting || uploading} className="w-full md:w-auto">
         {submitting ? (
           <>
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
