@@ -133,6 +133,7 @@ export function AmbassadorApplicationForm() {
         experience: parsed.data.experience || null,
         social_media: parsed.data.social_media || null,
         availability: parsed.data.availability || null,
+        photo_url: parsed.data.photo_url || null,
       });
       if (error) throw error;
       setDone(true);
