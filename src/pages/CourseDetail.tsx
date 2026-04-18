@@ -860,9 +860,6 @@ export default function CourseDetail() {
                             {language === "so" ? " si aad u furto casharkan." : " to unlock this lesson."}
                           </>
                         )}
-                        {lockInfo.reason === "auth" && (
-                          language === "so" ? "Fadlan soo gal si aad u sii wado koorsada." : "Please sign in to continue the course."
-                        )}
                       </p>
                       <Button variant="outline" onClick={() => setActiveView("overview")}>
                         <ArrowLeft className="h-4 w-4 mr-2" />
