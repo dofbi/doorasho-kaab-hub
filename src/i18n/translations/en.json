@@ -120,6 +120,7 @@
       "submitting": "Submitting Report...",
       "required": "*",
       "selectPriority": "Select priority level",
+      "selectType": "Select incident type",
       "regionPlaceholder": "e.g. Awdal, Mudug, Lower Juba",
       "cityPlaceholder": "e.g. Mogadishu, Garoowe"
     },
