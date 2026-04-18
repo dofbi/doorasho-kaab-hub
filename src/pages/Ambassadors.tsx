@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import * as Icons from "lucide-react";
 import { Sparkles, ArrowRight, Rocket, CheckCircle2, type LucideIcon } from "lucide-react";
@@ -9,6 +8,7 @@ import { HeroSection } from "@/components/shared/HeroSection";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import { useAmbassadorsPageSettings } from "@/hooks/useSiteSettings";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { AmbassadorApplicationForm } from "@/components/ambassadors/AmbassadorApplicationForm";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
@@ -317,7 +317,7 @@ export default function Ambassadors() {
         </div>
       </section>
 
-      {/* CTA */}
+      {/* CTA + Application Form */}
       <section id="apply" className="py-16 lg:py-24">
         <div className="container-app">
           <motion.div
@@ -325,7 +325,7 @@ export default function Ambassadors() {
             whileInView={{ opacity: 1, scale: 1 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5 }}
-            className="relative overflow-hidden rounded-3xl gradient-hero text-white p-10 md:p-16 text-center shadow-elevation-3"
+            className="relative overflow-hidden rounded-3xl gradient-hero text-white p-8 md:p-12 text-center shadow-elevation-3 mb-10"
           >
             <div
               className="absolute inset-0 pointer-events-none opacity-20"
@@ -335,19 +335,33 @@ export default function Ambassadors() {
               }}
             />
             <div className="relative z-10 max-w-3xl mx-auto">
-              <div className="inline-flex h-16 w-16 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/20 items-center justify-center mb-6">
-                <Rocket className="h-8 w-8" />
+              <div className="inline-flex h-14 w-14 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/20 items-center justify-center mb-5">
+                <Rocket className="h-7 w-7" />
               </div>
-              <h2 className="text-3xl md:text-5xl font-bold mb-5">{t(cta.title, cta.title_so)}</h2>
-              <p className="text-lg md:text-xl text-white/90 mb-8">
-                {t(cta.subtitle, cta.subtitle_so)}
-              </p>
-              <Button asChild size="xl" variant="hero">
-                <Link to={cta.button_link || "/contact"}>
-                  {t(cta.button_text, cta.button_text_so)} <ArrowRight className="ml-1" />
-                </Link>
-              </Button>
+              <h2 className="text-3xl md:text-4xl font-bold mb-4">{t(cta.title, cta.title_so)}</h2>
+              <p className="text-base md:text-lg text-white/90">{t(cta.subtitle, cta.subtitle_so)}</p>
             </div>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5 }}
+            className="max-w-3xl mx-auto bg-card border border-border/60 rounded-2xl p-6 md:p-10 shadow-elevation-2"
+          >
+            <div className="text-center mb-8">
+              <h3 className="text-2xl md:text-3xl font-bold mb-2">
+                {t("Ambassador Application", "Codsiga Safiirka")}
+              </h3>
+              <p className="text-muted-foreground">
+                {t(
+                  "Fill out the form below to start your journey.",
+                  "Buuxi foomka hoose si aad u bilowdo safarkaaga."
+                )}
+              </p>
+            </div>
+            <AmbassadorApplicationForm />
           </motion.div>
         </div>
       </section>

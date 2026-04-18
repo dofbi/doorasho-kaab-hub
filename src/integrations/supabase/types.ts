@@ -154,6 +154,75 @@ export type Database = {
           },
         ]
       }
+      ambassador_applications: {
+        Row: {
+          admin_notes: string | null
+          age: number
+          availability: string | null
+          city: string
+          created_at: string
+          education: string | null
+          email: string
+          experience: string | null
+          full_name: string
+          id: string
+          is_read: boolean
+          motivation: string
+          occupation: string | null
+          phone: string
+          region: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          social_media: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          age: number
+          availability?: string | null
+          city: string
+          created_at?: string
+          education?: string | null
+          email: string
+          experience?: string | null
+          full_name: string
+          id?: string
+          is_read?: boolean
+          motivation: string
+          occupation?: string | null
+          phone: string
+          region?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          social_media?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          admin_notes?: string | null
+          age?: number
+          availability?: string | null
+          city?: string
+          created_at?: string
+          education?: string | null
+          email?: string
+          experience?: string | null
+          full_name?: string
+          id?: string
+          is_read?: boolean
+          motivation?: string
+          occupation?: string | null
+          phone?: string
+          region?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          social_media?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       categories: {
         Row: {
           content_type: Database["public"]["Enums"]["content_type"]
