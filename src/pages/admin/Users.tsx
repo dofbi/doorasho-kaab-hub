@@ -100,6 +100,12 @@ export default function AdminUsers() {
   const [role, setRole] = useState<AppRole>("viewer");
   const [currentCity, setCurrentCity] = useState("");
   const [pollingStationId, setPollingStationId] = useState("");
+  const [selectedRegion, setSelectedRegion] = useState<string>("all");
+  // Edit dialog state
+  const [editFullName, setEditFullName] = useState("");
+  const [editCurrentCity, setEditCurrentCity] = useState("");
+  const [editPollingStationId, setEditPollingStationId] = useState<string>("__none__");
+  const [editSelectedRegion, setEditSelectedRegion] = useState<string>("all");
   const { toast } = useToast();
   const { session, isAdmin, userRole } = useAuth();
   const queryClient = useQueryClient();
@@ -225,6 +231,58 @@ export default function AdminUsers() {
     },
   });
 
+  // Update full team member (profile + optional role) mutation
+  const updateUserMutation = useMutation({
+    mutationFn: async ({
+      userId,
+      roleId,
+      fullName,
+      currentCity,
+      pollingStationId,
+      newRole,
+      currentRole,
+    }: {
+      userId: string;
+      roleId: string;
+      fullName: string;
+      currentCity: string | null;
+      pollingStationId: string | null;
+      newRole: AppRole;
+      currentRole: AppRole;
+    }) => {
+      const { error: profileError } = await supabase
+        .from("profiles")
+        .update({
+          full_name: fullName || null,
+          current_city: currentCity,
+          polling_station_id: pollingStationId,
+        })
+        .eq("id", userId);
+      if (profileError) throw profileError;
+
+      if (isAdmin && newRole !== currentRole) {
+        const { error: roleError } = await supabase
+          .from("user_roles")
+          .update({ role: newRole })
+          .eq("id", roleId);
+        if (roleError) throw roleError;
+      }
+    },
+    onSuccess: () => {
+      toast({ title: "Team member updated" });
+      setEditDialogOpen(false);
+      setEditingUser(null);
+      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to update team member",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   // Delete user role mutation
   const deleteUserMutation = useMutation({
     mutationFn: async (roleId: string) => {
@@ -328,7 +386,23 @@ export default function AdminUsers() {
     setRole("viewer");
     setCurrentCity("");
     setPollingStationId("");
+    setSelectedRegion("all");
   };
+
+  // Unique regions from polling stations
+  const regions = Array.from(
+    new Set((pollingStations ?? []).map((s) => s.region).filter((r): r is string => !!r))
+  ).sort();
+
+  const filteredAddStations =
+    selectedRegion === "all"
+      ? pollingStations ?? []
+      : (pollingStations ?? []).filter((s) => s.region === selectedRegion);
+
+  const filteredEditStations =
+    editSelectedRegion === "all"
+      ? pollingStations ?? []
+      : (pollingStations ?? []).filter((s) => s.region === editSelectedRegion);
 
   const generatePassword = () => {
     const uppercase = "ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -430,12 +504,24 @@ export default function AdminUsers() {
   const handleEditRole = (user: UserWithRole) => {
     setEditingUser(user);
     setEditRole(user.role);
+    setEditFullName(user.profile?.full_name ?? "");
+    setEditCurrentCity(user.profile?.current_city ?? "");
+    setEditPollingStationId(user.profile?.polling_station?.id ?? "__none__");
+    setEditSelectedRegion(user.profile?.polling_station?.region ?? "all");
     setEditDialogOpen(true);
   };
 
   const handleUpdateRole = () => {
     if (!editingUser) return;
-    updateRoleMutation.mutate({ roleId: editingUser.id, newRole: editRole });
+    updateUserMutation.mutate({
+      userId: editingUser.user_id,
+      roleId: editingUser.id,
+      fullName: editFullName.trim(),
+      currentCity: editCurrentCity.trim() || null,
+      pollingStationId: editPollingStationId === "__none__" ? null : editPollingStationId,
+      newRole: editRole,
+      currentRole: editingUser.role,
+    });
   };
 
   const handleOpenPasswordDialog = (user: UserWithRole) => {
@@ -650,6 +736,26 @@ export default function AdminUsers() {
                     />
                   </div>
                   <div className="space-y-2">
+                    <Label htmlFor="region">Region</Label>
+                    <Select
+                      value={selectedRegion}
+                      onValueChange={(v) => {
+                        setSelectedRegion(v);
+                        setPollingStationId("");
+                      }}
+                    >
+                      <SelectTrigger id="region">
+                        <SelectValue placeholder="All regions" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All regions</SelectItem>
+                        {regions.map((r) => (
+                          <SelectItem key={r} value={r}>{r}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
                     <Label htmlFor="pollingStation">Poll Station</Label>
                     <Select
                       value={pollingStationId}
@@ -659,7 +765,7 @@ export default function AdminUsers() {
                         <SelectValue placeholder="Select a polling station" />
                       </SelectTrigger>
                       <SelectContent>
-                        {pollingStations?.map((station) => (
+                        {filteredAddStations.map((station) => (
                           <SelectItem key={station.id} value={station.id}>
                             {station.name} {station.region && `(${station.region})`}
                           </SelectItem>
@@ -701,25 +807,27 @@ export default function AdminUsers() {
         }}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Edit User Role</DialogTitle>
+              <DialogTitle>Edit Team Member</DialogTitle>
               <DialogDescription>
-                Change the role for {editingUser?.profile?.full_name || editingUser?.profile?.email}
+                Update details for {editingUser?.profile?.full_name || editingUser?.profile?.email}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="space-y-2">
-                <Label>Current Role</Label>
-                <div>
-                  <Badge variant={getRoleBadgeVariant(editingUser?.role || "viewer")}>
-                    {editingUser?.role}
-                  </Badge>
-                </div>
+                <Label htmlFor="editFullName">Full Name</Label>
+                <Input
+                  id="editFullName"
+                  value={editFullName}
+                  onChange={(e) => setEditFullName(e.target.value)}
+                  placeholder="John Doe"
+                />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="editRole">New Role</Label>
+                <Label htmlFor="editRole">Role</Label>
                 <Select
                   value={editRole}
                   onValueChange={(v) => setEditRole(v as AppRole)}
+                  disabled={!isAdmin}
                 >
                   <SelectTrigger>
                     <SelectValue />
@@ -731,8 +839,59 @@ export default function AdminUsers() {
                     <SelectItem value="admin">Admin</SelectItem>
                   </SelectContent>
                 </Select>
+                {!isAdmin && (
+                  <p className="text-xs text-muted-foreground">Only admins can change roles.</p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="editCurrentCity">Current City</Label>
+                <Input
+                  id="editCurrentCity"
+                  value={editCurrentCity}
+                  onChange={(e) => setEditCurrentCity(e.target.value)}
+                  placeholder="e.g. Mogadishu"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="editRegion">Region</Label>
+                <Select
+                  value={editSelectedRegion}
+                  onValueChange={(v) => {
+                    setEditSelectedRegion(v);
+                    setEditPollingStationId("__none__");
+                  }}
+                >
+                  <SelectTrigger id="editRegion">
+                    <SelectValue placeholder="All regions" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All regions</SelectItem>
+                    {regions.map((r) => (
+                      <SelectItem key={r} value={r}>{r}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="editPollingStation">Poll Station</Label>
+                <Select
+                  value={editPollingStationId}
+                  onValueChange={setEditPollingStationId}
+                >
+                  <SelectTrigger id="editPollingStation">
+                    <SelectValue placeholder="Select a polling station" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">Unassigned</SelectItem>
+                    {filteredEditStations.map((station) => (
+                      <SelectItem key={station.id} value={station.id}>
+                        {station.name} {station.region && `(${station.region})`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 <p className="text-xs text-muted-foreground">
-                  Viewers can view incidents. Supervision can oversee operations. Moderators can update incidents. Admins have full access.
+                  The user's effective region is derived from their assigned polling station.
                 </p>
               </div>
             </div>
@@ -748,12 +907,12 @@ export default function AdminUsers() {
               </Button>
               <Button
                 onClick={handleUpdateRole}
-                disabled={updateRoleMutation.isPending || editRole === editingUser?.role}
+                disabled={updateUserMutation.isPending}
               >
-                {updateRoleMutation.isPending && (
+                {updateUserMutation.isPending && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 )}
-                Update Role
+                Save Changes
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -942,7 +1101,7 @@ export default function AdminUsers() {
                                 {isAdmin && (
                                   <DropdownMenuItem onClick={() => handleEditRole(user)}>
                                     <Pencil className="h-4 w-4 mr-2" />
-                                    Edit Role
+                                    Edit Member
                                   </DropdownMenuItem>
                                 )}
                                 <DropdownMenuItem onClick={() => handleOpenPasswordDialog(user)}>
