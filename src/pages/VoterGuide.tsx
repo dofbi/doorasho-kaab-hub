@@ -338,7 +338,8 @@ export default function VoterGuide() {
                 const suggestions = (pollingStations || []).filter((s) =>
                   s.name.toLowerCase().includes(q) ||
                   s.address.toLowerCase().includes(q) ||
-                  s.region?.toLowerCase().includes(q)
+                  s.region?.toLowerCase().includes(q) ||
+                  s.city?.toLowerCase().includes(q)
                 ).slice(0, 8);
                 const highlight = (text: string) => {
                   const idx = text.toLowerCase().indexOf(q);
