@@ -56,6 +56,7 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import type { Database } from "@/integrations/supabase/types";
+import { SOMALI_REGION_CONFIG } from "@/lib/incidentBadges";
 
 type AppRole = Database["public"]["Enums"]["app_role"];
 
@@ -63,6 +64,7 @@ interface PollingStation {
   id: string;
   name: string;
   region: string | null;
+  federal_state?: string | null;
 }
 
 interface UserWithRole {
