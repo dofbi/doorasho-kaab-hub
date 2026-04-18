@@ -99,43 +99,44 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
-    // Step 1: Get admin user IDs from user_roles
-    const { data: adminRoles, error: rolesError } = await supabaseAdmin
+    // Step 1: Get admin + moderator user IDs from user_roles
+    const { data: recipientRoles, error: rolesError } = await supabaseAdmin
       .from("user_roles")
       .select("user_id")
-      .eq("role", "admin");
+      .in("role", ["admin", "moderator"]);
 
     if (rolesError) {
-      console.error("Error fetching admin roles:", rolesError);
+      console.error("Error fetching recipient roles:", rolesError);
       return createErrorResponse(rolesError, "notify-admin-new-incident", req);
     }
 
-    if (!adminRoles || adminRoles.length === 0) {
-      console.log("No admin users found to notify");
-      return createSuccessResponse({ success: true, message: "No admins to notify" }, req);
+    if (!recipientRoles || recipientRoles.length === 0) {
+      console.log("No recipient users found to notify");
+      return createSuccessResponse({ success: true, message: "No recipients to notify" }, req);
     }
 
-    const adminUserIds = adminRoles.map(r => r.user_id);
+    // Deduplicate user IDs (in case a user has multiple roles)
+    const recipientUserIds = Array.from(new Set(recipientRoles.map(r => r.user_id)));
 
-    // Step 2: Get emails from profiles using the admin user IDs
-    const { data: adminProfiles, error: profilesError } = await supabaseAdmin
+    // Step 2: Get emails from profiles using the recipient user IDs
+    const { data: recipientProfiles, error: profilesError } = await supabaseAdmin
       .from("profiles")
       .select("email, full_name")
-      .in("id", adminUserIds);
+      .in("id", recipientUserIds);
 
     if (profilesError) {
-      console.error("Error fetching admin profiles:", profilesError);
+      console.error("Error fetching recipient profiles:", profilesError);
       return createErrorResponse(profilesError, "notify-admin-new-incident", req);
     }
 
-    // Extract admin emails
-    const adminEmails = adminProfiles
+    // Extract recipient emails
+    const recipientEmails = recipientProfiles
       ?.map(p => p.email)
       .filter((email): email is string => !!email) || [];
 
-    if (adminEmails.length === 0) {
-      console.log("No admin emails found");
-      return createSuccessResponse({ success: true, message: "No admin emails found" }, req);
+    if (recipientEmails.length === 0) {
+      console.log("No recipient emails found");
+      return createSuccessResponse({ success: true, message: "No recipient emails found" }, req);
     }
 
     const typeLabel = incidentTypeLabels[incidentType] || incidentType;
@@ -153,7 +154,7 @@ const handler = async (req: Request): Promise<Response> => {
     try {
       const emailResponse = await resend.emails.send({
         from: "Doorasho Kaab <support@support.doorashokaab.org>",
-        to: adminEmails,
+        to: recipientEmails,
         subject: `New Incident Report: ${escapeHtml(trackingCode)}`,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
@@ -217,7 +218,7 @@ const handler = async (req: Request): Promise<Response> => {
         `,
       });
 
-      console.log("Admin notification emails sent:", emailResponse);
+      console.log("Recipient notification emails sent:", emailResponse);
       emailSent = true;
     } catch (err) {
       console.error("Email sending failed, will create in-app notifications:", err);
@@ -227,7 +228,7 @@ const handler = async (req: Request): Promise<Response> => {
     // Create in-app notifications for all admins (always, as fallback or supplement)
     const notificationMessage = `${typeLabel} reported at ${location}${city ? `, ${city}` : ''}${priority ? ` (${priorityLabels[priority]?.label || priority} priority)` : ''}`;
     
-    const notificationsToInsert = adminUserIds.map(userId => ({
+    const notificationsToInsert = recipientUserIds.map(userId => ({
       user_id: userId,
       incident_id: incidentId,
       title: `New Incident: ${trackingCode}`,
@@ -250,14 +251,14 @@ const handler = async (req: Request): Promise<Response> => {
     if (emailSent) {
       return createSuccessResponse({ 
         success: true, 
-        message: `Email sent to ${adminEmails.length} admin(s), in-app notifications created` 
+        message: `Email sent to ${recipientEmails.length} recipient(s), in-app notifications created` 
       }, req);
     } else {
       // Email failed but in-app notifications were created
       console.log("Email failed but in-app fallback succeeded");
       return createSuccessResponse({ 
         success: true, 
-        message: `Email delivery failed, in-app notifications created for ${adminUserIds.length} admin(s)`,
+        message: `Email delivery failed, in-app notifications created for ${recipientUserIds.length} recipient(s)`,
         emailError: emailError instanceof Error ? emailError.message : "Unknown email error"
       }, req);
     }
