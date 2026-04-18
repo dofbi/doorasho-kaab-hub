@@ -1,36 +1,47 @@
 
-The user wants: when an incident is assigned to a moderator or viewer (via the `assigned_to` field), that user should receive both an email and an in-app notification.
+## Plan: Region-Based Incident Access for Moderators & Viewers
 
-## Current state
-- Incidents have an `assigned_to` column (uuid → user).
-- `admin_notifications` table already supports any `user_id`.
-- There's a `notify-admin-new-incident` edge function for new-incident emails, but no equivalent for assignments.
-- No DB trigger exists for assignment changes.
+Restrict moderators and viewers so they only see incidents whose `region` matches the region of their assigned polling station. Admins and supervision keep full access. If the user has no polling station (or the station has no region), they see no incidents.
 
-## Plan
+### 1. New SQL helper function — `public.get_user_region(_user_id uuid)`
+Returns the `region` from the polling station referenced by the user's profile. `STABLE`, `SECURITY DEFINER`, `search_path = public`. Returns `NULL` when no station or no region.
 
-### 1. Create new edge function: `supabase/functions/notify-incident-assigned/index.ts`
-- Accepts: `incidentId`, `trackingCode`, `incidentTitle`, `incidentType`, `location`, `priority`, `assignedToUserId`, `assignedByName` (optional).
-- Looks up assignee email + name from `profiles`.
-- Sends an email via Resend ("You've been assigned a new incident") with the tracking code, type, location, priority, and a link to `/admin/incidents/{id}`.
-- Inserts a row into `admin_notifications` with `type: 'incident_assigned'`, `user_id: assignedToUserId`.
-- Mirror the existing function's structure: rate limiting via `_shared/security.ts`, CORS, escapeHtml, fallback to in-app if email fails.
+### 2. Update RLS on `public.incidents`
+Replace the existing SELECT policy `"Admin users and supervision can view all incidents"` with one that enforces region scoping for moderators and viewers:
 
-### 2. Create DB trigger to auto-call the function on assignment
-**Migration:**
-- Function `public.notify_user_on_incident_assignment()` — fires on UPDATE of `incidents` when `NEW.assigned_to IS DISTINCT FROM OLD.assigned_to AND NEW.assigned_to IS NOT NULL`. Uses `net.http_post` to call the new edge function (same pattern as `notify_admin_on_new_incident`). Wrapped in `EXCEPTION WHEN OTHERS` so a failure never blocks the assignment.
-- Trigger `trg_notify_user_on_incident_assignment` AFTER UPDATE on `public.incidents`.
-- Also handle INSERT case (incident created already-assigned): same trigger function, fires on INSERT when `NEW.assigned_to IS NOT NULL`.
+```sql
+USING (
+  is_admin(auth.uid())
+  OR is_supervision(auth.uid())
+  OR (
+    is_moderator(auth.uid())
+    AND get_user_region(auth.uid()) IS NOT NULL
+    AND region = get_user_region(auth.uid())
+  )
+  OR (
+    is_viewer(auth.uid())
+    AND get_user_region(auth.uid()) IS NOT NULL
+    AND region = get_user_region(auth.uid())
+  )
+)
+```
 
-### 3. No frontend changes
-- The bell already reads `admin_notifications` per-user, so the new row appears automatically for the assigned user.
-- Email subject: "Incident Assigned to You: {trackingCode}".
+Note: this drops the previous `viewer AND assigned_to = auth.uid()` rule per your "Region from their assigned polling station" choice — viewers now see all incidents in their region, not just ones assigned to them. If you'd rather keep both (region OR assigned), say so before approving.
 
-### 4. Email sender
-- Use the same sender used by the existing function: `Doorasho Kaab <support@support.doorashokaab.org>` via the existing `RESEND_API_KEY` secret. No new secrets needed.
+### 3. Update `incidents_restricted` view access
+The view inherits from base `incidents` via `security_invoker=on`, so the new policy automatically scopes it. No view changes needed — verified against `mem://technical/database-view-security`.
 
-**Files touched:**
-- New: `supabase/functions/notify-incident-assigned/index.ts`
-- Migration: trigger + function on `incidents`
+### 4. Update the `get_incident_for_user` RPC
+Add the same region check for moderator/viewer branches so single-incident lookups stay consistent with the list query.
 
-No `supabase/config.toml` changes needed (default `verify_jwt = false` is fine since the trigger calls it with the anon key, same as existing pattern).
+### 5. UI: empty-state hint
+In `src/pages/admin/Incidents.tsx`, when the result list is empty AND the user is moderator/viewer, show a small note: "No incidents in your assigned region. Ask an admin to update your polling station." (Non-blocking copy change.)
+
+### Files touched
+- New migration: helper function + replace SELECT policy + update `get_incident_for_user`
+- `src/pages/admin/Incidents.tsx` — empty-state copy
+
+### Out of scope (ask if you want it)
+- Changing UPDATE policies (moderators can still update any incident — only SELECT is region-scoped)
+- Filtering the assignment dropdown by region
+- Region-scoping the dashboard charts (currently uses `incidents_public`)
