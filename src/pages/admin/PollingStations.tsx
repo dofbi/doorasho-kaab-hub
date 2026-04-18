@@ -563,6 +563,33 @@ export default function PollingStations() {
                 />
               </div>
 
+              <div className="grid gap-2">
+                <Label htmlFor="federal_state">Federal State</Label>
+                <Select
+                  value={formData.federal_state || FEDERAL_STATE_NONE}
+                  onValueChange={(value) =>
+                    setFormData({ ...formData, federal_state: value === FEDERAL_STATE_NONE ? "" : value })
+                  }
+                >
+                  <SelectTrigger id="federal_state">
+                    <SelectValue placeholder="Select federal state" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-background z-50">
+                    <SelectItem value={FEDERAL_STATE_NONE}>Unspecified</SelectItem>
+                    {Object.entries(SOMALI_REGION_CONFIG).map(([key, config]) => (
+                      <SelectItem key={key} value={key}>
+                        {config.label}
+                      </SelectItem>
+                    ))}
+                    {formData.federal_state && !SOMALI_REGION_CONFIG[formData.federal_state] && (
+                      <SelectItem value={formData.federal_state} disabled>
+                        Legacy: {formData.federal_state}
+                      </SelectItem>
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+
               <div className="grid grid-cols-2 gap-4">
                 <div className="grid gap-2">
                   <Label htmlFor="region">Region</Label>
