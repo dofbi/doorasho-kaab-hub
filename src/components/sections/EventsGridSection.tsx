@@ -108,12 +108,6 @@ function EventCard({
             </p>
           )}
           <div className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-            {event.time && (
-              <div className="flex items-center gap-1.5">
-                <Clock className="h-3.5 w-3.5 shrink-0" />
-                <span>{event.time}</span>
-              </div>
-            )}
             {getField(event, "location") && (
               <div className="flex items-center gap-1.5">
                 <MapPin className="h-3.5 w-3.5 shrink-0" />
