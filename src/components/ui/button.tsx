@@ -20,7 +20,7 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
         // Hero variant for landing pages
         hero: "bg-primary text-primary-foreground hover:bg-primary/90 shadow-elevation-2 hover:shadow-elevation-3 active:scale-[0.98]",
-        "hero-outline": "border-2 border-primary-foreground/20 bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground/20 backdrop-blur-sm active:scale-[0.98]",
+        "hero-outline": "border-2 border-white/20 bg-white/10 text-white hover:bg-white/20 backdrop-blur-sm active:scale-[0.98]",
         // Success variant
         success: "bg-success text-success-foreground hover:bg-success/90 active:scale-[0.98] shadow-elevation-1",
         // Warning variant
