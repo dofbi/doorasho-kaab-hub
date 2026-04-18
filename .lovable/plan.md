@@ -1,44 +1,38 @@
 
-User wants viewers restricted to ONLY incidents assigned to them (not all incidents in their region).
+User wants the Assign-to dropdown on the incident detail page to show each viewer's polling station next to their name, so admins/moderators know where the viewer is based before assigning.
 
-## Current behavior
-RLS for SELECT on `incidents`:
+## Investigation needed
+Find the assign UI on `/admin/incidents/:id` — likely in `src/pages/admin/IncidentDetail.tsx`. Check how assignable users are fetched (probably profiles + user_roles where role='viewer'), and whether `polling_station_id` / station name is currently joined in.
+
+## Plan
+
+### 1. Update assignee fetch query
+In `IncidentDetail.tsx` (assignee fetch), change the profiles select to include the polling station join:
 ```
-is_viewer(auth.uid()) AND region = get_user_region(auth.uid())
+.select("id, full_name, email, polling_station:polling_stations(name, federal_state)")
 ```
-Viewers see every incident in their federal state.
+Two-step fetch may be needed since `profiles → polling_stations` has no FK; if the embedded select fails, fall back to:
+1. Fetch viewer/moderator profiles with `polling_station_id`.
+2. Fetch matching polling stations in a second query and merge client-side.
 
-## Desired behavior
-Viewers see ONLY incidents where `assigned_to = auth.uid()`. Region no longer matters for viewers.
+### 2. Update the assignee dropdown rendering
+In each `<SelectItem>`, render two lines:
+- Line 1: `full_name || email`
+- Line 2 (muted, smaller): polling station name + federal state label from `SOMALI_REGION_CONFIG`, or "No station assigned"
 
-## Changes
-
-### 1. Migration — update `incidents` SELECT policy
-Drop and recreate "Admin users and supervision can view all incidents" with viewer clause changed:
-
-```sql
-DROP POLICY "Admin users and supervision can view all incidents" ON public.incidents;
-
-CREATE POLICY "Admin users and supervision can view all incidents"
-ON public.incidents FOR SELECT
-USING (
-  is_admin(auth.uid())
-  OR is_supervision(auth.uid())
-  OR (is_moderator(auth.uid()) AND get_user_region(auth.uid()) IS NOT NULL AND region = get_user_region(auth.uid()))
-  OR (is_viewer(auth.uid()) AND assigned_to = auth.uid())
-);
+Example shape:
+```
+Ahmed Ali
+Wadajir Primary · Banadir
 ```
 
-### 2. Migration — update `get_incident_for_user()` function
-The viewer branch currently filters by region. Change it to filter by `assigned_to = auth.uid()` so single-incident fetches stay consistent with the policy.
+### 3. Optional polish
+- Sort viewers so those with a polling station in the **same federal state as the incident** appear first (incident has `region` field; viewer station has `federal_state`). Helps moderators pick a relevant viewer fast.
 
-### 3. Frontend
-No changes needed — `fetchIncidentsForRole` and detail pages just rely on RLS to filter results. Viewers will automatically see only their assigned incidents.
+### Out of scope
+- Changing who is assignable (still all viewers + moderators, per existing logic).
+- Showing polling station on the assignment confirmation toast or in the activity log.
+- Adding a federal-state filter in the dropdown.
 
-## Out of scope
-- Notifying viewers when assigned (already handled by `notify_user_on_incident_assignment` trigger).
-- Changing moderator scope (still region-based).
-- Hiding the "Assigned to me" filter UI for viewers (not needed — list will already be only their assigned cases).
-
-## Files touched
-- New migration: update SELECT policy on `incidents` + update `get_incident_for_user` viewer branch.
+### Files touched
+- `src/pages/admin/IncidentDetail.tsx` — fetch query + SelectItem rendering (and optional sort).
