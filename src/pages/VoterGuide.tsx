@@ -533,7 +533,7 @@ export default function VoterGuide() {
                 </div>
               }>
                 <PollingStationMap 
-                  stations={filteredStations || []} 
+                  stations={locationFilter ? (filteredStations || []) : (pollingStations || [])} 
                   selectedStation={selectedStation}
                   onStationSelect={handleStationSelect}
                   userLocation={userLocation}
