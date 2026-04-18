@@ -363,9 +363,9 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
               </div>
             }>
               <PollingStationMap
-                stations={locationFilter ? (filteredStations || []) : (pollingStations || [])}
-                selectedStation={selectedStation}
-                onStationSelect={setSelectedStation}
+                stations={(locationFilter ? (filteredStations || []) : (pollingStations || [])) as never}
+                selectedStation={selectedStation as never}
+                onStationSelect={(s) => setSelectedStation(s as PollingStation)}
                 userLocation={userLocation}
                 focusKey={locationFilter ? `${locationFilter.type}:${locationFilter.value}` : "all"}
               />
