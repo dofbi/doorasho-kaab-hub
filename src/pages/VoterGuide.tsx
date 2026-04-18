@@ -371,6 +371,7 @@ export default function VoterGuide() {
                   setSearchLocation(e.target.value);
                   setShowSuggestions(true);
                   setHighlightedIndex(-1);
+                  setLocationFilter(null);
                 }}
                 onFocus={() => setShowSuggestions(true)}
                 onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
