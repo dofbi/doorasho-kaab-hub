@@ -72,7 +72,12 @@ export function BottomNav() {
   };
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 lg:hidden px-4 pb-4 safe-area-pb">
+    <nav
+      className={cn(
+        "fixed bottom-0 left-0 right-0 z-50 lg:hidden px-4 pb-4 safe-area-pb transition-transform duration-300 ease-out",
+        hidden ? "translate-y-[calc(100%+1rem)]" : "translate-y-0"
+      )}
+    >
       <div className="mx-auto max-w-md rounded-2xl bg-background border border-border shadow-lg flex items-center justify-around h-16 px-3">
         {navLinks.map((link) => {
           const Icon = iconMap[link.href] || Home;
