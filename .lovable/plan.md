@@ -1,35 +1,37 @@
 
-Add an optional image upload field to the Ambassador application form (e.g. a profile photo or supporting image), uploaded to Supabase Storage and stored as a URL on the application row.
+## Goal
+Add an "Ambassadors Archive" section type that admins can drop into any system page (Home, etc.) from `/admin/site-settings`. It will render a compact, beautiful grid of accepted ambassadors — same style as the `/ambassadors/archive` page in the screenshot — with optional search/filter and a "View all" link.
 
-## Changes
+## Files to create
 
-### 1. Database (migration)
-Add a nullable column to `ambassador_applications`:
-- `photo_url text` — public URL of the uploaded image.
+1. **`src/components/sections/AmbassadorsArchiveSection.tsx`** (public renderer)
+   - Fetches from `ambassadors_public` view via `useQuery` (same as `AmbassadorsArchive.tsx`).
+   - Renders the section title/content, then a responsive card grid (1/2/3/4 cols) using the same card design as the archive page (photo, name, city/region, short motivation, "Active" badge, Joined year, "View Details" button).
+   - Settings-driven options:
+     - `limit` (default 8) — how many to show
+     - `show_search` (bool, default false)
+     - `show_region_filter` (bool, default false)
+     - `show_view_all` (bool, default true) — link to `/ambassadors/archive`
+     - `columns` (2/3/4, default 4)
+   - Reuses the same Dialog details modal pattern.
+   - Bilingual via `useLanguage`.
 
-### 2. Storage
-Reuse the existing public `content-files` bucket (already used by `ImageUploadButton`). Files go under the `ambassadors/` folder.
+2. **`src/components/admin/section-editors/AmbassadorsArchiveEditor.tsx`** (admin settings editor)
+   - Inputs for: limit (number), columns (select), show_search (switch), show_region_filter (switch), show_view_all (switch), view_all_label / view_all_label_so.
+   - Follows pattern of existing simple editors (e.g. `RecentNewsEditor`).
 
-Add a permissive RLS policy on `storage.objects` so anonymous users can upload to `content-files/ambassadors/*` (public form, no auth):
-- INSERT policy: bucket_id = 'content-files' AND (storage.foldername(name))[1] = 'ambassadors'
+## Files to update
 
-(Reads already work because the bucket is public.)
+3. **`src/components/sections/index.ts`** — export `AmbassadorsArchiveSection`.
+4. **`src/components/sections/SectionRenderer.tsx`** — add `case 'ambassadors_archive'`.
+5. **`src/components/admin/section-editors/index.ts`** — export `AmbassadorsArchiveEditor`.
+6. **`src/components/admin/settings/SystemPageSectionManager.tsx`**
+   - Import `Award` (or `UserCheck`) icon.
+   - Add `{ value: "ambassadors_archive", label: "Ambassadors Archive", icon: Award }` to `SECTION_TYPES`.
+   - Wire `AmbassadorsArchiveEditor` into the editor switch (same place other editors are mounted — will inspect lines 200-500 during implementation).
+7. **`src/components/admin/settings/FilteredSystemPageSectionManager.tsx`** — if it has its own allow-list per page, include `ambassadors_archive` for relevant pages (Home at minimum).
 
-### 3. Form (`src/components/ambassadors/AmbassadorApplicationForm.tsx`)
-- Add `photo_url` to `FormState` and Zod schema (optional URL, max 500 chars).
-- Add a new "Photo (optional)" field with:
-  - File input (image/*, max 5MB)
-  - Upload to `content-files/ambassadors/{uuid}.{ext}` via `supabase.storage`
-  - Show a small preview thumbnail + "Remove" button once uploaded
-  - Loading spinner during upload
-- Include `photo_url` in the insert payload.
-- Bilingual labels (EN/SO).
-
-### 4. Admin visibility
-Out of scope here — no admin review UI exists yet for `ambassador_applications`. The image URL is stored and ready for a future admin view.
-
-## Files touched
-- `supabase/migrations/<new>.sql` — add `photo_url` column + storage RLS policy
-- `src/components/ambassadors/AmbassadorApplicationForm.tsx` — upload UI + submit
-
-No changes to `Ambassadors.tsx` or `useSiteSettings.ts`.
+## Notes
+- No DB changes — `ambassadors_public` view already exists.
+- No new route — links to existing `/ambassadors/archive`.
+- Card markup, animations, and modal are lifted directly from `AmbassadorsArchive.tsx` to keep visual consistency with the screenshot.
