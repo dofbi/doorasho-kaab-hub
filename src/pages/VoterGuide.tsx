@@ -286,7 +286,7 @@ export default function VoterGuide() {
             </Tabs>
           </div>
 
-          {/* Quick filter chips - top regions and cities */}
+          {/* Quick filter dropdowns - top regions and cities */}
           {pollingStations && pollingStations.length > 0 && (() => {
             const countBy = (key: "region" | "city") => {
               const counts: Record<string, number> = {};
@@ -297,49 +297,61 @@ export default function VoterGuide() {
               return Object.entries(counts)
                 .sort((a, b) => b[1] - a[1])
                 .slice(0, 5)
-                .map(([name]) => name);
+                .map(([name, count]) => ({ name, count }));
             };
             const topRegions = countBy("region");
             const topCities = countBy("city");
             if (topRegions.length === 0 && topCities.length === 0) return null;
-            const renderChip = (label: string) => {
-              const active = searchLocation.toLowerCase() === label.toLowerCase();
-              return (
-                <button
-                  key={label}
-                  type="button"
-                  onClick={() => {
-                    setSearchLocation(label);
-                    setShowResults(true);
-                    setShowSuggestions(false);
-                  }}
-                  className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
-                    active
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-background border-border text-foreground hover:bg-accent hover:text-accent-foreground"
-                  }`}
-                >
-                  {label}
-                </button>
-              );
+
+            const matchValue = (list: { name: string }[]) =>
+              list.find((o) => o.name.toLowerCase() === searchLocation.toLowerCase())?.name ?? "";
+
+            const handleSelect = (val: string) => {
+              if (val === "__clear__") {
+                setSearchLocation("");
+                setShowResults(false);
+              } else {
+                setSearchLocation(val);
+                setShowResults(true);
+              }
+              setShowSuggestions(false);
             };
+
             return (
-              <div className="flex flex-col gap-2 mb-4">
+              <div className="flex flex-wrap gap-2 mb-4">
                 {topRegions.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-medium text-muted-foreground shrink-0">
-                      {t("voterGuide.finder.regions") || "Regions"}:
-                    </span>
-                    {topRegions.map(renderChip)}
-                  </div>
+                  <Select value={matchValue(topRegions)} onValueChange={handleSelect}>
+                    <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs">
+                      <SelectValue placeholder={t("voterGuide.finder.regions") || "Regions"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__clear__">
+                        {t("voterGuide.finder.allRegions") || "All regions"}
+                      </SelectItem>
+                      {topRegions.map((r) => (
+                        <SelectItem key={r.name} value={r.name}>
+                          {r.name} <span className="text-muted-foreground">({r.count})</span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 )}
                 {topCities.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-medium text-muted-foreground shrink-0">
-                      {t("voterGuide.finder.cities") || "Cities"}:
-                    </span>
-                    {topCities.map(renderChip)}
-                  </div>
+                  <Select value={matchValue(topCities)} onValueChange={handleSelect}>
+                    <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs">
+                      <SelectValue placeholder={t("voterGuide.finder.cities") || "Cities"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__clear__">
+                        {t("voterGuide.finder.allCities") || "All cities"}
+                      </SelectItem>
+                      {topCities.map((c) => (
+                        <SelectItem key={c.name} value={c.name}>
+                          {c.name} <span className="text-muted-foreground">({c.count})</span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 )}
               </div>
             );
