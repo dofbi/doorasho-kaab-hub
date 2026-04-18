@@ -59,7 +59,7 @@ export function Footer() {
   const hasSocialLinks = socialLinks.facebook || socialLinks.twitter || socialLinks.instagram || socialLinks.youtube;
 
   return (
-    <footer className="bg-primary text-primary-foreground dark:bg-[#1D6E76] dark:text-sidebar-foreground">
+    <footer className="bg-primary text-primary-foreground dark:bg-[#1D6E76] dark:text-[#F7F7F7]">
       <div className="container-app py-12 lg:py-16">
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {/* Brand */}
