@@ -805,8 +805,10 @@ export default function VoterGuide() {
               </div>
             )}
           </div>
+          )}
         </div>
       </section>
+      )}
 
       {/* Additional Sections from Page Builder (excluding documents and checklist which are shown in the cards above) */}
       {additionalSections
