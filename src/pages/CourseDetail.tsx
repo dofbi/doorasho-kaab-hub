@@ -692,11 +692,6 @@ export default function CourseDetail() {
                                     • {language === "so" ? "Dhamaystir" : "Complete"} L{lockInfo.blockingLesson.lesson_number}
                                   </span>
                                 )}
-                                {lockInfo.locked && lockInfo.reason === "auth" && (
-                                  <span className="text-amber-600 dark:text-amber-400">
-                                    • {language === "so" ? "Soo gal" : "Sign in"}
-                                  </span>
-                                )}
                               </div>
                             </div>
                           </div>
