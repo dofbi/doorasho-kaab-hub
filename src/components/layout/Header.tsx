@@ -116,6 +116,8 @@ export function Header() {
               <img
                 src={headerSettings.logo_url}
                 alt={logoText}
+                width={200}
+                height={40}
                 className="h-10 max-w-[200px] object-contain dark:invert dark:brightness-0 dark:contrast-200"
               />
             )}
