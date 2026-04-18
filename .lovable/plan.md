@@ -1,23 +1,18 @@
 
-Add iOS safe-area inset padding to the bottom navigation so it sits above the home indicator on notched devices.
+Float the bottom nav with 16px gaps from screen edges instead of edge-to-edge.
 
-### Change
-In `src/components/layout/BottomNav.tsx`, replace the existing `safe-area-pb` class on the `<nav>` with an inline style:
+### Change in `src/components/layout/BottomNav.tsx`
+Update the `<nav>` classes:
+- Replace `bottom-0 left-0 right-0` → `bottom-4 left-4 right-4`
+- Add `rounded-2xl` for floating card look
+- Remove `border-t` (use full `border` instead) and keep shadow
+- When hidden, use `translate-y-[150%]` so it fully clears the viewport including the bottom gap
+
+### Layout clearance in `src/components/layout/Layout.tsx`
+Bump main padding to account for the floating gap:
 ```tsx
-style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+style={{ paddingBottom: "calc(6rem + env(safe-area-inset-bottom))" }}
 ```
-
-This guarantees the iOS safe-area inset is applied (no dependency on a custom Tailwind utility being defined).
-
-### Also update Layout
-In `src/components/layout/Layout.tsx`, the `<main>` currently uses `pb-20` for bottom-nav clearance. Update to:
-```tsx
-<main
-  className="flex-1 lg:pb-0"
-  style={{ paddingBottom: "calc(5rem + env(safe-area-inset-bottom))" }}
->
-```
-So content also clears the home indicator area.
 
 ### Files
 - Edit: `src/components/layout/BottomNav.tsx`
