@@ -175,7 +175,7 @@ export function Footer() {
 
           {/* Contact */}
           <div>
-            <h3 className="text-sm font-semibold uppercase tracking-wider mb-4">{t("footer.contactUs")}</h3>
+            <h3 className="text-sm font-semibold uppercase tracking-wider mb-4">{contactTitle}</h3>
             <ul className="space-y-3">
               {contactPhone && (
                 <li className="flex items-center gap-2 text-sm text-primary-foreground/70 dark:text-[#F7F7F7]/70">
