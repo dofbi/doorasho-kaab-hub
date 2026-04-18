@@ -80,7 +80,7 @@ export function Footer() {
                 </>
               )}
             </Link>
-            <p className="text-sm text-primary-foreground/70 max-w-xs">
+            <p className="text-sm text-primary-foreground/70 dark:text-[#F7F7F7]/70 max-w-xs">
               {description}
             </p>
             {hasSocialLinks && (
