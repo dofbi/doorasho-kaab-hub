@@ -1045,8 +1045,25 @@ export default function AdminUsers() {
 
         {/* Current Team Members */}
         <div className="rounded-lg border bg-card">
-          <div className="p-4 border-b">
+          <div className="p-4 border-b flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <h2 className="font-semibold">Team Members</h2>
+            <div className="flex items-center gap-2">
+              <Label htmlFor="fed-state-filter" className="text-sm text-muted-foreground whitespace-nowrap">
+                Federal State:
+              </Label>
+              <Select value={federalStateFilter} onValueChange={setFederalStateFilter}>
+                <SelectTrigger id="fed-state-filter" className="w-[200px]">
+                  <SelectValue placeholder="All federal states" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All federal states</SelectItem>
+                  <SelectItem value="__none__">Unassigned</SelectItem>
+                  {Object.entries(SOMALI_REGION_CONFIG).map(([key, cfg]) => (
+                    <SelectItem key={key} value={key}>{cfg.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
           {usersLoading ? (
             <div className="flex justify-center p-8">
