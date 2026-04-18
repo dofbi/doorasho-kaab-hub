@@ -143,7 +143,7 @@ export default function AdminUsers() {
       const userIds = roles.map((r) => r.user_id);
       const { data: profiles, error: profilesError } = await supabase
         .from("profiles")
-        .select("id, email, full_name, current_city, is_active, polling_station:polling_stations(id, name, region)")
+        .select("id, email, full_name, current_city, is_active, polling_station:polling_stations(id, name, region, federal_state)")
         .in("id", userIds);
 
       if (profilesError) throw profilesError;
