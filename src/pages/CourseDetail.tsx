@@ -254,6 +254,24 @@ export default function CourseDetail() {
 
   const completedChapterIds = new Set(progress?.map((p) => p.chapter_id) || []);
 
+  // Course completion detection
+  const [completionOpen, setCompletionOpen] = useState(false);
+  const totalChapters = allChapters?.length ?? 0;
+  const completedCount = completedChapterIds.size;
+  const isCourseComplete = totalChapters > 0 && completedCount >= totalChapters;
+  const completionStorageKey =
+    user?.id && course?.id ? `course-completed-${course.id}-${user.id}` : null;
+
+  useEffect(() => {
+    if (!isCourseComplete || !completionStorageKey) return;
+    if (typeof window === "undefined") return;
+    const alreadyShown = localStorage.getItem(completionStorageKey);
+    if (!alreadyShown) {
+      setCompletionOpen(true);
+      localStorage.setItem(completionStorageKey, new Date().toISOString());
+    }
+  }, [isCourseComplete, completionStorageKey]);
+
   const markChapterMutation = useMutation({
     mutationFn: async ({ chapterId, lessonId, completed }: { chapterId: string; lessonId: string; completed: boolean }) => {
       if (!user?.id || !course?.id) throw new Error("Not authenticated");
