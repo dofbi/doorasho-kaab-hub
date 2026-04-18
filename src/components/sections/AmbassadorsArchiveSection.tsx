@@ -25,6 +25,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { ImageLightbox } from "@/components/shared/ImageLightbox";
+import { Maximize2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { sanitizeHtml } from "@/lib/sanitize";
@@ -70,6 +72,7 @@ export function AmbassadorsArchiveSection({
   const [search, setSearch] = useState("");
   const [region, setRegion] = useState<string>("all");
   const [selected, setSelected] = useState<Ambassador | null>(null);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
   const { data: ambassadors = [], isLoading } = useQuery({
     queryKey: ["ambassadors-public-section"],
@@ -273,7 +276,7 @@ export function AmbassadorsArchiveSection({
 
       {/* Details modal */}
       <Dialog open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
-        <DialogContent className="max-w-2xl p-0 overflow-hidden">
+        <DialogContent className="max-w-md p-0 overflow-hidden max-h-[85vh] overflow-y-auto">
           {selected && (
             <motion.div
               initial={{ opacity: 0, scale: 0.96 }}
@@ -281,13 +284,24 @@ export function AmbassadorsArchiveSection({
               transition={{ duration: 0.25 }}
             >
               <DialogTitle className="sr-only">{selected.full_name}</DialogTitle>
-              <div className="relative h-56 bg-gradient-to-br from-primary/20 to-secondary/20">
+              <div className="relative aspect-square bg-gradient-to-br from-primary/20 to-secondary/20">
                 {selected.photo_url ? (
-                  <img
-                    src={selected.photo_url}
-                    alt={selected.full_name}
-                    className="w-full h-full object-cover"
-                  />
+                  <>
+                    <img
+                      src={selected.photo_url}
+                      alt={selected.full_name}
+                      className="w-full h-full object-contain bg-muted/30 cursor-zoom-in"
+                      onClick={() => setLightboxOpen(true)}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setLightboxOpen(true)}
+                      className="absolute top-3 right-3 h-9 w-9 rounded-full bg-background/70 hover:bg-background/90 backdrop-blur-sm flex items-center justify-center shadow-elevation-2 transition"
+                      aria-label={t("View full photo", "Eeg sawirka oo dhan")}
+                    >
+                      <Maximize2 className="h-4 w-4" />
+                    </button>
+                  </>
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
                     <Avatar className="h-32 w-32">
@@ -297,56 +311,55 @@ export function AmbassadorsArchiveSection({
                     </Avatar>
                   </div>
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent" />
               </div>
 
-              <div className="p-6 md:p-8">
-                <div className="flex items-start justify-between gap-4 mb-4">
-                  <div>
-                    <h2 className="text-2xl md:text-3xl font-bold mb-1">{selected.full_name}</h2>
+              <div className="p-5">
+                <div className="flex items-start justify-between gap-3 mb-4">
+                  <div className="min-w-0">
+                    <h2 className="text-xl font-bold mb-1 truncate">{selected.full_name}</h2>
                     <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                      <MapPin className="h-4 w-4" />
-                      <span>
+                      <MapPin className="h-4 w-4 shrink-0" />
+                      <span className="truncate">
                         {[selected.city, selected.region].filter(Boolean).join(", ") ||
                           t("Somalia", "Soomaaliya")}
                       </span>
                     </div>
                   </div>
-                  <Badge className="bg-success text-success-foreground border-0">
-                    {t("Active Ambassador", "Safiir Firfircoon")}
+                  <Badge className="bg-success text-success-foreground border-0 shrink-0">
+                    {t("Active", "Firfircoon")}
                   </Badge>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 mb-6">
-                  <div className="flex items-center gap-2 p-3 rounded-lg bg-muted/40">
-                    <Calendar className="h-4 w-4 text-primary" />
-                    <div className="text-sm">
+                <div className="grid grid-cols-2 gap-2 mb-4">
+                  <div className="flex items-center gap-2 p-2.5 rounded-lg bg-muted/40">
+                    <Calendar className="h-4 w-4 text-primary shrink-0" />
+                    <div className="text-sm min-w-0">
                       <div className="text-muted-foreground text-xs">{t("Joined", "Ku biiray")}</div>
                       <div className="font-semibold">
                         {new Date(selected.reviewed_at || selected.created_at).getFullYear()}
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 p-3 rounded-lg bg-muted/40">
-                    <Award className="h-4 w-4 text-primary" />
-                    <div className="text-sm">
+                  <div className="flex items-center gap-2 p-2.5 rounded-lg bg-muted/40">
+                    <Award className="h-4 w-4 text-primary shrink-0" />
+                    <div className="text-sm min-w-0">
                       <div className="text-muted-foreground text-xs">{t("Status", "Xaaladda")}</div>
                       <div className="font-semibold">{t("Active", "Firfircoon")}</div>
                     </div>
                   </div>
                   {selected.occupation && (
-                    <div className="flex items-center gap-2 p-3 rounded-lg bg-muted/40">
-                      <Briefcase className="h-4 w-4 text-primary" />
-                      <div className="text-sm">
+                    <div className="flex items-center gap-2 p-2.5 rounded-lg bg-muted/40">
+                      <Briefcase className="h-4 w-4 text-primary shrink-0" />
+                      <div className="text-sm min-w-0">
                         <div className="text-muted-foreground text-xs">{t("Occupation", "Shaqada")}</div>
                         <div className="font-semibold line-clamp-1">{selected.occupation}</div>
                       </div>
                     </div>
                   )}
                   {selected.education && (
-                    <div className="flex items-center gap-2 p-3 rounded-lg bg-muted/40">
-                      <GraduationCap className="h-4 w-4 text-primary" />
-                      <div className="text-sm">
+                    <div className="flex items-center gap-2 p-2.5 rounded-lg bg-muted/40">
+                      <GraduationCap className="h-4 w-4 text-primary shrink-0" />
+                      <div className="text-sm min-w-0">
                         <div className="text-muted-foreground text-xs">{t("Education", "Waxbarasho")}</div>
                         <div className="font-semibold line-clamp-1">{selected.education}</div>
                       </div>
@@ -355,8 +368,8 @@ export function AmbassadorsArchiveSection({
                 </div>
 
                 {selected.motivation && (
-                  <div className="mb-5">
-                    <h3 className="font-semibold mb-2">{t("About", "Ku saabsan")}</h3>
+                  <div className="mb-4">
+                    <h3 className="font-semibold mb-1.5 text-sm">{t("About", "Ku saabsan")}</h3>
                     <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
                       {selected.motivation}
                     </p>
@@ -364,8 +377,8 @@ export function AmbassadorsArchiveSection({
                 )}
 
                 {selected.experience && (
-                  <div className="mb-5">
-                    <h3 className="font-semibold mb-2">{t("Experience", "Khibrad")}</h3>
+                  <div>
+                    <h3 className="font-semibold mb-1.5 text-sm">{t("Experience", "Khibrad")}</h3>
                     <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
                       {selected.experience}
                     </p>
@@ -376,6 +389,16 @@ export function AmbassadorsArchiveSection({
           )}
         </DialogContent>
       </Dialog>
+
+      {selected?.photo_url && (
+        <ImageLightbox
+          open={lightboxOpen}
+          onOpenChange={setLightboxOpen}
+          images={[{ src: selected.photo_url, alt: selected.full_name }]}
+          index={0}
+          onIndexChange={() => {}}
+        />
+      )}
     </section>
   );
 }
