@@ -305,7 +305,8 @@ export default function VoterGuide() {
                     return q && (
                       s.name.toLowerCase().includes(q) ||
                       s.address.toLowerCase().includes(q) ||
-                      s.region?.toLowerCase().includes(q)
+                      s.region?.toLowerCase().includes(q) ||
+                      s.city?.toLowerCase().includes(q)
                     );
                   }).slice(0, 8);
                   if (e.key === "ArrowDown") {
