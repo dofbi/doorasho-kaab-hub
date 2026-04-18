@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { 
   ArrowLeft, Clock, BookOpen, Play, Video, Headphones, Loader2,
   ChevronLeft, ChevronRight, CheckCircle2, List as ListIcon,
-  HelpCircle, ChevronDown,
+  HelpCircle, ChevronDown, Lock,
 } from "lucide-react";
 import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,8 @@ interface Lesson {
   audio_size: string | null;
   duration: string | null;
   is_published: boolean;
+  release_at: string | null;
+  drip_days_after: number | null;
 }
 
 interface Chapter {
