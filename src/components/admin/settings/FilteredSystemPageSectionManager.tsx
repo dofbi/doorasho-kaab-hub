@@ -28,6 +28,7 @@ import {
   CalendarDays,
   CalendarRange,
   Images,
+  Award,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -83,6 +84,7 @@ import {
   EventsCarouselEditor,
   EventsGridEditor,
   ImageGalleryEditor,
+  AmbassadorsArchiveEditor,
 } from "@/components/admin/section-editors";
 
 // Section types WITHOUT documents and checklist
@@ -107,6 +109,7 @@ const SECTION_TYPES = [
   { value: "events_carousel", label: "Events Carousel", icon: CalendarDays },
   { value: "events_grid", label: "Events Grid", icon: CalendarRange },
   { value: "image_gallery", label: "Image Gallery", icon: Images },
+  { value: "ambassadors_archive", label: "Ambassadors Archive", icon: Award },
 ];
 
 interface FilteredSystemPageSectionManagerProps {
@@ -412,6 +415,25 @@ export function FilteredSystemPageSectionManager({
             onColumnsChange={(columns) => update("columns", columns)}
             layout={(settings.layout as "grid" | "masonry") || "grid"}
             onLayoutChange={(v) => update("layout", v)}
+          />
+        );
+      case "ambassadors_archive":
+        return (
+          <AmbassadorsArchiveEditor
+            limit={(settings.limit as number) || 8}
+            onLimitChange={(v) => update("limit", v)}
+            columns={(settings.columns as 2 | 3 | 4) || 4}
+            onColumnsChange={(v) => update("columns", v)}
+            showSearch={(settings.show_search as boolean) || false}
+            onShowSearchChange={(v) => update("show_search", v)}
+            showRegionFilter={(settings.show_region_filter as boolean) || false}
+            onShowRegionFilterChange={(v) => update("show_region_filter", v)}
+            showViewAll={(settings.show_view_all as boolean) !== false}
+            onShowViewAllChange={(v) => update("show_view_all", v)}
+            viewAllLabel={(settings.view_all_label as string) || ""}
+            onViewAllLabelChange={(v) => update("view_all_label", v)}
+            viewAllLabelSo={(settings.view_all_label_so as string) || ""}
+            onViewAllLabelSoChange={(v) => update("view_all_label_so", v)}
           />
         );
       default:

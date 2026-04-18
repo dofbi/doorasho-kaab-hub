@@ -27,7 +27,7 @@ import {
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { sanitize } from "@/lib/sanitize";
+import { sanitizeHtml } from "@/lib/sanitize";
 
 type Ambassador = {
   id: string;
