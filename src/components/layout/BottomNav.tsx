@@ -1,4 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { Home, GraduationCap, Vote, Newspaper, AlertTriangle, Search, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -30,6 +31,34 @@ export function BottomNav() {
   const { language } = useLanguage();
   const { data: headerSettings } = useHeaderSettings();
   const { trigger: haptic } = useHaptic();
+  const [hidden, setHidden] = useState(false);
+
+  useEffect(() => {
+    let lastY = window.scrollY;
+    let ticking = false;
+    const THRESHOLD = 8;
+
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        const currentY = window.scrollY;
+        const delta = currentY - lastY;
+        if (currentY < 80) {
+          setHidden(false);
+        } else if (delta > THRESHOLD) {
+          setHidden(true);
+        } else if (delta < -THRESHOLD) {
+          setHidden(false);
+        }
+        lastY = currentY;
+        ticking = false;
+      });
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   // Get navigation links - limit to 5 for bottom nav
   const allNavLinks = headerSettings?.nav_links?.filter(link => link.visible)?.sort((a, b) => a.sort_order - b.sort_order) || defaultNavLinks;
@@ -43,7 +72,12 @@ export function BottomNav() {
   };
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 lg:hidden px-4 pb-4 safe-area-pb">
+    <nav
+      className={cn(
+        "fixed bottom-0 left-0 right-0 z-50 lg:hidden px-4 pb-4 safe-area-pb transition-transform duration-300 ease-out",
+        hidden ? "translate-y-[calc(100%+1rem)]" : "translate-y-0"
+      )}
+    >
       <div className="mx-auto max-w-md rounded-2xl bg-background border border-border shadow-lg flex items-center justify-around h-16 px-3">
         {navLinks.map((link) => {
           const Icon = iconMap[link.href] || Home;
