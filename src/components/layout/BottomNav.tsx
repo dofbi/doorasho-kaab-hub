@@ -5,7 +5,6 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useHeaderSettings, type NavLink } from "@/hooks/useSiteSettings";
 import { useHaptic } from "@/hooks/useHaptic";
 
-// Icon mapping for navigation items
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   "/": Home,
   "/learn": GraduationCap,
@@ -16,7 +15,6 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   "/resources": FileText,
 };
 
-// Default navigation for fallback
 const defaultNavLinks: NavLink[] = [
   { key: "nav.home", label: "Home", label_so: "Bogga Hore", href: "/", visible: true, sort_order: 0 },
   { key: "nav.learn", label: "Learn", label_so: "Baro", href: "/learn", visible: true, sort_order: 1 },
@@ -31,20 +29,17 @@ export function BottomNav() {
   const { data: headerSettings } = useHeaderSettings();
   const { trigger: haptic } = useHaptic();
 
-  // Get navigation links - limit to 5 for bottom nav
   const allNavLinks = headerSettings?.nav_links?.filter(link => link.visible)?.sort((a, b) => a.sort_order - b.sort_order) || defaultNavLinks;
   const navLinks = allNavLinks.slice(0, 5);
 
   const getNavLabel = (link: NavLink) => {
-    if (language === "so") {
-      return link.label_so || link.label;
-    }
+    if (language === "so") return link.label_so || link.label;
     return link.label;
   };
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 lg:hidden px-4 pb-3 safe-area-pb pointer-events-none">
-      <div className="pointer-events-auto mx-auto max-w-md bg-card/95 backdrop-blur-lg rounded-full shadow-[0_4px_24px_rgba(0,0,0,0.12)] border border-border/40 px-2 py-1.5 flex items-center justify-around gap-1">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 lg:hidden bg-card border-t border-border shadow-[0_-1px_8px_rgba(0,0,0,0.04)] safe-area-pb">
+      <div className="flex items-stretch justify-around h-16 px-2 max-w-lg mx-auto">
         {navLinks.map((link) => {
           const Icon = iconMap[link.href] || Home;
           const isActive = location.pathname === link.href;
@@ -55,14 +50,24 @@ export function BottomNav() {
               to={link.href}
               onClick={() => haptic("selection")}
               className={cn(
-                "flex flex-col items-center justify-center flex-1 min-h-[52px] rounded-full px-2 py-1.5 transition-all duration-200 active:scale-90",
-                isActive
-                  ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:text-foreground"
+                "relative flex flex-col items-center justify-center flex-1 gap-1 px-1 transition-colors duration-200 active:scale-95",
+                isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <Icon className="h-5 w-5 mb-0.5" />
-              <span className="text-[10px] font-medium truncate max-w-full">
+              <div
+                className={cn(
+                  "flex items-center justify-center rounded-xl transition-all duration-200",
+                  isActive ? "bg-primary/10 px-4 py-1" : "px-2 py-1"
+                )}
+              >
+                <Icon className={cn("h-5 w-5", isActive && "stroke-[2.5]")} />
+              </div>
+              <span
+                className={cn(
+                  "text-[10px] leading-none truncate max-w-full",
+                  isActive ? "font-semibold" : "font-medium"
+                )}
+              >
                 {getNavLabel(link)}
               </span>
             </Link>
