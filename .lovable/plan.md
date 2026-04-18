@@ -1,21 +1,36 @@
 
-The user wants moderators (in addition to admins) to receive notifications when a new incident is submitted.
+The user wants: when an incident is assigned to a moderator or viewer (via the `assigned_to` field), that user should receive both an email and an in-app notification.
 
-Currently `supabase/functions/notify-admin-new-incident/index.ts` only queries `user_roles` for `role = 'admin'`. I need to expand that to include moderators too.
+## Current state
+- Incidents have an `assigned_to` column (uuid → user).
+- `admin_notifications` table already supports any `user_id`.
+- There's a `notify-admin-new-incident` edge function for new-incident emails, but no equivalent for assignments.
+- No DB trigger exists for assignment changes.
 
 ## Plan
 
-**File:** `supabase/functions/notify-admin-new-incident/index.ts`
+### 1. Create new edge function: `supabase/functions/notify-incident-assigned/index.ts`
+- Accepts: `incidentId`, `trackingCode`, `incidentTitle`, `incidentType`, `location`, `priority`, `assignedToUserId`, `assignedByName` (optional).
+- Looks up assignee email + name from `profiles`.
+- Sends an email via Resend ("You've been assigned a new incident") with the tracking code, type, location, priority, and a link to `/admin/incidents/{id}`.
+- Inserts a row into `admin_notifications` with `type: 'incident_assigned'`, `user_id: assignedToUserId`.
+- Mirror the existing function's structure: rate limiting via `_shared/security.ts`, CORS, escapeHtml, fallback to in-app if email fails.
 
-**Change:** Update the role query to include both admins and moderators.
+### 2. Create DB trigger to auto-call the function on assignment
+**Migration:**
+- Function `public.notify_user_on_incident_assignment()` — fires on UPDATE of `incidents` when `NEW.assigned_to IS DISTINCT FROM OLD.assigned_to AND NEW.assigned_to IS NOT NULL`. Uses `net.http_post` to call the new edge function (same pattern as `notify_admin_on_new_incident`). Wrapped in `EXCEPTION WHEN OTHERS` so a failure never blocks the assignment.
+- Trigger `trg_notify_user_on_incident_assignment` AFTER UPDATE on `public.incidents`.
+- Also handle INSERT case (incident created already-assigned): same trigger function, fires on INSERT when `NEW.assigned_to IS NOT NULL`.
 
-1. Replace `.eq("role", "admin")` with `.in("role", ["admin", "moderator"])` when fetching `user_roles`.
-2. Rename internal variables for clarity (`adminRoles` → `recipientRoles`, `adminUserIds` → `recipientUserIds`, `adminEmails` → `recipientEmails`, `adminProfiles` → `recipientProfiles`) so logs and behavior stay accurate.
-3. Update log messages to say "recipients" instead of "admins" (e.g., "No recipients to notify", "Email sent to N recipient(s)").
-4. Keep both email + in-app notifications working — the existing `admin_notifications` table already accepts any `user_id`, so moderators will see them in the bell dropdown automatically (no schema change needed).
-5. Email subject and template content remain unchanged (still labeled "New Incident Report" — appropriate for both roles).
+### 3. No frontend changes
+- The bell already reads `admin_notifications` per-user, so the new row appears automatically for the assigned user.
+- Email subject: "Incident Assigned to You: {trackingCode}".
 
-**No other changes needed:**
-- The DB trigger `notify_admin_on_new_incident` already calls this function on every new incident insert.
-- `admin_notifications` RLS already lets each user view their own notifications, so moderators will see them in `NotificationBell`.
-- No frontend changes required.
+### 4. Email sender
+- Use the same sender used by the existing function: `Doorasho Kaab <support@support.doorashokaab.org>` via the existing `RESEND_API_KEY` secret. No new secrets needed.
+
+**Files touched:**
+- New: `supabase/functions/notify-incident-assigned/index.ts`
+- Migration: trigger + function on `incidents`
+
+No `supabase/config.toml` changes needed (default `verify_jwt = false` is fine since the trigger calls it with the anon key, same as existing pattern).
