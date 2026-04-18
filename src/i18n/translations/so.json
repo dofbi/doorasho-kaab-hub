@@ -271,7 +271,11 @@
       "getDirections": "Hel Tilmaamaha",
       "capacity": "Awoodda",
       "away": "fog",
-      "searchPrompt": "Raadi goob ama u beddel khariidadda si aad u aragto dhammaan goobaha codbixinta"
+      "searchPrompt": "Raadi goob ama u beddel khariidadda si aad u aragto dhammaan goobaha codbixinta",
+      "regions": "Gobolka",
+      "cities": "Magaalada",
+      "allRegions": "Dhammaan gobollada",
+      "allCities": "Dhammaan magaalooyinka"
     },
     "electionDayChecklist": "Liiska Hubinta Maalinta Doorashada",
     "downloadableDocuments": "Dukumiintiyada La Soo Dejin Karo",
