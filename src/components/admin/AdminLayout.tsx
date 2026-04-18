@@ -18,6 +18,7 @@ import {
   Palette,
   FormInput,
   MessageSquare,
+  ExternalLink,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
@@ -114,6 +115,14 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         </div>
         
         <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => window.open('/', '_blank')}
+            aria-label="View public site"
+          >
+            <ExternalLink className="h-4 w-4" />
+          </Button>
           <ThemeToggle />
           <NotificationBell />
           
@@ -226,6 +235,14 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         <main className="flex-1 min-h-screen lg:min-h-[calc(100vh)]">
           {/* Desktop Header */}
           <header className="hidden lg:flex sticky top-0 z-20 bg-background/95 backdrop-blur border-b border-border px-6 lg:px-8 py-4 items-center justify-end gap-4">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => window.open('/', '_blank')}
+            >
+              <ExternalLink className="h-4 w-4 mr-2" />
+              View Site
+            </Button>
             <ThemeToggle />
             <NotificationBell />
             
