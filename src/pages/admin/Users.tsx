@@ -1089,6 +1089,18 @@ export default function AdminUsers() {
                       <TableCell>{user.profile?.current_city || "—"}</TableCell>
                       <TableCell>{user.profile?.polling_station?.name || "—"}</TableCell>
                       <TableCell>
+                        {(() => {
+                          const fs = user.profile?.polling_station?.federal_state;
+                          if (!fs) return <span className="text-muted-foreground">—</span>;
+                          const cfg = SOMALI_REGION_CONFIG[fs];
+                          return (
+                            <Badge variant="outline" className={cfg?.color}>
+                              {cfg?.label ?? fs}
+                            </Badge>
+                          );
+                        })()}
+                      </TableCell>
+                      <TableCell>
                         {format(new Date(user.created_at), "MMM d, yyyy")}
                       </TableCell>
                       {(isAdmin || isModerator) && (
