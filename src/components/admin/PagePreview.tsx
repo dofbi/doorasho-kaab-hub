@@ -121,7 +121,7 @@ function HeroSection({
       backgroundPosition: 'center',
     };
     return (
-      <section className="relative py-20 md:py-32 text-primary-foreground" style={style}>
+      <section className="relative py-20 md:py-32 text-white" style={style}>
         <div className="absolute inset-0 bg-black/50" />
         <div className="max-w-7xl mx-auto px-4 relative z-10 text-center">
           {title && <h1 className="text-4xl md:text-6xl font-bold mb-6">{title}</h1>}
@@ -139,7 +139,7 @@ function HeroSection({
   if (heroStyle === 'color') {
     return (
       <section
-        className="py-20 md:py-32 text-primary-foreground"
+        className="py-20 md:py-32 text-white"
         style={{ backgroundColor: settings.background_color || 'hsl(var(--primary))' }}
       >
         <div className="max-w-7xl mx-auto px-4 text-center">
@@ -181,7 +181,7 @@ function HeroSection({
     backgroundImage: `linear-gradient(${dir}, ${from} ${fromPos}%, ${to} ${toPos}%)`,
   };
   return (
-    <section className="py-16 md:py-24 text-primary-foreground" style={gradientStyle}>
+    <section className="py-16 md:py-24 text-white" style={gradientStyle}>
       <div className="max-w-7xl mx-auto px-4">
         {title && <h1 className="text-3xl md:text-5xl font-bold">{title}</h1>}
         {content && <p className="text-base md:text-lg mt-3 max-w-3xl opacity-90">{content}</p>}
@@ -232,7 +232,7 @@ function CTASection({
 
   return (
     <section 
-      className="py-16 md:py-24 text-primary-foreground"
+      className="py-16 md:py-24 text-white"
       style={{ backgroundColor: settings.background_color || 'hsl(var(--primary))' }}
     >
       <div className="max-w-7xl mx-auto px-4 text-center">

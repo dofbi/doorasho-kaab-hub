@@ -10,7 +10,7 @@ export function HeroSection({ hero, children, className = "py-12 lg:py-16" }: He
   const hasBackgroundImage = !!hero?.background_image;
 
   return (
-    <section className={`relative overflow-hidden text-primary-foreground ${!hasBackgroundImage ? 'gradient-hero' : ''} ${className}`}>
+    <section className={`relative overflow-hidden text-white ${!hasBackgroundImage ? 'gradient-hero' : ''} ${className}`}>
       {hasBackgroundImage ? (
         <>
           <div

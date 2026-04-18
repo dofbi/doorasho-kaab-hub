@@ -85,7 +85,7 @@ export default function Learn() {
       {/* Hero */}
       <HeroSection hero={hero}>
           <h1 className="text-3xl lg:text-4xl font-bold">{getText(hero?.title, hero?.title_so) || t("learn.title")}</h1>
-          <p className="mt-2 text-primary-foreground/80 max-w-2xl">
+          <p className="mt-2 text-white/80 max-w-2xl">
             {getText(hero?.subtitle, hero?.subtitle_so) || t("learn.subtitle")}
           </p>
           
@@ -100,7 +100,7 @@ export default function Learn() {
                       <IconComponent className="h-5 w-5" />
                     </div>
                     <div className="text-xl font-bold">{stat.value}</div>
-                    <div className="text-xs text-primary-foreground/70">
+                    <div className="text-xs text-white/70">
                       {getText(stat.label, stat.label_so)}
                     </div>
                   </div>
