@@ -19,6 +19,7 @@ import Report from "./pages/Report";
 import Track from "./pages/Track";
 import Resources from "./pages/Resources";
 import ResourceDetail from "./pages/ResourceDetail";
+import Ambassadors from "./pages/Ambassadors";
 import NotFound from "./pages/NotFound";
 import AdminLogin from "./pages/admin/Login";
 import AdminDashboard from "./pages/admin/Dashboard";
@@ -68,6 +69,7 @@ const App = () => {
             <Route path="/track" element={<Track />} />
             <Route path="/resources" element={<Resources />} />
             <Route path="/resources/:slug" element={<ResourceDetail />} />
+            <Route path="/ambassadors" element={<Ambassadors />} />
             
             {/* Admin Routes */}
             <Route path="/admin/login" element={<AdminLogin />} />
