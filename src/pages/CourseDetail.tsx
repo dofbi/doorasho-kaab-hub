@@ -235,8 +235,47 @@ export default function CourseDetail() {
   const getQuizzesForChapter = (chapterId: string) =>
     allQuizzes?.filter((q) => q.chapter_id === chapterId) || [];
 
-  const getMetadata = () => {
-    if (!course) return null;
+  // Per-user chapter completion progress
+  const { data: progress } = useQuery({
+    queryKey: ["lesson-chapter-progress", user?.id, course?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("lesson_chapter_progress")
+        .select("chapter_id, lesson_id")
+        .eq("user_id", user!.id)
+        .eq("course_id", course!.id);
+      if (error) throw error;
+      return data as Array<{ chapter_id: string; lesson_id: string }>;
+    },
+    enabled: !!user?.id && !!course?.id,
+  });
+
+  const completedChapterIds = new Set(progress?.map((p) => p.chapter_id) || []);
+
+  const markChapterMutation = useMutation({
+    mutationFn: async ({ chapterId, lessonId, completed }: { chapterId: string; lessonId: string; completed: boolean }) => {
+      if (!user?.id || !course?.id) throw new Error("Not authenticated");
+      if (completed) {
+        const { error } = await supabase
+          .from("lesson_chapter_progress")
+          .insert({ user_id: user.id, chapter_id: chapterId, lesson_id: lessonId, course_id: course.id });
+        if (error && error.code !== "23505") throw error;
+      } else {
+        const { error } = await supabase
+          .from("lesson_chapter_progress")
+          .delete()
+          .eq("user_id", user.id)
+          .eq("chapter_id", chapterId);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["lesson-chapter-progress", user?.id, course?.id] });
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
     const metadata = course.metadata as Record<string, string | number | boolean | null> | null;
     return {
       duration: (metadata?.duration as string) || "30 min",
