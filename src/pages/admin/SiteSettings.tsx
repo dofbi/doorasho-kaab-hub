@@ -438,7 +438,41 @@ function FooterSettingsTab() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Contact Information</CardTitle>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">Section Title (English)</Label>
+              <Input
+                value={footerSettings.section_titles?.contact?.en ?? "Contact Us"}
+                onChange={(e) =>
+                  setFooterSettings({
+                    ...footerSettings,
+                    section_titles: {
+                      ...(footerSettings.section_titles ?? { contact: { en: "", so: "" }, social: { en: "", so: "" }, quick_links: { en: "", so: "" }, resources: { en: "", so: "" } }),
+                      contact: { ...(footerSettings.section_titles?.contact ?? { en: "", so: "" }), en: e.target.value },
+                    },
+                  })
+                }
+                placeholder="Contact Us"
+                className="font-semibold"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">Section Title (Somali)</Label>
+              <Input
+                value={footerSettings.section_titles?.contact?.so ?? ""}
+                onChange={(e) =>
+                  setFooterSettings({
+                    ...footerSettings,
+                    section_titles: {
+                      ...(footerSettings.section_titles ?? { contact: { en: "", so: "" }, social: { en: "", so: "" }, quick_links: { en: "", so: "" }, resources: { en: "", so: "" } }),
+                      contact: { ...(footerSettings.section_titles?.contact ?? { en: "", so: "" }), so: e.target.value },
+                    },
+                  })
+                }
+                placeholder="Nala Soo Xidhiidh"
+              />
+            </div>
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
@@ -476,10 +510,44 @@ function FooterSettingsTab() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Globe className="h-5 w-5" />
-            Social Media Links
-          </CardTitle>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground flex items-center gap-2">
+                <Globe className="h-4 w-4" />
+                Section Title (English)
+              </Label>
+              <Input
+                value={footerSettings.section_titles?.social?.en ?? "Social Media Links"}
+                onChange={(e) =>
+                  setFooterSettings({
+                    ...footerSettings,
+                    section_titles: {
+                      ...(footerSettings.section_titles ?? { contact: { en: "", so: "" }, social: { en: "", so: "" }, quick_links: { en: "", so: "" }, resources: { en: "", so: "" } }),
+                      social: { ...(footerSettings.section_titles?.social ?? { en: "", so: "" }), en: e.target.value },
+                    },
+                  })
+                }
+                placeholder="Social Media Links"
+                className="font-semibold"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">Section Title (Somali)</Label>
+              <Input
+                value={footerSettings.section_titles?.social?.so ?? ""}
+                onChange={(e) =>
+                  setFooterSettings({
+                    ...footerSettings,
+                    section_titles: {
+                      ...(footerSettings.section_titles ?? { contact: { en: "", so: "" }, social: { en: "", so: "" }, quick_links: { en: "", so: "" }, resources: { en: "", so: "" } }),
+                      social: { ...(footerSettings.section_titles?.social ?? { en: "", so: "" }), so: e.target.value },
+                    },
+                  })
+                }
+                placeholder="Xiriiriyaha Bulshada"
+              />
+            </div>
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
@@ -545,8 +613,42 @@ function FooterSettingsTab() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Quick Links</CardTitle>
-          <CardDescription>Links shown in the "Quick Links" column of the footer</CardDescription>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">Section Title (English)</Label>
+              <Input
+                value={footerSettings.section_titles?.quick_links?.en ?? "Quick Links"}
+                onChange={(e) =>
+                  setFooterSettings({
+                    ...footerSettings,
+                    section_titles: {
+                      ...(footerSettings.section_titles ?? { contact: { en: "", so: "" }, social: { en: "", so: "" }, quick_links: { en: "", so: "" }, resources: { en: "", so: "" } }),
+                      quick_links: { ...(footerSettings.section_titles?.quick_links ?? { en: "", so: "" }), en: e.target.value },
+                    },
+                  })
+                }
+                placeholder="Quick Links"
+                className="font-semibold"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">Section Title (Somali)</Label>
+              <Input
+                value={footerSettings.section_titles?.quick_links?.so ?? ""}
+                onChange={(e) =>
+                  setFooterSettings({
+                    ...footerSettings,
+                    section_titles: {
+                      ...(footerSettings.section_titles ?? { contact: { en: "", so: "" }, social: { en: "", so: "" }, quick_links: { en: "", so: "" }, resources: { en: "", so: "" } }),
+                      quick_links: { ...(footerSettings.section_titles?.quick_links ?? { en: "", so: "" }), so: e.target.value },
+                    },
+                  })
+                }
+                placeholder="Xiriiriyaha Degdega"
+              />
+            </div>
+          </div>
+          <CardDescription className="mt-2">Links shown in this column of the footer</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {(footerSettings.quick_links || []).map((link, index) => (
@@ -638,8 +740,42 @@ function FooterSettingsTab() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Resource Links</CardTitle>
-          <CardDescription>Links shown in the "Resources" column of the footer</CardDescription>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">Section Title (English)</Label>
+              <Input
+                value={footerSettings.section_titles?.resources?.en ?? "Resources"}
+                onChange={(e) =>
+                  setFooterSettings({
+                    ...footerSettings,
+                    section_titles: {
+                      ...(footerSettings.section_titles ?? { contact: { en: "", so: "" }, social: { en: "", so: "" }, quick_links: { en: "", so: "" }, resources: { en: "", so: "" } }),
+                      resources: { ...(footerSettings.section_titles?.resources ?? { en: "", so: "" }), en: e.target.value },
+                    },
+                  })
+                }
+                placeholder="Resources"
+                className="font-semibold"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">Section Title (Somali)</Label>
+              <Input
+                value={footerSettings.section_titles?.resources?.so ?? ""}
+                onChange={(e) =>
+                  setFooterSettings({
+                    ...footerSettings,
+                    section_titles: {
+                      ...(footerSettings.section_titles ?? { contact: { en: "", so: "" }, social: { en: "", so: "" }, quick_links: { en: "", so: "" }, resources: { en: "", so: "" } }),
+                      resources: { ...(footerSettings.section_titles?.resources ?? { en: "", so: "" }), so: e.target.value },
+                    },
+                  })
+                }
+                placeholder="Ilaha"
+              />
+            </div>
+          </div>
+          <CardDescription className="mt-2">Links shown in this column of the footer</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {(footerSettings.resource_links || []).map((link, index) => (
