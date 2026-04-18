@@ -459,7 +459,7 @@ export default function CourseDetail() {
   return (
     <Layout>
       {/* Header */}
-      <section className="gradient-hero text-white dark:text-white py-6 lg:py-8 [&_*]:text-inherit">
+      <section className="gradient-hero text-white py-6 lg:py-8">
         <div className="container-app">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-4 min-w-0">
