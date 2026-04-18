@@ -350,6 +350,12 @@
     "completed": "Completed",
     "chaptersComplete": "{done}/{total} chapters complete",
     "signInToContinue": "Sign in to continue the course",
-    "courseProgress": "Course Progress"
+    "courseProgress": "Course Progress",
+    "completionTitle": "🎓 Course Complete!",
+    "completionCongrats": "Congratulations! You've completed the DoorashoKaab course.",
+    "completionReady": "You are now ready to participate responsibly in the country's electoral process.",
+    "backToCourses": "Back to Courses",
+    "close": "Close",
+    "courseCompleted": "Course completed"
   }
 }
