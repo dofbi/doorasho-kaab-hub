@@ -48,6 +48,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+import { useHeaderSettings } from "@/hooks/useSiteSettings";
 
 const toTitleCase = (str: string | null | undefined): string => {
   if (!str) return "";
@@ -106,6 +107,7 @@ export default function AdminIncidentDetail() {
   const { toast } = useToast();
   const { user, userRole, isAdmin, isModerator, isViewer, isSupervision } = useAuth();
   const canViewReporterPII = useCanViewReporterPII();
+  const { data: headerSettings } = useHeaderSettings();
 
   const [incident, setIncident] = useState<IncidentWithOptionalPII | null>(null);
   const [notes, setNotes] = useState<IncidentNote[]>([]);
@@ -889,6 +891,19 @@ export default function AdminIncidentDetail() {
               padding-bottom: 20px;
               margin-bottom: 30px;
             }
+            .logo {
+              max-height: 60px;
+              max-width: 220px;
+              object-fit: contain;
+              margin-bottom: 16px;
+              display: block;
+            }
+            .logo-text {
+              font-size: 20px;
+              font-weight: 700;
+              margin-bottom: 12px;
+              color: #1a1a1a;
+            }
             .header h1 {
               margin: 0 0 10px 0;
               font-size: 28px;
@@ -984,6 +999,11 @@ export default function AdminIncidentDetail() {
         </head>
         <body>
           <div class="header">
+            ${
+              headerSettings?.logo_url
+                ? `<img src="${headerSettings.logo_url}" alt="${headerSettings?.logo_text || "Logo"}" class="logo" />`
+                : `<div class="logo-text">${headerSettings?.logo_text || "Doorasho Kaab"}</div>`
+            }
             <h1>INCIDENT REPORT</h1>
             <div>
               <span class="tracking-code">${incident.tracking_code}</span>
