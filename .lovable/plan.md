@@ -1,14 +1,6 @@
 
-The notification dropdown is `NotificationBell` (used in admin header). Items use the default `DropdownMenuItem` focus style: `focus:bg-accent focus:text-accent-foreground`. User wants hover/focus to use the **secondary** color.
+On `/voter-guide`, when the user switches to Map view without picking a region/city, the map should show **all stations**. Need to verify current behavior.
 
-### Scope
-Only target the NotificationBell dropdown — not all DropdownMenuItems globally (would affect every admin menu).
+Looking at `PollingStationMap.tsx`: it already renders every station passed in `stations` prop. So the issue is upstream — `VoterGuide.tsx` likely passes a filtered list (or empty list) to the map when no region/city is selected.
 
-### Fix
-In `src/components/admin/NotificationBell.tsx`:
-1. Add `focus:bg-secondary focus:text-secondary-foreground` to the notification list `DropdownMenuItem` (merge into existing `cn()` className).
-2. Also add the same classes to the bottom "View all notifications" `DropdownMenuItem`.
-3. Replace the unread highlight `bg-primary/5` with `bg-secondary/20` so unread state matches the secondary palette (optional but consistent — will include).
-
-### Files to change
-- `src/components/admin/NotificationBell.tsx` — add secondary focus classes to both `DropdownMenuItem` instances
+Let me confirm by inspecting `VoterGuide.tsx` filter logic.
