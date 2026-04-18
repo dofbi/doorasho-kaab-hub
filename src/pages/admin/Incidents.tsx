@@ -72,6 +72,11 @@ import {
   SOMALI_REGION_CONFIG as somaliRegions,
 } from "@/lib/incidentBadges";
 
+const toTitleCase = (str: string | null | undefined): string => {
+  if (!str) return "";
+  return str.replace(/\w\S*/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+};
+
 const escapeCSVField = (field: string | null | undefined): string => {
   if (field === null || field === undefined) return "";
   const str = String(field);
