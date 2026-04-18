@@ -127,7 +127,7 @@ export function AmbassadorsArchiveSection({
             {content && (
               <div
                 className="text-muted-foreground text-lg prose prose-sm max-w-none mx-auto dark:prose-invert"
-                dangerouslySetInnerHTML={{ __html: sanitize(content) }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(content) }}
               />
             )}
           </div>
