@@ -69,6 +69,7 @@ interface PollingStationMapProps {
   selectedStation?: PollingStation | null;
   onStationSelect?: (station: PollingStation) => void;
   userLocation?: { lat: number; lng: number } | null;
+  focusKey?: string | null;
 }
 
 // Create user location marker icon
