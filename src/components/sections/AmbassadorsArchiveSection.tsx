@@ -120,8 +120,8 @@ export function AmbassadorsArchiveSection({
         : "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
 
   return (
-    <section className="py-12 lg:py-16">
-      <div className="container-app">
+    <section className="py-12 lg:py-16 bg-muted">
+      <div className="container-app bg-primary-foreground">
         {(title || content) && (
           <div className="text-center mb-10 max-w-3xl mx-auto">
             {title && (
