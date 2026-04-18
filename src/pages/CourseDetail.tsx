@@ -675,7 +675,31 @@ export default function CourseDetail() {
 
             {/* Main Content */}
             <div className="flex-1 min-w-0">
-              {currentLesson && (
+              {currentLesson && (() => {
+                const lockInfo = isLessonLocked(currentLesson);
+                if (lockInfo.locked) {
+                  return (
+                    <div className="bg-card rounded-lg border border-border p-12 text-center">
+                      <div className="h-16 w-16 mx-auto mb-4 rounded-full bg-muted flex items-center justify-center">
+                        <Lock className="h-8 w-8 text-muted-foreground" />
+                      </div>
+                      <h3 className="text-xl font-semibold text-foreground mb-2">
+                        {language === "so" ? "Casharkan Weli Ma Furmin" : "This Lesson Is Locked"}
+                      </h3>
+                      <p className="text-muted-foreground mb-4">
+                        {language === "so" ? "Casharkan wuxuu furmayaa" : "This lesson will unlock on"}{" "}
+                        <span className="font-medium text-foreground">
+                          {lockInfo.availableAt ? formatReleaseDate(lockInfo.availableAt) : ""}
+                        </span>
+                      </p>
+                      <Button variant="outline" onClick={() => setActiveView("overview")}>
+                        <ArrowLeft className="h-4 w-4 mr-2" />
+                        {language === "so" ? "Ku noqo Dulmarka" : "Back to Overview"}
+                      </Button>
+                    </div>
+                  );
+                }
+                return (
                 <div className="space-y-6">
                   {/* Lesson Title */}
                   <div>
