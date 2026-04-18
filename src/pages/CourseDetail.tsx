@@ -828,7 +828,8 @@ export default function CourseDetail() {
                     )}
                   </div>
                 </div>
-              )}
+                );
+              })()}
             </div>
           </div>
         )}
