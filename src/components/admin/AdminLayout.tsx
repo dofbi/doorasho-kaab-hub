@@ -115,6 +115,14 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         </div>
         
         <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => window.open('/', '_blank')}
+            aria-label="View public site"
+          >
+            <ExternalLink className="h-4 w-4" />
+          </Button>
           <ThemeToggle />
           <NotificationBell />
           
