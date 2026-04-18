@@ -1015,6 +1015,7 @@ export type Database = {
           city: string | null
           created_at: string | null
           created_by: string | null
+          federal_state: string | null
           hours: string | null
           id: string
           is_active: boolean | null
@@ -1031,6 +1032,7 @@ export type Database = {
           city?: string | null
           created_at?: string | null
           created_by?: string | null
+          federal_state?: string | null
           hours?: string | null
           id?: string
           is_active?: boolean | null
@@ -1047,6 +1049,7 @@ export type Database = {
           city?: string | null
           created_at?: string | null
           created_by?: string | null
+          federal_state?: string | null
           hours?: string | null
           id?: string
           is_active?: boolean | null
