@@ -730,8 +730,10 @@ export default function VoterGuide() {
               </div>
             )}
           </div>
+          )}
 
           {/* Documents */}
+          {(isAdmin || sectionDocuments.length > 0) && (
           <div className="card-elevated p-6">
             <div className="flex items-center justify-between mb-6 gap-2">
               <h2 className="text-xl font-bold text-foreground">{t("voterGuide.downloadableDocuments")}</h2>
