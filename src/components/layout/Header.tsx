@@ -107,7 +107,7 @@ export function Header() {
   };
 
   return (
-    <header className={cn("sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 transition-transform duration-300", hidden ? "-translate-y-full" : "translate-y-0")}>
+    <header className={cn("sticky top-0 z-[1000] w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 transition-transform duration-300", hidden ? "-translate-y-full" : "translate-y-0")}>
       <nav className="container-app flex h-16 items-center justify-between" aria-label="Global">
         {/* Logo */}
         <div className="flex items-center gap-2">
