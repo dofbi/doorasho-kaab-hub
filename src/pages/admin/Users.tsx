@@ -121,7 +121,7 @@ export default function AdminUsers() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("polling_stations")
-        .select("id, name, region")
+        .select("id, name, region, federal_state")
         .eq("is_active", true)
         .order("name");
       if (error) throw error;
