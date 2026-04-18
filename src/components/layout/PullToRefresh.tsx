@@ -1,5 +1,6 @@
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useHaptic } from "@/hooks/useHaptic";
@@ -14,6 +15,7 @@ const MAX_PULL = 120;
 export function PullToRefresh({ children }: PullToRefreshProps) {
   const isMobile = useIsMobile();
   const haptic = useHaptic();
+  const queryClient = useQueryClient();
   const [pull, setPull] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const startY = useRef<number | null>(null);
@@ -60,9 +62,18 @@ export function PullToRefresh({ children }: PullToRefreshProps) {
       if (pull >= THRESHOLD && !refreshing) {
         setRefreshing(true);
         setPull(60);
-        setTimeout(() => {
-          window.location.reload();
-        }, 500);
+        (async () => {
+          try {
+            await queryClient.refetchQueries({ type: "active" });
+          } catch {
+            // ignore — still hide indicator
+          } finally {
+            haptic.trigger("light");
+            setRefreshing(false);
+            setPull(0);
+            triggeredHaptic.current = false;
+          }
+        })();
       } else {
         setPull(0);
       }
@@ -79,7 +90,7 @@ export function PullToRefresh({ children }: PullToRefreshProps) {
       window.removeEventListener("touchend", onTouchEnd);
       window.removeEventListener("touchcancel", onTouchEnd);
     };
-  }, [isMobile, pull, refreshing, haptic]);
+  }, [isMobile, pull, refreshing, haptic, queryClient]);
 
   if (!isMobile) return <>{children}</>;
 
