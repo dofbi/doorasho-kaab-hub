@@ -1,41 +1,21 @@
 
-Add the site logo to the top of the exported Incident Detail PDF.
+The user wants moderators (in addition to admins) to receive notifications when a new incident is submitted.
+
+Currently `supabase/functions/notify-admin-new-incident/index.ts` only queries `user_roles` for `role = 'admin'`. I need to expand that to include moderators too.
 
 ## Plan
 
-**File:** `src/pages/admin/IncidentDetail.tsx`
+**File:** `supabase/functions/notify-admin-new-incident/index.ts`
 
-1. **Pull the logo URL from site settings**
-   - Import `useHeaderSettings` (or whichever hook the file already uses for site settings) and read `headerSettings?.logo_url` and `logo_text` near the top of the component.
+**Change:** Update the role query to include both admins and moderators.
 
-2. **Inject the logo into the print HTML** (inside `handleExportPDF`, around lines 985–995)
-   - Build a `logoHtml` string before the template:
-     ```
-     const logoHtml = logoUrl
-       ? `<img src="${logoUrl}" alt="${logoText}" class="logo" />`
-       : `<div class="logo-text">${logoText}</div>`;
-     ```
-   - Insert it as the first element inside `.header`, above the "INCIDENT REPORT" title.
+1. Replace `.eq("role", "admin")` with `.in("role", ["admin", "moderator"])` when fetching `user_roles`.
+2. Rename internal variables for clarity (`adminRoles` → `recipientRoles`, `adminUserIds` → `recipientUserIds`, `adminEmails` → `recipientEmails`, `adminProfiles` → `recipientProfiles`) so logs and behavior stay accurate.
+3. Update log messages to say "recipients" instead of "admins" (e.g., "No recipients to notify", "Email sent to N recipient(s)").
+4. Keep both email + in-app notifications working — the existing `admin_notifications` table already accepts any `user_id`, so moderators will see them in the bell dropdown automatically (no schema change needed).
+5. Email subject and template content remain unchanged (still labeled "New Incident Report" — appropriate for both roles).
 
-3. **Add CSS in the `<style>` block** (around lines 887–895)
-   ```css
-   .logo {
-     max-height: 60px;
-     max-width: 220px;
-     object-fit: contain;
-     margin-bottom: 16px;
-     display: block;
-   }
-   .logo-text {
-     font-size: 20px;
-     font-weight: 700;
-     margin-bottom: 12px;
-     color: #1a1a1a;
-   }
-   ```
-
-4. **Fallback behavior**
-   - If `logo_url` is missing, render the `logo_text` as styled text so the PDF header always has branding.
-   - The logo URL is a public Supabase storage URL, so it loads fine in the new print window without auth.
-
-No other files change. Print-trigger logic, layout, and existing sections remain untouched.
+**No other changes needed:**
+- The DB trigger `notify_admin_on_new_incident` already calls this function on every new incident insert.
+- `admin_notifications` RLS already lets each user view their own notifications, so moderators will see them in `NotificationBell`.
+- No frontend changes required.
