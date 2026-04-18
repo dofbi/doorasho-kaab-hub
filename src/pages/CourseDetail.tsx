@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { 
   ArrowLeft, Clock, BookOpen, Play, Video, Headphones, Loader2,
   ChevronLeft, ChevronRight, CheckCircle2, List as ListIcon,
-  HelpCircle, ChevronDown, Lock,
+  HelpCircle, ChevronDown, Lock, Circle,
 } from "lucide-react";
 import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger,
 } from "@/components/ui/accordion";
@@ -144,6 +146,9 @@ export default function CourseDetail() {
   const [showLessonList, setShowLessonList] = useState(false);
   const [activeView, setActiveView] = useState<"overview" | "lessons">("overview");
   const { language } = useLanguage();
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const { data: course, isLoading: courseLoading, error: courseError } = useQuery({
     queryKey: ["public-course", slug],
@@ -230,6 +235,48 @@ export default function CourseDetail() {
   const getQuizzesForChapter = (chapterId: string) =>
     allQuizzes?.filter((q) => q.chapter_id === chapterId) || [];
 
+  // Per-user chapter completion progress
+  const { data: progress } = useQuery({
+    queryKey: ["lesson-chapter-progress", user?.id, course?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("lesson_chapter_progress")
+        .select("chapter_id, lesson_id")
+        .eq("user_id", user!.id)
+        .eq("course_id", course!.id);
+      if (error) throw error;
+      return data as Array<{ chapter_id: string; lesson_id: string }>;
+    },
+    enabled: !!user?.id && !!course?.id,
+  });
+
+  const completedChapterIds = new Set(progress?.map((p) => p.chapter_id) || []);
+
+  const markChapterMutation = useMutation({
+    mutationFn: async ({ chapterId, lessonId, completed }: { chapterId: string; lessonId: string; completed: boolean }) => {
+      if (!user?.id || !course?.id) throw new Error("Not authenticated");
+      if (completed) {
+        const { error } = await supabase
+          .from("lesson_chapter_progress")
+          .insert({ user_id: user.id, chapter_id: chapterId, lesson_id: lessonId, course_id: course.id });
+        if (error && error.code !== "23505") throw error;
+      } else {
+        const { error } = await supabase
+          .from("lesson_chapter_progress")
+          .delete()
+          .eq("user_id", user.id)
+          .eq("chapter_id", chapterId);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["lesson-chapter-progress", user?.id, course?.id] });
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
   const getMetadata = () => {
     if (!course) return null;
     const metadata = course.metadata as Record<string, string | number | boolean | null> | null;
@@ -260,18 +307,41 @@ export default function CourseDetail() {
   const getChapterContent = (chapter: Chapter) =>
     language === "so" && chapter.content_so ? chapter.content_so : chapter.content;
 
-  const isLessonLocked = (lesson: Lesson): { locked: boolean; availableAt: Date | null } => {
+  type LockInfo = {
+    locked: boolean;
+    reason: "date" | "prerequisite" | "auth" | null;
+    availableAt: Date | null;
+    blockingLesson: Lesson | null;
+  };
+
+  const isLessonLocked = (lesson: Lesson): LockInfo => {
     const now = new Date();
+    // Date-based lock (drip)
     if (lesson.release_at) {
       const at = new Date(lesson.release_at);
-      return { locked: at > now, availableAt: at };
+      if (at > now) return { locked: true, reason: "date", availableAt: at, blockingLesson: null };
     }
     if (lesson.drip_days_after != null && lesson.drip_days_after > 0 && course?.published_at) {
       const at = new Date(course.published_at);
       at.setDate(at.getDate() + lesson.drip_days_after);
-      return { locked: at > now, availableAt: at };
+      if (at > now) return { locked: true, reason: "date", availableAt: at, blockingLesson: null };
     }
-    return { locked: false, availableAt: null };
+    // Sequential prerequisite lock — find prior published lessons that aren't fully complete
+    if (lessons) {
+      const priorLessons = lessons.filter((l) => l.lesson_number < lesson.lesson_number);
+      for (const prev of priorLessons) {
+        const chs = allChapters?.filter((c) => c.lesson_id === prev.id) || [];
+        if (chs.length === 0) continue; // no chapters means nothing to gate
+        if (!user) {
+          return { locked: true, reason: "auth", availableAt: null, blockingLesson: prev };
+        }
+        const allDone = chs.every((c) => completedChapterIds.has(c.id));
+        if (!allDone) {
+          return { locked: true, reason: "prerequisite", availableAt: null, blockingLesson: prev };
+        }
+      }
+    }
+    return { locked: false, reason: null, availableAt: null, blockingLesson: null };
   };
 
   const formatReleaseDate = (date: Date) =>
@@ -543,9 +613,19 @@ export default function CourseDetail() {
                               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                 {lesson.duration && <span>{lesson.duration}</span>}
                                 {chapters.length > 0 && <span>• {chapters.length} {language === "so" ? "cutubyo" : "chapters"}</span>}
-                                {lockInfo.locked && lockInfo.availableAt && (
+                                {lockInfo.locked && lockInfo.reason === "date" && lockInfo.availableAt && (
                                   <span className="text-amber-600 dark:text-amber-400">
                                     • {language === "so" ? "Furmaya" : "Unlocks"} {formatReleaseDate(lockInfo.availableAt)}
+                                  </span>
+                                )}
+                                {lockInfo.locked && lockInfo.reason === "prerequisite" && lockInfo.blockingLesson && (
+                                  <span className="text-amber-600 dark:text-amber-400">
+                                    • {language === "so" ? "Dhamaystir" : "Complete"} L{lockInfo.blockingLesson.lesson_number}
+                                  </span>
+                                )}
+                                {lockInfo.locked && lockInfo.reason === "auth" && (
+                                  <span className="text-amber-600 dark:text-amber-400">
+                                    • {language === "so" ? "Soo gal" : "Sign in"}
                                   </span>
                                 )}
                               </div>
@@ -655,11 +735,29 @@ export default function CourseDetail() {
                             {lesson.video_url && <Video className="h-3 w-3 opacity-60" />}
                             {lesson.audio_url && <Headphones className="h-3 w-3 opacity-60" />}
                           </div>
-                          {lockInfo.locked && lockInfo.availableAt && (
+                          {lockInfo.locked && (
                             <p className="text-[10px] text-amber-600 dark:text-amber-400 mt-1">
-                              {language === "so" ? "Furmaya" : "Unlocks"} {formatReleaseDate(lockInfo.availableAt)}
+                              {lockInfo.reason === "date" && lockInfo.availableAt && (
+                                <>{language === "so" ? "Furmaya" : "Unlocks"} {formatReleaseDate(lockInfo.availableAt)}</>
+                              )}
+                              {lockInfo.reason === "prerequisite" && lockInfo.blockingLesson && (
+                                <>{language === "so" ? "Dhamaystir casharka" : "Finish lesson"} {lockInfo.blockingLesson.lesson_number}</>
+                              )}
+                              {lockInfo.reason === "auth" && (
+                                <>{language === "so" ? "Soo gal" : "Sign in to continue"}</>
+                              )}
                             </p>
                           )}
+                          {!lockInfo.locked && (() => {
+                            const chs = getChaptersForLesson(lesson.id);
+                            const done = chs.filter((c) => completedChapterIds.has(c.id)).length;
+                            if (chs.length === 0) return null;
+                            return (
+                              <p className={cn("text-[10px] mt-1", index === currentLessonIndex ? "text-primary-foreground/70" : "text-muted-foreground")}>
+                                {done}/{chs.length} {language === "so" ? "cutubyo la dhammeeyay" : "chapters complete"}
+                              </p>
+                            );
+                          })()}
                         </div>
                       </button>
                     );
@@ -678,6 +776,7 @@ export default function CourseDetail() {
               {currentLesson && (() => {
                 const lockInfo = isLessonLocked(currentLesson);
                 if (lockInfo.locked) {
+                  const blockingTitle = lockInfo.blockingLesson ? getLessonTitle(lockInfo.blockingLesson) : "";
                   return (
                     <div className="bg-card rounded-lg border border-border p-12 text-center">
                       <div className="h-16 w-16 mx-auto mb-4 rounded-full bg-muted flex items-center justify-center">
@@ -687,10 +786,22 @@ export default function CourseDetail() {
                         {language === "so" ? "Casharkan Weli Ma Furmin" : "This Lesson Is Locked"}
                       </h3>
                       <p className="text-muted-foreground mb-4">
-                        {language === "so" ? "Casharkan wuxuu furmayaa" : "This lesson will unlock on"}{" "}
-                        <span className="font-medium text-foreground">
-                          {lockInfo.availableAt ? formatReleaseDate(lockInfo.availableAt) : ""}
-                        </span>
+                        {lockInfo.reason === "date" && lockInfo.availableAt && (
+                          <>
+                            {language === "so" ? "Casharkan wuxuu furmayaa" : "This lesson will unlock on"}{" "}
+                            <span className="font-medium text-foreground">{formatReleaseDate(lockInfo.availableAt)}</span>
+                          </>
+                        )}
+                        {lockInfo.reason === "prerequisite" && (
+                          <>
+                            {language === "so" ? "Dhamaystir " : "Complete "}
+                            <span className="font-medium text-foreground">"{blockingTitle}"</span>
+                            {language === "so" ? " si aad u furto casharkan." : " to unlock this lesson."}
+                          </>
+                        )}
+                        {lockInfo.reason === "auth" && (
+                          language === "so" ? "Fadlan soo gal si aad u sii wado koorsada." : "Please sign in to continue the course."
+                        )}
                       </p>
                       <Button variant="outline" onClick={() => setActiveView("overview")}>
                         <ArrowLeft className="h-4 w-4 mr-2" />
@@ -769,8 +880,11 @@ export default function CourseDetail() {
                               <AccordionItem key={chapter.id} value={chapter.id} className="border rounded-lg overflow-hidden">
                                 <AccordionTrigger className="px-4 py-3 hover:no-underline hover:bg-muted/50">
                                   <div className="flex items-center gap-3">
-                                    <span className="shrink-0 h-7 w-7 rounded-full bg-primary/10 flex items-center justify-center text-xs font-medium text-primary">
-                                      {chIdx + 1}
+                                    <span className={cn(
+                                      "shrink-0 h-7 w-7 rounded-full flex items-center justify-center text-xs font-medium",
+                                      completedChapterIds.has(chapter.id) ? "bg-green-500 text-white" : "bg-primary/10 text-primary"
+                                    )}>
+                                      {completedChapterIds.has(chapter.id) ? <CheckCircle2 className="h-4 w-4" /> : chIdx + 1}
                                     </span>
                                     <span className="font-medium text-left">{getChapterTitle(chapter)}</span>
                                   </div>
@@ -783,6 +897,30 @@ export default function CourseDetail() {
                                   )}
                                   {chQuizzes.length > 0 && (
                                     <QuizSection quizzes={chQuizzes} language={language} />
+                                  )}
+                                  {user ? (
+                                    <div className="mt-4 pt-4 border-t border-border flex justify-end">
+                                      <Button
+                                        size="sm"
+                                        variant={completedChapterIds.has(chapter.id) ? "outline" : "default"}
+                                        disabled={markChapterMutation.isPending}
+                                        onClick={() => markChapterMutation.mutate({
+                                          chapterId: chapter.id,
+                                          lessonId: chapter.lesson_id,
+                                          completed: !completedChapterIds.has(chapter.id),
+                                        })}
+                                      >
+                                        {completedChapterIds.has(chapter.id) ? (
+                                          <><CheckCircle2 className="h-4 w-4 mr-2" />{language === "so" ? "La dhammeeyay" : "Completed"}</>
+                                        ) : (
+                                          <><Circle className="h-4 w-4 mr-2" />{language === "so" ? "Calaamadi sida la dhammeeyay" : "Mark as complete"}</>
+                                        )}
+                                      </Button>
+                                    </div>
+                                  ) : (
+                                    <div className="mt-4 pt-4 border-t border-border text-xs text-muted-foreground text-center">
+                                      {language === "so" ? "Soo gal si aad u xafidato horumarka." : "Sign in to track your progress."}
+                                    </div>
                                   )}
                                 </AccordionContent>
                               </AccordionItem>

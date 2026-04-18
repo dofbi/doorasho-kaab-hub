@@ -587,6 +587,9 @@ export function LessonEditor({ courseId }: LessonEditorProps) {
                       <p className="text-xs text-muted-foreground">
                         Lock this lesson until a specific date, OR unlock it a number of days after the course start. Leave both blank to make it available immediately.
                       </p>
+                      <p className="text-xs text-muted-foreground italic">
+                        Note: Lessons are also gated sequentially — learners must finish all chapters of prior lessons before this lesson unlocks (in addition to any date rule above).
+                      </p>
                       <div className="grid gap-3 sm:grid-cols-2">
                         <div className="space-y-1.5">
                           <Label className="text-xs">Release Date & Time</Label>
