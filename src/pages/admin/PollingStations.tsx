@@ -64,12 +64,14 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { SOMALI_REGION_CONFIG } from "@/lib/incidentBadges";
 
 interface PollingStation {
   id: string;
   name: string;
   address: string;
   region: string | null;
+  federal_state: string | null;
   city: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -81,10 +83,12 @@ interface PollingStation {
 }
 
 const capacityOptions = ["Low", "Medium", "High"];
+const FEDERAL_STATE_NONE = "__none__";
 
 const defaultFormData = {
   name: "",
   address: "",
+  federal_state: "",
   region: "",
   city: "",
   hours: "6:00 AM - 8:00 PM",
