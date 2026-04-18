@@ -1,9 +1,28 @@
+import { useEffect } from "react";
 import type { HeroSettings } from "@/hooks/useSiteSettings";
 
 interface HeroSectionProps {
   hero?: HeroSettings;
   children: React.ReactNode;
   className?: string;
+}
+
+// Transform Supabase Storage URLs to use the image transformation API
+// (serves resized + WebP, dramatically reducing payload).
+// Non-Supabase URLs are returned unchanged.
+function optimizeHeroUrl(url: string | undefined, width = 1920): string | undefined {
+  if (!url) return url;
+  try {
+    if (!url.includes("/storage/v1/object/public/")) return url;
+    const transformed = url.replace(
+      "/storage/v1/object/public/",
+      "/storage/v1/render/image/public/"
+    );
+    const sep = transformed.includes("?") ? "&" : "?";
+    return `${transformed}${sep}width=${width}&quality=75&format=origin`;
+  } catch {
+    return url;
+  }
 }
 
 // Convert hex color to rgba with given alpha
@@ -21,8 +40,23 @@ function hexToRgba(hex: string, alpha: number): string {
 
 export function HeroSection({ hero, children, className = "py-12 lg:py-16" }: HeroSectionProps) {
   const hasBackgroundImage = !!hero?.background_image;
+  const optimizedBg = optimizeHeroUrl(hero?.background_image);
   const baseColor = hero?.overlay_color || "#1a1a2e";
   const opacityMultiplier = hero?.overlay_opacity ?? 0.7;
+
+  // Preload hero background so the browser discovers it early (improves LCP).
+  useEffect(() => {
+    if (!optimizedBg) return;
+    const link = document.createElement("link");
+    link.rel = "preload";
+    link.as = "image";
+    link.href = optimizedBg;
+    link.fetchPriority = "high";
+    document.head.appendChild(link);
+    return () => {
+      document.head.removeChild(link);
+    };
+  }, [optimizedBg]);
 
   // Directional overlay: lighter at top, darker at bottom for text legibility
   const directionalOverlay = `linear-gradient(180deg, ${hexToRgba(baseColor, 0.45 * opacityMultiplier)} 0%, ${hexToRgba(baseColor, 0.8 * opacityMultiplier)} 50%, ${hexToRgba(baseColor, 1.0 * opacityMultiplier)} 100%)`;
@@ -37,7 +71,7 @@ export function HeroSection({ hero, children, className = "py-12 lg:py-16" }: He
           {/* Background image */}
           <div
             className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-            style={{ backgroundImage: `url(${hero.background_image})` }}
+            style={{ backgroundImage: `url(${optimizedBg})` }}
           />
           {/* Directional gradient overlay */}
           <div
