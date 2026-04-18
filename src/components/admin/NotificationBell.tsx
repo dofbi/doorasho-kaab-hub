@@ -78,8 +78,8 @@ export function NotificationBell() {
               <DropdownMenuItem
                 key={notification.id}
                 className={cn(
-                  "flex flex-col items-start gap-1 p-4 cursor-pointer",
-                  !notification.is_read && "bg-primary/5"
+                  "flex flex-col items-start gap-1 p-4 cursor-pointer focus:bg-secondary focus:text-secondary-foreground",
+                  !notification.is_read && "bg-secondary/20"
                 )}
                 onClick={() => handleNotificationClick(notification)}
               >
@@ -104,7 +104,7 @@ export function NotificationBell() {
         
         <DropdownMenuSeparator />
         <DropdownMenuItem 
-          className="justify-center text-sm text-primary"
+          className="justify-center text-sm text-primary focus:bg-secondary focus:text-secondary-foreground"
           onClick={() => navigate("/admin/notifications")}
         >
           View all notifications
