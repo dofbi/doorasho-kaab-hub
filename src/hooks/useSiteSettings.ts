@@ -147,6 +147,92 @@ export interface ResourcesPageSettings {
   categories: CategoryItem[];
 }
 
+// Ambassadors page settings
+export interface AmbassadorsHero {
+  badge: string;
+  badge_so: string;
+  title: string;
+  title_so: string;
+  subtitle: string;
+  subtitle_so: string;
+  description: string;
+  description_so: string;
+  primary_cta_text: string;
+  primary_cta_text_so: string;
+  primary_cta_link: string;
+  secondary_cta_text: string;
+  secondary_cta_text_so: string;
+  secondary_cta_link: string;
+  background_image?: string;
+  overlay_color?: string;
+  overlay_opacity?: number;
+}
+
+export interface AmbassadorsAbout {
+  title: string;
+  title_so: string;
+  content: string;
+  content_so: string;
+}
+
+export interface AmbassadorsIconItem {
+  icon: string;
+  title: string;
+  title_so: string;
+  desc?: string;
+  desc_so?: string;
+}
+
+export interface AmbassadorsSection {
+  title: string;
+  title_so: string;
+  subtitle: string;
+  subtitle_so: string;
+  items: AmbassadorsIconItem[];
+}
+
+export interface AmbassadorsEligibilityItem {
+  text: string;
+  text_so: string;
+}
+
+export interface AmbassadorsEligibility {
+  title: string;
+  title_so: string;
+  subtitle: string;
+  subtitle_so: string;
+  items: AmbassadorsEligibilityItem[];
+}
+
+export interface AmbassadorsApply {
+  title: string;
+  title_so: string;
+  subtitle: string;
+  subtitle_so: string;
+  steps: AmbassadorsIconItem[];
+}
+
+export interface AmbassadorsCTA {
+  title: string;
+  title_so: string;
+  subtitle: string;
+  subtitle_so: string;
+  button_text: string;
+  button_text_so: string;
+  button_link: string;
+}
+
+export interface AmbassadorsPageSettings {
+  hero: AmbassadorsHero;
+  about: AmbassadorsAbout;
+  training: AmbassadorsSection;
+  tasks: AmbassadorsSection;
+  benefits: AmbassadorsSection;
+  eligibility: AmbassadorsEligibility;
+  apply: AmbassadorsApply;
+  cta: AmbassadorsCTA;
+}
+
 export type SystemPageSettingsValue = 
   | HomePageSettings 
   | LearnPageSettings 
@@ -154,7 +240,8 @@ export type SystemPageSettingsValue =
   | UpdatesPageSettings 
   | ReportPageSettings 
   | TrackPageSettings 
-  | ResourcesPageSettings;
+  | ResourcesPageSettings
+  | AmbassadorsPageSettings;
 
 export interface SiteSetting<T = HeaderSettings | FooterSettings | BrandingSettings | SystemPageSettingsValue> {
   id: string;
@@ -267,6 +354,14 @@ export function useResourcesPageSettings() {
   return {
     ...rest,
     data: data?.page_resources?.setting_value as ResourcesPageSettings | undefined,
+  };
+}
+
+export function useAmbassadorsPageSettings() {
+  const { data, ...rest } = useSiteSettings();
+  return {
+    ...rest,
+    data: data?.page_ambassadors?.setting_value as AmbassadorsPageSettings | undefined,
   };
 }
 

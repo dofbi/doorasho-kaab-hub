@@ -27,6 +27,7 @@ import {
   Upload,
   X,
   Image,
+  Users,
 } from "lucide-react";
 import { SystemPageSectionManager } from "./SystemPageSectionManager";
 import { VoterGuideDocumentsManager } from "./VoterGuideDocumentsManager";
@@ -42,6 +43,10 @@ import {
   type ReportPageSettings,
   type TrackPageSettings,
   type ResourcesPageSettings,
+  type AmbassadorsPageSettings,
+  type AmbassadorsSection,
+  type AmbassadorsIconItem,
+  type AmbassadorsEligibility,
   type CTAButton,
   type StatItem,
   type CategoryItem,
@@ -887,6 +892,365 @@ function ResourcesPageEditor() {
   );
 }
 
+// Ambassadors Page Editor
+const ICON_OPTIONS = [
+  "Award", "Users", "BookOpen", "ShieldCheck", "Smartphone",
+  "Megaphone", "Sparkles", "Calendar", "MessageCircle", "Network",
+  "GraduationCap", "Heart", "Briefcase", "ClipboardList", "Send",
+  "UserCheck", "Rocket", "CheckCircle2", "MapPin", "Newspaper",
+];
+
+function AmbassadorsIconSectionEditor({
+  label,
+  section,
+  onChange,
+  withDesc = true,
+}: {
+  label: string;
+  section: AmbassadorsSection;
+  onChange: (s: AmbassadorsSection) => void;
+  withDesc?: boolean;
+}) {
+  const updateItem = (idx: number, updates: Partial<AmbassadorsIconItem>) => {
+    const items = [...section.items];
+    items[idx] = { ...items[idx], ...updates };
+    onChange({ ...section, items });
+  };
+  const addItem = () => {
+    onChange({
+      ...section,
+      items: [...section.items, { icon: "Sparkles", title: "", title_so: "", desc: withDesc ? "" : undefined, desc_so: withDesc ? "" : undefined }],
+    });
+  };
+  const removeItem = (idx: number) => {
+    onChange({ ...section, items: section.items.filter((_, i) => i !== idx) });
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{label}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <Tabs defaultValue="en">
+          <TabsList className="mb-4">
+            <TabsTrigger value="en">English</TabsTrigger>
+            <TabsTrigger value="so">Somali</TabsTrigger>
+          </TabsList>
+          <TabsContent value="en" className="space-y-3">
+            <div className="space-y-2">
+              <Label>Section Title</Label>
+              <Input value={section.title} onChange={(e) => onChange({ ...section, title: e.target.value })} />
+            </div>
+            <div className="space-y-2">
+              <Label>Section Subtitle</Label>
+              <Input value={section.subtitle} onChange={(e) => onChange({ ...section, subtitle: e.target.value })} />
+            </div>
+          </TabsContent>
+          <TabsContent value="so" className="space-y-3">
+            <div className="space-y-2">
+              <Label>Section Title (Somali)</Label>
+              <Input value={section.title_so} onChange={(e) => onChange({ ...section, title_so: e.target.value })} />
+            </div>
+            <div className="space-y-2">
+              <Label>Section Subtitle (Somali)</Label>
+              <Input value={section.subtitle_so} onChange={(e) => onChange({ ...section, subtitle_so: e.target.value })} />
+            </div>
+          </TabsContent>
+        </Tabs>
+
+        <div className="space-y-3 pt-2 border-t">
+          <Label className="text-base font-semibold">Items</Label>
+          {section.items.map((item, idx) => (
+            <div key={idx} className="p-3 border rounded-lg space-y-2 bg-muted/30">
+              <div className="flex items-center gap-2">
+                <select
+                  value={item.icon}
+                  onChange={(e) => updateItem(idx, { icon: e.target.value })}
+                  className="h-9 rounded-md border px-2 text-sm"
+                >
+                  {ICON_OPTIONS.map((i) => <option key={i} value={i}>{i}</option>)}
+                </select>
+                <span className="text-xs text-muted-foreground">Item #{idx + 1}</span>
+                <Button variant="ghost" size="icon" className="ml-auto" onClick={() => removeItem(idx)}>
+                  <Trash2 className="h-4 w-4 text-destructive" />
+                </Button>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                <Input placeholder="Title (EN)" value={item.title} onChange={(e) => updateItem(idx, { title: e.target.value })} />
+                <Input placeholder="Title (SO)" value={item.title_so} onChange={(e) => updateItem(idx, { title_so: e.target.value })} />
+                {withDesc && (
+                  <>
+                    <Textarea placeholder="Description (EN)" rows={2} value={item.desc || ""} onChange={(e) => updateItem(idx, { desc: e.target.value })} />
+                    <Textarea placeholder="Description (SO)" rows={2} value={item.desc_so || ""} onChange={(e) => updateItem(idx, { desc_so: e.target.value })} />
+                  </>
+                )}
+              </div>
+            </div>
+          ))}
+          <Button variant="outline" size="sm" onClick={addItem}>
+            <Plus className="h-4 w-4 mr-2" /> Add Item
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function AmbassadorsEligibilityEditor({
+  data,
+  onChange,
+}: {
+  data: AmbassadorsEligibility;
+  onChange: (e: AmbassadorsEligibility) => void;
+}) {
+  const updateItem = (idx: number, updates: Partial<{ text: string; text_so: string }>) => {
+    const items = [...data.items];
+    items[idx] = { ...items[idx], ...updates };
+    onChange({ ...data, items });
+  };
+  const addItem = () => onChange({ ...data, items: [...data.items, { text: "", text_so: "" }] });
+  const removeItem = (idx: number) => onChange({ ...data, items: data.items.filter((_, i) => i !== idx) });
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Eligibility</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <Tabs defaultValue="en">
+          <TabsList className="mb-4">
+            <TabsTrigger value="en">English</TabsTrigger>
+            <TabsTrigger value="so">Somali</TabsTrigger>
+          </TabsList>
+          <TabsContent value="en" className="space-y-3">
+            <Input placeholder="Title" value={data.title} onChange={(e) => onChange({ ...data, title: e.target.value })} />
+            <Input placeholder="Subtitle" value={data.subtitle} onChange={(e) => onChange({ ...data, subtitle: e.target.value })} />
+          </TabsContent>
+          <TabsContent value="so" className="space-y-3">
+            <Input placeholder="Title (Somali)" value={data.title_so} onChange={(e) => onChange({ ...data, title_so: e.target.value })} />
+            <Input placeholder="Subtitle (Somali)" value={data.subtitle_so} onChange={(e) => onChange({ ...data, subtitle_so: e.target.value })} />
+          </TabsContent>
+        </Tabs>
+        <div className="space-y-3 pt-2 border-t">
+          <Label className="text-base font-semibold">Requirements</Label>
+          {data.items.map((item, idx) => (
+            <div key={idx} className="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-2 items-center p-2 border rounded-lg">
+              <Input placeholder="Requirement (EN)" value={item.text} onChange={(e) => updateItem(idx, { text: e.target.value })} />
+              <Input placeholder="Requirement (SO)" value={item.text_so} onChange={(e) => updateItem(idx, { text_so: e.target.value })} />
+              <Button variant="ghost" size="icon" onClick={() => removeItem(idx)}>
+                <Trash2 className="h-4 w-4 text-destructive" />
+              </Button>
+            </div>
+          ))}
+          <Button variant="outline" size="sm" onClick={addItem}>
+            <Plus className="h-4 w-4 mr-2" /> Add Requirement
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function AmbassadorsPageEditor() {
+  const { data: settings, isLoading } = useSiteSettings();
+  const updateMutation = useUpdateSiteSetting();
+  const [pageSettings, setPageSettings] = useState<AmbassadorsPageSettings | null>(null);
+
+  useEffect(() => {
+    if (settings?.page_ambassadors) {
+      setPageSettings(settings.page_ambassadors.setting_value as AmbassadorsPageSettings);
+    }
+  }, [settings]);
+
+  if (isLoading || !pageSettings) {
+    return <div className="flex items-center justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>;
+  }
+
+  const handleSave = async () => {
+    await updateMutation.mutateAsync({ settingKey: "page_ambassadors", value: pageSettings });
+  };
+
+  const hero = pageSettings.hero;
+  const about = pageSettings.about;
+  const cta = pageSettings.cta;
+  const apply = pageSettings.apply;
+
+  return (
+    <div className="space-y-6">
+      {/* Hero */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Hero Section</CardTitle>
+          <CardDescription>Top banner content & CTAs</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Tabs defaultValue="en">
+            <TabsList className="mb-4">
+              <TabsTrigger value="en">English</TabsTrigger>
+              <TabsTrigger value="so">Somali</TabsTrigger>
+            </TabsList>
+            <TabsContent value="en" className="space-y-3">
+              <div className="space-y-2"><Label>Badge Text</Label><Input value={hero.badge} onChange={(e) => setPageSettings({ ...pageSettings, hero: { ...hero, badge: e.target.value } })} /></div>
+              <div className="space-y-2"><Label>Title</Label><Input value={hero.title} onChange={(e) => setPageSettings({ ...pageSettings, hero: { ...hero, title: e.target.value } })} /></div>
+              <div className="space-y-2"><Label>Subtitle</Label><Textarea rows={2} value={hero.subtitle} onChange={(e) => setPageSettings({ ...pageSettings, hero: { ...hero, subtitle: e.target.value } })} /></div>
+              <div className="space-y-2"><Label>Description</Label><Textarea rows={3} value={hero.description} onChange={(e) => setPageSettings({ ...pageSettings, hero: { ...hero, description: e.target.value } })} /></div>
+            </TabsContent>
+            <TabsContent value="so" className="space-y-3">
+              <div className="space-y-2"><Label>Badge (Somali)</Label><Input value={hero.badge_so} onChange={(e) => setPageSettings({ ...pageSettings, hero: { ...hero, badge_so: e.target.value } })} /></div>
+              <div className="space-y-2"><Label>Title (Somali)</Label><Input value={hero.title_so} onChange={(e) => setPageSettings({ ...pageSettings, hero: { ...hero, title_so: e.target.value } })} /></div>
+              <div className="space-y-2"><Label>Subtitle (Somali)</Label><Textarea rows={2} value={hero.subtitle_so} onChange={(e) => setPageSettings({ ...pageSettings, hero: { ...hero, subtitle_so: e.target.value } })} /></div>
+              <div className="space-y-2"><Label>Description (Somali)</Label><Textarea rows={3} value={hero.description_so} onChange={(e) => setPageSettings({ ...pageSettings, hero: { ...hero, description_so: e.target.value } })} /></div>
+            </TabsContent>
+          </Tabs>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t">
+            <div className="space-y-2">
+              <Label>Primary CTA Text (EN)</Label>
+              <Input value={hero.primary_cta_text} onChange={(e) => setPageSettings({ ...pageSettings, hero: { ...hero, primary_cta_text: e.target.value } })} />
+            </div>
+            <div className="space-y-2">
+              <Label>Primary CTA Text (SO)</Label>
+              <Input value={hero.primary_cta_text_so} onChange={(e) => setPageSettings({ ...pageSettings, hero: { ...hero, primary_cta_text_so: e.target.value } })} />
+            </div>
+            <div className="space-y-2 md:col-span-2">
+              <Label>Primary CTA Link</Label>
+              <Input value={hero.primary_cta_link} onChange={(e) => setPageSettings({ ...pageSettings, hero: { ...hero, primary_cta_link: e.target.value } })} />
+            </div>
+            <div className="space-y-2">
+              <Label>Secondary CTA Text (EN)</Label>
+              <Input value={hero.secondary_cta_text} onChange={(e) => setPageSettings({ ...pageSettings, hero: { ...hero, secondary_cta_text: e.target.value } })} />
+            </div>
+            <div className="space-y-2">
+              <Label>Secondary CTA Text (SO)</Label>
+              <Input value={hero.secondary_cta_text_so} onChange={(e) => setPageSettings({ ...pageSettings, hero: { ...hero, secondary_cta_text_so: e.target.value } })} />
+            </div>
+            <div className="space-y-2 md:col-span-2">
+              <Label>Secondary CTA Link</Label>
+              <Input value={hero.secondary_cta_link} onChange={(e) => setPageSettings({ ...pageSettings, hero: { ...hero, secondary_cta_link: e.target.value } })} />
+            </div>
+          </div>
+
+          <div className="pt-4 border-t space-y-4">
+            <Label className="text-base font-semibold block">Background Settings</Label>
+            <BackgroundImageUploader
+              imageUrl={hero.background_image || ""}
+              onChange={(url) => setPageSettings({ ...pageSettings, hero: { ...hero, background_image: url } })}
+            />
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Overlay Color</Label>
+                <div className="flex gap-2">
+                  <input type="color" value={hero.overlay_color || "#1a1a2e"} onChange={(e) => setPageSettings({ ...pageSettings, hero: { ...hero, overlay_color: e.target.value } })} className="h-10 w-14 rounded border cursor-pointer" />
+                  <Input value={hero.overlay_color || "#1a1a2e"} onChange={(e) => setPageSettings({ ...pageSettings, hero: { ...hero, overlay_color: e.target.value } })} />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Overlay Opacity ({Math.round((hero.overlay_opacity ?? 0.7) * 100)}%)</Label>
+                <input type="range" min="0" max="100" value={Math.round((hero.overlay_opacity ?? 0.7) * 100)} onChange={(e) => setPageSettings({ ...pageSettings, hero: { ...hero, overlay_opacity: parseInt(e.target.value) / 100 } })} className="w-full mt-2" />
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* About */}
+      <Card>
+        <CardHeader>
+          <CardTitle>About Section</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Tabs defaultValue="en">
+            <TabsList className="mb-4">
+              <TabsTrigger value="en">English</TabsTrigger>
+              <TabsTrigger value="so">Somali</TabsTrigger>
+            </TabsList>
+            <TabsContent value="en" className="space-y-3">
+              <Input placeholder="Title" value={about.title} onChange={(e) => setPageSettings({ ...pageSettings, about: { ...about, title: e.target.value } })} />
+              <Textarea rows={5} placeholder="Content" value={about.content} onChange={(e) => setPageSettings({ ...pageSettings, about: { ...about, content: e.target.value } })} />
+            </TabsContent>
+            <TabsContent value="so" className="space-y-3">
+              <Input placeholder="Title (Somali)" value={about.title_so} onChange={(e) => setPageSettings({ ...pageSettings, about: { ...about, title_so: e.target.value } })} />
+              <Textarea rows={5} placeholder="Content (Somali)" value={about.content_so} onChange={(e) => setPageSettings({ ...pageSettings, about: { ...about, content_so: e.target.value } })} />
+            </TabsContent>
+          </Tabs>
+        </CardContent>
+      </Card>
+
+      {/* Training */}
+      <AmbassadorsIconSectionEditor
+        label="Training & Capacity Building"
+        section={pageSettings.training}
+        onChange={(training) => setPageSettings({ ...pageSettings, training })}
+      />
+
+      {/* Tasks */}
+      <AmbassadorsIconSectionEditor
+        label="What Ambassadors Do"
+        section={pageSettings.tasks}
+        onChange={(tasks) => setPageSettings({ ...pageSettings, tasks })}
+        withDesc={false}
+      />
+
+      {/* Benefits */}
+      <AmbassadorsIconSectionEditor
+        label="Benefits"
+        section={pageSettings.benefits}
+        onChange={(benefits) => setPageSettings({ ...pageSettings, benefits })}
+      />
+
+      {/* Eligibility */}
+      <AmbassadorsEligibilityEditor
+        data={pageSettings.eligibility}
+        onChange={(eligibility) => setPageSettings({ ...pageSettings, eligibility })}
+      />
+
+      {/* Apply Steps */}
+      <AmbassadorsIconSectionEditor
+        label="How to Apply (Steps)"
+        section={{ title: apply.title, title_so: apply.title_so, subtitle: apply.subtitle, subtitle_so: apply.subtitle_so, items: apply.steps }}
+        onChange={(s) => setPageSettings({ ...pageSettings, apply: { title: s.title, title_so: s.title_so, subtitle: s.subtitle, subtitle_so: s.subtitle_so, steps: s.items } })}
+      />
+
+      {/* CTA */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Final CTA Section</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Tabs defaultValue="en">
+            <TabsList className="mb-4">
+              <TabsTrigger value="en">English</TabsTrigger>
+              <TabsTrigger value="so">Somali</TabsTrigger>
+            </TabsList>
+            <TabsContent value="en" className="space-y-3">
+              <Input placeholder="Title" value={cta.title} onChange={(e) => setPageSettings({ ...pageSettings, cta: { ...cta, title: e.target.value } })} />
+              <Textarea rows={2} placeholder="Subtitle" value={cta.subtitle} onChange={(e) => setPageSettings({ ...pageSettings, cta: { ...cta, subtitle: e.target.value } })} />
+              <Input placeholder="Button Text" value={cta.button_text} onChange={(e) => setPageSettings({ ...pageSettings, cta: { ...cta, button_text: e.target.value } })} />
+            </TabsContent>
+            <TabsContent value="so" className="space-y-3">
+              <Input placeholder="Title (Somali)" value={cta.title_so} onChange={(e) => setPageSettings({ ...pageSettings, cta: { ...cta, title_so: e.target.value } })} />
+              <Textarea rows={2} placeholder="Subtitle (Somali)" value={cta.subtitle_so} onChange={(e) => setPageSettings({ ...pageSettings, cta: { ...cta, subtitle_so: e.target.value } })} />
+              <Input placeholder="Button Text (Somali)" value={cta.button_text_so} onChange={(e) => setPageSettings({ ...pageSettings, cta: { ...cta, button_text_so: e.target.value } })} />
+            </TabsContent>
+          </Tabs>
+          <div className="space-y-2">
+            <Label>Button Link</Label>
+            <Input value={cta.button_link} onChange={(e) => setPageSettings({ ...pageSettings, cta: { ...cta, button_link: e.target.value } })} />
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="flex justify-end sticky bottom-4 bg-background/80 backdrop-blur p-2 rounded-lg">
+        <Button onClick={handleSave} disabled={updateMutation.isPending}>
+          {updateMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+          Save Ambassadors Page Settings
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 // Main System Pages Editor
 export function SystemPagesEditor() {
   const pages = [
@@ -897,6 +1261,7 @@ export function SystemPagesEditor() {
     { key: "report", label: "Report Page", icon: AlertTriangle, component: ReportPageEditor },
     { key: "track", label: "Track Page", icon: Search, component: TrackPageEditor },
     { key: "resources", label: "Resources Page", icon: BookOpen, component: ResourcesPageEditor },
+    { key: "ambassadors", label: "Ambassadors Page", icon: Users, component: AmbassadorsPageEditor },
   ];
 
   return (
