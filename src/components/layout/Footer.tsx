@@ -79,6 +79,8 @@ export function Footer() {
                 <img 
                   src={headerSettings.logo_url} 
                   alt={logoText} 
+                  width={180}
+                  height={40}
                   className="h-10 max-w-[180px] object-contain brightness-0 invert"
                 />
               ) : (
