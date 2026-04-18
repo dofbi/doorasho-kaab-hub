@@ -57,6 +57,7 @@ export default function AmbassadorsArchive() {
   const [sort, setSort] = useState<string>("newest");
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [selected, setSelected] = useState<Ambassador | null>(null);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
   const { data: ambassadors = [], isLoading } = useQuery({
     queryKey: ["ambassadors-public"],
