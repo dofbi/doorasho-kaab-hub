@@ -350,6 +350,12 @@
     "completed": "La dhammeeyay",
     "chaptersComplete": "{done}/{total} cutubyo la dhammeeyay",
     "signInToContinue": "Soo gal si aad u sii wado koorsada",
-    "courseProgress": "Horumarka Koorsada"
+    "courseProgress": "Horumarka Koorsada",
+    "completionTitle": "Farriinta Dhammaadka",
+    "completionCongrats": "Hambalyo! Waxaad dhammeysay koorsada DoorashoKaab.",
+    "completionReady": "Hadda waxaad diyaar u tahay inaad si masuuliyad leh uga qayb qaadato hannaanka doorashooyinka dalka.",
+    "backToCourses": "Ku noqo Koorsooyinka",
+    "close": "Xidh",
+    "courseCompleted": "Koorsada waa la dhammeeyay"
   }
 }

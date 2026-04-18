@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { 
@@ -19,6 +19,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger,
 } from "@/components/ui/accordion";
+import { CourseCompletionDialog } from "@/components/course/CourseCompletionDialog";
 
 interface Lesson {
   id: string;
@@ -146,7 +147,7 @@ export default function CourseDetail() {
   const [currentLessonIndex, setCurrentLessonIndex] = useState(0);
   const [showLessonList, setShowLessonList] = useState(false);
   const [activeView, setActiveView] = useState<"overview" | "lessons">("overview");
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -252,6 +253,24 @@ export default function CourseDetail() {
   });
 
   const completedChapterIds = new Set(progress?.map((p) => p.chapter_id) || []);
+
+  // Course completion detection
+  const [completionOpen, setCompletionOpen] = useState(false);
+  const totalChapters = allChapters?.length ?? 0;
+  const completedCount = completedChapterIds.size;
+  const isCourseComplete = totalChapters > 0 && completedCount >= totalChapters;
+  const completionStorageKey =
+    user?.id && course?.id ? `course-completed-${course.id}-${user.id}` : null;
+
+  useEffect(() => {
+    if (!isCourseComplete || !completionStorageKey) return;
+    if (typeof window === "undefined") return;
+    const alreadyShown = localStorage.getItem(completionStorageKey);
+    if (!alreadyShown) {
+      setCompletionOpen(true);
+      localStorage.setItem(completionStorageKey, new Date().toISOString());
+    }
+  }, [isCourseComplete, completionStorageKey]);
 
   const markChapterMutation = useMutation({
     mutationFn: async ({ chapterId, lessonId, completed }: { chapterId: string; lessonId: string; completed: boolean }) => {
@@ -422,6 +441,17 @@ export default function CourseDetail() {
                 </Badge>
                 <h1 className="text-xl lg:text-2xl font-bold truncate">{courseTitle}</h1>
               </div>
+              {isCourseComplete && (
+                <button
+                  type="button"
+                  onClick={() => setCompletionOpen(true)}
+                  className="hidden sm:inline-flex items-center gap-1.5 shrink-0 px-2.5 py-1 rounded-full bg-primary-foreground/15 hover:bg-primary-foreground/25 transition-colors text-xs font-medium"
+                  title={t("course.courseCompleted")}
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  {t("course.courseCompleted")}
+                </button>
+              )}
             </div>
             
             {hasLessons && (
@@ -977,6 +1007,7 @@ export default function CourseDetail() {
           </div>
         )}
       </section>
+      <CourseCompletionDialog open={completionOpen} onOpenChange={setCompletionOpen} />
     </Layout>
   );
 }
