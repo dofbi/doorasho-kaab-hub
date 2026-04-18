@@ -420,6 +420,7 @@ export default function PollingStations() {
                 <TableRow>
                   <TableHead>Name</TableHead>
                   <TableHead>Address</TableHead>
+                  <TableHead>Federal State</TableHead>
                   <TableHead>Region</TableHead>
                   <TableHead>City</TableHead>
                   <TableHead>Hours</TableHead>
@@ -441,6 +442,13 @@ export default function PollingStations() {
                     </TableCell>
                     <TableCell className="text-muted-foreground max-w-[200px] truncate">
                       {station.address}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline">
+                        {station.federal_state
+                          ? SOMALI_REGION_CONFIG[station.federal_state]?.label ?? station.federal_state
+                          : "—"}
+                      </Badge>
                     </TableCell>
                     <TableCell>
                       <Badge variant="secondary">{station.region || "—"}</Badge>
