@@ -6,27 +6,86 @@ interface HeroSectionProps {
   className?: string;
 }
 
+// Convert hex color to rgba with given alpha
+function hexToRgba(hex: string, alpha: number): string {
+  const cleaned = hex.replace("#", "");
+  const full = cleaned.length === 3
+    ? cleaned.split("").map((c) => c + c).join("")
+    : cleaned;
+  const r = parseInt(full.substring(0, 2), 16);
+  const g = parseInt(full.substring(2, 4), 16);
+  const b = parseInt(full.substring(4, 6), 16);
+  if ([r, g, b].some(Number.isNaN)) return `rgba(26,26,46,${alpha})`;
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
 export function HeroSection({ hero, children, className = "py-12 lg:py-16" }: HeroSectionProps) {
   const hasBackgroundImage = !!hero?.background_image;
+  const baseColor = hero?.overlay_color || "#1a1a2e";
+  const opacityMultiplier = hero?.overlay_opacity ?? 0.7;
+
+  // Directional overlay: lighter at top, darker at bottom for text legibility
+  const directionalOverlay = `linear-gradient(180deg, ${hexToRgba(baseColor, 0.4 * opacityMultiplier)} 0%, ${hexToRgba(baseColor, 0.7 * opacityMultiplier)} 50%, ${hexToRgba(baseColor, 0.95 * opacityMultiplier)} 100%)`;
+
+  // Soft vignette for focus
+  const vignette = `radial-gradient(ellipse at center, transparent 0%, transparent 50%, rgba(0,0,0,0.35) 100%)`;
 
   return (
     <section className={`relative overflow-hidden text-white ${!hasBackgroundImage ? 'gradient-hero' : ''} ${className}`}>
       {hasBackgroundImage ? (
         <>
+          {/* Background image */}
           <div
             className="absolute inset-0 bg-cover bg-center bg-no-repeat"
             style={{ backgroundImage: `url(${hero.background_image})` }}
           />
+          {/* Directional gradient overlay */}
           <div
             className="absolute inset-0"
-            style={{
-              backgroundColor: hero?.overlay_color || '#1a1a2e',
-              opacity: hero?.overlay_opacity ?? 0.7,
-            }}
+            style={{ background: directionalOverlay }}
+          />
+          {/* Vignette layer */}
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{ background: vignette }}
           />
         </>
       ) : (
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmZmZmYiIGZpbGwtb3BhY2l0eT0iMC4wNSI+PHBhdGggZD0iTTM2IDM0djItSDI0di0yaDEyek0zNiAyNHYySDI0di0yaDEyeiIvPjwvZz48L2c+PC9zdmc+')] opacity-40" />
+        <>
+          {/* Soft radial highlight (top-left) for depth */}
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background:
+                "radial-gradient(ellipse 80% 60% at 15% 0%, rgba(255,255,255,0.10), transparent 60%)",
+            }}
+          />
+          {/* Subtle grid texture */}
+          <div
+            className="absolute inset-0 pointer-events-none opacity-[0.06]"
+            style={{
+              backgroundImage:
+                "linear-gradient(rgba(255,255,255,0.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.6) 1px, transparent 1px)",
+              backgroundSize: "40px 40px",
+            }}
+          />
+          {/* Vignette for focus */}
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background:
+                "radial-gradient(ellipse at center, transparent 0%, transparent 55%, rgba(0,0,0,0.35) 100%)",
+            }}
+          />
+          {/* Bottom fade into page background */}
+          <div
+            className="absolute inset-x-0 bottom-0 h-24 pointer-events-none"
+            style={{
+              background:
+                "linear-gradient(180deg, transparent 0%, hsl(var(--background) / 0.4) 100%)",
+            }}
+          />
+        </>
       )}
       <div className="container-app relative z-10">
         {children}
