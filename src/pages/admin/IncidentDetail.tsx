@@ -1214,7 +1214,7 @@ export default function AdminIncidentDetail() {
               <div>
                 <p className="text-xs text-muted-foreground mb-2">Description</p>
                 <p className="text-sm text-foreground whitespace-pre-wrap">
-                  {incident.description}
+                  {toTitleCase(incident.description)}
                 </p>
               </div>
             </div>
