@@ -129,6 +129,7 @@ function getDateRangeFromPreset(preset: DateRangePreset): DateRange {
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
+  const { isViewer } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
   const [allIncidents, setAllIncidents] = useState<Incident[]>([]);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
