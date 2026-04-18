@@ -45,13 +45,19 @@ export function HeroSection({ hero, children, className = "py-12 lg:py-16" }: He
   const opacityMultiplier = hero?.overlay_opacity ?? 0.7;
 
   // Preload hero background so the browser discovers it early (improves LCP).
+  // If the inline script in index.html already injected a preload for the same URL
+  // (homepage fast-path), skip to avoid duplicate requests.
   useEffect(() => {
     if (!optimizedBg) return;
+    if (typeof window !== "undefined" && (window as any).__heroPreloadedUrl === optimizedBg) {
+      return;
+    }
     const link = document.createElement("link");
     link.rel = "preload";
     link.as = "image";
     link.href = optimizedBg;
-    link.fetchPriority = "high";
+    link.setAttribute("fetchpriority", "high");
+    (link as any).fetchPriority = "high";
     document.head.appendChild(link);
     return () => {
       document.head.removeChild(link);
