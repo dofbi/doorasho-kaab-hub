@@ -113,14 +113,14 @@ export default function Learn() {
       {/* Filters */}
       <section className="border-b border-border bg-card sticky top-16 z-40">
         <div className="container-app py-4">
-          <div className="flex items-center gap-2 overflow-x-auto pb-2">
+          <div className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-2">
             <Filter className="h-4 w-4 text-muted-foreground shrink-0" />
             {categories.map((category) => (
               <button
                 key={category.key}
                 onClick={() => setSelectedCategory(category.key)}
                 className={cn(
-                  "px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors",
+                  "shrink-0 px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors",
                   selectedCategory === category.key
                     ? "bg-primary text-primary-foreground"
                     : "bg-muted text-muted-foreground hover:bg-muted/80"
