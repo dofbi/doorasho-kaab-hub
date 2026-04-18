@@ -328,11 +328,11 @@ export default function VoterGuide() {
                       <SelectValue placeholder={t("voterGuide.finder.regions") || "Regions"} />
                     </SelectTrigger>
                     <SelectContent className="z-[1000]">
-                      <SelectItem value="__clear__">
+                      <SelectItem value="__clear__" className="focus:bg-secondary focus:text-secondary-foreground">
                         {t("voterGuide.finder.allRegions") || "All regions"}
                       </SelectItem>
                       {topRegions.map((r) => (
-                        <SelectItem key={r.name} value={r.name}>
+                        <SelectItem key={r.name} value={r.name} className="focus:bg-secondary focus:text-secondary-foreground">
                           {r.name} <span className="text-muted-foreground">({r.count})</span>
                         </SelectItem>
                       ))}
@@ -345,11 +345,11 @@ export default function VoterGuide() {
                       <SelectValue placeholder={t("voterGuide.finder.cities") || "Cities"} />
                     </SelectTrigger>
                     <SelectContent className="z-[1000]">
-                      <SelectItem value="__clear__">
+                      <SelectItem value="__clear__" className="focus:bg-secondary focus:text-secondary-foreground">
                         {t("voterGuide.finder.allCities") || "All cities"}
                       </SelectItem>
                       {topCities.map((c) => (
-                        <SelectItem key={c.name} value={c.name}>
+                        <SelectItem key={c.name} value={c.name} className="focus:bg-secondary focus:text-secondary-foreground">
                           {c.name} <span className="text-muted-foreground">({c.count})</span>
                         </SelectItem>
                       ))}
