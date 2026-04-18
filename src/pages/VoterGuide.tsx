@@ -88,6 +88,7 @@ export default function VoterGuide() {
   const [maxDistance, setMaxDistance] = useState<number>(0);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const [locationFilter, setLocationFilter] = useState<{ type: "region" | "city"; value: string } | null>(null);
   const suggestionsRef = useRef<HTMLDivElement>(null);
 
   // Get localized text helper
