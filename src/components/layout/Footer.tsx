@@ -215,12 +215,6 @@ export function Footer() {
               >
                 {t("footer.termsOfService")}
               </Link>
-              <Link
-                to="/policies/accessibility"
-                className="block text-sm text-primary-foreground/70 hover:text-primary-foreground dark:text-[#F7F7F7]/70 dark:hover:text-[#F7F7F7] transition-colors"
-              >
-                {t("footer.accessibility")}
-              </Link>
             </div>
           </div>
         </div>
