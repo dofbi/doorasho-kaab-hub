@@ -168,23 +168,13 @@ export function EventsCarouselEditor({ events, onChange }: Props) {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-2">
-                    <Label>Date</Label>
-                    <Input
-                      type="date"
-                      value={ev.date || ""}
-                      onChange={(e) => update(i, { date: e.target.value })}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Time</Label>
-                    <Input
-                      value={ev.time || ""}
-                      onChange={(e) => update(i, { time: e.target.value })}
-                      placeholder="3:00 PM"
-                    />
-                  </div>
+                <div className="space-y-2">
+                  <Label>Date</Label>
+                  <Input
+                    type="date"
+                    value={ev.date || ""}
+                    onChange={(e) => update(i, { date: e.target.value })}
+                  />
                 </div>
 
                 <div className="space-y-2">
