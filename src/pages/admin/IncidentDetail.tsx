@@ -1054,11 +1054,6 @@ export default function AdminIncidentDetail() {
     
     printWindow.document.write(htmlContent);
     printWindow.document.close();
-    
-    // Wait for images to load before printing
-    setTimeout(() => {
-      printWindow.print();
-    }, 500);
   };
 
   if (isLoading) {
