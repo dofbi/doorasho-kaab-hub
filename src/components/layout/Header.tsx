@@ -192,14 +192,14 @@ export function Header() {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 {userRole && (
-                  <DropdownMenuItem asChild>
-                    <Link to="/admin" className="flex items-center cursor-pointer">
+                  <DropdownMenuItem asChild className="focus:bg-secondary focus:text-secondary-foreground">
+                    <Link to="/admin" className="flex items-center cursor-pointer hover:bg-secondary hover:text-secondary-foreground">
                       <LayoutDashboard className="mr-2 h-4 w-4" />
                       {t("nav.dashboard")}
                     </Link>
                   </DropdownMenuItem>
                 )}
-                <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer">
+                <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer hover:bg-secondary hover:text-secondary-foreground focus:bg-secondary focus:text-secondary-foreground">
                   <LogOut className="mr-2 h-4 w-4" />
                   {t("nav.signOut")}
                 </DropdownMenuItem>
