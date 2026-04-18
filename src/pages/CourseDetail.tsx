@@ -527,18 +527,27 @@ export default function CourseDetail() {
                 <Accordion type="multiple" className="space-y-2">
                   {lessons.map((lesson, index) => {
                     const chapters = getChaptersForLesson(lesson.id);
+                    const lockInfo = isLessonLocked(lesson);
                     return (
                       <AccordionItem key={lesson.id} value={lesson.id} className="border rounded-lg px-4">
                         <AccordionTrigger className="hover:no-underline py-3">
                           <div className="flex items-center gap-3">
-                            <div className="h-7 w-7 rounded-full bg-primary/10 flex items-center justify-center text-xs font-medium text-primary shrink-0">
-                              {lesson.lesson_number}
+                            <div className={cn(
+                              "h-7 w-7 rounded-full flex items-center justify-center text-xs font-medium shrink-0",
+                              lockInfo.locked ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"
+                            )}>
+                              {lockInfo.locked ? <Lock className="h-3.5 w-3.5" /> : lesson.lesson_number}
                             </div>
                             <div className="text-left">
                               <p className="font-medium text-sm">{getLessonTitle(lesson)}</p>
                               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                 {lesson.duration && <span>{lesson.duration}</span>}
                                 {chapters.length > 0 && <span>• {chapters.length} {language === "so" ? "cutubyo" : "chapters"}</span>}
+                                {lockInfo.locked && lockInfo.availableAt && (
+                                  <span className="text-amber-600 dark:text-amber-400">
+                                    • {language === "so" ? "Furmaya" : "Unlocks"} {formatReleaseDate(lockInfo.availableAt)}
+                                  </span>
+                                )}
                               </div>
                             </div>
                           </div>
@@ -547,7 +556,7 @@ export default function CourseDetail() {
                           {getLessonDesc(lesson) && (
                             <p className="text-sm text-muted-foreground mb-3">{getLessonDesc(lesson)}</p>
                           )}
-                          {chapters.length > 0 && (
+                          {chapters.length > 0 && !lockInfo.locked && (
                             <div className="space-y-1">
                               {chapters.map((ch, chIdx) => (
                                 <div key={ch.id} className="flex items-center gap-2 text-sm py-1.5 px-3 rounded-md bg-muted/50">
@@ -560,9 +569,14 @@ export default function CourseDetail() {
                           <Button
                             size="sm"
                             className="mt-3"
+                            disabled={lockInfo.locked}
                             onClick={() => { setCurrentLessonIndex(index); setActiveView("lessons"); }}
                           >
-                            {language === "so" ? "Bilow Casharka" : "Start Lesson"}
+                            {lockInfo.locked ? (
+                              <><Lock className="h-3.5 w-3.5 mr-2" />{language === "so" ? "Xidhan" : "Locked"}</>
+                            ) : (
+                              language === "so" ? "Bilow Casharka" : "Start Lesson"
+                            )}
                           </Button>
                         </AccordionContent>
                       </AccordionItem>
@@ -603,39 +617,53 @@ export default function CourseDetail() {
                 </div>
                 
                 <div className="space-y-1">
-                  {lessons.map((lesson, index) => (
-                    <button
-                      key={lesson.id}
-                      onClick={() => { setCurrentLessonIndex(index); setShowLessonList(false); }}
-                      className={cn(
-                        "w-full text-left p-3 rounded-lg transition-colors flex items-start gap-3",
-                        index === currentLessonIndex ? "bg-primary text-primary-foreground" : "hover:bg-muted"
-                      )}
-                    >
-                      <div className={cn(
-                        "shrink-0 h-6 w-6 rounded-full flex items-center justify-center text-xs font-medium",
-                        index === currentLessonIndex ? "bg-primary-foreground text-primary"
-                          : index < currentLessonIndex ? "bg-success text-success-foreground"
-                          : "bg-muted-foreground/20 text-muted-foreground"
-                      )}>
-                        {index < currentLessonIndex ? <CheckCircle2 className="h-4 w-4" /> : lesson.lesson_number}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className={cn("font-medium text-sm truncate", index === currentLessonIndex ? "" : "text-foreground")}>
-                          {getLessonTitle(lesson)}
-                        </p>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          {lesson.duration && (
-                            <span className={cn("text-xs", index === currentLessonIndex ? "text-primary-foreground/70" : "text-muted-foreground")}>
-                              {lesson.duration}
-                            </span>
-                          )}
-                          {lesson.video_url && <Video className="h-3 w-3 opacity-60" />}
-                          {lesson.audio_url && <Headphones className="h-3 w-3 opacity-60" />}
+                  {lessons.map((lesson, index) => {
+                    const lockInfo = isLessonLocked(lesson);
+                    return (
+                      <button
+                        key={lesson.id}
+                        onClick={() => { if (!lockInfo.locked) { setCurrentLessonIndex(index); setShowLessonList(false); } }}
+                        disabled={lockInfo.locked}
+                        className={cn(
+                          "w-full text-left p-3 rounded-lg transition-colors flex items-start gap-3",
+                          lockInfo.locked ? "opacity-60 cursor-not-allowed"
+                            : index === currentLessonIndex ? "bg-primary text-primary-foreground"
+                            : "hover:bg-muted"
+                        )}
+                      >
+                        <div className={cn(
+                          "shrink-0 h-6 w-6 rounded-full flex items-center justify-center text-xs font-medium",
+                          lockInfo.locked ? "bg-muted text-muted-foreground"
+                            : index === currentLessonIndex ? "bg-primary-foreground text-primary"
+                            : index < currentLessonIndex ? "bg-success text-success-foreground"
+                            : "bg-muted-foreground/20 text-muted-foreground"
+                        )}>
+                          {lockInfo.locked ? <Lock className="h-3 w-3" />
+                            : index < currentLessonIndex ? <CheckCircle2 className="h-4 w-4" />
+                            : lesson.lesson_number}
                         </div>
-                      </div>
-                    </button>
-                  ))}
+                        <div className="min-w-0 flex-1">
+                          <p className={cn("font-medium text-sm truncate", index === currentLessonIndex && !lockInfo.locked ? "" : "text-foreground")}>
+                            {getLessonTitle(lesson)}
+                          </p>
+                          <div className="flex items-center gap-2 mt-0.5">
+                            {lesson.duration && (
+                              <span className={cn("text-xs", index === currentLessonIndex && !lockInfo.locked ? "text-primary-foreground/70" : "text-muted-foreground")}>
+                                {lesson.duration}
+                              </span>
+                            )}
+                            {lesson.video_url && <Video className="h-3 w-3 opacity-60" />}
+                            {lesson.audio_url && <Headphones className="h-3 w-3 opacity-60" />}
+                          </div>
+                          {lockInfo.locked && lockInfo.availableAt && (
+                            <p className="text-[10px] text-amber-600 dark:text-amber-400 mt-1">
+                              {language === "so" ? "Furmaya" : "Unlocks"} {formatReleaseDate(lockInfo.availableAt)}
+                            </p>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </aside>
