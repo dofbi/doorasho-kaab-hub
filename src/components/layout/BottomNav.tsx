@@ -60,13 +60,13 @@ export function BottomNav() {
 
   return (
     <nav
-      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}
       className={cn(
-        "fixed bottom-0 left-0 right-0 z-50 lg:hidden bg-card border-t border-border shadow-[0_-1px_8px_rgba(0,0,0,0.04)] transition-transform duration-300 ease-out",
-        hidden ? "translate-y-full" : "translate-y-0"
+        "fixed bottom-0 left-0 right-0 z-50 lg:hidden px-4 pt-2 pointer-events-none transition-transform duration-300 ease-out",
+        hidden ? "translate-y-[150%]" : "translate-y-0"
       )}
     >
-      <div className="flex items-stretch justify-around h-16 px-2 max-w-lg mx-auto">
+      <div className="pointer-events-auto mx-auto max-w-md bg-card rounded-full shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-border/40 px-3 py-2 flex items-center justify-around gap-1">
         {navLinks.map((link) => {
           const Icon = iconMap[link.href] || Home;
           const isActive = location.pathname === link.href;
@@ -77,18 +77,11 @@ export function BottomNav() {
               to={link.href}
               onClick={() => haptic("selection")}
               className={cn(
-                "relative flex flex-col items-center justify-center flex-1 gap-1 px-1 transition-colors duration-200 active:scale-95",
-                isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
+                "flex flex-col items-center justify-center flex-1 rounded-2xl px-2 py-1.5 transition-all duration-200 active:scale-95",
+                isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <div
-                className={cn(
-                  "flex items-center justify-center rounded-xl transition-all duration-200",
-                  isActive ? "bg-primary/10 px-4 py-1" : "px-2 py-1"
-                )}
-              >
-                <Icon className={cn("h-5 w-5", isActive && "stroke-[2.5]")} />
-              </div>
+              <Icon className={cn("h-5 w-5 mb-0.5", isActive && "stroke-[2.5]")} />
               <span
                 className={cn(
                   "text-[10px] leading-none truncate max-w-full",
