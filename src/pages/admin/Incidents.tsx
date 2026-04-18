@@ -828,7 +828,7 @@ export default function AdminIncidents() {
                             <div className="flex flex-wrap items-center gap-4 mt-2 text-sm text-muted-foreground">
                               <span className="flex items-center gap-1">
                                 <MapPin className="h-3.5 w-3.5" />
-                                {incident.location}
+                                {toTitleCase(incident.location)}
                               </span>
                               <span className="flex items-center gap-1">
                                 <Calendar className="h-3.5 w-3.5" />
@@ -892,7 +892,7 @@ export default function AdminIncidents() {
                       <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
                         <span className="flex items-center gap-1">
                           <MapPin className="h-3 w-3" />
-                          {incident.location}
+                          {toTitleCase(incident.location)}
                         </span>
                         <span className="flex items-center gap-1">
                           <Calendar className="h-3 w-3" />
