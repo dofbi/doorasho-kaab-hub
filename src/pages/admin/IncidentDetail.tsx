@@ -48,6 +48,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+import { useHeaderSettings } from "@/hooks/useSiteSettings";
 
 const toTitleCase = (str: string | null | undefined): string => {
   if (!str) return "";
