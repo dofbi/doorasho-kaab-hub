@@ -1,20 +1,17 @@
 
-## Plan: Header dropdown hover → secondary color
+## Plan: Tone down footer in dark mode
 
-### Context
-The public site header (`src/components/layout/Header.tsx`) uses dropdown menus for nav items with children (e.g. resource categories, language switcher). Items currently hover to the default `accent` token (from `DropdownMenuItem` / `NavigationMenuLink` defaults in shadcn).
-
-User wants those hover states to use the **secondary** theme color instead.
+### Issue
+Footer uses `bg-primary`. In dark mode, `--primary` is `175 60% 50%` (bright teal), making the whole footer glow. Should be a calm dark surface instead.
 
 ### Change
 
-**1. `src/components/layout/Header.tsx`**
-- For each dropdown item / link rendered inside the header's dropdown menus, add `hover:bg-secondary hover:text-secondary-foreground focus:bg-secondary focus:text-secondary-foreground` to override the default `accent` hover.
-- Apply to the language switcher dropdown items as well if rendered inside the header.
+**`src/components/layout/Footer.tsx`** (root `<footer>` element)
+- Change `bg-primary text-primary-foreground` → `bg-primary text-primary-foreground dark:bg-sidebar-background dark:text-sidebar-foreground`
+- This reuses the existing dark sidebar token (`215 30% 8%` — deep navy) which already pairs with the rest of the dark UI. Light mode is unchanged.
 
-**2. `src/components/layout/LanguageSwitcher.tsx`** (if it uses DropdownMenuItem)
-- Same hover override on its items so behavior is consistent in the header.
+Inner subtle elements that reference `primary-foreground/10`, `/20`, `/60`, `/70` continue to work because in dark mode `--sidebar-foreground` is also near-white (`210 20% 98%`), so the same opacity ramps render correctly on the new dark background.
 
-### Scope
-- Only the **header** dropdowns. Other dropdowns across the app (admin menus, table actions, etc.) stay on the default accent hover.
-- No changes to base shadcn primitives (`dropdown-menu.tsx`, `navigation-menu.tsx`).
+### Out of scope
+- Light mode footer (stays brand navy).
+- Token changes in `index.css`.
