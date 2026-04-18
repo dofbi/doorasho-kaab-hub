@@ -23,6 +23,7 @@ const schema = z.object({
   experience: z.string().trim().max(2000).optional().or(z.literal("")),
   social_media: z.string().trim().max(255).optional().or(z.literal("")),
   availability: z.string().trim().max(100).optional().or(z.literal("")),
+  photo_url: z.string().trim().max(500).optional().or(z.literal("")),
 });
 
 type FormState = {
