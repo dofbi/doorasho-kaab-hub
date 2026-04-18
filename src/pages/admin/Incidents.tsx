@@ -823,7 +823,7 @@ export default function AdminIncidents() {
                               )}
                             </div>
                             <h3 className="font-medium text-foreground truncate">
-                              {incident.title}
+                              {toTitleCase(incident.title)}
                             </h3>
                             <div className="flex flex-wrap items-center gap-4 mt-2 text-sm text-muted-foreground">
                               <span className="flex items-center gap-1">
@@ -887,7 +887,7 @@ export default function AdminIncidents() {
                         </span>
                       )}
                       <h3 className="font-medium text-foreground mb-2 line-clamp-2">
-                        {incident.title}
+                        {toTitleCase(incident.title)}
                       </h3>
                       <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
                         <span className="flex items-center gap-1">
