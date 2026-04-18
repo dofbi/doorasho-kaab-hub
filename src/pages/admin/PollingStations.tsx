@@ -64,12 +64,14 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { SOMALI_REGION_CONFIG } from "@/lib/incidentBadges";
 
 interface PollingStation {
   id: string;
   name: string;
   address: string;
   region: string | null;
+  federal_state: string | null;
   city: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -81,10 +83,12 @@ interface PollingStation {
 }
 
 const capacityOptions = ["Low", "Medium", "High"];
+const FEDERAL_STATE_NONE = "__none__";
 
 const defaultFormData = {
   name: "",
   address: "",
+  federal_state: "",
   region: "",
   city: "",
   hours: "6:00 AM - 8:00 PM",
@@ -126,6 +130,7 @@ export default function PollingStations() {
         name: data.name,
         address: data.address,
         region: data.region || null,
+        federal_state: data.federal_state || null,
         city: data.city || null,
         hours: data.hours || null,
         phone: data.phone || null,
@@ -248,6 +253,7 @@ export default function PollingStations() {
       name: station.name,
       address: station.address,
       region: station.region || "",
+      federal_state: station.federal_state || "",
       city: station.city || "",
       hours: station.hours || "6:00 AM - 8:00 PM",
       phone: station.phone || "",
@@ -414,6 +420,7 @@ export default function PollingStations() {
                 <TableRow>
                   <TableHead>Name</TableHead>
                   <TableHead>Address</TableHead>
+                  <TableHead>Federal State</TableHead>
                   <TableHead>Region</TableHead>
                   <TableHead>City</TableHead>
                   <TableHead>Hours</TableHead>
@@ -435,6 +442,13 @@ export default function PollingStations() {
                     </TableCell>
                     <TableCell className="text-muted-foreground max-w-[200px] truncate">
                       {station.address}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline">
+                        {station.federal_state
+                          ? SOMALI_REGION_CONFIG[station.federal_state]?.label ?? station.federal_state
+                          : "—"}
+                      </Badge>
                     </TableCell>
                     <TableCell>
                       <Badge variant="secondary">{station.region || "—"}</Badge>
@@ -555,6 +569,33 @@ export default function PollingStations() {
                   placeholder="123 Main Street, District 1"
                   required
                 />
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="federal_state">Federal State</Label>
+                <Select
+                  value={formData.federal_state || FEDERAL_STATE_NONE}
+                  onValueChange={(value) =>
+                    setFormData({ ...formData, federal_state: value === FEDERAL_STATE_NONE ? "" : value })
+                  }
+                >
+                  <SelectTrigger id="federal_state">
+                    <SelectValue placeholder="Select federal state" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-background z-50">
+                    <SelectItem value={FEDERAL_STATE_NONE}>Unspecified</SelectItem>
+                    {Object.entries(SOMALI_REGION_CONFIG).map(([key, config]) => (
+                      <SelectItem key={key} value={key}>
+                        {config.label}
+                      </SelectItem>
+                    ))}
+                    {formData.federal_state && !SOMALI_REGION_CONFIG[formData.federal_state] && (
+                      <SelectItem value={formData.federal_state} disabled>
+                        Legacy: {formData.federal_state}
+                      </SelectItem>
+                    )}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="grid grid-cols-2 gap-4">

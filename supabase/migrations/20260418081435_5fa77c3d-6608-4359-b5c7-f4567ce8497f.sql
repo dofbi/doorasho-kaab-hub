@@ -1,0 +1,1 @@
+ALTER TABLE public.polling_stations ADD COLUMN federal_state text;
