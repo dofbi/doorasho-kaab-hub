@@ -48,7 +48,7 @@ export function PullToRefresh({ children }: PullToRefreshProps) {
 
       if (distance >= THRESHOLD && !triggeredHaptic.current) {
         triggeredHaptic.current = true;
-        haptic.medium();
+        haptic.trigger("medium");
       }
     };
 
