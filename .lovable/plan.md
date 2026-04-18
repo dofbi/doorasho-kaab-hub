@@ -1,32 +1,27 @@
 
-## Plan: Extract shared incident badge color maps
+## Plan: Make Hero section text white in dark mode
 
-### Problem
-`statusConfig`, `priorityConfig`, and `somaliRegions` color maps are duplicated across 6 files. Updating one means updating all six.
+### Issue
+Hero sections (gradient, image, color variants) use `text-primary-foreground` which adapts to the theme. In dark mode, `--primary-foreground` may resolve to a dark color, making hero text hard to read against the dark/gradient hero background which stays visually "dark".
 
-### Approach
-Create a single source of truth at `src/lib/incidentBadges.ts` exporting:
-- `INCIDENT_STATUS_CONFIG` — `Record<IncidentStatus, { label, color }>`
-- `INCIDENT_STATUS_CONFIG_WITH_ICONS` — same + `icon` (for Dashboard/Track which use icons; built on top of the base)
-- `INCIDENT_PRIORITY_CONFIG` — `Record<string, { label, color }>`
-- `SOMALI_REGION_CONFIG` — `Record<string, { label, color }>`
-- `INCIDENT_TYPE_LABELS` — `Record<IncidentType, string>` (also duplicated)
+Hero backgrounds (gradient/image/color overlay) are intentionally dark in both themes, so the text on top should always be white regardless of theme.
 
-Icons can't live in a `.ts` constant alone (they're React components imported by file). Two options:
-- **Chosen**: Export the color/label maps without icons. The 2 files that need icons (Dashboard, Track) import the base map and locally attach their icons. This keeps the shared file framework-free and avoids forcing all consumers to pull in lucide-react icons they don't need.
+### Changes
 
-### Files
+**1. `src/components/shared/HeroSection.tsx`**
+- Replace `text-primary-foreground` with `text-white` on the `<section>` wrapper. This affects the public site hero used on Home, Learn, Resources, Voter Guide, Updates, Report, Track.
 
-**New**: `src/lib/incidentBadges.ts`
+**2. `src/components/admin/PagePreview.tsx`** (Page Builder hero variants)
+- `HeroSection` (image variant): change `text-primary-foreground` → `text-white`
+- `HeroSection` (color variant): change `text-primary-foreground` → `text-white`
+- `HeroSection` (gradient variant — default): change `text-primary-foreground` → `text-white`
+- `HeroSection` (clean variant): leave as-is — uses `bg-background` + `text-foreground`, which is correct (light text on dark bg in dark mode automatically).
+- `CTASection`: also uses dark background → change `text-primary-foreground` → `text-white`.
 
-**Edit (replace local consts, import from shared)**:
-- `src/pages/admin/Dashboard.tsx`
-- `src/pages/admin/Incidents.tsx`
-- `src/pages/admin/IncidentDetail.tsx`
-- `src/components/admin/IncidentMap.tsx`
-- `src/components/admin/dashboard/DashboardMapWidget.tsx`
-- `src/pages/Track.tsx`
+**3. `src/pages/DynamicPage.tsx`** (and any other page that renders hero sections inline)
+- Audit and apply the same swap if it has its own hero rendering with `text-primary-foreground` over a colored/image bg.
 
 ### Out of scope
-- The `statusSteps` for the Track stepper stays local (it's UI structure, not just colors).
-- Refactoring the chart components — they don't use these maps.
+- Changing the hero background colors themselves.
+- The "clean" hero style (already theme-aware by design).
+- Body content sections — they correctly use semantic tokens.
