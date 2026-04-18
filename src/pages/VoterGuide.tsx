@@ -14,7 +14,10 @@ import {
   Loader2,
   List,
   Map,
+  Settings as SettingsIcon,
 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -76,6 +79,7 @@ const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: numbe
 
 export default function VoterGuide() {
   const { language, t } = useLanguage();
+  const { isAdmin } = useAuth();
   const { data: pageSettings } = useVoterGuidePageSettings();
   const { data: additionalSections = [] } = useSystemPageSections(SYSTEM_PAGE_SLUGS["voter-guide"]);
   const [searchLocation, setSearchLocation] = useState("");
@@ -653,18 +657,28 @@ export default function VoterGuide() {
         <div className="grid gap-8 lg:grid-cols-2">
           {/* Checklist */}
           <div className="card-elevated p-6">
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center justify-between mb-4 gap-2">
               <h2 className="text-xl font-bold text-foreground">{t("voterGuide.electionDayChecklist")}</h2>
-              {sectionChecklist.length > 0 && (
-                <span className="text-sm text-muted-foreground">
-                  {checkedItems.size === sectionChecklist.length 
-                    ? t("voterGuide.checklistComplete")
-                    : t("voterGuide.checklistProgress")
-                        .replace("{checked}", String(checkedItems.size))
-                        .replace("{total}", String(sectionChecklist.length))
-                  }
-                </span>
-              )}
+              <div className="flex items-center gap-3">
+                {sectionChecklist.length > 0 && (
+                  <span className="text-sm text-muted-foreground">
+                    {checkedItems.size === sectionChecklist.length 
+                      ? t("voterGuide.checklistComplete")
+                      : t("voterGuide.checklistProgress")
+                          .replace("{checked}", String(checkedItems.size))
+                          .replace("{total}", String(sectionChecklist.length))
+                    }
+                  </span>
+                )}
+                {isAdmin && (
+                  <Button asChild size="sm" variant="outline">
+                    <Link to="/admin/site-settings?tab=pages&page=voter-guide&sub=checklist">
+                      <SettingsIcon className="h-4 w-4" />
+                      Manage
+                    </Link>
+                  </Button>
+                )}
+              </div>
             </div>
             {sectionChecklist.length > 0 && (
               <div className="mb-6">
@@ -717,7 +731,17 @@ export default function VoterGuide() {
 
           {/* Documents */}
           <div className="card-elevated p-6">
-            <h2 className="text-xl font-bold text-foreground mb-6">{t("voterGuide.downloadableDocuments")}</h2>
+            <div className="flex items-center justify-between mb-6 gap-2">
+              <h2 className="text-xl font-bold text-foreground">{t("voterGuide.downloadableDocuments")}</h2>
+              {isAdmin && (
+                <Button asChild size="sm" variant="outline">
+                  <Link to="/admin/site-settings?tab=pages&page=voter-guide&sub=documents">
+                    <SettingsIcon className="h-4 w-4" />
+                    Manage
+                  </Link>
+                </Button>
+              )}
+            </div>
             {sectionDocuments.length === 0 ? (
               <p className="text-muted-foreground">{t("voterGuide.noDocuments")}</p>
             ) : (
