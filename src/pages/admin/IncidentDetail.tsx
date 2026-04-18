@@ -48,6 +48,11 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+
+const toTitleCase = (str: string | null | undefined): string => {
+  if (!str) return "";
+  return str.replace(/\w\S*/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+};
 import { format } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIncidentFormResponses } from "@/hooks/useIncidentForm";
@@ -1174,20 +1179,20 @@ export default function AdminIncidentDetail() {
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground mb-1">Federal State/Region</p>
-                  <p className="text-sm font-medium text-foreground capitalize">
-                    {incident.region?.replace("_", " ") || "Not specified"}
+                  <p className="text-sm font-medium text-foreground">
+                    {incident.region ? toTitleCase(incident.region.replace(/_/g, " ")) : "Not specified"}
                   </p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground mb-1">Region</p>
                   <p className="text-sm font-medium text-foreground">
-                    {(incident as any).district || "Not specified"}
+                    {(incident as any).district ? toTitleCase((incident as any).district) : "Not specified"}
                   </p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground mb-1">City</p>
                   <p className="text-sm font-medium text-foreground">
-                    {incident.city || "Not specified"}
+                    {incident.city ? toTitleCase(incident.city) : "Not specified"}
                   </p>
                 </div>
                 <div className="flex items-start gap-2">
@@ -1214,7 +1219,7 @@ export default function AdminIncidentDetail() {
               <div>
                 <p className="text-xs text-muted-foreground mb-2">Description</p>
                 <p className="text-sm text-foreground whitespace-pre-wrap">
-                  {incident.description}
+                  {toTitleCase(incident.description)}
                 </p>
               </div>
             </div>
