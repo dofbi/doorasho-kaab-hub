@@ -1,10 +1,14 @@
 
-Apply the same fix to Resources and Updates filter bars: remove the leading `Filter` icon, ensure `flex-nowrap` + `shrink-0` so chips scroll horizontally instead of stacking.
+The user wants the Learn page filter bar to scroll **with the page** instead of staying pinned at the top. Currently the wrapper has `sticky top-16 z-40` (line ~111 of `src/pages/Learn.tsx`), which pins it under the header when scrolling.
 
-## Files to edit
+## Plan
 
-1. **`src/pages/Resources.tsx`** — locate the category filter bar, remove `<Filter />` icon and unused import, add `flex-nowrap` to wrapper and `shrink-0` to each chip button.
+Edit `src/pages/Learn.tsx` filter section wrapper:
 
-2. **`src/pages/Updates.tsx`** (lines 105-122) — same treatment: remove `<Filter />` icon from the chip row, drop `Filter` from `lucide-react` imports, add `flex-nowrap` to wrapper and `shrink-0` to each category button. Leave the Region select (with `Globe` icon) untouched since it's a separate control.
+- Remove `sticky top-16 z-40` from the `<section>` so the filter bar scrolls naturally with the page content.
+- Keep the border, background, and inner horizontal-scroll behavior intact.
 
-Result: Resources and Updates filter bars match Learn — single horizontal scrollable row of chips, no leading icon, no wrapping at narrow viewports.
+Optionally apply the same change to Resources and Updates pages if they also use sticky filter bars — but only Learn was requested, so leave those untouched unless asked.
+
+## File touched
+- `src/pages/Learn.tsx`
