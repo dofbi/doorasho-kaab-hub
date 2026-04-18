@@ -748,8 +748,13 @@ export default function AdminIncidents() {
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
               </div>
             ) : incidents.length === 0 ? (
-              <div className="text-center py-16">
+              <div className="text-center py-16 px-4">
                 <p className="text-muted-foreground">No incidents found</p>
+                {(isModerator || isViewer) && (
+                  <p className="text-sm text-muted-foreground mt-2">
+                    You only see incidents in the region of your assigned polling station. Ask an admin to update your polling station if this seems wrong.
+                  </p>
+                )}
               </div>
             ) : (
               <>
