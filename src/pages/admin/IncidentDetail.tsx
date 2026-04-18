@@ -1174,20 +1174,20 @@ export default function AdminIncidentDetail() {
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground mb-1">Federal State/Region</p>
-                  <p className="text-sm font-medium text-foreground capitalize">
-                    {incident.region?.replace("_", " ") || "Not specified"}
+                  <p className="text-sm font-medium text-foreground">
+                    {incident.region ? toTitleCase(incident.region.replace(/_/g, " ")) : "Not specified"}
                   </p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground mb-1">Region</p>
                   <p className="text-sm font-medium text-foreground">
-                    {(incident as any).district || "Not specified"}
+                    {(incident as any).district ? toTitleCase((incident as any).district) : "Not specified"}
                   </p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground mb-1">City</p>
                   <p className="text-sm font-medium text-foreground">
-                    {incident.city || "Not specified"}
+                    {incident.city ? toTitleCase(incident.city) : "Not specified"}
                   </p>
                 </div>
                 <div className="flex items-start gap-2">
