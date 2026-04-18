@@ -1403,6 +1403,51 @@ export type Database = {
       }
     }
     Views: {
+      ambassadors_public: {
+        Row: {
+          city: string | null
+          created_at: string | null
+          education: string | null
+          experience: string | null
+          full_name: string | null
+          id: string | null
+          motivation: string | null
+          occupation: string | null
+          photo_url: string | null
+          region: string | null
+          reviewed_at: string | null
+          status: string | null
+        }
+        Insert: {
+          city?: string | null
+          created_at?: string | null
+          education?: string | null
+          experience?: string | null
+          full_name?: string | null
+          id?: string | null
+          motivation?: string | null
+          occupation?: string | null
+          photo_url?: string | null
+          region?: string | null
+          reviewed_at?: string | null
+          status?: string | null
+        }
+        Update: {
+          city?: string | null
+          created_at?: string | null
+          education?: string | null
+          experience?: string | null
+          full_name?: string | null
+          id?: string | null
+          motivation?: string | null
+          occupation?: string | null
+          photo_url?: string | null
+          region?: string | null
+          reviewed_at?: string | null
+          status?: string | null
+        }
+        Relationships: []
+      }
       incidents_public: {
         Row: {
           city: string | null
