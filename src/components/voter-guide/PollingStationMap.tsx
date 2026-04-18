@@ -145,7 +145,7 @@ function MapController({
     }
   }, [selectedStation, map]);
 
-  // Focus on filtered stations when a region/city filter is applied
+  // Fit to stations: filtered set when filter active, all stations otherwise
   useEffect(() => {
     if (!focusKey) return;
     const valid = stations.filter((s) => s.latitude !== null && s.longitude !== null);
@@ -155,7 +155,8 @@ function MapController({
       return;
     }
     const bounds = L.latLngBounds(valid.map((s) => [s.latitude!, s.longitude!] as [number, number]));
-    map.flyToBounds(bounds, { padding: [40, 40], duration: 0.7, maxZoom: 14 });
+    const maxZoom = focusKey === "all" ? 11 : 14;
+    map.flyToBounds(bounds, { padding: [40, 40], duration: 0.7, maxZoom });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusKey, map]);
   
