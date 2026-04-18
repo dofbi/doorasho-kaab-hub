@@ -55,6 +55,7 @@ const initial: FormState = {
   experience: "",
   social_media: "",
   availability: "",
+  photo_url: "",
 };
 
 export function AmbassadorApplicationForm() {
