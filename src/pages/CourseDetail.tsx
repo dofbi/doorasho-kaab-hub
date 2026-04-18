@@ -260,6 +260,25 @@ export default function CourseDetail() {
   const getChapterContent = (chapter: Chapter) =>
     language === "so" && chapter.content_so ? chapter.content_so : chapter.content;
 
+  const isLessonLocked = (lesson: Lesson): { locked: boolean; availableAt: Date | null } => {
+    const now = new Date();
+    if (lesson.release_at) {
+      const at = new Date(lesson.release_at);
+      return { locked: at > now, availableAt: at };
+    }
+    if (lesson.drip_days_after != null && lesson.drip_days_after > 0 && course?.published_at) {
+      const at = new Date(course.published_at);
+      at.setDate(at.getDate() + lesson.drip_days_after);
+      return { locked: at > now, availableAt: at };
+    }
+    return { locked: false, availableAt: null };
+  };
+
+  const formatReleaseDate = (date: Date) =>
+    date.toLocaleDateString(language === "so" ? "so-SO" : "en-US", {
+      year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
+    });
+
   const goToNextLesson = () => {
     if (lessons && currentLessonIndex < lessons.length - 1) {
       setCurrentLessonIndex(currentLessonIndex + 1);
