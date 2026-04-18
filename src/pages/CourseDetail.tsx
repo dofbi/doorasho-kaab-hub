@@ -470,7 +470,7 @@ export default function CourseDetail() {
                 <ArrowLeft className="h-4 w-4" />
               </Link>
               <div className="min-w-0">
-                <Badge className="mb-1 bg-primary-foreground/20 text-primary-foreground border-0 text-xs dark:hover:bg-primary-foreground/20 dark:hover:text-primary-foreground">
+                <Badge className="mb-1 bg-primary-foreground/20 text-primary-foreground border-0 text-xs">
                   {course.category}
                 </Badge>
                 <h1 className="text-xl lg:text-2xl font-bold truncate">{courseTitle}</h1>
