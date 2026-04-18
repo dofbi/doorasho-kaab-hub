@@ -223,6 +223,14 @@ const App = () => {
               }
             />
             <Route
+              path="/admin/ambassador-applications"
+              element={
+                <ProtectedRoute allowedRoles={["admin"]}>
+                  <AdminAmbassadorApplications />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/admin/notifications"
               element={
                 <ProtectedRoute allowedRoles={["admin", "moderator", "viewer", "supervision"]}>
