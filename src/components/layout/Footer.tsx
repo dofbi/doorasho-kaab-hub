@@ -41,6 +41,16 @@ export function Footer() {
     ? (footerSettings?.copyright_text_so || t("footer.copyright"))
     : (footerSettings?.copyright_text || t("footer.copyright"));
 
+  // Section titles (editable in admin Site Settings → Footer)
+  const pickTitle = (en?: string, so?: string, fallback?: string) => {
+    if (language === "so") return so || en || fallback || "";
+    return en || fallback || "";
+  };
+  const titles = footerSettings?.section_titles;
+  const quickLinksTitle = pickTitle(titles?.quick_links?.en, titles?.quick_links?.so, t("footer.quickLinks"));
+  const resourcesTitle = pickTitle(titles?.resources?.en, titles?.resources?.so, t("footer.resources"));
+  const contactTitle = pickTitle(titles?.contact?.en, titles?.contact?.so, t("footer.contactUs"));
+
   // Get navigation links
   const quickLinks = footerSettings?.quick_links?.filter(link => link.visible)?.sort((a, b) => a.sort_order - b.sort_order) || defaultQuickLinks;
   const resourceLinks = footerSettings?.resource_links?.filter(link => link.visible)?.sort((a, b) => a.sort_order - b.sort_order) || defaultResourceLinks;
