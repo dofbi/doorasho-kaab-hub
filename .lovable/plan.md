@@ -1,15 +1,18 @@
 
-Quick fix: in `src/pages/CourseDetail.tsx`, the course hero likely uses default text colors that go dark in dark mode. I'll force white text within the hero block.
+The user is on mobile (390px viewport) and selected the Home item in the `BottomNav`. They want more bottom padding so the nav sits higher / has breathing room from the bottom edge of the screen (likely to clear the iOS home indicator / browser bottom UI).
 
-### Change
-- In `src/pages/CourseDetail.tsx`, locate the hero/header section (course title, description, meta chips above the lesson list) and add `text-white` (and `dark:text-white` where Tailwind classes like `text-foreground` / `text-muted-foreground` override it).
-- Specifically:
-  - Wrap container: ensure `text-white` on the hero root
-  - Title: `text-white`
-  - Description / meta text: replace `text-muted-foreground` with `text-white/80` inside the hero only
-  - Badges/chips inside hero: keep as-is (they have their own bg)
+Looking at `src/components/layout/BottomNav.tsx`, the `<nav>` already has `safe-area-pb` (custom class for iOS safe-area inset) and the inner row is `h-16 px-2`. On many Android Chrome / mobile browsers there's no safe-area inset, so the nav sits flush to the bottom edge.
 
-### Files
-- `src/pages/CourseDetail.tsx` — adjust hero text classes only (no other pages affected)
+### Plan: add bottom padding to the BottomNav
 
-No DB, i18n, or component changes needed.
+In `src/components/layout/BottomNav.tsx` (the `<nav>` element, ~line 47):
+- Add `pb-2` so there is always a small gap from the bottom edge.
+- Keep the existing `safe-area-pb` so iOS devices with a home indicator still get the larger inset (safe-area inset adds on top of `pb-2`).
+
+Also bump the `main` bottom spacing in `src/components/layout/Layout.tsx` from `pb-16` to `pb-20` so page content isn't hidden behind the now slightly taller nav.
+
+### Files to change
+- `src/components/layout/BottomNav.tsx` — add `pb-2` to the `<nav>` className
+- `src/components/layout/Layout.tsx` — change `pb-16` to `pb-20` on the `<main>` (mobile only; `lg:pb-0` stays)
+
+Desktop (`lg:` and up) is unaffected since BottomNav is hidden via `lg:hidden`.
