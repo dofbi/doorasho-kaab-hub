@@ -1188,13 +1188,22 @@ export default function AdminUsers() {
                     </TableRow>
                   );
                 })}
-                {!users?.length && (
-                  <TableRow>
-                    <TableCell colSpan={9} className="text-center text-muted-foreground py-8">
-                      No team members found
-                    </TableCell>
-                  </TableRow>
-                )}
+                {(() => {
+                  const filtered = (users ?? []).filter((u) => {
+                    if (federalStateFilter === "all") return true;
+                    const fs = u.profile?.polling_station?.federal_state ?? null;
+                    if (federalStateFilter === "__none__") return !fs;
+                    return fs === federalStateFilter;
+                  });
+                  if (filtered.length) return null;
+                  return (
+                    <TableRow>
+                      <TableCell colSpan={9} className="text-center text-muted-foreground py-8">
+                        {users?.length ? "No team members match this filter" : "No team members found"}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })()}
               </TableBody>
             </Table>
           )}
