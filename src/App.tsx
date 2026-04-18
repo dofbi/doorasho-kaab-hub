@@ -39,6 +39,7 @@ import AdminSiteSettings from "./pages/admin/SiteSettings";
 import AdminFormBuilder from "./pages/admin/IncidentFormBuilder";
 import AdminNotifications from "./pages/admin/Notifications";
 import AdminContactSubmissions from "./pages/admin/ContactSubmissions";
+import AdminAmbassadorApplications from "./pages/admin/AmbassadorApplications";
 
 import ForgotPassword from "./pages/admin/ForgotPassword";
 import ResetPassword from "./pages/admin/ResetPassword";
@@ -218,6 +219,14 @@ const App = () => {
               element={
                 <ProtectedRoute allowedRoles={["admin"]}>
                   <AdminContactSubmissions />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/ambassador-applications"
+              element={
+                <ProtectedRoute allowedRoles={["admin"]}>
+                  <AdminAmbassadorApplications />
                 </ProtectedRoute>
               }
             />
