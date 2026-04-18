@@ -13,7 +13,7 @@ export function Layout({ children }: LayoutProps) {
     <div className="min-h-screen flex flex-col">
       <Header />
       <PageTransition>
-        <main className="flex-1 pb-20 lg:pb-0">
+        <main className="flex-1 pb-24 lg:pb-0">
           {children}
         </main>
       </PageTransition>
