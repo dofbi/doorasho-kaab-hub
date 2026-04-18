@@ -137,8 +137,8 @@ export default function AmbassadorsArchive() {
         </div>
       </HeroSection>
 
-      <section className="py-12 lg:py-16">
-        <div className="container-app">
+      <section className="py-12 lg:py-16 rounded-none">
+        <div className="container-app bg-muted">
           {/* Filters */}
           <div className="flex flex-col md:flex-row gap-3 mb-10 p-4 rounded-2xl bg-card border border-border/60 shadow-elevation-1">
             <div className="relative flex-1">
