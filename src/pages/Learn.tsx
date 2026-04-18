@@ -110,7 +110,7 @@ export default function Learn() {
       </HeroSection>
 
       {/* Filters */}
-      <section className="border-b border-border bg-card sticky top-16 z-40">
+      <section className="border-b border-border bg-card">
         <div className="container-app py-4">
           <div className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-2">
             {categories.map((category) => (
