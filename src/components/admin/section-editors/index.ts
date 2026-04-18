@@ -22,3 +22,4 @@ export { EventsCarouselEditor } from "./EventsCarouselEditor";
 export { EventsGridEditor } from "./EventsGridEditor";
 export { ImageGalleryEditor } from "./ImageGalleryEditor";
 export { PollingStationFinderEditor } from "./PollingStationFinderEditor";
+export { AmbassadorsArchiveEditor } from "./AmbassadorsArchiveEditor";
