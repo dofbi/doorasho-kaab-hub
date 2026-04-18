@@ -60,7 +60,7 @@ export function LanguageSwitcher({ variant = "desktop" }: LanguageSwitcherProps)
             key={lang.code}
             onClick={() => setLanguage(lang.code)}
             className={cn(
-              "cursor-pointer focus:bg-secondary focus:text-secondary-foreground",
+              "cursor-pointer hover:bg-secondary hover:text-secondary-foreground focus:bg-secondary focus:text-secondary-foreground",
               language === lang.code && "bg-primary text-primary-foreground"
             )}
           >
