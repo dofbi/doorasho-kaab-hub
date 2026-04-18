@@ -72,6 +72,11 @@ import {
   SOMALI_REGION_CONFIG as somaliRegions,
 } from "@/lib/incidentBadges";
 
+const toTitleCase = (str: string | null | undefined): string => {
+  if (!str) return "";
+  return str.replace(/\w\S*/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+};
+
 const escapeCSVField = (field: string | null | undefined): string => {
   if (field === null || field === undefined) return "";
   const str = String(field);
@@ -823,7 +828,7 @@ export default function AdminIncidents() {
                             <div className="flex flex-wrap items-center gap-4 mt-2 text-sm text-muted-foreground">
                               <span className="flex items-center gap-1">
                                 <MapPin className="h-3.5 w-3.5" />
-                                {incident.location}
+                                {toTitleCase(incident.location)}
                               </span>
                               <span className="flex items-center gap-1">
                                 <Calendar className="h-3.5 w-3.5" />
@@ -887,7 +892,7 @@ export default function AdminIncidents() {
                       <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
                         <span className="flex items-center gap-1">
                           <MapPin className="h-3 w-3" />
-                          {incident.location}
+                          {toTitleCase(incident.location)}
                         </span>
                         <span className="flex items-center gap-1">
                           <Calendar className="h-3 w-3" />
