@@ -25,7 +25,7 @@ export function HeroSection({ hero, children, className = "py-12 lg:py-16" }: He
   const opacityMultiplier = hero?.overlay_opacity ?? 0.7;
 
   // Directional overlay: lighter at top, darker at bottom for text legibility
-  const directionalOverlay = `linear-gradient(180deg, ${hexToRgba(baseColor, 0.4 * opacityMultiplier)} 0%, ${hexToRgba(baseColor, 0.7 * opacityMultiplier)} 50%, ${hexToRgba(baseColor, 0.95 * opacityMultiplier)} 100%)`;
+  const directionalOverlay = `linear-gradient(180deg, ${hexToRgba(baseColor, 0.45 * opacityMultiplier)} 0%, ${hexToRgba(baseColor, 0.8 * opacityMultiplier)} 50%, ${hexToRgba(baseColor, 1.0 * opacityMultiplier)} 100%)`;
 
   // Soft vignette for focus
   const vignette = `radial-gradient(ellipse at center, transparent 0%, transparent 50%, rgba(0,0,0,0.35) 100%)`;
