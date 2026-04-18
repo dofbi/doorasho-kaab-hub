@@ -537,6 +537,7 @@ export default function VoterGuide() {
                   selectedStation={selectedStation}
                   onStationSelect={handleStationSelect}
                   userLocation={userLocation}
+                  focusKey={locationFilter ? `${locationFilter.type}:${locationFilter.value}` : null}
                 />
               </Suspense>
             </div>
