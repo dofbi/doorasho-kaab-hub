@@ -29,6 +29,18 @@ export interface SocialLinks {
   youtube: string;
 }
 
+export interface FooterSectionTitle {
+  en: string;
+  so: string;
+}
+
+export interface FooterSectionTitles {
+  contact: FooterSectionTitle;
+  social: FooterSectionTitle;
+  quick_links: FooterSectionTitle;
+  resources: FooterSectionTitle;
+}
+
 export interface FooterSettings {
   logo_url: string | null;
   description: string;
@@ -41,6 +53,7 @@ export interface FooterSettings {
   copyright_text_so: string;
   quick_links: NavLink[];
   resource_links: NavLink[];
+  section_titles?: FooterSectionTitles;
 }
 
 export interface BrandingSettings {
