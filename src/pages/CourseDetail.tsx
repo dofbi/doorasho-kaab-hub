@@ -494,7 +494,7 @@ export default function CourseDetail() {
                 <div className="hidden sm:flex bg-primary-foreground/10 rounded-lg p-0.5">
                   <button
                     className={cn("px-3 py-1.5 text-xs rounded-md transition-colors",
-                      activeView === "overview" ? "bg-primary-foreground/20 text-primary-foreground" : "text-primary-foreground/70 hover:text-primary-foreground"
+                      activeView === "overview" ? "bg-primary-foreground/20 text-primary-foreground" : "text-primary-foreground/70 hover:text-primary-foreground dark:text-primary-foreground dark:hover:text-primary-foreground/70"
                     )}
                     onClick={() => setActiveView("overview")}
                   >
@@ -502,7 +502,7 @@ export default function CourseDetail() {
                   </button>
                   <button
                     className={cn("px-3 py-1.5 text-xs rounded-md transition-colors",
-                      activeView === "lessons" ? "bg-primary-foreground/20 text-primary-foreground" : "text-primary-foreground/70 hover:text-primary-foreground"
+                      activeView === "lessons" ? "bg-primary-foreground/20 text-primary-foreground" : "text-primary-foreground/70 hover:text-primary-foreground dark:text-primary-foreground dark:hover:text-primary-foreground/70"
                     )}
                     onClick={() => setActiveView("lessons")}
                   >
