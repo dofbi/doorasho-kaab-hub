@@ -223,7 +223,6 @@ export default function AdminIncidentDetail() {
             setTeamMembers(await enrichMembers(rolesData));
           }
         }
-        }
 
         // Fetch notes
         const { data: notesData, error: notesError } = await supabase
@@ -1466,18 +1465,40 @@ export default function AdminIncidentDetail() {
                     <SelectItem value="unassigned">
                       <span className="text-muted-foreground">Unassigned</span>
                     </SelectItem>
-                    {teamMembers.map((member) => (
-                      <SelectItem key={member.user_id} value={member.user_id}>
-                        <div className="flex items-center gap-2">
-                          <span>
-                            {member.profile?.full_name || member.profile?.email || "Unknown"}
-                          </span>
-                          <span className="text-xs text-muted-foreground capitalize">
-                            ({member.role})
-                          </span>
-                        </div>
-                      </SelectItem>
-                    ))}
+                    {[...teamMembers]
+                      .sort((a, b) => {
+                        const incidentRegion = incident.region;
+                        const aMatch = incidentRegion && a.pollingStation?.federal_state === incidentRegion ? 1 : 0;
+                        const bMatch = incidentRegion && b.pollingStation?.federal_state === incidentRegion ? 1 : 0;
+                        return bMatch - aMatch;
+                      })
+                      .map((member) => {
+                        const stationLabel = member.pollingStation
+                          ? `${member.pollingStation.name}${
+                              member.pollingStation.federal_state
+                                ? ` · ${
+                                    SOMALI_REGION_CONFIG[member.pollingStation.federal_state]?.label ||
+                                    member.pollingStation.federal_state
+                                  }`
+                                : ""
+                            }`
+                          : "No station assigned";
+                        return (
+                          <SelectItem key={member.user_id} value={member.user_id}>
+                            <div className="flex flex-col items-start gap-0.5 py-0.5">
+                              <div className="flex items-center gap-2">
+                                <span>
+                                  {member.profile?.full_name || member.profile?.email || "Unknown"}
+                                </span>
+                                <span className="text-xs text-muted-foreground capitalize">
+                                  ({member.role})
+                                </span>
+                              </div>
+                              <span className="text-xs text-muted-foreground">{stationLabel}</span>
+                            </div>
+                          </SelectItem>
+                        );
+                      })}
                   </SelectContent>
                 </Select>
 
