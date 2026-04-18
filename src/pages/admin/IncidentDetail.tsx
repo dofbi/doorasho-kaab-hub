@@ -71,6 +71,7 @@ type IncidentStatus = Database["public"]["Enums"]["incident_status"];
 import {
   INCIDENT_STATUS_CONFIG as statusConfig,
   INCIDENT_TYPE_LABELS as incidentTypeLabels,
+  SOMALI_REGION_CONFIG,
 } from "@/lib/incidentBadges";
 
 interface EvidenceFile {
@@ -85,6 +86,11 @@ interface TeamMember {
   profile: {
     email: string;
     full_name: string | null;
+    polling_station_id?: string | null;
+  } | null;
+  pollingStation?: {
+    name: string;
+    federal_state: string | null;
   } | null;
 }
 
@@ -159,6 +165,43 @@ export default function AdminIncidentDetail() {
         setCoordLatitude(incidentData.latitude?.toString() || "");
         setCoordLongitude(incidentData.longitude?.toString() || "");
 
+        // Helper: enrich team members with polling station info
+        const enrichMembers = async (
+          rolesData: Array<{ user_id: string; role: string }>,
+        ): Promise<TeamMember[]> => {
+          const userIds = rolesData.map((r) => r.user_id);
+          if (userIds.length === 0) return [];
+          const { data: profilesData } = await supabase
+            .from("profiles")
+            .select("id, email, full_name, polling_station_id")
+            .in("id", userIds);
+
+          const stationIds = (profilesData || [])
+            .map((p) => p.polling_station_id)
+            .filter((sid): sid is string => !!sid);
+          let stationsById = new Map<string, { name: string; federal_state: string | null }>();
+          if (stationIds.length > 0) {
+            const { data: stationsData } = await supabase
+              .from("polling_stations")
+              .select("id, name, federal_state")
+              .in("id", stationIds);
+            stationsById = new Map(
+              (stationsData || []).map((s) => [s.id, { name: s.name, federal_state: s.federal_state }]),
+            );
+          }
+
+          return rolesData.map((role) => {
+            const profile = profilesData?.find((p) => p.id === role.user_id) || null;
+            const stationId = profile?.polling_station_id;
+            return {
+              user_id: role.user_id,
+              role: role.role,
+              profile,
+              pollingStation: stationId ? stationsById.get(stationId) || null : null,
+            };
+          });
+        };
+
         // Fetch team members based on user role
         if (isAdmin) {
           // Admins can assign to anyone (all roles)
@@ -167,18 +210,7 @@ export default function AdminIncidentDetail() {
             .select("user_id, role");
 
           if (!rolesError && rolesData) {
-            const userIds = rolesData.map((r) => r.user_id);
-            const { data: profilesData } = await supabase
-              .from("profiles")
-              .select("id, email, full_name")
-              .in("id", userIds);
-
-            const members: TeamMember[] = rolesData.map((role) => ({
-              user_id: role.user_id,
-              role: role.role,
-              profile: profilesData?.find((p) => p.id === role.user_id) || null,
-            }));
-            setTeamMembers(members);
+            setTeamMembers(await enrichMembers(rolesData));
           }
         } else if (isModerator && user) {
           // Moderators can only assign to viewers they created
@@ -189,22 +221,7 @@ export default function AdminIncidentDetail() {
             .eq("created_by", user.id);
 
           if (!rolesError && rolesData) {
-            const userIds = rolesData.map((r) => r.user_id);
-            if (userIds.length > 0) {
-              const { data: profilesData } = await supabase
-                .from("profiles")
-                .select("id, email, full_name")
-                .in("id", userIds);
-
-              const members: TeamMember[] = rolesData.map((role) => ({
-                user_id: role.user_id,
-                role: role.role,
-                profile: profilesData?.find((p) => p.id === role.user_id) || null,
-              }));
-              setTeamMembers(members);
-            } else {
-              setTeamMembers([]);
-            }
+            setTeamMembers(await enrichMembers(rolesData));
           }
         }
 
@@ -1449,18 +1466,40 @@ export default function AdminIncidentDetail() {
                     <SelectItem value="unassigned">
                       <span className="text-muted-foreground">Unassigned</span>
                     </SelectItem>
-                    {teamMembers.map((member) => (
-                      <SelectItem key={member.user_id} value={member.user_id}>
-                        <div className="flex items-center gap-2">
-                          <span>
-                            {member.profile?.full_name || member.profile?.email || "Unknown"}
-                          </span>
-                          <span className="text-xs text-muted-foreground capitalize">
-                            ({member.role})
-                          </span>
-                        </div>
-                      </SelectItem>
-                    ))}
+                    {[...teamMembers]
+                      .sort((a, b) => {
+                        const incidentRegion = incident.region;
+                        const aMatch = incidentRegion && a.pollingStation?.federal_state === incidentRegion ? 1 : 0;
+                        const bMatch = incidentRegion && b.pollingStation?.federal_state === incidentRegion ? 1 : 0;
+                        return bMatch - aMatch;
+                      })
+                      .map((member) => {
+                        const stationLabel = member.pollingStation
+                          ? `${member.pollingStation.name}${
+                              member.pollingStation.federal_state
+                                ? ` · ${
+                                    SOMALI_REGION_CONFIG[member.pollingStation.federal_state]?.label ||
+                                    member.pollingStation.federal_state
+                                  }`
+                                : ""
+                            }`
+                          : "No station assigned";
+                        return (
+                          <SelectItem key={member.user_id} value={member.user_id}>
+                            <div className="flex flex-col items-start gap-0.5 py-0.5">
+                              <div className="flex items-center gap-2">
+                                <span>
+                                  {member.profile?.full_name || member.profile?.email || "Unknown"}
+                                </span>
+                                <span className="text-xs text-muted-foreground capitalize">
+                                  ({member.role})
+                                </span>
+                              </div>
+                              <span className="text-xs text-muted-foreground">{stationLabel}</span>
+                            </div>
+                          </SelectItem>
+                        );
+                      })}
                   </SelectContent>
                 </Select>
 
