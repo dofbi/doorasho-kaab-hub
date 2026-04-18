@@ -19,6 +19,7 @@ import { subDays, startOfDay, endOfDay, isWithinInterval } from "date-fns";
 import { formatDistanceToNow } from "date-fns";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -128,6 +129,7 @@ function getDateRangeFromPreset(preset: DateRangePreset): DateRange {
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
+  const { isViewer } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
   const [allIncidents, setAllIncidents] = useState<Incident[]>([]);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
@@ -314,6 +316,17 @@ export default function AdminDashboard() {
               <p className="text-muted-foreground mt-1">
                 Overview of incident reports and case management
               </p>
+              {isViewer && !isLoading && (
+                <Link to="/admin/incidents" className="inline-block mt-2">
+                  <Badge
+                    variant="secondary"
+                    className="gap-1.5 bg-primary/10 text-primary hover:bg-primary/20 border-primary/20 cursor-pointer"
+                  >
+                    <FileText className="h-3 w-3" />
+                    {allIncidents.length} {allIncidents.length === 1 ? "case" : "cases"} assigned to you
+                  </Badge>
+                </Link>
+              )}
             </div>
             <DashboardDateFilter
               selectedPreset={datePreset}
