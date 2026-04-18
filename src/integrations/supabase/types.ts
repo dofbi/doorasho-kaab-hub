@@ -745,6 +745,33 @@ export type Database = {
         }
         Relationships: []
       }
+      lesson_chapter_progress: {
+        Row: {
+          chapter_id: string
+          completed_at: string
+          course_id: string
+          id: string
+          lesson_id: string
+          user_id: string
+        }
+        Insert: {
+          chapter_id: string
+          completed_at?: string
+          course_id: string
+          id?: string
+          lesson_id: string
+          user_id: string
+        }
+        Update: {
+          chapter_id?: string
+          completed_at?: string
+          course_id?: string
+          id?: string
+          lesson_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       lesson_chapters: {
         Row: {
           content: string | null
