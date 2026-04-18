@@ -748,6 +748,7 @@ export default function CourseDetail() {
               {currentLesson && (() => {
                 const lockInfo = isLessonLocked(currentLesson);
                 if (lockInfo.locked) {
+                  const blockingTitle = lockInfo.blockingLesson ? getLessonTitle(lockInfo.blockingLesson) : "";
                   return (
                     <div className="bg-card rounded-lg border border-border p-12 text-center">
                       <div className="h-16 w-16 mx-auto mb-4 rounded-full bg-muted flex items-center justify-center">
@@ -757,10 +758,22 @@ export default function CourseDetail() {
                         {language === "so" ? "Casharkan Weli Ma Furmin" : "This Lesson Is Locked"}
                       </h3>
                       <p className="text-muted-foreground mb-4">
-                        {language === "so" ? "Casharkan wuxuu furmayaa" : "This lesson will unlock on"}{" "}
-                        <span className="font-medium text-foreground">
-                          {lockInfo.availableAt ? formatReleaseDate(lockInfo.availableAt) : ""}
-                        </span>
+                        {lockInfo.reason === "date" && lockInfo.availableAt && (
+                          <>
+                            {language === "so" ? "Casharkan wuxuu furmayaa" : "This lesson will unlock on"}{" "}
+                            <span className="font-medium text-foreground">{formatReleaseDate(lockInfo.availableAt)}</span>
+                          </>
+                        )}
+                        {lockInfo.reason === "prerequisite" && (
+                          <>
+                            {language === "so" ? "Dhamaystir " : "Complete "}
+                            <span className="font-medium text-foreground">"{blockingTitle}"</span>
+                            {language === "so" ? " si aad u furto casharkan." : " to unlock this lesson."}
+                          </>
+                        )}
+                        {lockInfo.reason === "auth" && (
+                          language === "so" ? "Fadlan soo gal si aad u sii wado koorsada." : "Please sign in to continue the course."
+                        )}
                       </p>
                       <Button variant="outline" onClick={() => setActiveView("overview")}>
                         <ArrowLeft className="h-4 w-4 mr-2" />
