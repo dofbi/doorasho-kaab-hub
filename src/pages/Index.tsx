@@ -164,7 +164,7 @@ export default function Index() {
       {/* CTA Section */}
       <section className="container-app py-12 lg:py-16">
         <div className="rounded-2xl gradient-primary p-8 lg:p-12 text-primary-foreground text-center">
-          <h2 className="text-2xl lg:text-3xl font-bold mb-4">
+          <h2 className="text-2xl lg:text-3xl font-bold mb-4 text-slate-100">
             {getText(hero?.title, hero?.title_so)} {getText(hero?.title_line2, hero?.title_line2_so)} {getText(hero?.title_line3, hero?.title_line3_so)}
           </h2>
           <p className="text-white/80 mb-8 max-w-2xl mx-auto">
