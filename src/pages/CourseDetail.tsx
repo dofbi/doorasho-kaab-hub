@@ -146,6 +146,9 @@ export default function CourseDetail() {
   const [showLessonList, setShowLessonList] = useState(false);
   const [activeView, setActiveView] = useState<"overview" | "lessons">("overview");
   const { language } = useLanguage();
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const { data: course, isLoading: courseLoading, error: courseError } = useQuery({
     queryKey: ["public-course", slug],
