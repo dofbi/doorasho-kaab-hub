@@ -120,7 +120,7 @@ export default function AdminIncidents() {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const { toast } = useToast();
-  const { user, userRole, isAdmin, isViewer, isSupervision } = useAuth();
+  const { user, userRole, isAdmin, isModerator, isViewer, isSupervision } = useAuth();
   const canDelete = isAdmin; // Only admins can delete incidents
 
   useEffect(() => {
@@ -748,8 +748,13 @@ export default function AdminIncidents() {
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
               </div>
             ) : incidents.length === 0 ? (
-              <div className="text-center py-16">
+              <div className="text-center py-16 px-4">
                 <p className="text-muted-foreground">No incidents found</p>
+                {(isModerator || isViewer) && (
+                  <p className="text-sm text-muted-foreground mt-2">
+                    You only see incidents in the region of your assigned polling station. Ask an admin to update your polling station if this seems wrong.
+                  </p>
+                )}
               </div>
             ) : (
               <>

@@ -1526,6 +1526,7 @@ export type Database = {
       cleanup_old_rate_limits: { Args: never; Returns: undefined }
       generate_tracking_code: { Args: never; Returns: string }
       get_incident_for_user: { Args: { incident_id: string }; Returns: Json }
+      get_user_region: { Args: { _user_id: string }; Returns: string }
       get_user_role: {
         Args: { _user_id: string }
         Returns: Database["public"]["Enums"]["app_role"]
