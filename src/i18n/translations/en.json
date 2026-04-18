@@ -342,5 +342,14 @@
   "notifications": {
     "comingSoon": "Notifications coming soon!",
     "title": "Notifications"
+  },
+  "course": {
+    "lessonLockedPrereq": "Complete the previous lesson to unlock this one",
+    "completePrevious": "Complete \"{title}\" to unlock",
+    "markComplete": "Mark as complete",
+    "completed": "Completed",
+    "chaptersComplete": "{done}/{total} chapters complete",
+    "signInToContinue": "Sign in to continue the course",
+    "courseProgress": "Course Progress"
   }
 }

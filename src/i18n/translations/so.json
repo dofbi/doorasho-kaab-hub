@@ -342,5 +342,14 @@
   "notifications": {
     "comingSoon": "Ogeysiisyadu way imanayaan dhawaan!",
     "title": "Ogeysiisyo"
+  },
+  "course": {
+    "lessonLockedPrereq": "Dhamaystir casharkii hore si aad tan u furto",
+    "completePrevious": "Dhamaystir \"{title}\" si aad u furto",
+    "markComplete": "Calaamadi sida la dhammeeyay",
+    "completed": "La dhammeeyay",
+    "chaptersComplete": "{done}/{total} cutubyo la dhammeeyay",
+    "signInToContinue": "Soo gal si aad u sii wado koorsada",
+    "courseProgress": "Horumarka Koorsada"
   }
 }
