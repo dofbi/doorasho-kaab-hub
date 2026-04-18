@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
-import { Search, MapPin, Calendar, Award, User, X, Mail, Briefcase, GraduationCap } from "lucide-react";
+import { Search, MapPin, Calendar, Award, User, X, Mail, Briefcase, GraduationCap, Maximize2 } from "lucide-react";
+import { ImageLightbox } from "@/components/shared/ImageLightbox";
 import { Layout } from "@/components/layout/Layout";
 import { HeroSection } from "@/components/shared/HeroSection";
 import { Card, CardContent } from "@/components/ui/card";
