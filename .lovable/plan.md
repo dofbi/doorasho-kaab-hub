@@ -1,11 +1,14 @@
 
-The Region and City `Select` dropdowns on `/voter-guide` use the default Radix select item hover/focus style, which is `focus:bg-accent focus:text-accent-foreground` (defined in `src/components/ui/select.tsx`). The user wants the hover color to use the **secondary** color instead.
+The notification dropdown is `NotificationBell` (used in admin header). Items use the default `DropdownMenuItem` focus style: `focus:bg-accent focus:text-accent-foreground`. User wants hover/focus to use the **secondary** color.
 
-### Scope decision
-Changing `select.tsx` globally would affect every Select in the app (admin, forms, etc.). Safer to scope the change to just the two dropdowns on the Voter Guide page by passing a `className` to each `<SelectItem>` that overrides the focus background to `secondary`.
+### Scope
+Only target the NotificationBell dropdown — not all DropdownMenuItems globally (would affect every admin menu).
 
 ### Fix
-In `src/pages/VoterGuide.tsx`, add `className="focus:bg-secondary focus:text-secondary-foreground"` to every `<SelectItem>` inside the Region and City `<Select>` dropdowns (including the "All Regions" / "All Cities" items and the dynamically mapped ones).
+In `src/components/admin/NotificationBell.tsx`:
+1. Add `focus:bg-secondary focus:text-secondary-foreground` to the notification list `DropdownMenuItem` (merge into existing `cn()` className).
+2. Also add the same classes to the bottom "View all notifications" `DropdownMenuItem`.
+3. Replace the unread highlight `bg-primary/5` with `bg-secondary/20` so unread state matches the secondary palette (optional but consistent — will include).
 
 ### Files to change
-- `src/pages/VoterGuide.tsx` — add focus className to Region and City `<SelectItem>` elements
+- `src/components/admin/NotificationBell.tsx` — add secondary focus classes to both `DropdownMenuItem` instances
