@@ -1085,7 +1085,14 @@ export default function AdminUsers() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {users?.map((user) => {
+                {(users ?? [])
+                  .filter((u) => {
+                    if (federalStateFilter === "all") return true;
+                    const fs = u.profile?.polling_station?.federal_state ?? null;
+                    if (federalStateFilter === "__none__") return !fs;
+                    return fs === federalStateFilter;
+                  })
+                  .map((user) => {
                   const isCurrentUser = user.user_id === session?.user?.id;
                   const isActive = user.profile?.is_active !== false;
                   const canManageUser = isAdmin || (isModerator && user.created_by === session?.user?.id);
