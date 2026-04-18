@@ -154,7 +154,7 @@ const handler = async (req: Request): Promise<Response> => {
     try {
       const emailResponse = await resend.emails.send({
         from: "Doorasho Kaab <support@support.doorashokaab.org>",
-        to: adminEmails,
+        to: recipientEmails,
         subject: `New Incident Report: ${escapeHtml(trackingCode)}`,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
@@ -218,7 +218,7 @@ const handler = async (req: Request): Promise<Response> => {
         `,
       });
 
-      console.log("Admin notification emails sent:", emailResponse);
+      console.log("Recipient notification emails sent:", emailResponse);
       emailSent = true;
     } catch (err) {
       console.error("Email sending failed, will create in-app notifications:", err);
@@ -228,7 +228,7 @@ const handler = async (req: Request): Promise<Response> => {
     // Create in-app notifications for all admins (always, as fallback or supplement)
     const notificationMessage = `${typeLabel} reported at ${location}${city ? `, ${city}` : ''}${priority ? ` (${priorityLabels[priority]?.label || priority} priority)` : ''}`;
     
-    const notificationsToInsert = adminUserIds.map(userId => ({
+    const notificationsToInsert = recipientUserIds.map(userId => ({
       user_id: userId,
       incident_id: incidentId,
       title: `New Incident: ${trackingCode}`,
@@ -251,14 +251,14 @@ const handler = async (req: Request): Promise<Response> => {
     if (emailSent) {
       return createSuccessResponse({ 
         success: true, 
-        message: `Email sent to ${adminEmails.length} admin(s), in-app notifications created` 
+        message: `Email sent to ${recipientEmails.length} recipient(s), in-app notifications created` 
       }, req);
     } else {
       // Email failed but in-app notifications were created
       console.log("Email failed but in-app fallback succeeded");
       return createSuccessResponse({ 
         success: true, 
-        message: `Email delivery failed, in-app notifications created for ${adminUserIds.length} admin(s)`,
+        message: `Email delivery failed, in-app notifications created for ${recipientUserIds.length} recipient(s)`,
         emailError: emailError instanceof Error ? emailError.message : "Unknown email error"
       }, req);
     }
