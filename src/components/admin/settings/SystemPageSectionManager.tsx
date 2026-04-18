@@ -30,6 +30,7 @@ import {
   CalendarDays,
   CalendarRange,
   Images,
+  MapPin,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -87,6 +88,7 @@ import {
   EventsCarouselEditor,
   EventsGridEditor,
   ImageGalleryEditor,
+  PollingStationFinderEditor,
 } from "@/components/admin/section-editors";
 
 const SECTION_TYPES = [
@@ -112,6 +114,7 @@ const SECTION_TYPES = [
   { value: "events_carousel", label: "Events Carousel", icon: CalendarDays },
   { value: "events_grid", label: "Events Grid", icon: CalendarRange },
   { value: "image_gallery", label: "Image Gallery", icon: Images },
+  { value: "polling_station_finder", label: "Polling Station Finder", icon: MapPin },
 ];
 
 interface SystemPageSectionManagerProps {
@@ -447,6 +450,25 @@ export function SystemPageSectionManager({ pageKey }: SystemPageSectionManagerPr
             onColumnsChange={(columns) => update("columns", columns)}
             layout={(settings.layout as "grid" | "masonry") || "grid"}
             onLayoutChange={(v) => update("layout", v)}
+          />
+        );
+      case "polling_station_finder":
+        return (
+          <PollingStationFinderEditor
+            defaultView={(settings.default_view as "list" | "map") || "list"}
+            onDefaultViewChange={(v) => update("default_view", v)}
+            showFilters={settings.show_filters !== false}
+            onShowFiltersChange={(v) => update("show_filters", v)}
+            showSearch={settings.show_search !== false}
+            onShowSearchChange={(v) => update("show_search", v)}
+            showGps={settings.show_gps !== false}
+            onShowGpsChange={(v) => update("show_gps", v)}
+            showDistance={settings.show_distance !== false}
+            onShowDistanceChange={(v) => update("show_distance", v)}
+            maxTopItems={(settings.max_top_items as number) || 5}
+            onMaxTopItemsChange={(v) => update("max_top_items", v)}
+            mapHeight={(settings.map_height as number) || 500}
+            onMapHeightChange={(v) => update("map_height", v)}
           />
         );
       default:
