@@ -1,9 +1,15 @@
 
-Swap the hero category Badge's normal and hover background colors in dark mode only. Light mode unchanged.
+Swap normal/hover text colors in dark mode for the inactive Overview/Lessons tab buttons in the CourseDetail hero.
 
-### Change — `src/pages/CourseDetail.tsx`
-On the hero category Badge ("Electoral Process"), append:
-- `dark:bg-primary/80` — normal state in dark mode uses the faded color (was hover)
-- `dark:hover:bg-primary` — hover state in dark mode uses the full color (was normal)
+### Current (inactive state)
+- Normal: `text-primary-foreground/70`
+- Hover: `text-primary-foreground` (full)
 
-Scope: only the single hero badge on the Course Detail page. No other badges affected.
+### Desired in dark mode (swap)
+- Normal: `dark:text-primary-foreground` (full)
+- Hover: `dark:hover:text-primary-foreground/70` (faded)
+
+Light mode unchanged. Active tab styling unchanged.
+
+### Change — `src/pages/CourseDetail.tsx` (lines 497 & 505)
+Append `dark:text-primary-foreground dark:hover:text-primary-foreground/70` to the inactive-state class on both Overview and Lessons buttons.
