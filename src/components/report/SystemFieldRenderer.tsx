@@ -180,23 +180,21 @@ export function SystemFieldRenderer({
           <Label className={cn(field.is_required && "after:content-['*'] after:ml-0.5 after:text-destructive")}>
             {label}
           </Label>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {incidentTypeValues.map((type) => (
-              <button
-                key={type}
-                type="button"
-                onClick={() => setFormData({ ...formData, incidentType: type })}
-                className={cn(
-                  "p-3 rounded-lg border text-sm font-medium transition-all",
-                  formData.incidentType === type
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "border-border bg-card text-foreground hover:border-primary/50"
-                )}
-              >
-                {t(`report.types.${type}`)}
-              </button>
-            ))}
-          </div>
+          <Select
+            value={(formData.incidentType as string) || ""}
+            onValueChange={(value) => setFormData({ ...formData, incidentType: value })}
+          >
+            <SelectTrigger className="w-full bg-background">
+              <SelectValue placeholder={t('report.form.selectType')} />
+            </SelectTrigger>
+            <SelectContent className="bg-background z-50">
+              {incidentTypeValues.map((type) => (
+                <SelectItem key={type} value={type}>
+                  {t(`report.types.${type}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           {errors.incidentType && (
             <p className="text-sm text-destructive">{errors.incidentType}</p>
           )}
