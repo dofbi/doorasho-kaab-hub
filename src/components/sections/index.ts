@@ -22,4 +22,5 @@ export { EventsCarouselSection } from "./EventsCarouselSection";
 export { EventsGridSection } from "./EventsGridSection";
 export { ImageGallerySection } from "./ImageGallerySection";
 export { PollingStationFinderSection } from "./PollingStationFinderSection";
+export { AmbassadorsArchiveSection } from "./AmbassadorsArchiveSection";
 export { SectionRenderer } from "./SectionRenderer";
