@@ -1,0 +1,1 @@
+UPDATE public.incident_form_fields SET is_required = true WHERE id IN ('b9fb4b78-1ccf-4dd1-9e0e-c7b2170016de', '5b71d5fd-66c8-4dcb-b211-5ccb41a31994', 'f84f7006-6c85-4ec4-b475-8058253cbc8d');
