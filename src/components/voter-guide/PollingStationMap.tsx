@@ -166,7 +166,8 @@ export function PollingStationMap({
   stations, 
   selectedStation,
   onStationSelect,
-  userLocation 
+  userLocation,
+  focusKey,
 }: PollingStationMapProps) {
   const mapRef = useRef<L.Map | null>(null);
 
