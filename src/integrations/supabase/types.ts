@@ -170,6 +170,7 @@ export type Database = {
           motivation: string
           occupation: string | null
           phone: string
+          photo_url: string | null
           region: string | null
           reviewed_at: string | null
           reviewed_by: string | null
@@ -192,6 +193,7 @@ export type Database = {
           motivation: string
           occupation?: string | null
           phone: string
+          photo_url?: string | null
           region?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -214,6 +216,7 @@ export type Database = {
           motivation?: string
           occupation?: string | null
           phone?: string
+          photo_url?: string | null
           region?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
