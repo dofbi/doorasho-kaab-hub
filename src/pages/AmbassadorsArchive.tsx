@@ -115,11 +115,10 @@ export default function AmbassadorsArchive() {
     <Layout>
       <HeroSection
         hero={{
-          title: t("Ambassadors Archive", "Diiwaanka Safiirrada"),
-          subtitle: t(
-            "Meet the youth leaders driving civic awareness across Somalia.",
-            "La kulan hoggaamiyeyaasha dhalinyarada ee horumarinaya wacyigelinta madaniga Soomaaliya."
-          ),
+          title: "Ambassadors Archive",
+          title_so: "Diiwaanka Safiirrada",
+          subtitle: "Meet the youth leaders driving civic awareness across Somalia.",
+          subtitle_so: "La kulan hoggaamiyeyaasha dhalinyarada ee horumarinaya wacyigelinta madaniga Soomaaliya.",
         }}
         className="py-16 lg:py-24"
       >
