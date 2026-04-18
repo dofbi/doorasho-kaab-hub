@@ -1,25 +1,32 @@
 
-## Plan: Dark mode logo + text color fix in header
+## Plan: Extract shared incident badge color maps
 
-### Issue
-In dark mode the header logo (dark/colored image on dark background) is hard to see, and any text rendered with hardcoded near-black colors stays dark.
+### Problem
+`statusConfig`, `priorityConfig`, and `somaliRegions` color maps are duplicated across 6 files. Updating one means updating all six.
 
-### Changes
+### Approach
+Create a single source of truth at `src/lib/incidentBadges.ts` exporting:
+- `INCIDENT_STATUS_CONFIG` — `Record<IncidentStatus, { label, color }>`
+- `INCIDENT_STATUS_CONFIG_WITH_ICONS` — same + `icon` (for Dashboard/Track which use icons; built on top of the base)
+- `INCIDENT_PRIORITY_CONFIG` — `Record<string, { label, color }>`
+- `SOMALI_REGION_CONFIG` — `Record<string, { label, color }>`
+- `INCIDENT_TYPE_LABELS` — `Record<IncidentType, string>` (also duplicated)
 
-**1. `src/components/layout/Header.tsx`**
-- Apply a CSS filter to the logo `<img>` (both desktop and mobile sidebar instances) so it renders white in dark mode:
-  - Add class: `dark:invert dark:brightness-0 dark:contrast-200`
-  - This is the standard approach for monochrome-ish logos and matches the pattern noted in `mem://style/branding-logo`.
-- Audit text classes — most are already `text-foreground` / `text-muted-foreground` (theme-aware). The only hardcoded colors I'll change:
-  - `logoText` span fallback in mobile sidebar uses `text-foreground` (already fine — confirm).
-- No changes needed for nav links (already use semantic tokens).
+Icons can't live in a `.ts` constant alone (they're React components imported by file). Two options:
+- **Chosen**: Export the color/label maps without icons. The 2 files that need icons (Dashboard, Track) import the base map and locally attach their icons. This keeps the shared file framework-free and avoids forcing all consumers to pull in lucide-react icons they don't need.
 
-**2. No other files**
-- `ThemeToggle`, `AdminLayout`, etc. already use semantic Tailwind tokens.
+### Files
 
-### Notes
-- The `dark:invert` filter works well for dark logos on light bg → white on dark bg. If the logo is already light/colored, user can revisit. Per branding memory, this CSS-inversion pattern is the established approach.
+**New**: `src/lib/incidentBadges.ts`
+
+**Edit (replace local consts, import from shared)**:
+- `src/pages/admin/Dashboard.tsx`
+- `src/pages/admin/Incidents.tsx`
+- `src/pages/admin/IncidentDetail.tsx`
+- `src/components/admin/IncidentMap.tsx`
+- `src/components/admin/dashboard/DashboardMapWidget.tsx`
+- `src/pages/Track.tsx`
 
 ### Out of scope
-- Uploading a separate dark-mode logo variant (could be a follow-up if inversion looks wrong for the specific logo).
-- Auditing non-header pages for hardcoded colors.
+- The `statusSteps` for the Track stepper stays local (it's UI structure, not just colors).
+- Refactoring the chart components — they don't use these maps.
