@@ -225,7 +225,7 @@ export function PollingStationMap({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         
-        <MapController selectedStation={selectedStation} userLocation={userLocation} />
+        <MapController selectedStation={selectedStation} userLocation={userLocation} stations={mappableStations} focusKey={focusKey} />
         
         {/* User location marker */}
         {userLocation && (
