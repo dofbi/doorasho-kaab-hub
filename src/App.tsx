@@ -1,4 +1,5 @@
 // Cache bust: react-leaflet v4.2.1 rebuild
+import { lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -9,42 +10,46 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ProtectedRoute } from "@/components/admin/ProtectedRoute";
+// Eager-load homepage to preserve LCP
 import Index from "./pages/Index";
-import Learn from "./pages/Learn";
-import CourseDetail from "./pages/CourseDetail";
-import VoterGuide from "./pages/VoterGuide";
-import Updates from "./pages/Updates";
-import ArticleDetail from "./pages/ArticleDetail";
-import Report from "./pages/Report";
-import Track from "./pages/Track";
-import Resources from "./pages/Resources";
-import ResourceDetail from "./pages/ResourceDetail";
-import Ambassadors from "./pages/Ambassadors";
-import AmbassadorsArchive from "./pages/AmbassadorsArchive";
-import NotFound from "./pages/NotFound";
-import AdminLogin from "./pages/admin/Login";
-import AdminDashboard from "./pages/admin/Dashboard";
-import AdminIncidents from "./pages/admin/Incidents";
-import AdminIncidentDetail from "./pages/admin/IncidentDetail";
-import AdminUsers from "./pages/admin/Users";
-import AdminSettings from "./pages/admin/Settings";
-import AdminContent from "./pages/admin/Content";
-import AdminContentForm from "./pages/admin/ContentForm";
-import AdminPollingStations from "./pages/admin/PollingStations";
-import AdminCategories from "./pages/admin/Categories";
-import AdminTags from "./pages/admin/Tags";
-import AdminPages from "./pages/admin/Pages";
-import AdminPageBuilder from "./pages/admin/PageBuilder";
-import AdminWidgets from "./pages/admin/Widgets";
-import AdminSiteSettings from "./pages/admin/SiteSettings";
-import AdminFormBuilder from "./pages/admin/IncidentFormBuilder";
-import AdminNotifications from "./pages/admin/Notifications";
-import AdminContactSubmissions from "./pages/admin/ContactSubmissions";
-import AdminAmbassadorApplications from "./pages/admin/AmbassadorApplications";
 
-import ForgotPassword from "./pages/admin/ForgotPassword";
-import ResetPassword from "./pages/admin/ResetPassword";
-import DynamicPage from "./pages/DynamicPage";
+// Lazy-load all other routes to reduce initial JS bundle
+const Learn = lazy(() => import("./pages/Learn"));
+const CourseDetail = lazy(() => import("./pages/CourseDetail"));
+const VoterGuide = lazy(() => import("./pages/VoterGuide"));
+const Updates = lazy(() => import("./pages/Updates"));
+const ArticleDetail = lazy(() => import("./pages/ArticleDetail"));
+const Report = lazy(() => import("./pages/Report"));
+const Track = lazy(() => import("./pages/Track"));
+const Resources = lazy(() => import("./pages/Resources"));
+const ResourceDetail = lazy(() => import("./pages/ResourceDetail"));
+const Ambassadors = lazy(() => import("./pages/Ambassadors"));
+const AmbassadorsArchive = lazy(() => import("./pages/AmbassadorsArchive"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const DynamicPage = lazy(() => import("./pages/DynamicPage"));
+
+// Admin routes - lazy-loaded (heavy, not needed for public visitors)
+const AdminLogin = lazy(() => import("./pages/admin/Login"));
+const AdminDashboard = lazy(() => import("./pages/admin/Dashboard"));
+const AdminIncidents = lazy(() => import("./pages/admin/Incidents"));
+const AdminIncidentDetail = lazy(() => import("./pages/admin/IncidentDetail"));
+const AdminUsers = lazy(() => import("./pages/admin/Users"));
+const AdminSettings = lazy(() => import("./pages/admin/Settings"));
+const AdminContent = lazy(() => import("./pages/admin/Content"));
+const AdminContentForm = lazy(() => import("./pages/admin/ContentForm"));
+const AdminPollingStations = lazy(() => import("./pages/admin/PollingStations"));
+const AdminCategories = lazy(() => import("./pages/admin/Categories"));
+const AdminTags = lazy(() => import("./pages/admin/Tags"));
+const AdminPages = lazy(() => import("./pages/admin/Pages"));
+const AdminPageBuilder = lazy(() => import("./pages/admin/PageBuilder"));
+const AdminWidgets = lazy(() => import("./pages/admin/Widgets"));
+const AdminSiteSettings = lazy(() => import("./pages/admin/SiteSettings"));
+const AdminFormBuilder = lazy(() => import("./pages/admin/IncidentFormBuilder"));
+const AdminNotifications = lazy(() => import("./pages/admin/Notifications"));
+const AdminContactSubmissions = lazy(() => import("./pages/admin/ContactSubmissions"));
+const AdminAmbassadorApplications = lazy(() => import("./pages/admin/AmbassadorApplications"));
+const ForgotPassword = lazy(() => import("./pages/admin/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/admin/ResetPassword"));
 
 const queryClient = new QueryClient();
 
@@ -59,6 +64,7 @@ const App = () => {
             <LanguageProvider>
               <Toaster />
               <Sonner />
+              <Suspense fallback={null}>
               <Routes>
               {/* Public Routes */}
             <Route path="/" element={<Index />} />
@@ -247,6 +253,7 @@ const App = () => {
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>
+            </Suspense>
           </LanguageProvider>
         </AuthProvider>
       </BrowserRouter>
