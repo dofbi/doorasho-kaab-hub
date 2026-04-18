@@ -31,6 +31,34 @@ export function BottomNav() {
   const { language } = useLanguage();
   const { data: headerSettings } = useHeaderSettings();
   const { trigger: haptic } = useHaptic();
+  const [hidden, setHidden] = useState(false);
+
+  useEffect(() => {
+    let lastY = window.scrollY;
+    let ticking = false;
+    const THRESHOLD = 8;
+
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        const currentY = window.scrollY;
+        const delta = currentY - lastY;
+        if (currentY < 80) {
+          setHidden(false);
+        } else if (delta > THRESHOLD) {
+          setHidden(true);
+        } else if (delta < -THRESHOLD) {
+          setHidden(false);
+        }
+        lastY = currentY;
+        ticking = false;
+      });
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   // Get navigation links - limit to 5 for bottom nav
   const allNavLinks = headerSettings?.nav_links?.filter(link => link.visible)?.sort((a, b) => a.sort_order - b.sort_order) || defaultNavLinks;
