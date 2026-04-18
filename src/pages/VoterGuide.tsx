@@ -657,18 +657,28 @@ export default function VoterGuide() {
         <div className="grid gap-8 lg:grid-cols-2">
           {/* Checklist */}
           <div className="card-elevated p-6">
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center justify-between mb-4 gap-2">
               <h2 className="text-xl font-bold text-foreground">{t("voterGuide.electionDayChecklist")}</h2>
-              {sectionChecklist.length > 0 && (
-                <span className="text-sm text-muted-foreground">
-                  {checkedItems.size === sectionChecklist.length 
-                    ? t("voterGuide.checklistComplete")
-                    : t("voterGuide.checklistProgress")
-                        .replace("{checked}", String(checkedItems.size))
-                        .replace("{total}", String(sectionChecklist.length))
-                  }
-                </span>
-              )}
+              <div className="flex items-center gap-3">
+                {sectionChecklist.length > 0 && (
+                  <span className="text-sm text-muted-foreground">
+                    {checkedItems.size === sectionChecklist.length 
+                      ? t("voterGuide.checklistComplete")
+                      : t("voterGuide.checklistProgress")
+                          .replace("{checked}", String(checkedItems.size))
+                          .replace("{total}", String(sectionChecklist.length))
+                    }
+                  </span>
+                )}
+                {isAdmin && (
+                  <Button asChild size="sm" variant="outline">
+                    <Link to="/admin/site-settings?tab=pages&page=voter-guide&sub=checklist">
+                      <SettingsIcon className="h-4 w-4" />
+                      Manage
+                    </Link>
+                  </Button>
+                )}
+              </div>
             </div>
             {sectionChecklist.length > 0 && (
               <div className="mb-6">
