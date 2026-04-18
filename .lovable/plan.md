@@ -1,47 +1,47 @@
 
-## Plan: Region-Based Incident Access for Moderators & Viewers
+Two changes to `src/pages/admin/Users.tsx` (UI only — DB schema already supports it via `profiles.current_city`, `profiles.polling_station_id`, and `polling_stations.region`).
 
-Restrict moderators and viewers so they only see incidents whose `region` matches the region of their assigned polling station. Admins and supervision keep full access. If the user has no polling station (or the station has no region), they see no incidents.
+## 1. Add a "Region" filter to the Add Team Member dialog
 
-### 1. New SQL helper function — `public.get_user_region(_user_id uuid)`
-Returns the `region` from the polling station referenced by the user's profile. `STABLE`, `SECURITY DEFINER`, `search_path = public`. Returns `NULL` when no station or no region.
+The polling station dropdown currently lists every active station with its region in parentheses. With many stations this is hard to navigate. Add a Region selector above it that filters the polling station list to that region only.
 
-### 2. Update RLS on `public.incidents`
-Replace the existing SELECT policy `"Admin users and supervision can view all incidents"` with one that enforces region scoping for moderators and viewers:
+- New state: `selectedRegion` (string | "all").
+- Derive `regions` from `pollingStations` by extracting unique non-null `region` values, sorted.
+- New `<Select>` "Region" above "Poll Station" with options: "All regions" + each unique region.
+- When the region changes, reset `pollingStationId` and filter the station dropdown to stations whose `region === selectedRegion`.
+- Reset `selectedRegion` in `resetForm()`.
 
-```sql
-USING (
-  is_admin(auth.uid())
-  OR is_supervision(auth.uid())
-  OR (
-    is_moderator(auth.uid())
-    AND get_user_region(auth.uid()) IS NOT NULL
-    AND region = get_user_region(auth.uid())
-  )
-  OR (
-    is_viewer(auth.uid())
-    AND get_user_region(auth.uid()) IS NOT NULL
-    AND region = get_user_region(auth.uid())
-  )
-)
-```
+Note: We do NOT add a separate `region` column to `profiles` — a user's effective region is derived from their assigned polling station (this is already how `get_user_region` works in RLS). Keeping it derived avoids drift between profile.region and the station's actual region.
 
-Note: this drops the previous `viewer AND assigned_to = auth.uid()` rule per your "Region from their assigned polling station" choice — viewers now see all incidents in their region, not just ones assigned to them. If you'd rather keep both (region OR assigned), say so before approving.
+## 2. Make team members editable
 
-### 3. Update `incidents_restricted` view access
-The view inherits from base `incidents` via `security_invoker=on`, so the new policy automatically scopes it. No view changes needed — verified against `mem://technical/database-view-security`.
+Today `handleEditRole` only allows changing the role. Replace the "Edit Role" dialog with a fuller "Edit Team Member" dialog that lets admins update:
 
-### 4. Update the `get_incident_for_user` RPC
-Add the same region check for moderator/viewer branches so single-incident lookups stay consistent with the list query.
+- Full Name (`profiles.full_name`)
+- Role (`user_roles.role`) — admins only; moderators see it disabled
+- Region filter (UI only, same pattern as Add)
+- Polling Station (`profiles.polling_station_id`) — nullable / "Unassigned" option
+- Current City (`profiles.current_city`)
 
-### 5. UI: empty-state hint
-In `src/pages/admin/Incidents.tsx`, when the result list is empty AND the user is moderator/viewer, show a small note: "No incidents in your assigned region. Ask an admin to update your polling station." (Non-blocking copy change.)
+### Implementation
+- New state group for edit form: `editFullName`, `editCurrentCity`, `editPollingStationId`, `editSelectedRegion` (in addition to existing `editRole`).
+- `handleEditRole` (rename to `handleEditUser`) prefills all five fields from the selected `UserWithRole` (deriving `editSelectedRegion` from `user.profile.polling_station?.region ?? "all"`).
+- New mutation `updateUserMutation`:
+  1. `update profiles` set `full_name`, `current_city`, `polling_station_id` where `id = user_id`.
+  2. If role changed AND caller is admin → `update user_roles` set `role` where `id = roleId`.
+  3. Invalidate `["admin-users"]`.
+- Permission gate: only admins can edit (the existing UI already gates "Actions" with `canManageUser`; moderators can keep the menu but the edit dialog will only show editable role for admins — for now we restrict the Edit menu item to admins to keep scope clean).
+- Empty/Unassigned polling station: include a `<SelectItem value="__none__">Unassigned</SelectItem>` and translate to `null` on save.
 
-### Files touched
-- New migration: helper function + replace SELECT policy + update `get_incident_for_user`
-- `src/pages/admin/Incidents.tsx` — empty-state copy
+### RLS check
+- `profiles` already has policy "Admins can update any profile is_active status" — the USING/CHECK is `is_admin(auth.uid())` which permits updating ANY profile column for admins. Good for full_name/current_city/polling_station_id.
+- `user_roles` already has "Only admins can update roles". Good.
+- No migration needed.
 
-### Out of scope (ask if you want it)
-- Changing UPDATE policies (moderators can still update any incident — only SELECT is region-scoped)
-- Filtering the assignment dropdown by region
-- Region-scoping the dashboard charts (currently uses `incidents_public`)
+## Files touched
+- `src/pages/admin/Users.tsx` only.
+
+## Out of scope (ask if you want it)
+- Adding a separate `region` column on profiles (we derive from polling station instead).
+- Letting moderators edit users they created (currently admins only for the new edit dialog).
+- Translating the new labels to Somali in the admin UI.
