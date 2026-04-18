@@ -1,8 +1,11 @@
 
-The user dropdown (avatar menu) and any nav dropdowns in the desktop header render via Radix `DropdownMenu`, which uses default `z-50`. Leaflet panes go up to z-index 700, so the dropdown content appears behind the map.
+The Region and City `Select` dropdowns on `/voter-guide` use the default Radix select item hover/focus style, which is `focus:bg-accent focus:text-accent-foreground` (defined in `src/components/ui/select.tsx`). The user wants the hover color to use the **secondary** color instead.
+
+### Scope decision
+Changing `select.tsx` globally would affect every Select in the app (admin, forms, etc.). Safer to scope the change to just the two dropdowns on the Voter Guide page by passing a `className` to each `<SelectItem>` that overrides the focus background to `secondary`.
 
 ### Fix
-Bump `DropdownMenuContent` z-index from `z-50` to `z-[1100]` globally in `src/components/ui/dropdown-menu.tsx`. Using 1100 keeps it above the header (`z-[1000]`) and Sheet (`z-[1000]`), and above all Leaflet panes.
+In `src/pages/VoterGuide.tsx`, add `className="focus:bg-secondary focus:text-secondary-foreground"` to every `<SelectItem>` inside the Region and City `<Select>` dropdowns (including the "All Regions" / "All Cities" items and the dynamically mapped ones).
 
 ### Files to change
-- `src/components/ui/dropdown-menu.tsx` — change `z-50` → `z-[1100]` on `DropdownMenuContent` (and `DropdownMenuSubContent` for consistency)
+- `src/pages/VoterGuide.tsx` — add focus className to Region and City `<SelectItem>` elements
