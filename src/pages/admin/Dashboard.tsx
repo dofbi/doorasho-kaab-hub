@@ -107,7 +107,7 @@ const statusConfig: Record<IncidentStatus, { label: string; color: string; icon:
 
 const priorityColors: Record<string, string> = Object.fromEntries(
   Object.entries(INCIDENT_PRIORITY_CONFIG).map(([k, v]) => [k, v.color])
-};
+);
 
 function getDateRangeFromPreset(preset: DateRangePreset): DateRange {
   const today = new Date();

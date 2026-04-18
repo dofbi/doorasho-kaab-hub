@@ -62,24 +62,10 @@ type Incident = Database["public"]["Tables"]["incidents"]["Row"];
 type IncidentNote = Database["public"]["Tables"]["incident_notes"]["Row"];
 type IncidentStatus = Database["public"]["Enums"]["incident_status"];
 
-const statusConfig: Record<IncidentStatus, { label: string; color: string }> = {
-  submitted: { label: "Submitted", color: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200" },
-  verified: { label: "Verified", color: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300" },
-  assigned: { label: "Assigned", color: "bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300" },
-  investigating: { label: "Investigating", color: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300" },
-  resolved: { label: "Resolved", color: "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300" },
-  closed: { label: "Closed", color: "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300" },
-};
-
-const incidentTypeLabels: Record<string, string> = {
-  voter_intimidation: "Voter Intimidation",
-  ballot_tampering: "Ballot Tampering",
-  polling_station_issues: "Polling Station Issues",
-  registration_problems: "Registration Problems",
-  campaign_violations: "Campaign Violations",
-  accessibility_issues: "Accessibility Issues",
-  other: "Other",
-};
+import {
+  INCIDENT_STATUS_CONFIG as statusConfig,
+  INCIDENT_TYPE_LABELS as incidentTypeLabels,
+} from "@/lib/incidentBadges";
 
 interface EvidenceFile {
   path: string;
