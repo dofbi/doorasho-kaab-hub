@@ -276,6 +276,9 @@ export default function CourseDetail() {
       toast({ title: "Error", description: err.message, variant: "destructive" });
     },
   });
+
+  const getMetadata = () => {
+    if (!course) return null;
     const metadata = course.metadata as Record<string, string | number | boolean | null> | null;
     return {
       duration: (metadata?.duration as string) || "30 min",
