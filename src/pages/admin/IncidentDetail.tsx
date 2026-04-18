@@ -999,6 +999,11 @@ export default function AdminIncidentDetail() {
         </head>
         <body>
           <div class="header">
+            ${
+              headerSettings?.logo_url
+                ? `<img src="${headerSettings.logo_url}" alt="${headerSettings?.logo_text || "Logo"}" class="logo" />`
+                : `<div class="logo-text">${headerSettings?.logo_text || "Doorasho Kaab"}</div>`
+            }
             <h1>INCIDENT REPORT</h1>
             <div>
               <span class="tracking-code">${incident.tracking_code}</span>
