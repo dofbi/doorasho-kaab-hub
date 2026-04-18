@@ -27,6 +27,7 @@ import {
   Upload,
   X,
   Image,
+  Users,
 } from "lucide-react";
 import { SystemPageSectionManager } from "./SystemPageSectionManager";
 import { VoterGuideDocumentsManager } from "./VoterGuideDocumentsManager";
@@ -42,6 +43,10 @@ import {
   type ReportPageSettings,
   type TrackPageSettings,
   type ResourcesPageSettings,
+  type AmbassadorsPageSettings,
+  type AmbassadorsSection,
+  type AmbassadorsIconItem,
+  type AmbassadorsEligibility,
   type CTAButton,
   type StatItem,
   type CategoryItem,
