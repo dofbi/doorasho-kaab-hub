@@ -237,7 +237,7 @@ export default function CourseDetail() {
   const getQuizzesForChapter = (chapterId: string) =>
     allQuizzes?.filter((q) => q.chapter_id === chapterId) || [];
 
-  // Per-user chapter completion progress
+  // Per-user chapter completion progress (DB) — only when signed in
   const { data: progress } = useQuery({
     queryKey: ["lesson-chapter-progress", user?.id, course?.id],
     queryFn: async () => {
@@ -252,15 +252,42 @@ export default function CourseDetail() {
     enabled: !!user?.id && !!course?.id,
   });
 
-  const completedChapterIds = new Set(progress?.map((p) => p.chapter_id) || []);
+  // localStorage progress (works for everyone, especially guests)
+  const localProgressKey = course?.id ? `course-progress-${course.id}` : null;
+  const [localCompletedIds, setLocalCompletedIds] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (!localProgressKey || typeof window === "undefined") return;
+    try {
+      const raw = localStorage.getItem(localProgressKey);
+      const arr = raw ? (JSON.parse(raw) as string[]) : [];
+      setLocalCompletedIds(new Set(arr));
+    } catch {
+      setLocalCompletedIds(new Set());
+    }
+  }, [localProgressKey]);
+
+  const persistLocal = (next: Set<string>) => {
+    setLocalCompletedIds(new Set(next));
+    if (localProgressKey && typeof window !== "undefined") {
+      localStorage.setItem(localProgressKey, JSON.stringify(Array.from(next)));
+    }
+  };
+
+  // Merge DB + localStorage
+  const completedChapterIds = new Set<string>([
+    ...(progress?.map((p) => p.chapter_id) ?? []),
+    ...localCompletedIds,
+  ]);
 
   // Course completion detection
   const [completionOpen, setCompletionOpen] = useState(false);
   const totalChapters = allChapters?.length ?? 0;
   const completedCount = completedChapterIds.size;
   const isCourseComplete = totalChapters > 0 && completedCount >= totalChapters;
-  const completionStorageKey =
-    user?.id && course?.id ? `course-completed-${course.id}-${user.id}` : null;
+  const completionStorageKey = course?.id
+    ? `course-completed-${course.id}-${user?.id ?? "guest"}`
+    : null;
 
   useEffect(() => {
     if (!isCourseComplete || !completionStorageKey) return;
@@ -274,23 +301,33 @@ export default function CourseDetail() {
 
   const markChapterMutation = useMutation({
     mutationFn: async ({ chapterId, lessonId, completed }: { chapterId: string; lessonId: string; completed: boolean }) => {
-      if (!user?.id || !course?.id) throw new Error("Not authenticated");
-      if (completed) {
-        const { error } = await supabase
-          .from("lesson_chapter_progress")
-          .insert({ user_id: user.id, chapter_id: chapterId, lesson_id: lessonId, course_id: course.id });
-        if (error && error.code !== "23505") throw error;
-      } else {
-        const { error } = await supabase
-          .from("lesson_chapter_progress")
-          .delete()
-          .eq("user_id", user.id)
-          .eq("chapter_id", chapterId);
-        if (error) throw error;
+      // Always update localStorage (optimistic, works without auth)
+      const next = new Set(localCompletedIds);
+      if (completed) next.add(chapterId);
+      else next.delete(chapterId);
+      persistLocal(next);
+
+      // If signed in, also persist to DB for cross-device sync
+      if (user?.id && course?.id) {
+        if (completed) {
+          const { error } = await supabase
+            .from("lesson_chapter_progress")
+            .insert({ user_id: user.id, chapter_id: chapterId, lesson_id: lessonId, course_id: course.id });
+          if (error && error.code !== "23505") throw error;
+        } else {
+          const { error } = await supabase
+            .from("lesson_chapter_progress")
+            .delete()
+            .eq("user_id", user.id)
+            .eq("chapter_id", chapterId);
+          if (error) throw error;
+        }
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["lesson-chapter-progress", user?.id, course?.id] });
+      if (user?.id) {
+        queryClient.invalidateQueries({ queryKey: ["lesson-chapter-progress", user.id, course?.id] });
+      }
     },
     onError: (err: any) => {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -329,7 +366,7 @@ export default function CourseDetail() {
 
   type LockInfo = {
     locked: boolean;
-    reason: "date" | "prerequisite" | "auth" | null;
+    reason: "date" | "prerequisite" | null;
     availableAt: Date | null;
     blockingLesson: Lesson | null;
   };
@@ -356,9 +393,6 @@ export default function CourseDetail() {
       for (const prev of priorLessons) {
         const chs = allChapters?.filter((c) => c.lesson_id === prev.id) || [];
         if (chs.length === 0) continue; // no chapters means nothing to gate
-        if (!user) {
-          return { locked: true, reason: "auth", availableAt: null, blockingLesson: prev };
-        }
         const allDone = chs.every((c) => completedChapterIds.has(c.id));
         if (!allDone) {
           return { locked: true, reason: "prerequisite", availableAt: null, blockingLesson: prev };
@@ -658,11 +692,6 @@ export default function CourseDetail() {
                                     • {language === "so" ? "Dhamaystir" : "Complete"} L{lockInfo.blockingLesson.lesson_number}
                                   </span>
                                 )}
-                                {lockInfo.locked && lockInfo.reason === "auth" && (
-                                  <span className="text-amber-600 dark:text-amber-400">
-                                    • {language === "so" ? "Soo gal" : "Sign in"}
-                                  </span>
-                                )}
                               </div>
                             </div>
                           </div>
@@ -778,9 +807,6 @@ export default function CourseDetail() {
                               {lockInfo.reason === "prerequisite" && lockInfo.blockingLesson && (
                                 <>{language === "so" ? "Dhamaystir casharka" : "Finish lesson"} {lockInfo.blockingLesson.lesson_number}</>
                               )}
-                              {lockInfo.reason === "auth" && (
-                                <>{language === "so" ? "Soo gal" : "Sign in to continue"}</>
-                              )}
                             </p>
                           )}
                           {!lockInfo.locked && (() => {
@@ -833,9 +859,6 @@ export default function CourseDetail() {
                             <span className="font-medium text-foreground">"{blockingTitle}"</span>
                             {language === "so" ? " si aad u furto casharkan." : " to unlock this lesson."}
                           </>
-                        )}
-                        {lockInfo.reason === "auth" && (
-                          language === "so" ? "Fadlan soo gal si aad u sii wado koorsada." : "Please sign in to continue the course."
                         )}
                       </p>
                       <Button variant="outline" onClick={() => setActiveView("overview")}>
@@ -933,30 +956,24 @@ export default function CourseDetail() {
                                   {chQuizzes.length > 0 && (
                                     <QuizSection quizzes={chQuizzes} language={language} />
                                   )}
-                                  {user ? (
-                                    <div className="mt-4 pt-4 border-t border-border flex justify-end">
-                                      <Button
-                                        size="sm"
-                                        variant={completedChapterIds.has(chapter.id) ? "outline" : "default"}
-                                        disabled={markChapterMutation.isPending}
-                                        onClick={() => markChapterMutation.mutate({
-                                          chapterId: chapter.id,
-                                          lessonId: chapter.lesson_id,
-                                          completed: !completedChapterIds.has(chapter.id),
-                                        })}
-                                      >
-                                        {completedChapterIds.has(chapter.id) ? (
-                                          <><CheckCircle2 className="h-4 w-4 mr-2" />{language === "so" ? "La dhammeeyay" : "Completed"}</>
-                                        ) : (
-                                          <><Circle className="h-4 w-4 mr-2" />{language === "so" ? "Calaamadi sida la dhammeeyay" : "Mark as complete"}</>
-                                        )}
-                                      </Button>
-                                    </div>
-                                  ) : (
-                                    <div className="mt-4 pt-4 border-t border-border text-xs text-muted-foreground text-center">
-                                      {language === "so" ? "Soo gal si aad u xafidato horumarka." : "Sign in to track your progress."}
-                                    </div>
-                                  )}
+                                  <div className="mt-4 pt-4 border-t border-border flex justify-end">
+                                    <Button
+                                      size="sm"
+                                      variant={completedChapterIds.has(chapter.id) ? "outline" : "default"}
+                                      disabled={markChapterMutation.isPending}
+                                      onClick={() => markChapterMutation.mutate({
+                                        chapterId: chapter.id,
+                                        lessonId: chapter.lesson_id,
+                                        completed: !completedChapterIds.has(chapter.id),
+                                      })}
+                                    >
+                                      {completedChapterIds.has(chapter.id) ? (
+                                        <><CheckCircle2 className="h-4 w-4 mr-2" />{language === "so" ? "La dhammeeyay" : "Completed"}</>
+                                      ) : (
+                                        <><Circle className="h-4 w-4 mr-2" />{language === "so" ? "Calaamadi sida la dhammeeyay" : "Mark as complete"}</>
+                                      )}
+                                    </Button>
+                                  </div>
                                 </AccordionContent>
                               </AccordionItem>
                             );
