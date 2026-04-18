@@ -1,18 +1,23 @@
 
-The user is on mobile (390px viewport) and selected the Home item in the `BottomNav`. They want more bottom padding so the nav sits higher / has breathing room from the bottom edge of the screen (likely to clear the iOS home indicator / browser bottom UI).
+Modernize the mobile bottom nav into a clean, standard floating pill design.
 
-Looking at `src/components/layout/BottomNav.tsx`, the `<nav>` already has `safe-area-pb` (custom class for iOS safe-area inset) and the inner row is `h-16 px-2`. On many Android Chrome / mobile browsers there's no safe-area inset, so the nav sits flush to the bottom edge.
+### Design
+- Floating white pill bar with soft shadow, margins from screen edges
+- Active item: soft primary-tinted rounded pill behind icon + label, primary color
+- Inactive: muted icon + label
+- Smooth transitions, tap scale, larger touch targets (52px min)
+- Backdrop blur for modern glass feel
 
-### Plan: add bottom padding to the BottomNav
+### Changes to `src/components/layout/BottomNav.tsx`
+- Outer `<nav>`: `fixed bottom-0 left-0 right-0 z-50 lg:hidden px-4 pb-3 safe-area-pb pointer-events-none` (remove top border + full bg)
+- Inner container: `pointer-events-auto mx-auto max-w-md bg-card/95 backdrop-blur-lg rounded-full shadow-[0_4px_24px_rgba(0,0,0,0.12)] border border-border/40 px-2 py-1.5 flex items-center justify-around gap-1`
+- Each `<Link>`: `flex flex-col items-center justify-center flex-1 min-h-[52px] rounded-full px-2 py-1.5 transition-all duration-200 active:scale-90`
+  - Active: `bg-primary/10 text-primary`
+  - Inactive: `text-muted-foreground hover:text-foreground`
+- Icon: `h-5 w-5 mb-0.5`, label: `text-[10px] font-medium`
 
-In `src/components/layout/BottomNav.tsx` (the `<nav>` element, ~line 47):
-- Add `pb-2` so there is always a small gap from the bottom edge.
-- Keep the existing `safe-area-pb` so iOS devices with a home indicator still get the larger inset (safe-area inset adds on top of `pb-2`).
-
-Also bump the `main` bottom spacing in `src/components/layout/Layout.tsx` from `pb-16` to `pb-20` so page content isn't hidden behind the now slightly taller nav.
+### Layout
+`Layout.tsx` already has `pb-20` — sufficient for floating bar clearance, no change.
 
 ### Files to change
-- `src/components/layout/BottomNav.tsx` — add `pb-2` to the `<nav>` className
-- `src/components/layout/Layout.tsx` — change `pb-16` to `pb-20` on the `<main>` (mobile only; `lg:pb-0` stays)
-
-Desktop (`lg:` and up) is unaffected since BottomNav is hidden via `lg:hidden`.
+- `src/components/layout/BottomNav.tsx`
