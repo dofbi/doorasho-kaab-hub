@@ -59,6 +59,7 @@ interface Lesson {
   is_published: boolean;
   release_at: string | null;
   drip_days_after: number | null;
+  allow_skip_prerequisites: boolean;
 }
 
 interface LessonEditorProps {
@@ -618,6 +619,23 @@ export function LessonEditor({ courseId }: LessonEditorProps) {
                               }
                             }}
                           />
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-2 pt-2 border-t border-border">
+                        <Switch
+                          id={`skip-prereq-${lesson.id}`}
+                          checked={lesson.allow_skip_prerequisites ?? false}
+                          onCheckedChange={(checked) =>
+                            updateLessonMutation.mutate({ id: lesson.id, allow_skip_prerequisites: checked } as any)
+                          }
+                        />
+                        <div className="space-y-0.5">
+                          <Label htmlFor={`skip-prereq-${lesson.id}`} className="text-sm cursor-pointer">
+                            Allow skipping prerequisites
+                          </Label>
+                          <p className="text-xs text-muted-foreground">
+                            When enabled, learners can open this lesson without completing prior lesson chapters.
+                          </p>
                         </div>
                       </div>
                     </div>

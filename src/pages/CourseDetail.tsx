@@ -38,6 +38,7 @@ interface Lesson {
   is_published: boolean;
   release_at: string | null;
   drip_days_after: number | null;
+  allow_skip_prerequisites: boolean;
 }
 
 interface Chapter {
@@ -316,6 +317,10 @@ export default function CourseDetail() {
 
   const isLessonLocked = (lesson: Lesson): LockInfo => {
     const now = new Date();
+    // Admin override — lesson opens regardless of date or sequential prerequisites
+    if (lesson.allow_skip_prerequisites) {
+      return { locked: false, reason: null, availableAt: null, blockingLesson: null };
+    }
     // Date-based lock (drip)
     if (lesson.release_at) {
       const at = new Date(lesson.release_at);
