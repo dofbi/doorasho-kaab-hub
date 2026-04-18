@@ -288,12 +288,12 @@ export default function VoterGuide() {
           {/* Quick filter chips - top regions and cities */}
           {pollingStations && pollingStations.length > 0 && (() => {
             const countBy = (key: "region" | "city") => {
-              const map = new Map<string, number>();
+              const counts: Record<string, number> = {};
               pollingStations.forEach((s) => {
                 const v = s[key];
-                if (v && v.trim()) map.set(v, (map.get(v) || 0) + 1);
+                if (v && v.trim()) counts[v] = (counts[v] || 0) + 1;
               });
-              return Array.from(map.entries())
+              return Object.entries(counts)
                 .sort((a, b) => b[1] - a[1])
                 .slice(0, 5)
                 .map(([name]) => name);
