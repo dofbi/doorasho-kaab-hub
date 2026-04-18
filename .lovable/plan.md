@@ -1,27 +1,44 @@
 
-User confirmed: add Federal State as a NEW dropdown field on Polling Stations, keeping the existing free-text Region field intact.
+User wants viewers restricted to ONLY incidents assigned to them (not all incidents in their region).
 
-## Plan: Add "Federal State" dropdown to Polling Stations
+## Current behavior
+RLS for SELECT on `incidents`:
+```
+is_viewer(auth.uid()) AND region = get_user_region(auth.uid())
+```
+Viewers see every incident in their federal state.
 
-### 1. DB migration
-Add a nullable column `federal_state text` to `public.polling_stations`. No constraint — UI enforces values from `SOMALI_REGION_CONFIG` keys. Existing rows stay `NULL` until edited.
+## Desired behavior
+Viewers see ONLY incidents where `assigned_to = auth.uid()`. Region no longer matters for viewers.
 
-### 2. UI — `src/pages/admin/PollingStations.tsx`
-- Import `SOMALI_REGION_CONFIG` from `@/lib/incidentBadges`.
-- Add `federal_state` to the form state (default `""` = unspecified).
-- Add a new `<Select>` "Federal State" field in the create/edit dialog, placed directly above the existing free-text "Region" input. Options: "Unspecified" + one item per `SOMALI_REGION_CONFIG` entry (value = key, label = `config.label`).
-- If editing a row whose `federal_state` value isn't in the config (shouldn't happen but defensive), show as a disabled "Legacy: <value>" item.
-- Add a "Federal State" column to the polling stations table, rendered with `SOMALI_REGION_CONFIG[federal_state]?.label ?? "—"`.
-- Save logic: send `federal_state || null` on insert/update.
+## Changes
 
-### 3. Out of scope
-- Wiring `federal_state` into RLS / `get_user_region` (free-text `region` still drives that).
-- Backfilling existing rows.
-- Adding it to the Add/Edit Team Member dialog.
-- Filtering polling stations list by federal state.
+### 1. Migration — update `incidents` SELECT policy
+Drop and recreate "Admin users and supervision can view all incidents" with viewer clause changed:
 
-Tell me if you want any of those next.
+```sql
+DROP POLICY "Admin users and supervision can view all incidents" ON public.incidents;
 
-### Files touched
-- New migration: add `federal_state` column.
-- `src/pages/admin/PollingStations.tsx`: form + table column.
+CREATE POLICY "Admin users and supervision can view all incidents"
+ON public.incidents FOR SELECT
+USING (
+  is_admin(auth.uid())
+  OR is_supervision(auth.uid())
+  OR (is_moderator(auth.uid()) AND get_user_region(auth.uid()) IS NOT NULL AND region = get_user_region(auth.uid()))
+  OR (is_viewer(auth.uid()) AND assigned_to = auth.uid())
+);
+```
+
+### 2. Migration — update `get_incident_for_user()` function
+The viewer branch currently filters by region. Change it to filter by `assigned_to = auth.uid()` so single-incident fetches stay consistent with the policy.
+
+### 3. Frontend
+No changes needed — `fetchIncidentsForRole` and detail pages just rely on RLS to filter results. Viewers will automatically see only their assigned incidents.
+
+## Out of scope
+- Notifying viewers when assigned (already handled by `notify_user_on_incident_assignment` trigger).
+- Changing moderator scope (still region-based).
+- Hiding the "Assigned to me" filter UI for viewers (not needed — list will already be only their assigned cases).
+
+## Files touched
+- New migration: update SELECT policy on `incidents` + update `get_incident_for_user` viewer branch.
