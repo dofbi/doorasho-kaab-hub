@@ -307,18 +307,41 @@ export default function CourseDetail() {
   const getChapterContent = (chapter: Chapter) =>
     language === "so" && chapter.content_so ? chapter.content_so : chapter.content;
 
-  const isLessonLocked = (lesson: Lesson): { locked: boolean; availableAt: Date | null } => {
+  type LockInfo = {
+    locked: boolean;
+    reason: "date" | "prerequisite" | "auth" | null;
+    availableAt: Date | null;
+    blockingLesson: Lesson | null;
+  };
+
+  const isLessonLocked = (lesson: Lesson): LockInfo => {
     const now = new Date();
+    // Date-based lock (drip)
     if (lesson.release_at) {
       const at = new Date(lesson.release_at);
-      return { locked: at > now, availableAt: at };
+      if (at > now) return { locked: true, reason: "date", availableAt: at, blockingLesson: null };
     }
     if (lesson.drip_days_after != null && lesson.drip_days_after > 0 && course?.published_at) {
       const at = new Date(course.published_at);
       at.setDate(at.getDate() + lesson.drip_days_after);
-      return { locked: at > now, availableAt: at };
+      if (at > now) return { locked: true, reason: "date", availableAt: at, blockingLesson: null };
     }
-    return { locked: false, availableAt: null };
+    // Sequential prerequisite lock — find prior published lessons that aren't fully complete
+    if (lessons) {
+      const priorLessons = lessons.filter((l) => l.lesson_number < lesson.lesson_number);
+      for (const prev of priorLessons) {
+        const chs = allChapters?.filter((c) => c.lesson_id === prev.id) || [];
+        if (chs.length === 0) continue; // no chapters means nothing to gate
+        if (!user) {
+          return { locked: true, reason: "auth", availableAt: null, blockingLesson: prev };
+        }
+        const allDone = chs.every((c) => completedChapterIds.has(c.id));
+        if (!allDone) {
+          return { locked: true, reason: "prerequisite", availableAt: null, blockingLesson: prev };
+        }
+      }
+    }
+    return { locked: false, reason: null, availableAt: null, blockingLesson: null };
   };
 
   const formatReleaseDate = (date: Date) =>
