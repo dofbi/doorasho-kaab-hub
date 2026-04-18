@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Menu, Search, LogIn, LogOut, LayoutDashboard, ChevronDown } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -40,6 +40,8 @@ const defaultNavLinks: NavLink[] = [
 export function Header() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const lastScrollY = useRef(0);
   const location = useLocation();
   const navigate = useNavigate();
   const { user, userRole, signOut } = useAuth();
@@ -57,6 +59,25 @@ export function Header() {
   useEffect(() => {
     setSidebarOpen(false);
   }, [location.pathname]);
+
+  // Auto-hide header on scroll down, reveal on scroll up (mobile only)
+  useEffect(() => {
+    lastScrollY.current = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      const delta = y - lastScrollY.current;
+      if (y < 80) {
+        setHidden(false);
+      } else if (delta > 6) {
+        setHidden(true);
+      } else if (delta < -6) {
+        setHidden(false);
+      }
+      lastScrollY.current = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   // Get localized label for nav link
   const getNavLabel = (link: NavLink) => {
@@ -91,7 +112,10 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className={cn(
+      "sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 transition-transform duration-300 ease-out",
+      hidden ? "-translate-y-full lg:translate-y-0" : "translate-y-0"
+    )}>
       <nav className="container-app flex h-16 items-center justify-between" aria-label="Global">
         {/* Logo */}
         <div className="flex items-center gap-2">
