@@ -807,9 +807,6 @@ export default function CourseDetail() {
                               {lockInfo.reason === "prerequisite" && lockInfo.blockingLesson && (
                                 <>{language === "so" ? "Dhamaystir casharka" : "Finish lesson"} {lockInfo.blockingLesson.lesson_number}</>
                               )}
-                              {lockInfo.reason === "auth" && (
-                                <>{language === "so" ? "Soo gal" : "Sign in to continue"}</>
-                              )}
                             </p>
                           )}
                           {!lockInfo.locked && (() => {
