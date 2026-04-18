@@ -210,7 +210,8 @@ export default function VoterGuide() {
       return (
         station.name.toLowerCase().includes(query) ||
         station.address.toLowerCase().includes(query) ||
-        station.region?.toLowerCase().includes(query)
+        station.region?.toLowerCase().includes(query) ||
+        station.city?.toLowerCase().includes(query)
       );
     })
     ?.map((station) => {
@@ -304,7 +305,8 @@ export default function VoterGuide() {
                     return q && (
                       s.name.toLowerCase().includes(q) ||
                       s.address.toLowerCase().includes(q) ||
-                      s.region?.toLowerCase().includes(q)
+                      s.region?.toLowerCase().includes(q) ||
+                      s.city?.toLowerCase().includes(q)
                     );
                   }).slice(0, 8);
                   if (e.key === "ArrowDown") {
@@ -336,7 +338,8 @@ export default function VoterGuide() {
                 const suggestions = (pollingStations || []).filter((s) =>
                   s.name.toLowerCase().includes(q) ||
                   s.address.toLowerCase().includes(q) ||
-                  s.region?.toLowerCase().includes(q)
+                  s.region?.toLowerCase().includes(q) ||
+                  s.city?.toLowerCase().includes(q)
                 ).slice(0, 8);
                 const highlight = (text: string) => {
                   const idx = text.toLowerCase().indexOf(q);
@@ -381,7 +384,13 @@ export default function VoterGuide() {
                             <div className="font-semibold text-sm truncate">{highlight(s.name)}</div>
                             {(s.region || s.city || s.address) && (
                               <div className="text-xs text-muted-foreground truncate">
-                                {[s.region, s.city].filter(Boolean).join(", ") || s.address}
+                                {[s.city, s.region].filter(Boolean).map((part, idx, arr) => (
+                                  <span key={idx}>
+                                    {highlight(part as string)}
+                                    {idx < arr.length - 1 ? " • " : ""}
+                                  </span>
+                                ))}
+                                {!s.city && !s.region && highlight(s.address)}
                               </div>
                             )}
                           </div>
