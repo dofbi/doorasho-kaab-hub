@@ -286,14 +286,111 @@ export default function VoterGuide() {
 
           <div className="flex flex-col sm:flex-row gap-3 mb-6">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground z-10" />
               <Input
                 type="text"
                 placeholder={t("voterGuide.finder.searchPlaceholder")}
                 value={searchLocation}
-                onChange={(e) => setSearchLocation(e.target.value)}
+                onChange={(e) => {
+                  setSearchLocation(e.target.value);
+                  setShowSuggestions(true);
+                  setHighlightedIndex(-1);
+                }}
+                onFocus={() => setShowSuggestions(true)}
+                onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
+                onKeyDown={(e) => {
+                  const suggestions = (pollingStations || []).filter((s) => {
+                    const q = searchLocation.toLowerCase();
+                    return q && (
+                      s.name.toLowerCase().includes(q) ||
+                      s.address.toLowerCase().includes(q) ||
+                      s.region?.toLowerCase().includes(q)
+                    );
+                  }).slice(0, 8);
+                  if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    setHighlightedIndex((i) => Math.min(i + 1, suggestions.length - 1));
+                  } else if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    setHighlightedIndex((i) => Math.max(i - 1, 0));
+                  } else if (e.key === "Enter") {
+                    if (highlightedIndex >= 0 && suggestions[highlightedIndex]) {
+                      e.preventDefault();
+                      const s = suggestions[highlightedIndex];
+                      setSearchLocation(s.name);
+                      setSelectedStation(s);
+                      setShowResults(true);
+                      setShowSuggestions(false);
+                    } else {
+                      handleSearch();
+                      setShowSuggestions(false);
+                    }
+                  } else if (e.key === "Escape") {
+                    setShowSuggestions(false);
+                  }
+                }}
                 className="pl-10 h-12"
               />
+              {showSuggestions && searchLocation.trim().length >= 1 && searchLocation !== "Current Location" && (() => {
+                const q = searchLocation.toLowerCase();
+                const suggestions = (pollingStations || []).filter((s) =>
+                  s.name.toLowerCase().includes(q) ||
+                  s.address.toLowerCase().includes(q) ||
+                  s.region?.toLowerCase().includes(q)
+                ).slice(0, 8);
+                const highlight = (text: string) => {
+                  const idx = text.toLowerCase().indexOf(q);
+                  if (idx === -1) return text;
+                  return (
+                    <>
+                      {text.slice(0, idx)}
+                      <mark className="bg-primary/20 text-foreground rounded px-0.5">{text.slice(idx, idx + q.length)}</mark>
+                      {text.slice(idx + q.length)}
+                    </>
+                  );
+                };
+                return (
+                  <div
+                    ref={suggestionsRef}
+                    className="absolute top-full left-0 right-0 mt-1 bg-popover text-popover-foreground border border-border rounded-md shadow-lg z-50 max-h-72 overflow-auto"
+                  >
+                    {suggestions.length === 0 ? (
+                      <div className="px-4 py-3 text-sm text-muted-foreground">
+                        {t("voterGuide.finder.noStationsFound") || "No stations found"}
+                      </div>
+                    ) : (
+                      suggestions.map((s, i) => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            setSearchLocation(s.name);
+                            setSelectedStation(s);
+                            setShowResults(true);
+                            setShowSuggestions(false);
+                            setViewMode((m) => m); // keep mode
+                          }}
+                          onMouseEnter={() => setHighlightedIndex(i)}
+                          className={`w-full text-left px-3 py-2.5 flex items-start gap-3 border-b border-border last:border-b-0 transition-colors ${
+                            i === highlightedIndex ? "bg-accent text-accent-foreground" : "hover:bg-accent/50"
+                          }`}
+                        >
+                          <MapPin className="h-4 w-4 mt-0.5 text-primary shrink-0" />
+                          <div className="min-w-0 flex-1">
+                            <div className="font-semibold text-sm truncate">{highlight(s.name)}</div>
+                            {(s.region || s.city || s.address) && (
+                              <div className="text-xs text-muted-foreground truncate">
+                                {[s.region, s.city].filter(Boolean).join(", ") || s.address}
+                              </div>
+                            )}
+                          </div>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                );
+              })()}
             </div>
             <Button onClick={handleSearch} size="lg">
               {t("voterGuide.finder.search")}
