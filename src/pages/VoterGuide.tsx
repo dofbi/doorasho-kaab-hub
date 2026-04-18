@@ -88,6 +88,7 @@ export default function VoterGuide() {
   const [maxDistance, setMaxDistance] = useState<number>(0);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const [locationFilter, setLocationFilter] = useState<{ type: "region" | "city"; value: string } | null>(null);
   const suggestionsRef = useRef<HTMLDivElement>(null);
 
   // Get localized text helper
@@ -306,13 +307,15 @@ export default function VoterGuide() {
             const matchValue = (list: { name: string }[]) =>
               list.find((o) => o.name.toLowerCase() === searchLocation.toLowerCase())?.name ?? "";
 
-            const handleSelect = (val: string) => {
+            const handleSelect = (val: string, type: "region" | "city") => {
               if (val === "__clear__") {
                 setSearchLocation("");
                 setShowResults(false);
+                setLocationFilter(null);
               } else {
                 setSearchLocation(val);
                 setShowResults(true);
+                setLocationFilter({ type, value: val });
               }
               setShowSuggestions(false);
             };
@@ -320,7 +323,7 @@ export default function VoterGuide() {
             return (
               <div className="flex flex-wrap gap-2 mb-4">
                 {topRegions.length > 0 && (
-                  <Select value={matchValue(topRegions)} onValueChange={handleSelect}>
+                  <Select value={matchValue(topRegions)} onValueChange={(v) => handleSelect(v, "region")}>
                     <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs">
                       <SelectValue placeholder={t("voterGuide.finder.regions") || "Regions"} />
                     </SelectTrigger>
@@ -337,7 +340,7 @@ export default function VoterGuide() {
                   </Select>
                 )}
                 {topCities.length > 0 && (
-                  <Select value={matchValue(topCities)} onValueChange={handleSelect}>
+                  <Select value={matchValue(topCities)} onValueChange={(v) => handleSelect(v, "city")}>
                     <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs">
                       <SelectValue placeholder={t("voterGuide.finder.cities") || "Cities"} />
                     </SelectTrigger>
@@ -368,6 +371,7 @@ export default function VoterGuide() {
                   setSearchLocation(e.target.value);
                   setShowSuggestions(true);
                   setHighlightedIndex(-1);
+                  setLocationFilter(null);
                 }}
                 onFocus={() => setShowSuggestions(true)}
                 onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
@@ -533,6 +537,7 @@ export default function VoterGuide() {
                   selectedStation={selectedStation}
                   onStationSelect={handleStationSelect}
                   userLocation={userLocation}
+                  focusKey={locationFilter ? `${locationFilter.type}:${locationFilter.value}` : null}
                 />
               </Suspense>
             </div>

@@ -69,6 +69,7 @@ interface PollingStationMapProps {
   selectedStation?: PollingStation | null;
   onStationSelect?: (station: PollingStation) => void;
   userLocation?: { lat: number; lng: number } | null;
+  focusKey?: string | null;
 }
 
 // Create user location marker icon
@@ -119,32 +120,44 @@ const createUserLocationIcon = () => {
 // Component to handle map centering when a station is selected or user location changes
 function MapController({ 
   selectedStation, 
-  userLocation 
+  userLocation,
+  stations,
+  focusKey,
 }: { 
   selectedStation?: PollingStation | null;
   userLocation?: { lat: number; lng: number } | null;
+  stations: PollingStation[];
+  focusKey?: string | null;
 }) {
   const map = useMap();
   const hasFlownToUser = useRef(false);
   
   useEffect(() => {
-    // Priority: fly to user location when first obtained
     if (userLocation && !hasFlownToUser.current) {
-      map.flyTo([userLocation.lat, userLocation.lng], 13, {
-        duration: 0.8,
-      });
+      map.flyTo([userLocation.lat, userLocation.lng], 13, { duration: 0.8 });
       hasFlownToUser.current = true;
     }
   }, [userLocation, map]);
   
   useEffect(() => {
-    // Fly to selected station
     if (selectedStation?.latitude && selectedStation?.longitude) {
-      map.flyTo([selectedStation.latitude, selectedStation.longitude], 15, {
-        duration: 0.5,
-      });
+      map.flyTo([selectedStation.latitude, selectedStation.longitude], 15, { duration: 0.5 });
     }
   }, [selectedStation, map]);
+
+  // Focus on filtered stations when a region/city filter is applied
+  useEffect(() => {
+    if (!focusKey) return;
+    const valid = stations.filter((s) => s.latitude !== null && s.longitude !== null);
+    if (valid.length === 0) return;
+    if (valid.length === 1) {
+      map.flyTo([valid[0].latitude!, valid[0].longitude!], 13, { duration: 0.7 });
+      return;
+    }
+    const bounds = L.latLngBounds(valid.map((s) => [s.latitude!, s.longitude!] as [number, number]));
+    map.flyToBounds(bounds, { padding: [40, 40], duration: 0.7, maxZoom: 14 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusKey, map]);
   
   return null;
 }
@@ -153,7 +166,8 @@ export function PollingStationMap({
   stations, 
   selectedStation,
   onStationSelect,
-  userLocation 
+  userLocation,
+  focusKey,
 }: PollingStationMapProps) {
   const mapRef = useRef<L.Map | null>(null);
 
@@ -211,7 +225,7 @@ export function PollingStationMap({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         
-        <MapController selectedStation={selectedStation} userLocation={userLocation} />
+        <MapController selectedStation={selectedStation} userLocation={userLocation} stations={mappableStations} focusKey={focusKey} />
         
         {/* User location marker */}
         {userLocation && (
