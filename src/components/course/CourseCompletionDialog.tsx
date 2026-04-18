@@ -11,7 +11,6 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { useTranslation } from "react-i18next";
 
 interface Props {
   open: boolean;
@@ -19,8 +18,7 @@ interface Props {
 }
 
 export function CourseCompletionDialog({ open, onOpenChange }: Props) {
-  const { language } = useLanguage();
-  const { t } = useTranslation();
+  const { language, t } = useLanguage();
 
   useEffect(() => {
     if (!open) return;
@@ -43,40 +41,28 @@ export function CourseCompletionDialog({ open, onOpenChange }: Props) {
       <DialogContent className="max-w-md text-center">
         <DialogHeader>
           <div className="text-6xl mb-2 mx-auto" aria-hidden>🎓</div>
-          <DialogTitle className="text-2xl">
-            {language === "so"
-              ? "Farriinta Dhammaadka"
-              : t("course.completionTitle", "Course Complete!")}
+          <DialogTitle className="text-2xl text-center">
+            {language === "so" ? "Farriinta Dhammaadka" : t("course.completionTitle")}
           </DialogTitle>
           <DialogDescription className="text-base text-foreground pt-2 space-y-3">
             <span className="block">
               {language === "so"
                 ? "Hambalyo! Waxaad dhammeysay koorsada DoorashoKaab."
-                : t(
-                    "course.completionCongrats",
-                    "Congratulations! You've completed the DoorashoKaab course."
-                  )}
+                : t("course.completionCongrats")}
             </span>
             <span className="block">
               {language === "so"
                 ? "Hadda waxaad diyaar u tahay inaad si masuuliyad leh uga qayb qaadato hannaanka doorashooyinka dalka."
-                : t(
-                    "course.completionReady",
-                    "You are now ready to participate responsibly in the country's electoral process."
-                  )}
+                : t("course.completionReady")}
             </span>
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="flex-col sm:flex-row sm:justify-center gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            {language === "so" ? "Xidh" : t("course.close", "Close")}
+            {t("course.close")}
           </Button>
           <Button asChild>
-            <Link to="/learn">
-              {language === "so"
-                ? "Ku noqo Koorsooyinka"
-                : t("course.backToCourses", "Back to Courses")}
-            </Link>
+            <Link to="/learn">{t("course.backToCourses")}</Link>
           </Button>
         </DialogFooter>
       </DialogContent>
