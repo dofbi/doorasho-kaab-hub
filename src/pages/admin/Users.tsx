@@ -231,6 +231,58 @@ export default function AdminUsers() {
     },
   });
 
+  // Update full team member (profile + optional role) mutation
+  const updateUserMutation = useMutation({
+    mutationFn: async ({
+      userId,
+      roleId,
+      fullName,
+      currentCity,
+      pollingStationId,
+      newRole,
+      currentRole,
+    }: {
+      userId: string;
+      roleId: string;
+      fullName: string;
+      currentCity: string | null;
+      pollingStationId: string | null;
+      newRole: AppRole;
+      currentRole: AppRole;
+    }) => {
+      const { error: profileError } = await supabase
+        .from("profiles")
+        .update({
+          full_name: fullName || null,
+          current_city: currentCity,
+          polling_station_id: pollingStationId,
+        })
+        .eq("id", userId);
+      if (profileError) throw profileError;
+
+      if (isAdmin && newRole !== currentRole) {
+        const { error: roleError } = await supabase
+          .from("user_roles")
+          .update({ role: newRole })
+          .eq("id", roleId);
+        if (roleError) throw roleError;
+      }
+    },
+    onSuccess: () => {
+      toast({ title: "Team member updated" });
+      setEditDialogOpen(false);
+      setEditingUser(null);
+      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to update team member",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   // Delete user role mutation
   const deleteUserMutation = useMutation({
     mutationFn: async (roleId: string) => {
