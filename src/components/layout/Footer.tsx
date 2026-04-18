@@ -158,7 +158,7 @@ export function Footer() {
 
           {/* Resources Links */}
           <div>
-            <h3 className="text-sm font-semibold uppercase tracking-wider mb-4">{t("footer.resources")}</h3>
+            <h3 className="text-sm font-semibold uppercase tracking-wider mb-4">{resourcesTitle}</h3>
             <ul className="space-y-3">
               {resourceLinks.map((link) => (
                 <li key={link.key || link.href}>
