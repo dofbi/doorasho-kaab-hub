@@ -17,7 +17,7 @@ export function Layout({ children }: LayoutProps) {
         <PageTransition>
           <main
             className="flex-1 lg:pb-0"
-            style={{ paddingBottom: "calc(5rem + env(safe-area-inset-bottom))" }}
+            style={{ paddingBottom: "calc(6rem + env(safe-area-inset-bottom))" }}
           >
             {children}
           </main>
