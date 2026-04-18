@@ -386,7 +386,23 @@ export default function AdminUsers() {
     setRole("viewer");
     setCurrentCity("");
     setPollingStationId("");
+    setSelectedRegion("all");
   };
+
+  // Unique regions from polling stations
+  const regions = Array.from(
+    new Set((pollingStations ?? []).map((s) => s.region).filter((r): r is string => !!r))
+  ).sort();
+
+  const filteredAddStations =
+    selectedRegion === "all"
+      ? pollingStations ?? []
+      : (pollingStations ?? []).filter((s) => s.region === selectedRegion);
+
+  const filteredEditStations =
+    editSelectedRegion === "all"
+      ? pollingStations ?? []
+      : (pollingStations ?? []).filter((s) => s.region === editSelectedRegion);
 
   const generatePassword = () => {
     const uppercase = "ABCDEFGHJKLMNPQRSTUVWXYZ";
