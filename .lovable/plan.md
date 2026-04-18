@@ -1,18 +1,18 @@
 
-Reference shows a floating pill navbar (bottom variant): white rounded container with shadow, active item ("Home") has a soft gray-tinted rounded-square background with primary-colored icon + bold label, inactive items show outline icon + muted label.
+The user is on mobile (390px viewport) and selected the Home item in the `BottomNav`. They want more bottom padding so the nav sits higher / has breathing room from the bottom edge of the screen (likely to clear the iOS home indicator / browser bottom UI).
 
-### Changes to `src/components/layout/BottomNav.tsx`
+Looking at `src/components/layout/BottomNav.tsx`, the `<nav>` already has `safe-area-pb` (custom class for iOS safe-area inset) and the inner row is `h-16 px-2`. On many Android Chrome / mobile browsers there's no safe-area inset, so the nav sits flush to the bottom edge.
 
-Restructure to floating pill:
-- Outer `<nav>`: `fixed bottom-0 left-0 right-0 z-50 lg:hidden px-4 pb-4 safe-area-pb pointer-events-none`
-- Inner container: `pointer-events-auto mx-auto max-w-md bg-card rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-border/40 px-2 py-2 flex items-center justify-around gap-1`
-- Each `<Link>`: `flex flex-col items-center justify-center flex-1 rounded-2xl px-2 py-2 transition-all active:scale-95`
-  - Active: `bg-secondary text-primary` (soft tinted square-rounded pill, primary icon + label)
-  - Inactive: `text-muted-foreground`
-- Icon: `h-5 w-5 mb-1`, stroke-width 2 (default outline style matches reference)
-- Label: `text-[10px] font-semibold` when active, `font-medium` when inactive
+### Plan: add bottom padding to the BottomNav
 
-`Layout.tsx` already has `pb-20` — sufficient. No change.
+In `src/components/layout/BottomNav.tsx` (the `<nav>` element, ~line 47):
+- Add `pb-2` so there is always a small gap from the bottom edge.
+- Keep the existing `safe-area-pb` so iOS devices with a home indicator still get the larger inset (safe-area inset adds on top of `pb-2`).
 
-### File to change
-- `src/components/layout/BottomNav.tsx`
+Also bump the `main` bottom spacing in `src/components/layout/Layout.tsx` from `pb-16` to `pb-20` so page content isn't hidden behind the now slightly taller nav.
+
+### Files to change
+- `src/components/layout/BottomNav.tsx` — add `pb-2` to the `<nav>` className
+- `src/components/layout/Layout.tsx` — change `pb-16` to `pb-20` on the `<main>` (mobile only; `lg:pb-0` stays)
+
+Desktop (`lg:` and up) is unaffected since BottomNav is hidden via `lg:hidden`.

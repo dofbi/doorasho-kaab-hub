@@ -43,28 +43,28 @@ export function BottomNav() {
   };
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 lg:hidden px-4 pb-4 safe-area-pb pointer-events-none">
-      <div className="pointer-events-auto mx-auto max-w-md bg-card rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-border/40 px-2 py-2 flex items-center justify-around gap-1">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 lg:hidden border-t border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 pb-2 safe-area-pb">
+      <div className="flex items-center justify-around h-16 px-2">
         {navLinks.map((link) => {
           const Icon = iconMap[link.href] || Home;
           const isActive = location.pathname === link.href;
-
+          
           return (
             <Link
               key={link.href}
               to={link.href}
               onClick={() => haptic("selection")}
               className={cn(
-                "flex flex-col items-center justify-center flex-1 rounded-2xl px-2 py-2 transition-all duration-200 active:scale-95",
+                "flex flex-col items-center justify-center flex-1 h-full px-1 py-2 transition-all duration-200 active:scale-95",
                 isActive
-                  ? "bg-secondary text-primary"
+                  ? "text-primary"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <Icon className="h-5 w-5 mb-1" strokeWidth={2} />
+              <Icon className={cn("h-5 w-5 mb-1", isActive && "text-primary")} />
               <span className={cn(
-                "text-[10px] truncate max-w-full",
-                isActive ? "font-semibold" : "font-medium"
+                "text-[10px] font-medium truncate max-w-full",
+                isActive && "text-primary"
               )}>
                 {getNavLabel(link)}
               </span>
