@@ -736,6 +736,26 @@ export default function AdminUsers() {
                     />
                   </div>
                   <div className="space-y-2">
+                    <Label htmlFor="region">Region</Label>
+                    <Select
+                      value={selectedRegion}
+                      onValueChange={(v) => {
+                        setSelectedRegion(v);
+                        setPollingStationId("");
+                      }}
+                    >
+                      <SelectTrigger id="region">
+                        <SelectValue placeholder="All regions" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All regions</SelectItem>
+                        {regions.map((r) => (
+                          <SelectItem key={r} value={r}>{r}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
                     <Label htmlFor="pollingStation">Poll Station</Label>
                     <Select
                       value={pollingStationId}
@@ -745,7 +765,7 @@ export default function AdminUsers() {
                         <SelectValue placeholder="Select a polling station" />
                       </SelectTrigger>
                       <SelectContent>
-                        {pollingStations?.map((station) => (
+                        {filteredAddStations.map((station) => (
                           <SelectItem key={station.id} value={station.id}>
                             {station.name} {station.region && `(${station.region})`}
                           </SelectItem>
