@@ -393,9 +393,6 @@ export default function CourseDetail() {
       for (const prev of priorLessons) {
         const chs = allChapters?.filter((c) => c.lesson_id === prev.id) || [];
         if (chs.length === 0) continue; // no chapters means nothing to gate
-        if (!user) {
-          return { locked: true, reason: "auth", availableAt: null, blockingLesson: prev };
-        }
         const allDone = chs.every((c) => completedChapterIds.has(c.id));
         if (!allDone) {
           return { locked: true, reason: "prerequisite", availableAt: null, blockingLesson: prev };
