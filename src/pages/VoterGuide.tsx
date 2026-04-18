@@ -307,13 +307,15 @@ export default function VoterGuide() {
             const matchValue = (list: { name: string }[]) =>
               list.find((o) => o.name.toLowerCase() === searchLocation.toLowerCase())?.name ?? "";
 
-            const handleSelect = (val: string) => {
+            const handleSelect = (val: string, type: "region" | "city") => {
               if (val === "__clear__") {
                 setSearchLocation("");
                 setShowResults(false);
+                setLocationFilter(null);
               } else {
                 setSearchLocation(val);
                 setShowResults(true);
+                setLocationFilter({ type, value: val });
               }
               setShowSuggestions(false);
             };
@@ -321,7 +323,7 @@ export default function VoterGuide() {
             return (
               <div className="flex flex-wrap gap-2 mb-4">
                 {topRegions.length > 0 && (
-                  <Select value={matchValue(topRegions)} onValueChange={handleSelect}>
+                  <Select value={matchValue(topRegions)} onValueChange={(v) => handleSelect(v, "region")}>
                     <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs">
                       <SelectValue placeholder={t("voterGuide.finder.regions") || "Regions"} />
                     </SelectTrigger>
@@ -338,7 +340,7 @@ export default function VoterGuide() {
                   </Select>
                 )}
                 {topCities.length > 0 && (
-                  <Select value={matchValue(topCities)} onValueChange={handleSelect}>
+                  <Select value={matchValue(topCities)} onValueChange={(v) => handleSelect(v, "city")}>
                     <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs">
                       <SelectValue placeholder={t("voterGuide.finder.cities") || "Cities"} />
                     </SelectTrigger>
