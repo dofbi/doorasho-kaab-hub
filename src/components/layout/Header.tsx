@@ -40,6 +40,22 @@ const defaultNavLinks: NavLink[] = [
 export function Header() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [hidden, setHidden] = useState(false);
+
+  useEffect(() => {
+    let lastY = window.scrollY;
+    const THRESHOLD = 8;
+    const onScroll = () => {
+      const currentY = window.scrollY;
+      const delta = currentY - lastY;
+      if (currentY < 80) setHidden(false);
+      else if (delta > THRESHOLD) setHidden(true);
+      else if (delta < -THRESHOLD) setHidden(false);
+      lastY = currentY;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   const location = useLocation();
   const navigate = useNavigate();
   const { user, userRole, signOut } = useAuth();
@@ -91,7 +107,7 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className={cn("sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 transition-transform duration-300", hidden ? "-translate-y-full" : "translate-y-0")}>
       <nav className="container-app flex h-16 items-center justify-between" aria-label="Global">
         {/* Logo */}
         <div className="flex items-center gap-2">
