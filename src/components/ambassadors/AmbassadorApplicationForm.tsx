@@ -39,6 +39,7 @@ type FormState = {
   experience: string;
   social_media: string;
   availability: string;
+  photo_url: string;
 };
 
 const initial: FormState = {
