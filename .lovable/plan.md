@@ -1,28 +1,29 @@
 
-Add native-style pull-to-refresh on mobile public pages.
+The selected input is on `/voter-guide`. Looking at the page, this is likely the polling station search input. Let me confirm by checking the file.
 
-### Approach
-Create a `PullToRefresh` wrapper component using touch events (touchstart/touchmove/touchend). When user is at `scrollY === 0` and pulls down past a threshold (~70px), show a spinner indicator that follows the finger with rubber-band resistance. On release past threshold, trigger refresh (re-fetch current route data) and animate back.
+Plan: Add live autocomplete suggestions dropdown to the polling station search input on the Voter Guide page. As the user types, show a dropdown listing matching stations (by name/region/district). Clicking a suggestion centers the map on that station and/or filters the list.
 
-Refresh action: simplest reliable approach is `window.location.reload()` since the app uses many React Query hooks per page and a global queryClient invalidation would require plumbing. Reload matches native pull-to-refresh UX and guarantees fresh data everywhere.
+### Changes
+**`src/pages/VoterGuide.tsx`** (the page hosting the search input)
+- Wrap the search `<Input>` in a relative container
+- Below input, render an absolutely-positioned dropdown card (`bg-popover`, `border`, `rounded-md`, `shadow-lg`, `z-50`, `max-h-72 overflow-auto`) when:
+  - input is focused, AND
+  - query length ≥ 1, AND
+  - matching stations exist
+- Show top 8 matches with station name (bold) + region/district (muted text) + MapPin icon
+- On click: set the search to that station's name, select/highlight it on the map (pan/zoom via `PollingStationMap`), close dropdown
+- Highlight the matched substring in suggestion text
+- Close on: blur (with slight delay so click registers), Escape key, selection
+- Keyboard nav: ArrowUp/Down to move highlighted item, Enter to select
 
-Mobile-only (`lg:hidden` / detect via `useIsMobile`) — desktop browsers already have their own refresh.
+**`src/components/voter-guide/PollingStationMap.tsx`** (if needed)
+- Accept optional `focusedStationId` prop; when it changes, pan map to that station's coords and open its popup
 
-### Files
+### Notes
+- Empty state: if query has no matches, show a single muted "No stations found" row inside the dropdown
+- Mobile: dropdown spans full width of input, scrollable
+- Uses existing design tokens only — no new colors
 
-**1. New: `src/components/layout/PullToRefresh.tsx`**
-- Wraps children, listens for touch events on window
-- State: `pullDistance`, `refreshing`
-- Only activates when `window.scrollY === 0` and touch starts
-- Apply rubber-band: `distance = Math.min(pull * 0.5, 120)`
-- Indicator: fixed top, centered, shows `Loader2` icon (rotates while refreshing, scales/rotates by pull progress otherwise), background pill with shadow
-- On release ≥ threshold (70px): set refreshing, brief delay (~600ms), call `window.location.reload()`
-- Use `useIsMobile` hook to no-op on desktop
-
-**2. `src/components/layout/Layout.tsx`**
-- Wrap `<main>` content with `<PullToRefresh>`
-
-### Key behavior
-- Indicator appears below the (auto-hiding) header at `top-20`
-- Disabled when not at scroll top (prevents accidental triggers mid-page)
-- Uses existing `Loader2` from lucide-react and project tokens (`bg-background`, `border-border`, `text-primary`)
+### Files to change
+- `src/pages/VoterGuide.tsx`
+- `src/components/voter-guide/PollingStationMap.tsx` (only if focus-on-select is wanted)
