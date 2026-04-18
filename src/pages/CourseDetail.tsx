@@ -441,6 +441,17 @@ export default function CourseDetail() {
                 </Badge>
                 <h1 className="text-xl lg:text-2xl font-bold truncate">{courseTitle}</h1>
               </div>
+              {isCourseComplete && (
+                <button
+                  type="button"
+                  onClick={() => setCompletionOpen(true)}
+                  className="hidden sm:inline-flex items-center gap-1.5 shrink-0 px-2.5 py-1 rounded-full bg-primary-foreground/15 hover:bg-primary-foreground/25 transition-colors text-xs font-medium"
+                  title={t("course.courseCompleted")}
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  {t("course.courseCompleted")}
+                </button>
+              )}
             </div>
             
             {hasLessons && (
@@ -996,6 +1007,7 @@ export default function CourseDetail() {
           </div>
         )}
       </section>
+      <CourseCompletionDialog open={completionOpen} onOpenChange={setCompletionOpen} />
     </Layout>
   );
 }
