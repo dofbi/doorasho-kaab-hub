@@ -9,7 +9,6 @@ import {
   FileText,
   Scale,
   Shield,
-  Filter,
   ChevronRight,
   ExternalLink,
   Loader2
