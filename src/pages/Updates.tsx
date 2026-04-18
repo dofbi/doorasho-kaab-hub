@@ -98,7 +98,7 @@ export default function Updates() {
       </HeroSection>
 
       {/* Filters */}
-      <section className="border-b border-border bg-card sticky top-16 z-40">
+      <section className="border-b border-border bg-card">
         <div className="container-app py-4">
           <div className="flex flex-col sm:flex-row gap-4">
             {/* Category Filter */}
