@@ -85,7 +85,7 @@ export default function Learn() {
       {/* Hero */}
       <HeroSection hero={hero}>
           <h1 className="text-3xl lg:text-4xl font-bold">{getText(hero?.title, hero?.title_so) || t("learn.title")}</h1>
-          <p className="mt-2 text-white/80 max-w-2xl">
+          <p className="mt-2 text-white/90 max-w-2xl">
             {getText(hero?.subtitle, hero?.subtitle_so) || t("learn.subtitle")}
           </p>
           

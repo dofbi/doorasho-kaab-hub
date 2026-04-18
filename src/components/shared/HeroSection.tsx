@@ -87,7 +87,7 @@ export function HeroSection({ hero, children, className = "py-12 lg:py-16" }: He
           />
         </>
       )}
-      <div className="container-app relative z-10">
+      <div className="container-app relative z-10" style={{ textShadow: "0 2px 12px rgba(0,0,0,0.45)" }}>
         {children}
       </div>
     </section>

@@ -214,7 +214,7 @@ export default function Track() {
       {/* Hero */}
       <HeroSection hero={hero}>
           <h1 className="text-3xl lg:text-4xl font-bold">{getText(hero?.title, hero?.title_so) || "Track Your Case"}</h1>
-          <p className="mt-2 text-white/80 max-w-2xl">
+          <p className="mt-2 text-white/90 max-w-2xl">
             {getText(hero?.subtitle, hero?.subtitle_so) || "Enter your tracking code to view the status and updates on your submitted report."}
           </p>
       </HeroSection>
