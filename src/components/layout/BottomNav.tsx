@@ -1,4 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
 import { Home, GraduationCap, Vote, Newspaper, AlertTriangle, Search, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -28,6 +29,26 @@ export function BottomNav() {
   const { language } = useLanguage();
   const { data: headerSettings } = useHeaderSettings();
   const { trigger: haptic } = useHaptic();
+  const [hidden, setHidden] = useState(false);
+  const lastScrollY = useRef(0);
+
+  useEffect(() => {
+    lastScrollY.current = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      const delta = y - lastScrollY.current;
+      if (y < 80) {
+        setHidden(false);
+      } else if (delta > 6) {
+        setHidden(true);
+      } else if (delta < -6) {
+        setHidden(false);
+      }
+      lastScrollY.current = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const allNavLinks = headerSettings?.nav_links?.filter(link => link.visible)?.sort((a, b) => a.sort_order - b.sort_order) || defaultNavLinks;
   const navLinks = allNavLinks.slice(0, 5);
@@ -38,7 +59,10 @@ export function BottomNav() {
   };
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 lg:hidden bg-card border-t border-border shadow-[0_-1px_8px_rgba(0,0,0,0.04)] safe-area-pb">
+    <nav className={cn(
+      "fixed bottom-0 left-0 right-0 z-50 lg:hidden bg-card border-t border-border shadow-[0_-1px_8px_rgba(0,0,0,0.04)] safe-area-pb transition-transform duration-300 ease-out",
+      hidden ? "translate-y-full" : "translate-y-0"
+    )}>
       <div className="flex items-stretch justify-around h-16 px-2 max-w-lg mx-auto">
         {navLinks.map((link) => {
           const Icon = iconMap[link.href] || Home;
