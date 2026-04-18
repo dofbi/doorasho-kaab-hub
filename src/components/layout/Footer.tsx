@@ -137,7 +137,7 @@ export function Footer() {
                 <li key={link.href}>
                   <Link
                     to={link.href}
-                    className="text-sm text-primary-foreground/70 hover:text-primary-foreground transition-colors"
+                    className="text-sm text-primary-foreground/70 hover:text-primary-foreground dark:text-[#F7F7F7]/70 dark:hover:text-[#F7F7F7] transition-colors"
                   >
                     {getNavLabel(link)}
                   </Link>
@@ -154,7 +154,7 @@ export function Footer() {
                 <li key={link.key || link.href}>
                   <Link
                     to={`/resources?category=${encodeURIComponent(link.label)}`}
-                    className="text-sm text-primary-foreground/70 hover:text-primary-foreground transition-colors"
+                    className="text-sm text-primary-foreground/70 hover:text-primary-foreground dark:text-[#F7F7F7]/70 dark:hover:text-[#F7F7F7] transition-colors"
                   >
                     {getNavLabel(link)}
                   </Link>
@@ -168,23 +168,23 @@ export function Footer() {
             <h3 className="text-sm font-semibold uppercase tracking-wider mb-4">{t("footer.contactUs")}</h3>
             <ul className="space-y-3">
               {contactPhone && (
-                <li className="flex items-center gap-2 text-sm text-primary-foreground/70">
+                <li className="flex items-center gap-2 text-sm text-primary-foreground/70 dark:text-[#F7F7F7]/70">
                   <Phone className="h-4 w-4 flex-shrink-0" />
-                  <a href={`tel:${contactPhone}`} className="hover:text-primary-foreground transition-colors">
+                  <a href={`tel:${contactPhone}`} className="hover:text-primary-foreground dark:hover:text-[#F7F7F7] transition-colors">
                     {contactPhone}
                   </a>
                 </li>
               )}
               {contactEmail && (
-                <li className="flex items-center gap-2 text-sm text-primary-foreground/70">
+                <li className="flex items-center gap-2 text-sm text-primary-foreground/70 dark:text-[#F7F7F7]/70">
                   <Mail className="h-4 w-4 flex-shrink-0" />
-                  <a href={`mailto:${contactEmail}`} className="hover:text-primary-foreground transition-colors">
+                  <a href={`mailto:${contactEmail}`} className="hover:text-primary-foreground dark:hover:text-[#F7F7F7] transition-colors">
                     {contactEmail}
                   </a>
                 </li>
               )}
               {contactAddress && (
-                <li className="flex items-start gap-2 text-sm text-primary-foreground/70">
+                <li className="flex items-start gap-2 text-sm text-primary-foreground/70 dark:text-[#F7F7F7]/70">
                   <MapPin className="h-4 w-4 flex-shrink-0 mt-0.5" />
                   <span>{contactAddress}</span>
                 </li>
@@ -193,19 +193,19 @@ export function Footer() {
             <div className="mt-6 space-y-2">
               <Link
                 to="/privacy-policy"
-                className="block text-sm text-primary-foreground/70 hover:text-primary-foreground transition-colors"
+                className="block text-sm text-primary-foreground/70 hover:text-primary-foreground dark:text-[#F7F7F7]/70 dark:hover:text-[#F7F7F7] transition-colors"
               >
                 {t("footer.privacyPolicy")}
               </Link>
               <Link
                 to="/terms-of-service"
-                className="block text-sm text-primary-foreground/70 hover:text-primary-foreground transition-colors"
+                className="block text-sm text-primary-foreground/70 hover:text-primary-foreground dark:text-[#F7F7F7]/70 dark:hover:text-[#F7F7F7] transition-colors"
               >
                 {t("footer.termsOfService")}
               </Link>
               <Link
                 to="/policies/accessibility"
-                className="block text-sm text-primary-foreground/70 hover:text-primary-foreground transition-colors"
+                className="block text-sm text-primary-foreground/70 hover:text-primary-foreground dark:text-[#F7F7F7]/70 dark:hover:text-[#F7F7F7] transition-colors"
               >
                 {t("footer.accessibility")}
               </Link>
@@ -214,7 +214,7 @@ export function Footer() {
         </div>
 
         <div className="mt-12 pt-8 border-t border-primary-foreground/10">
-          <p className="text-center text-sm text-primary-foreground/60">
+          <p className="text-center text-sm text-primary-foreground/60 dark:text-[#F7F7F7]/60">
             {copyrightText}
           </p>
         </div>
