@@ -1,0 +1,2 @@
+DELETE FROM incident_form_responses WHERE field_id IN ('efb4372b-a370-4d1e-89e3-cc2a5faaa40a', '3959037c-4f1a-46cc-b4bb-233d883f998a');
+DELETE FROM incident_form_fields WHERE id IN ('efb4372b-a370-4d1e-89e3-cc2a5faaa40a', '3959037c-4f1a-46cc-b4bb-233d883f998a');
