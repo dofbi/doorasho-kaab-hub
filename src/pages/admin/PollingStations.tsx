@@ -253,6 +253,7 @@ export default function PollingStations() {
       name: station.name,
       address: station.address,
       region: station.region || "",
+      federal_state: station.federal_state || "",
       city: station.city || "",
       hours: station.hours || "6:00 AM - 8:00 PM",
       phone: station.phone || "",
