@@ -21,4 +21,5 @@ export { VideoGridSection } from "./VideoGridSection";
 export { EventsCarouselSection } from "./EventsCarouselSection";
 export { EventsGridSection } from "./EventsGridSection";
 export { ImageGallerySection } from "./ImageGallerySection";
+export { PollingStationFinderSection } from "./PollingStationFinderSection";
 export { SectionRenderer } from "./SectionRenderer";

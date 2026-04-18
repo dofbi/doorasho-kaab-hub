@@ -1,0 +1,471 @@
+import { useState, Suspense, lazy, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  MapPin,
+  Search,
+  Navigation,
+  Clock,
+  Phone,
+  Users,
+  Loader2,
+  List,
+  Map,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
+import { supabase } from "@/integrations/supabase/client";
+import { useLanguage } from "@/contexts/LanguageContext";
+
+const PollingStationMap = lazy(() =>
+  import("@/components/voter-guide/PollingStationMap").then((m) => ({ default: m.PollingStationMap }))
+);
+
+interface PollingStation {
+  id: string;
+  name: string;
+  address: string;
+  region: string | null;
+  city: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  hours: string | null;
+  phone: string | null;
+  capacity: string | null;
+}
+
+const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+};
+
+interface PollingStationFinderSectionProps {
+  title?: string | null;
+  content?: string | null;
+  settings?: Record<string, unknown>;
+}
+
+export function PollingStationFinderSection({ title, content, settings = {} }: PollingStationFinderSectionProps) {
+  const { t } = useLanguage();
+
+  const defaultView = (settings.default_view as "list" | "map") || "list";
+  const showFilters = settings.show_filters !== false;
+  const showSearch = settings.show_search !== false;
+  const showGps = settings.show_gps !== false;
+  const showDistance = settings.show_distance !== false;
+  const maxTopItems = (settings.max_top_items as number) || 5;
+  const mapHeight = (settings.map_height as number) || 500;
+
+  const [searchLocation, setSearchLocation] = useState("");
+  const [showResults, setShowResults] = useState(false);
+  const [viewMode, setViewMode] = useState<"list" | "map">(defaultView);
+  const [selectedStation, setSelectedStation] = useState<PollingStation | null>(null);
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [isLocating, setIsLocating] = useState(false);
+  const [maxDistance, setMaxDistance] = useState<number>(0);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const [locationFilter, setLocationFilter] = useState<{ type: "region" | "city"; value: string } | null>(null);
+  const suggestionsRef = useRef<HTMLDivElement>(null);
+
+  const distanceOptions = [0, 5, 10, 25, 50, 100];
+  const getDistanceLabel = (v: number) => (v === 0 ? "All" : `${v}km`);
+
+  const { data: pollingStations, isLoading: loadingStations } = useQuery({
+    queryKey: ["polling-stations-public"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("polling_stations")
+        .select("id, name, address, region, city, latitude, longitude, hours, phone, capacity")
+        .eq("is_active", true)
+        .order("name", { ascending: true });
+      if (error) throw error;
+      return data as PollingStation[];
+    },
+  });
+
+  const handleSearch = () => {
+    if (searchLocation.trim()) setShowResults(true);
+  };
+
+  const handleUseLocation = () => {
+    if (!navigator.geolocation) {
+      alert("Geolocation is not supported by your browser");
+      return;
+    }
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setUserLocation({ lat: position.coords.latitude, lng: position.coords.longitude });
+        setSearchLocation("Current Location");
+        setShowResults(true);
+        setIsLocating(false);
+      },
+      () => {
+        alert("Unable to get your location. Please check your browser permissions.");
+        setIsLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
+  const filteredStations = pollingStations
+    ?.filter((s) => {
+      if (!searchLocation || searchLocation === "Current Location") return true;
+      const q = searchLocation.toLowerCase();
+      return (
+        s.name.toLowerCase().includes(q) ||
+        s.address.toLowerCase().includes(q) ||
+        s.region?.toLowerCase().includes(q) ||
+        s.city?.toLowerCase().includes(q)
+      );
+    })
+    ?.map((s) => {
+      let distance: number | null = null;
+      if (userLocation && s.latitude && s.longitude) {
+        distance = calculateDistance(userLocation.lat, userLocation.lng, s.latitude, s.longitude);
+      }
+      return { ...s, distance };
+    })
+    ?.filter((s) => (maxDistance > 0 && s.distance !== null ? s.distance <= maxDistance : true))
+    ?.sort((a, b) => {
+      if (a.distance !== null && b.distance !== null) return a.distance - b.distance;
+      if (a.distance !== null) return -1;
+      if (b.distance !== null) return 1;
+      return a.name.localeCompare(b.name);
+    });
+
+  return (
+    <section className="container-app py-8 lg:py-12">
+      <div className="card-elevated p-6 lg:p-8">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div className="flex items-center gap-3">
+            <div className="h-12 w-12 rounded-xl bg-info/10 text-info flex items-center justify-center">
+              <MapPin className="h-6 w-6" />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-foreground">
+                {title || t("voterGuide.finder.title")}
+              </h2>
+              {content && <p className="text-sm text-muted-foreground">{content}</p>}
+            </div>
+          </div>
+
+          <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as "list" | "map")}>
+            <TabsList>
+              <TabsTrigger value="list" className="gap-2">
+                <List className="h-4 w-4" />
+                {t("voterGuide.finder.listView")}
+              </TabsTrigger>
+              <TabsTrigger value="map" className="gap-2">
+                <Map className="h-4 w-4" />
+                {t("voterGuide.finder.mapView")}
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </div>
+
+        {showFilters && pollingStations && pollingStations.length > 0 && (() => {
+          const countBy = (key: "region" | "city") => {
+            const counts: Record<string, number> = {};
+            pollingStations.forEach((s) => {
+              const v = s[key];
+              if (v && v.trim()) counts[v] = (counts[v] || 0) + 1;
+            });
+            return Object.entries(counts)
+              .sort((a, b) => b[1] - a[1])
+              .slice(0, maxTopItems)
+              .map(([name, count]) => ({ name, count }));
+          };
+          const topRegions = countBy("region");
+          const topCities = countBy("city");
+          if (topRegions.length === 0 && topCities.length === 0) return null;
+
+          const matchValue = (list: { name: string }[]) =>
+            list.find((o) => o.name.toLowerCase() === searchLocation.toLowerCase())?.name ?? "";
+
+          const handleSelect = (val: string, type: "region" | "city") => {
+            if (val === "__clear__") {
+              setSearchLocation("");
+              setShowResults(false);
+              setLocationFilter(null);
+            } else {
+              setSearchLocation(val);
+              setShowResults(true);
+              setLocationFilter({ type, value: val });
+            }
+            setShowSuggestions(false);
+          };
+
+          return (
+            <div className="flex flex-wrap gap-2 mb-4">
+              {topRegions.length > 0 && (
+                <Select value={matchValue(topRegions)} onValueChange={(v) => handleSelect(v, "region")}>
+                  <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs">
+                    <SelectValue placeholder={t("voterGuide.finder.regions") || "Regions"} />
+                  </SelectTrigger>
+                  <SelectContent className="z-[1000]">
+                    <SelectItem value="__clear__">{t("voterGuide.finder.allRegions") || "All regions"}</SelectItem>
+                    {topRegions.map((r) => (
+                      <SelectItem key={r.name} value={r.name}>
+                        {r.name} <span className="text-muted-foreground">({r.count})</span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+              {topCities.length > 0 && (
+                <Select value={matchValue(topCities)} onValueChange={(v) => handleSelect(v, "city")}>
+                  <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs">
+                    <SelectValue placeholder={t("voterGuide.finder.cities") || "Cities"} />
+                  </SelectTrigger>
+                  <SelectContent className="z-[1000]">
+                    <SelectItem value="__clear__">{t("voterGuide.finder.allCities") || "All cities"}</SelectItem>
+                    {topCities.map((c) => (
+                      <SelectItem key={c.name} value={c.name}>
+                        {c.name} <span className="text-muted-foreground">({c.count})</span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+          );
+        })()}
+
+        {(showSearch || showGps) && (
+          <div className="flex flex-col sm:flex-row gap-3 mb-6">
+            {showSearch && (
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground z-10" />
+                <Input
+                  type="text"
+                  placeholder={t("voterGuide.finder.searchPlaceholder")}
+                  value={searchLocation}
+                  onChange={(e) => {
+                    setSearchLocation(e.target.value);
+                    setShowSuggestions(true);
+                    setHighlightedIndex(-1);
+                    setLocationFilter(null);
+                  }}
+                  onFocus={() => setShowSuggestions(true)}
+                  onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      handleSearch();
+                      setShowSuggestions(false);
+                    } else if (e.key === "Escape") {
+                      setShowSuggestions(false);
+                    }
+                  }}
+                  className="pl-10 h-12"
+                />
+                {showSuggestions && searchLocation.trim().length >= 1 && searchLocation !== "Current Location" && (() => {
+                  const q = searchLocation.toLowerCase();
+                  const suggestions = (pollingStations || []).filter((s) =>
+                    s.name.toLowerCase().includes(q) ||
+                    s.address.toLowerCase().includes(q) ||
+                    s.region?.toLowerCase().includes(q) ||
+                    s.city?.toLowerCase().includes(q)
+                  ).slice(0, 8);
+                  return (
+                    <div ref={suggestionsRef} className="absolute top-full left-0 right-0 mt-1 bg-popover text-popover-foreground border border-border rounded-md shadow-lg z-50 max-h-72 overflow-auto">
+                      {suggestions.length === 0 ? (
+                        <div className="px-4 py-3 text-sm text-muted-foreground">
+                          {t("voterGuide.finder.noStationsFound") || "No stations found"}
+                        </div>
+                      ) : (
+                        suggestions.map((s, i) => (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => {
+                              setSearchLocation(s.name);
+                              setSelectedStation(s);
+                              setShowResults(true);
+                              setShowSuggestions(false);
+                            }}
+                            onMouseEnter={() => setHighlightedIndex(i)}
+                            className={`w-full text-left px-3 py-2.5 flex items-start gap-3 border-b border-border last:border-b-0 transition-colors ${
+                              i === highlightedIndex ? "bg-accent text-accent-foreground" : "hover:bg-accent/50"
+                            }`}
+                          >
+                            <MapPin className="h-4 w-4 mt-0.5 text-primary shrink-0" />
+                            <div className="min-w-0 flex-1">
+                              <div className="font-semibold text-sm truncate">{s.name}</div>
+                              {(s.region || s.city || s.address) && (
+                                <div className="text-xs text-muted-foreground truncate">
+                                  {[s.city, s.region].filter(Boolean).join(" • ") || s.address}
+                                </div>
+                              )}
+                            </div>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  );
+                })()}
+              </div>
+            )}
+            {showSearch && (
+              <Button onClick={handleSearch} size="lg">
+                {t("voterGuide.finder.search")}
+              </Button>
+            )}
+            {showGps && (
+              <Button onClick={handleUseLocation} variant="outline" size="lg" disabled={isLocating}>
+                {isLocating ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Navigation className="h-4 w-4 mr-2" />}
+                {isLocating ? t("voterGuide.finder.locating") : t("voterGuide.finder.useGps")}
+              </Button>
+            )}
+          </div>
+        )}
+
+        {showDistance && userLocation && (
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4 mb-6 p-4 rounded-lg bg-muted/50 border border-border">
+            <div className="flex items-center gap-2 min-w-fit">
+              <Navigation className="h-4 w-4 text-primary" />
+              <span className="text-sm font-medium text-foreground">{t("voterGuide.finder.maxDistance")}</span>
+              <span className="text-sm font-bold text-primary min-w-[50px]">{getDistanceLabel(maxDistance)}</span>
+            </div>
+            <div className="flex-1 flex items-center gap-3">
+              <span className="text-xs text-muted-foreground">{t("voterGuide.finder.all")}</span>
+              <Slider
+                value={[distanceOptions.indexOf(maxDistance)]}
+                onValueChange={(value) => setMaxDistance(distanceOptions[value[0]])}
+                max={distanceOptions.length - 1}
+                step={1}
+                className="flex-1"
+              />
+              <span className="text-xs text-muted-foreground">100km</span>
+            </div>
+            {maxDistance > 0 && (
+              <Button variant="ghost" size="sm" onClick={() => setMaxDistance(0)}>
+                {t("voterGuide.finder.clear")}
+              </Button>
+            )}
+          </div>
+        )}
+
+        {viewMode === "map" && (
+          <div className="rounded-lg overflow-hidden border border-border" style={{ height: `${mapHeight}px` }}>
+            <Suspense fallback={
+              <div className="h-full flex items-center justify-center bg-muted/50">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+              </div>
+            }>
+              <PollingStationMap
+                stations={locationFilter ? (filteredStations || []) : (pollingStations || [])}
+                selectedStation={selectedStation}
+                onStationSelect={setSelectedStation}
+                userLocation={userLocation}
+                focusKey={locationFilter ? `${locationFilter.type}:${locationFilter.value}` : "all"}
+              />
+            </Suspense>
+          </div>
+        )}
+
+        {viewMode === "list" && showResults && (
+          <div className="space-y-4 animate-fade-in">
+            <h3 className="font-semibold text-foreground">
+              {filteredStations?.length === 0
+                ? t("voterGuide.finder.noStationsFound")
+                : `${t("voterGuide.finder.nearbyStations")} (${filteredStations?.length})`}
+            </h3>
+            {loadingStations ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : (
+              filteredStations?.map((station) => (
+                <div
+                  key={station.id}
+                  className={`border rounded-lg p-4 transition-colors cursor-pointer ${
+                    selectedStation?.id === station.id ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"
+                  }`}
+                  onClick={() => setSelectedStation(station)}
+                >
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <h4 className="font-semibold text-foreground">{station.name}</h4>
+                      <p className="text-sm text-muted-foreground mt-1">{station.address}</p>
+                      <div className="flex flex-wrap items-center gap-4 mt-3 text-sm">
+                        {station.distance !== null && (
+                          <span className="flex items-center gap-1 text-primary font-medium">
+                            <Navigation className="h-4 w-4" />
+                            {station.distance < 1
+                              ? `${Math.round(station.distance * 1000)}m ${t("voterGuide.finder.away")}`
+                              : `${station.distance.toFixed(1)}km ${t("voterGuide.finder.away")}`}
+                          </span>
+                        )}
+                        {(station.region || station.city) && (
+                          <span className="flex items-center gap-1 text-info">
+                            <MapPin className="h-4 w-4" />
+                            {[station.region, station.city].filter(Boolean).join(", ")}
+                          </span>
+                        )}
+                        {station.hours && (
+                          <span className="flex items-center gap-1 text-muted-foreground">
+                            <Clock className="h-4 w-4" />
+                            {station.hours}
+                          </span>
+                        )}
+                        {station.phone && (
+                          <span className="flex items-center gap-1 text-muted-foreground">
+                            <Phone className="h-4 w-4" />
+                            {station.phone}
+                          </span>
+                        )}
+                        {station.capacity && (
+                          <span className="flex items-center gap-1">
+                            <Users className="h-4 w-4" />
+                            <span className={
+                              station.capacity === "Low" ? "text-success" :
+                              station.capacity === "Medium" ? "text-warning" : "text-destructive"
+                            }>
+                              {station.capacity} {t("voterGuide.finder.capacity")}
+                            </span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    {station.latitude && station.longitude && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          window.open(
+                            `https://www.google.com/maps/dir/?api=1&destination=${station.latitude},${station.longitude}`,
+                            "_blank"
+                          );
+                        }}
+                      >
+                        {t("voterGuide.finder.getDirections")}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
+        {viewMode === "list" && !showResults && (
+          <div className="text-center py-8 text-muted-foreground">
+            <MapPin className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <p>{t("voterGuide.finder.searchPrompt")}</p>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

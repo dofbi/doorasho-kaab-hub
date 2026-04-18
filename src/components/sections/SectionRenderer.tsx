@@ -24,6 +24,7 @@ import {
   EventsCarouselSection,
   EventsGridSection,
   ImageGallerySection,
+  PollingStationFinderSection,
 } from "@/components/sections";
 
 interface SectionRendererProps {
@@ -92,6 +93,8 @@ export function SectionRenderer({ section }: SectionRendererProps) {
       return <EventsGridSection title={title} content={content} settings={settings} />;
     case 'image_gallery':
       return <ImageGallerySection title={title} content={content} settings={settings} />;
+    case 'polling_station_finder':
+      return <PollingStationFinderSection title={title} content={content} settings={settings} />;
     case 'hero':
     case 'content':
     case 'cta':
