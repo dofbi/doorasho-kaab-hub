@@ -1,27 +1,29 @@
 
-## Plan: Make Hero section text white in dark mode
+## Plan: More professional Hero background
 
-### Issue
-Hero sections (gradient, image, color variants) use `text-primary-foreground` which adapts to the theme. In dark mode, `--primary-foreground` may resolve to a dark color, making hero text hard to read against the dark/gradient hero background which stays visually "dark".
+### Context
+The selected element is the overlay `<div>` inside `src/components/shared/HeroSection.tsx` (line 20 area) — the dark layer sitting on top of the hero background image. Currently when no background image is set, the hero uses `gradient-hero` (a flat brand gradient) plus a faint SVG dot pattern. When an image *is* set, it uses a single flat color overlay (`#1a1a2e` at 0.7 opacity by default).
 
-Hero backgrounds (gradient/image/color overlay) are intentionally dark in both themes, so the text on top should always be white regardless of theme.
+This reads as flat/heavy. A more professional look = layered depth: a subtle directional gradient overlay (darker at bottom for text contrast), a soft vignette, and a refined noise/grid texture instead of the current dot pattern.
 
 ### Changes
 
-**1. `src/components/shared/HeroSection.tsx`**
-- Replace `text-primary-foreground` with `text-white` on the `<section>` wrapper. This affects the public site hero used on Home, Learn, Resources, Voter Guide, Updates, Report, Track.
+**`src/components/shared/HeroSection.tsx`**
 
-**2. `src/components/admin/PagePreview.tsx`** (Page Builder hero variants)
-- `HeroSection` (image variant): change `text-primary-foreground` → `text-white`
-- `HeroSection` (color variant): change `text-primary-foreground` → `text-white`
-- `HeroSection` (gradient variant — default): change `text-primary-foreground` → `text-white`
-- `HeroSection` (clean variant): leave as-is — uses `bg-background` + `text-foreground`, which is correct (light text on dark bg in dark mode automatically).
-- `CTASection`: also uses dark background → change `text-primary-foreground` → `text-white`.
+1. **Image-backed hero** — replace the single flat overlay div with two stacked layers:
+   - Layer A: directional gradient overlay (top: lighter, bottom: darker) using the configured `overlay_color` so admin customization is preserved. Example: `linear-gradient(180deg, color/40%, color/85%)`.
+   - Layer B: subtle radial vignette (`radial-gradient(ellipse at center, transparent 0%, black/30% 100%)`) for focus.
+   - Keep `overlay_opacity` as a multiplier on layer A so the admin slider still works.
 
-**3. `src/pages/DynamicPage.tsx`** (and any other page that renders hero sections inline)
-- Audit and apply the same swap if it has its own hero rendering with `text-primary-foreground` over a colored/image bg.
+2. **No-image hero (default gradient)** — upgrade `gradient-hero`:
+   - Add a layered look: base gradient + a soft radial highlight in the top-left + a finer grid/noise texture (replace the chunky dot SVG with a subtler 1px grid or noise pattern at lower opacity ~0.04).
+   - Add a bottom fade to `background` color so the hero blends into the page instead of cutting hard.
+
+3. Keep all existing props (`hero.background_image`, `overlay_color`, `overlay_opacity`) working — purely visual upgrade, no API change.
 
 ### Out of scope
-- Changing the hero background colors themselves.
-- The "clean" hero style (already theme-aware by design).
-- Body content sections — they correctly use semantic tokens.
+- Changing `gradient-hero` token in `index.css` (we'll layer on top in the component to avoid affecting other usages).
+- Page Builder's own hero variants in `PagePreview.tsx` (admin can already pick gradient stops there).
+
+### Visual Edits tip
+For quick visual tweaks like this, the **Visual Edits** tool lets you adjust colors/opacity on selected elements directly without spending credits.
