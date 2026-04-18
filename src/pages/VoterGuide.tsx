@@ -323,6 +323,7 @@ export default function VoterGuide() {
             return (
               <div className="flex flex-wrap gap-2 mb-4">
                 {topRegions.length > 0 && (
+                  <>
                   <Select value={matchValue(topRegions)} onValueChange={(v) => handleSelect(v, "region")}>
                     <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs">
                       <SelectValue placeholder={t("voterGuide.finder.regions") || "Regions"} />
@@ -353,6 +354,7 @@ export default function VoterGuide() {
                       ))}
                     </SelectContent>
                   </Select>
+                  </>
                 )}
               </div>
             );
