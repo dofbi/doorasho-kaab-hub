@@ -323,7 +323,6 @@ export default function VoterGuide() {
             return (
               <div className="flex flex-wrap gap-2 mb-4">
                 {topRegions.length > 0 && (
-                  <>
                   <Select value={matchValue(topRegions)} onValueChange={(v) => handleSelect(v, "region")}>
                     <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs">
                       <SelectValue placeholder={t("voterGuide.finder.regions") || "Regions"} />
@@ -339,22 +338,6 @@ export default function VoterGuide() {
                       ))}
                     </SelectContent>
                   </Select>
-                  <Select value={cityFilter || "__clear__"} onValueChange={(v) => setCityFilter(v === "__clear__" ? "" : v)}>
-                    <SelectTrigger className="h-9">
-                      <SelectValue placeholder={t("voterGuide.finder.cityPlaceholder") || "City"} />
-                    </SelectTrigger>
-                    <SelectContent className="z-[1000]">
-                      <SelectItem value="__clear__" className="focus:bg-secondary focus:text-secondary-foreground">
-                        {t("voterGuide.finder.allCities") || "All cities"}
-                      </SelectItem>
-                      {topCities.map((c) => (
-                        <SelectItem key={c.name} value={c.name} className="focus:bg-secondary focus:text-secondary-foreground">
-                          {c.name} <span className="text-muted-foreground">({c.count})</span>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  </>
                 )}
               </div>
             );
