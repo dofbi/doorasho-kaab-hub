@@ -314,20 +314,6 @@ export default function Resources() {
             </div>
             <ChevronRight className="h-5 w-5 text-muted-foreground" />
           </Link>
-          <Link to="/accessibility" className="card-elevated p-5 flex items-center gap-4 group">
-            <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center">
-              <BookOpen className="h-5 w-5 text-muted-foreground" />
-            </div>
-            <div className="flex-1">
-              <h4 className="font-medium text-foreground group-hover:text-primary transition-colors">
-                {language === "so" ? "Helitaanka" : "Accessibility"}
-              </h4>
-              <p className="text-sm text-muted-foreground">
-                {language === "so" ? "Ballanqaadkayaga helitaanka" : "Our commitment to access"}
-              </p>
-            </div>
-            <ChevronRight className="h-5 w-5 text-muted-foreground" />
-          </Link>
         </div>
       </section>
 
