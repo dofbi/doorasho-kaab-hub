@@ -84,7 +84,7 @@ export default function Index() {
                 <br />
                 {getText(hero?.title_line2, hero?.title_line2_so)}
                 <br />
-                <span className="text-secondary">{getText(hero?.title_line3, hero?.title_line3_so)}</span>
+                <span className="text-primary">{getText(hero?.title_line3, hero?.title_line3_so)}</span>
               </h1>
               <p className="mt-6 text-lg text-white/90 max-w-2xl animate-slide-up" style={{ animationDelay: "0.1s" }}>
                 {getText(hero?.subtitle, hero?.subtitle_so)}
