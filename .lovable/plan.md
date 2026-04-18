@@ -1,13 +1,19 @@
 
-## Plan: Set dark-mode footer text color to #F7F7F7
+The footer's root already has `dark:text-[#F7F7F7]`, but the body text elements (description, links, contact info, copyright) use `text-primary-foreground/60|70` which resolves from the light-mode `--primary-foreground` token regardless of mode. I'll swap those to arbitrary `#F7F7F7` with opacity in dark mode so all body text matches.
 
-**`src/components/layout/Footer.tsx`** — root `<footer>`:
-- Replace `dark:text-sidebar-foreground` with `dark:text-[#F7F7F7]`.
-- Light mode (`text-primary-foreground`) and background classes unchanged.
+## Plan: Apply #F7F7F7 to all dark-mode footer body text
 
-Final className:
-```
-bg-primary text-primary-foreground dark:bg-[#1D6E76] dark:text-[#F7F7F7]
-```
+**`src/components/layout/Footer.tsx`** — add `dark:` variants alongside existing opacity utilities:
 
-The inner `text-primary-foreground/60|70` opacity utilities remain (they reference the light-mode foreground token); since these only apply visually and the near-white tone matches #F7F7F7 closely, contrast on the teal background stays consistent. No other footer markup changes.
+- Description `<p>`: add `dark:text-[#F7F7F7]/70`
+- Social icon hover containers: no text — skip
+- Quick Links `<Link>`: add `dark:text-[#F7F7F7]/70 dark:hover:text-[#F7F7F7]`
+- Resource Links `<Link>`: same as above
+- Contact section heading already inherits root color — no change
+- Phone/Email/Address `<li>` items + their `<a>` hover: add `dark:text-[#F7F7F7]/70 dark:hover:text-[#F7F7F7]`
+- Privacy / Terms / Accessibility `<Link>`: same
+- Copyright `<p>`: add `dark:text-[#F7F7F7]/60`
+
+Section headings ("Quick Links", "Resources", "Contact Us") keep current styling — they already render at full root color (`#F7F7F7`).
+
+No structural/markup changes; only className additions.
