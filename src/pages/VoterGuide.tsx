@@ -210,7 +210,8 @@ export default function VoterGuide() {
       return (
         station.name.toLowerCase().includes(query) ||
         station.address.toLowerCase().includes(query) ||
-        station.region?.toLowerCase().includes(query)
+        station.region?.toLowerCase().includes(query) ||
+        station.city?.toLowerCase().includes(query)
       );
     })
     ?.map((station) => {
