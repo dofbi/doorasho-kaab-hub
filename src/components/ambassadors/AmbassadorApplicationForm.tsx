@@ -66,7 +66,39 @@ export function AmbassadorApplicationForm() {
   const [form, setForm] = useState<FormState>(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [done, setDone] = useState(false);
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error(t("Please select an image file", "Fadlan dooro fayl sawir ah"));
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error(t("Image must be smaller than 5MB", "Sawirku waa inuu ka yaraadaa 5MB"));
+      return;
+    }
+    setUploading(true);
+    try {
+      const ext = file.name.split(".").pop() || "jpg";
+      const path = `ambassadors/${crypto.randomUUID()}.${ext}`;
+      const { error: upErr } = await supabase.storage
+        .from("content-files")
+        .upload(path, file, { contentType: file.type });
+      if (upErr) throw upErr;
+      const { data } = supabase.storage.from("content-files").getPublicUrl(path);
+      update("photo_url", data.publicUrl);
+      toast.success(t("Photo uploaded", "Sawirka waa la geliyay"));
+    } catch (err: any) {
+      toast.error(err?.message || t("Upload failed", "Geliddu way fashilantay"));
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
 
   const update = (k: keyof FormState, v: string) => {
     setForm((f) => ({ ...f, [k]: v }));
