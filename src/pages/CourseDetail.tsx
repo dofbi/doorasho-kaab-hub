@@ -366,7 +366,7 @@ export default function CourseDetail() {
 
   type LockInfo = {
     locked: boolean;
-    reason: "date" | "prerequisite" | "auth" | null;
+    reason: "date" | "prerequisite" | null;
     availableAt: Date | null;
     blockingLesson: Lesson | null;
   };
