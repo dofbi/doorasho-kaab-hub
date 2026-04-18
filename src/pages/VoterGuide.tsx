@@ -327,7 +327,7 @@ export default function VoterGuide() {
                     <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs">
                       <SelectValue placeholder={t("voterGuide.finder.regions") || "Regions"} />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="z-[1000]">
                       <SelectItem value="__clear__">
                         {t("voterGuide.finder.allRegions") || "All regions"}
                       </SelectItem>
@@ -344,7 +344,7 @@ export default function VoterGuide() {
                     <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs">
                       <SelectValue placeholder={t("voterGuide.finder.cities") || "Cities"} />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="z-[1000]">
                       <SelectItem value="__clear__">
                         {t("voterGuide.finder.allCities") || "All cities"}
                       </SelectItem>
