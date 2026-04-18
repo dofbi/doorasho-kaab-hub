@@ -504,12 +504,24 @@ export default function AdminUsers() {
   const handleEditRole = (user: UserWithRole) => {
     setEditingUser(user);
     setEditRole(user.role);
+    setEditFullName(user.profile?.full_name ?? "");
+    setEditCurrentCity(user.profile?.current_city ?? "");
+    setEditPollingStationId(user.profile?.polling_station?.id ?? "__none__");
+    setEditSelectedRegion(user.profile?.polling_station?.region ?? "all");
     setEditDialogOpen(true);
   };
 
   const handleUpdateRole = () => {
     if (!editingUser) return;
-    updateRoleMutation.mutate({ roleId: editingUser.id, newRole: editRole });
+    updateUserMutation.mutate({
+      userId: editingUser.user_id,
+      roleId: editingUser.id,
+      fullName: editFullName.trim(),
+      currentCity: editCurrentCity.trim() || null,
+      pollingStationId: editPollingStationId === "__none__" ? null : editPollingStationId,
+      newRole: editRole,
+      currentRole: editingUser.role,
+    });
   };
 
   const handleOpenPasswordDialog = (user: UserWithRole) => {
