@@ -62,8 +62,8 @@ export function BottomNav() {
     <nav
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       className={cn(
-        "fixed bottom-4 left-4 right-4 z-50 lg:hidden bg-card border border-border rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.08)] transition-transform duration-300 ease-out",
-        hidden ? "translate-y-[150%]" : "translate-y-0"
+        "fixed bottom-0 left-0 right-0 z-50 lg:hidden bg-card border-t border-border shadow-[0_-1px_8px_rgba(0,0,0,0.04)] transition-transform duration-300 ease-out",
+        hidden ? "translate-y-full" : "translate-y-0"
       )}
     >
       <div className="flex items-stretch justify-around h-16 px-2 max-w-lg mx-auto">
