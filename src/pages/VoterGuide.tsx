@@ -731,7 +731,17 @@ export default function VoterGuide() {
 
           {/* Documents */}
           <div className="card-elevated p-6">
-            <h2 className="text-xl font-bold text-foreground mb-6">{t("voterGuide.downloadableDocuments")}</h2>
+            <div className="flex items-center justify-between mb-6 gap-2">
+              <h2 className="text-xl font-bold text-foreground">{t("voterGuide.downloadableDocuments")}</h2>
+              {isAdmin && (
+                <Button asChild size="sm" variant="outline">
+                  <Link to="/admin/site-settings?tab=pages&page=voter-guide&sub=documents">
+                    <SettingsIcon className="h-4 w-4" />
+                    Manage
+                  </Link>
+                </Button>
+              )}
+            </div>
             {sectionDocuments.length === 0 ? (
               <p className="text-muted-foreground">{t("voterGuide.noDocuments")}</p>
             ) : (
