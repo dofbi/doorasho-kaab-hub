@@ -38,6 +38,7 @@ import {
   exportPriorityExcel,
   exportRegionExcel,
 } from "@/lib/exportExcel";
+import { exportFullDashboardExcelWithCharts } from "@/lib/exportExcelWithCharts";
 import { useHeaderSettings } from "@/hooks/useSiteSettings";
 import { subDays, startOfDay, endOfDay, isWithinInterval } from "date-fns";
 import { formatDistanceToNow } from "date-fns";
@@ -377,6 +378,34 @@ export default function AdminDashboard() {
     });
   };
 
+  const handleExportFullExcelWithCharts = async () => {
+    await exportFullDashboardExcelWithCharts({
+      incidents: filteredIncidents,
+      status: statusCounts,
+      type: typeCounts,
+      priority: priorityCounts,
+      region: regionCounts,
+      trendDays: 30,
+      reportTitle: `${logoText} — Incident Dashboard Report`,
+      logoUrl,
+      filtersSummary: {
+        "Date range": effectiveDateRange.from && effectiveDateRange.to
+          ? `${effectiveDateRange.from.toLocaleDateString()} – ${effectiveDateRange.to.toLocaleDateString()}`
+          : "All time",
+        "Status filter": activeFilters.status ?? "—",
+        "Type filter": activeFilters.type ?? "—",
+        "Priority filter": activeFilters.priority ?? "—",
+        "Region filter": activeFilters.region ?? "—",
+      },
+      charts: [
+        { id: "chart-trend", title: "Incident Trend (Last 30 Days)" },
+        { id: "chart-status", title: "Status Distribution" },
+        { id: "chart-type", title: "Incidents by Type" },
+        { id: "chart-priority", title: "Incidents by Priority" },
+      ],
+    });
+  };
+
   return (
     <AdminLayout>
       <div className="p-6 lg:p-8">
@@ -436,6 +465,9 @@ export default function AdminDashboard() {
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={handleExportFullExcel} className="gap-2">
                     <FileSpreadsheet className="h-4 w-4" /> Export Full Dashboard (Excel)
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleExportFullExcelWithCharts} className="gap-2">
+                    <FileSpreadsheet className="h-4 w-4" /> Export Excel + Chart View
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuCheckboxItem
@@ -604,6 +636,7 @@ export default function AdminDashboard() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
             className="card-elevated p-6"
+            id="chart-trend"
           >
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
               <TrendingUp className="h-5 w-5 text-primary" />
@@ -625,6 +658,7 @@ export default function AdminDashboard() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.35 }}
             className="card-elevated p-6"
+            id="chart-status"
           >
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
               <BarChart3 className="h-5 w-5 text-primary" />
@@ -655,6 +689,7 @@ export default function AdminDashboard() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4 }}
             className="card-elevated p-6"
+            id="chart-type"
           >
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-primary" />
@@ -683,6 +718,7 @@ export default function AdminDashboard() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.45 }}
             className="card-elevated p-6"
+            id="chart-priority"
           >
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
               <Gauge className="h-5 w-5 text-primary" />
