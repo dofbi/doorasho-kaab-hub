@@ -232,38 +232,19 @@ export function AmbassadorApplicationForm() {
     return Math.round((filled / requiredKeys.length) * 100);
   }, [form, requiredKeys]);
 
-  // Hydrate draft from localStorage
+  // Refresh = blank form: clear any stale draft on mount, never restore.
   useEffect(() => {
-    if (hydratedRef.current || !fields.length) return;
+    if (hydratedRef.current) return;
     hydratedRef.current = true;
     try {
-      const raw = localStorage.getItem(DRAFT_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === "object") {
-        const { photo_url: _omit, __currentPage, ...rest } = parsed;
-        setForm((prev) => ({ ...prev, ...rest }));
-        if (typeof __currentPage === "number" && __currentPage >= 0 && __currentPage < pages.length) {
-          setCurrentPage(__currentPage);
-        }
-        toast.success(t("Draft restored", "Qabyo-qoraal la soo celiyay"), {
-          action: {
-            label: t("Discard", "Tirtir"),
-            onClick: () => {
-              localStorage.removeItem(DRAFT_KEY);
-              setForm(initial);
-              setCurrentPage(0);
-            },
-          },
-        });
-      }
+      localStorage.removeItem(DRAFT_KEY);
+      sessionStorage.removeItem(DRAFT_KEY);
     } catch {
       // ignore
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fields.length]);
+  }, []);
 
-  // Debounced autosave (includes current wizard page)
+  // Debounced autosave (in-session only — wiped on refresh by the effect above)
   useEffect(() => {
     if (!hydratedRef.current) return;
     const handle = setTimeout(() => {
@@ -276,6 +257,20 @@ export function AmbassadorApplicationForm() {
     }, 500);
     return () => clearTimeout(handle);
   }, [form, currentPage]);
+
+  // Wipe draft when user closes/refreshes the tab
+  useEffect(() => {
+    const wipe = () => {
+      try {
+        localStorage.removeItem(DRAFT_KEY);
+        sessionStorage.removeItem(DRAFT_KEY);
+      } catch {
+        // ignore
+      }
+    };
+    window.addEventListener("beforeunload", wipe);
+    return () => window.removeEventListener("beforeunload", wipe);
+  }, []);
 
   // Track active section via IntersectionObserver
   useEffect(() => {
