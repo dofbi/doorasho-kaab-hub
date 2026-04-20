@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
-import { Loader2, Send, CheckCircle2, Upload, X } from "lucide-react";
+import { Loader2, Send, CheckCircle2, Upload, X, ArrowLeft, ArrowRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -112,13 +112,34 @@ export function AmbassadorApplicationForm() {
   const { data: pageSettings } = useAmbassadorsPageSettings();
   const formSettings = pageSettings?.application_form ?? DEFAULT_FORM;
 
-  const fields = useMemo(
+  // All visible fields including page_breaks (kept for page splitting)
+  const allVisible = useMemo(
     () =>
       [...(formSettings.fields ?? [])]
-        .filter((f) => f.visible && f.type !== "page_break")
+        .filter((f) => f.visible)
         .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)),
     [formSettings.fields],
   );
+
+  // Renderable fields (no page_breaks) — used for schema, defaults, submit, draft
+  const fields = useMemo(
+    () => allVisible.filter((f) => f.type !== "page_break"),
+    [allVisible],
+  );
+
+  // Split into pages by page_break markers
+  const pages = useMemo<ApplicationFormField[][]>(() => {
+    const result: ApplicationFormField[][] = [[]];
+    for (const f of allVisible) {
+      if (f.type === "page_break") {
+        if (result[result.length - 1].length > 0) result.push([]);
+      } else {
+        result[result.length - 1].push(f);
+      }
+    }
+    // ensure non-empty
+    return result.filter((p) => p.length > 0).length ? result.filter((p) => p.length > 0) : [[]];
+  }, [allVisible]);
 
   const initial = useMemo(() => {
     const o: Record<string, any> = {};
@@ -133,12 +154,24 @@ export function AmbassadorApplicationForm() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [done, setDone] = useState(false);
   const [activeSection, setActiveSection] = useState<string>("");
+  const [currentPage, setCurrentPage] = useState(0);
+  const formTopRef = useRef<HTMLFormElement>(null);
   const hydratedRef = useRef(false);
 
-  // Group fields into sections (preserve sort order within section)
+  // Clamp currentPage if pages change
+  useEffect(() => {
+    if (currentPage > pages.length - 1) setCurrentPage(Math.max(0, pages.length - 1));
+  }, [pages.length, currentPage]);
+
+  const isWizard = pages.length > 1;
+  const isLastPage = currentPage >= pages.length - 1;
+  const currentPageFields = pages[currentPage] ?? [];
+
+
+  // Group CURRENT PAGE fields into sections (preserve sort order within section)
   const sectionedFields = useMemo(() => {
     const groups = new Map<string, ApplicationFormField[]>();
-    for (const f of fields) {
+    for (const f of currentPageFields) {
       const sid = sectionForKey(f.key);
       if (!groups.has(sid)) groups.set(sid, []);
       groups.get(sid)!.push(f);
@@ -151,7 +184,7 @@ export function AmbassadorApplicationForm() {
     const extra = groups.get("additional");
     if (extra?.length) ordered.push({ id: "additional", en: "Additional", so: "Dheeraad", items: extra });
     return ordered;
-  }, [fields]);
+  }, [currentPageFields]);
 
   // Required fields for progress
   const requiredKeys = useMemo(() => fields.filter((f) => f.required).map((f) => f.key), [fields]);
@@ -174,14 +207,18 @@ export function AmbassadorApplicationForm() {
       if (!raw) return;
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === "object") {
-        const { photo_url: _omit, ...rest } = parsed;
+        const { photo_url: _omit, __currentPage, ...rest } = parsed;
         setForm((prev) => ({ ...prev, ...rest }));
+        if (typeof __currentPage === "number" && __currentPage >= 0 && __currentPage < pages.length) {
+          setCurrentPage(__currentPage);
+        }
         toast.success(t("Draft restored", "Qabyo-qoraal la soo celiyay"), {
           action: {
             label: t("Discard", "Tirtir"),
             onClick: () => {
               localStorage.removeItem(DRAFT_KEY);
               setForm(initial);
+              setCurrentPage(0);
             },
           },
         });
@@ -192,19 +229,19 @@ export function AmbassadorApplicationForm() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fields.length]);
 
-  // Debounced autosave
+  // Debounced autosave (includes current wizard page)
   useEffect(() => {
     if (!hydratedRef.current) return;
     const handle = setTimeout(() => {
       try {
         const { photo_url: _omit, ...rest } = form;
-        localStorage.setItem(DRAFT_KEY, JSON.stringify(rest));
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...rest, __currentPage: currentPage }));
       } catch {
         // ignore quota errors
       }
     }, 500);
     return () => clearTimeout(handle);
-  }, [form]);
+  }, [form, currentPage]);
 
   // Track active section via IntersectionObserver
   useEffect(() => {
@@ -265,6 +302,53 @@ export function AmbassadorApplicationForm() {
     }
   };
 
+  const validatePage = (pageIdx: number): boolean => {
+    const pageFields = pages[pageIdx] ?? [];
+    const schema = buildSchema(pageFields);
+    const subset: Record<string, any> = {};
+    for (const f of pageFields) subset[f.key] = form[f.key];
+    const parsed = schema.safeParse(subset);
+    if (!parsed.success) {
+      const map: Record<string, string> = { ...errors };
+      // clear current page's errors first
+      for (const f of pageFields) delete map[f.key];
+      parsed.error.issues.forEach((i) => {
+        if (i.path[0]) map[i.path[0] as string] = i.message;
+      });
+      setErrors(map);
+      return false;
+    }
+    // clear errors for this page
+    setErrors((prev) => {
+      const next = { ...prev };
+      for (const f of pageFields) delete next[f.key];
+      return next;
+    });
+    return true;
+  };
+
+  const scrollFormTop = () => {
+    if (formTopRef.current) {
+      formTopRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const goNext = () => {
+    if (!validatePage(currentPage)) {
+      toast.error(t("Please fix the errors before continuing", "Fadlan saxi khaladaadka ka hor inta aadan sii wadin"));
+      return;
+    }
+    setCurrentPage((p) => Math.min(pages.length - 1, p + 1));
+    scrollFormTop();
+  };
+
+  const goBack = () => {
+    setCurrentPage((p) => Math.max(0, p - 1));
+    scrollFormTop();
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const schema = buildSchema(fields);
@@ -275,6 +359,12 @@ export function AmbassadorApplicationForm() {
         if (i.path[0]) map[i.path[0] as string] = i.message;
       });
       setErrors(map);
+      // Jump to the first page that has an error
+      const firstBadPage = pages.findIndex((p) => p.some((f) => map[f.key]));
+      if (firstBadPage >= 0 && firstBadPage !== currentPage) {
+        setCurrentPage(firstBadPage);
+        scrollFormTop();
+      }
       toast.error(t("Please fix the errors in the form", "Fadlan saxi khaladaadka foomka"));
       return;
     }
@@ -319,6 +409,7 @@ export function AmbassadorApplicationForm() {
       try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
       setDone(true);
       setForm(initial);
+      setCurrentPage(0);
       toast.success(t("Application submitted successfully!", "Codsiga si guul leh ayaa loo gudbiyay!"));
     } catch (err) {
       console.error(err);
@@ -470,11 +561,12 @@ export function AmbassadorApplicationForm() {
       ) : (
         <motion.form
           key="form"
+          ref={formTopRef}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onSubmit={handleSubmit}
-          className="space-y-5 text-left"
+          className="space-y-5 text-left scroll-mt-24"
         >
           {(formSettings.title || formSettings.subtitle) && (
             <div className="space-y-2 mb-2">
@@ -487,74 +579,117 @@ export function AmbassadorApplicationForm() {
             </div>
           )}
 
-          {/* Sticky progress + section nav */}
+          {/* Sticky progress + step/section nav */}
           {sectionedFields.length > 0 && (
             <div className="sticky top-16 z-20 -mx-4 px-4 py-3 bg-background/85 backdrop-blur-md border-b border-border">
-              <div className="flex items-center justify-between gap-3 mb-2">
-                <span className="text-xs font-medium text-muted-foreground">
-                  {t("Progress", "Horumar")}
-                </span>
-                <span className="text-xs font-semibold text-foreground">{progressPct}%</span>
-              </div>
-              <Progress value={progressPct} className="h-1.5 mb-3" />
-              <div className="flex gap-2 overflow-x-auto scrollbar-none -mx-1 px-1">
-                {sectionedFields.map((s, idx) => {
-                  const active = activeSection ? activeSection === s.id : idx === 0;
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => scrollToSection(s.id)}
-                      className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                        active
-                          ? "bg-primary text-primary-foreground border-primary"
-                          : "bg-muted/40 text-muted-foreground border-border hover:bg-muted"
-                      }`}
-                    >
-                      {idx + 1}. {t(s.en, s.so)}
-                    </button>
-                  );
-                })}
-              </div>
+              {isWizard ? (
+                <>
+                  <div className="flex items-center justify-between gap-3 mb-2">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {t("Step", "Tallaabo")} {currentPage + 1} {t("of", "ka mid ah")} {pages.length}
+                    </span>
+                    <span className="text-xs font-semibold text-foreground">
+                      {Math.round(((currentPage + 1) / pages.length) * 100)}%
+                    </span>
+                  </div>
+                  <Progress value={((currentPage + 1) / pages.length) * 100} className="h-1.5" />
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center justify-between gap-3 mb-2">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {t("Progress", "Horumar")}
+                    </span>
+                    <span className="text-xs font-semibold text-foreground">{progressPct}%</span>
+                  </div>
+                  <Progress value={progressPct} className="h-1.5 mb-3" />
+                  <div className="flex gap-2 overflow-x-auto scrollbar-none -mx-1 px-1">
+                    {sectionedFields.map((s, idx) => {
+                      const active = activeSection ? activeSection === s.id : idx === 0;
+                      return (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() => scrollToSection(s.id)}
+                          className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                            active
+                              ? "bg-primary text-primary-foreground border-primary"
+                              : "bg-muted/40 text-muted-foreground border-border hover:bg-muted"
+                          }`}
+                        >
+                          {idx + 1}. {t(s.en, s.so)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
             </div>
           )}
 
-          {sectionedFields.map((sec, idx) => (
-            <motion.section
-              key={sec.id}
-              id={`section-${sec.id}`}
-              data-section-id={sec.id}
-              initial={{ opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-50px" }}
-              transition={{ duration: 0.35, delay: idx * 0.04 }}
-              className="scroll-mt-40 space-y-4 pt-2"
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={`page-${currentPage}`}
+              initial={{ opacity: 0, x: 16 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -16 }}
+              transition={{ duration: 0.25 }}
+              className="space-y-5"
             >
-              <div className="flex items-baseline gap-2">
-                <span className="text-xs font-mono text-primary">0{idx + 1}</span>
-                <h3 className="text-lg font-semibold">{t(sec.en, sec.so)}</h3>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {sec.items.map(renderField)}
-              </div>
-            </motion.section>
-          ))}
+              {sectionedFields.map((sec, idx) => (
+                <section
+                  key={sec.id}
+                  id={`section-${sec.id}`}
+                  data-section-id={sec.id}
+                  className="scroll-mt-40 space-y-4 pt-2"
+                >
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-xs font-mono text-primary">0{idx + 1}</span>
+                    <h3 className="text-lg font-semibold">{t(sec.en, sec.so)}</h3>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    {sec.items.map(renderField)}
+                  </div>
+                </section>
+              ))}
+            </motion.div>
+          </AnimatePresence>
 
-          <Button type="submit" size="lg" disabled={submitting || uploading} className="w-full md:w-auto">
-            {submitting ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                {t("Submitting…", "Waa la gudbinayaa…")}
-              </>
-            ) : (
-              <>
-                <Send className="mr-2 h-4 w-4" />
-                {t(formSettings.submit_label, formSettings.submit_label_so)}
-              </>
-            )}
-          </Button>
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <div>
+              {isWizard && currentPage > 0 && (
+                <Button type="button" variant="outline" size="lg" onClick={goBack} disabled={submitting}>
+                  <ArrowLeft className="mr-2 h-4 w-4" />
+                  {t("Back", "Dib u noqo")}
+                </Button>
+              )}
+            </div>
+            <div>
+              {isWizard && !isLastPage ? (
+                <Button type="button" size="lg" onClick={goNext} disabled={uploading}>
+                  {t("Next", "Xiga")}
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+              ) : (
+                <Button type="submit" size="lg" disabled={submitting || uploading} className="w-full md:w-auto">
+                  {submitting ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      {t("Submitting…", "Waa la gudbinayaa…")}
+                    </>
+                  ) : (
+                    <>
+                      <Send className="mr-2 h-4 w-4" />
+                      {t(formSettings.submit_label, formSettings.submit_label_so)}
+                    </>
+                  )}
+                </Button>
+              )}
+            </div>
+          </div>
         </motion.form>
       )}
     </AnimatePresence>
   );
 }
+
