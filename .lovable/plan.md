@@ -1,58 +1,39 @@
 
+
 ## Goal
-Add Print + Export controls to the admin Dashboard without changing its design. Clean print layout via `@media print`, plus PDF (browser print-to-PDF), PNG export of the dashboard area, and CSV export of recent incidents.
+1. Fix the cluttered/overlapping label text on the Status Distribution donut chart.
+2. Make the admin sidebar collapsible on desktop (currently always visible at `lg:` breakpoint).
 
-## Scope
-Only `/admin` Dashboard page. Sidebar, top admin header, and other admin pages untouched on screen — but hidden when printing from the dashboard.
+## 1) Chart labels — `src/components/admin/charts/StatusChart.tsx`
 
-## Changes
+Problem: outside labels render every slice (even 0%) and overlap near the bottom ("Verified 0% / Assigned 0% / Investigating 0%" stack on top of each other), plus the Legend at bottom duplicates the info.
 
-### 1) `src/index.css` — global print styles
-Append a `@media print` block:
-- `body { background: white !important; color: black !important; }`
-- Hide chrome by class: `.no-print, header, aside, nav, .dashboard-actions-bar { display: none !important; }`
-- Show only `.print-area` cleanly: white bg, full width, no shadows.
-- Page setup: `@page { size: A4; margin: 14mm; }` (landscape variant via `.print-landscape @page { size: A4 landscape; }` toggled by adding a class on `<html>` before printing).
-- `.print-area .card-elevated { break-inside: avoid; box-shadow: none !important; border: 1px solid #e5e7eb; }`
-- `.print-only { display: block; }` (hidden on screen).
-- Charts: ensure SVG/recharts containers render at fixed width; avoid page-break inside chart cards.
-- Page number footer via `@page { @bottom-right { content: "Page " counter(page); } }` (best-effort; browser-dependent).
+Fix:
+- **Hide labels for zero-value slices**: change the `label` prop to return `null` when `percent === 0` (or `value === 0`).
+- **Move labels inside slices** for non-zero values so they never collide with the legend. Use `label={(props) => percent > 0.05 ? <inside text> : null}` — slices under 5% just rely on the legend.
+- Implementation: replace the inline `label` with a custom render function that returns a `<text>` placed at the slice midpoint (`midAngle`, radius between inner+outer) when `percent >= 0.05`, otherwise returns `null`.
+- Keep the bottom `<Legend />` as the source of truth for tiny/zero slices.
+- Add a small bottom margin to `PieChart` (`margin={{ top: 8, right: 8, bottom: 8, left: 8 }}`) so the donut doesn't crowd the legend.
 
-### 2) `src/pages/admin/Dashboard.tsx` — header controls + print wrapper
-- Add a new toolbar button group next to the date filter (or in `DashboardActions` header row): a **dropdown menu** (`DropdownMenu` from shadcn) labelled **Export** with a `Printer` icon trigger, options:
-  - Print Dashboard → `window.print()`
-  - Save as PDF → `window.print()` (user picks "Save as PDF" in dialog)
-  - Export as PNG → uses `html-to-image` (already? check) or a tiny inline `htmlToCanvas` via `dom-to-image-more` — **no new deps**: use existing approach by rendering an SVG-only fallback. Plan: install `html-to-image` (lightweight, ~10kb). Captures `#dashboard-print-area` to PNG, downloads as `dashboard-YYYYMMDD.png`.
-  - Export Recent Incidents CSV → builds CSV from `filteredIncidents` (id, tracking_code, title, status, type, priority, region, created_at), triggers download. No deps.
-  - Toggle "Landscape mode" (checkbox item) → adds/removes `print-landscape` class on `<html>` so the next print uses landscape.
-- Wrap the dashboard content in `<div id="dashboard-print-area" className="print-area">`.
-- Add a `print-only` header block (hidden on screen) inside the print area:
-  - Logo (from `useHeaderSettings().logo_url`)
-  - "Incident Dashboard Report"
-  - Generated: `new Date().toLocaleString()`
-  - Active date range + filters summary
-- Mark the existing `DashboardActions` row and Active Filters bar with `no-print` so they don't appear in the printout.
+Result: clean donut with in-slice "Submitted 77%" / "Resolved 23%" labels, no stacked 0% texts, legend handles the rest.
 
-### 3) New file `src/lib/exportDashboard.ts`
-Small helpers:
-- `exportCSV(rows, filename)` — array→CSV with proper escaping, blob download.
-- `exportPNG(elementId, filename)` — uses `html-to-image`'s `toPng`, downloads.
-- `printDashboard({ landscape })` — toggles `print-landscape` class on `<html>`, calls `window.print()`, removes class after print (`onafterprint`).
+## 2) Hide-able desktop sidebar — `src/components/admin/AdminLayout.tsx`
 
-### 4) Dependency
-Add `html-to-image` (~10kb, no deps) for PNG export.
+Currently `lg:translate-x-0` always shows the sidebar on desktop and `lg:pl-0` main content. Add a desktop collapse toggle:
+
+- Add new state `desktopSidebarOpen` (default `true`, persisted to `localStorage` key `admin-sidebar-open`).
+- Sidebar `<aside>` className: switch the `lg:translate-x-0` to be conditional on `desktopSidebarOpen`. When closed → `lg:-translate-x-full` and `lg:w-0` (or keep w-64 but slide off — simpler: slide off + remove from layout flow). Use `lg:sticky` only when open; when closed it's `fixed` so main content reclaims width.
+- Easiest: keep `aside` as `fixed lg:sticky`. When `desktopSidebarOpen` is false, apply `lg:hidden` (removes from flex flow, main goes full-width).
+- Add a **toggle button** in the desktop header (left side, before the right-aligned actions). Use `Menu` / `PanelLeftClose` icon. Clicking flips `desktopSidebarOpen`. Change desktop `<header>` from `justify-end` to `justify-between` and put the toggle on the left.
+- Persist preference: `useEffect` to read/write `localStorage`.
+- Mark the toggle with `no-print` so it doesn't appear in print exports.
 
 ## Not touched
-- AdminLayout, sidebar, other admin pages (their on-screen UI).
-- Chart components themselves — they already use SVG (recharts), which prints crisply.
-- Data, filters, auto-refresh logic.
+- Mobile sidebar behavior (already toggleable via hamburger).
+- Other charts, dashboard logic, print/export wiring.
+- Sidebar contents/nav items.
 
 ## Files touched
-- `src/pages/admin/Dashboard.tsx` (toolbar + print wrapper + print-only header)
-- `src/index.css` (append `@media print` block)
-- `src/lib/exportDashboard.ts` (new)
-- `package.json` (add `html-to-image`)
+- `src/components/admin/charts/StatusChart.tsx` (label render only)
+- `src/components/admin/AdminLayout.tsx` (desktop toggle state + button + conditional class)
 
-## Notes
-- "Select specific sections to print": kept simple — landscape toggle + existing date/chart filters already control what's in the printout. Per-section checkboxes can be added later if needed.
-- Page numbers via `@page` margin boxes work in Chrome/Edge; Firefox ignores them — acceptable fallback.
