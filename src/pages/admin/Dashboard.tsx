@@ -174,6 +174,22 @@ export default function AdminDashboard() {
 
       if (error) throw error;
 
+  const [landscapePrint, setLandscapePrint] = useState(false);
+  const { data: siteSettings } = useSiteSettings();
+  const logoUrl = siteSettings?.header?.logo_url || null;
+  const logoText = siteSettings?.header?.logo_text || "Doorasho Kaab";
+
+  // Fetch data
+  const fetchDashboardData = useCallback(async () => {
+    try {
+      setIsRefreshing(true);
+      const { data: incidents, error } = await supabase
+        .from("incidents")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
       if (incidents) {
         setAllIncidents(incidents as Incident[]);
         setLastUpdated(new Date());
