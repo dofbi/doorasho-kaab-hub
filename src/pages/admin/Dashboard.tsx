@@ -689,6 +689,7 @@ export default function AdminDashboard() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4 }}
             className="card-elevated p-6"
+            id="chart-type"
           >
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-primary" />
