@@ -747,6 +747,7 @@ export default function AdminDashboard() {
                   </TabsTrigger>
                 </TabsList>
               </Tabs>
+              </div>
             </div>
             {isLoading ? (
               <Skeleton className="h-[300px] w-full" />
