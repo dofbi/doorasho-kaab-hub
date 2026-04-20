@@ -85,6 +85,9 @@ export default function AmbassadorApplications() {
   const [viewApp, setViewApp] = useState<any>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { language } = useLanguage();
+  const { data: ambassadorsSettings } = useAmbassadorsPageSettings();
+  const formFields = ambassadorsSettings?.application_form?.fields;
 
   const { data: applications, isLoading } = useQuery({
     queryKey: ["ambassador-applications"],
