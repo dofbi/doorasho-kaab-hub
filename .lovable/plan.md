@@ -1,43 +1,27 @@
 
-## Plan: Make Public Ambassador Detail Modal Dynamic
+The user wants the "Region / State" field in the Ambassador Application form to be a dropdown with these 7 Somali federal states: Puntland, Galmudug, Hirshabelle, Southwest, Jubaland, Benadir, Somaliland.
 
-Apply the same dynamic, ordered, label-aware rendering to the **public** Ambassador detail modals (the one on `/ambassadors/archive` and the embeddable `AmbassadorsArchiveSection`), matching what's already done for the admin modal.
+Currently `region` is a text input. I'll update the `application_form.fields` JSONB in `site_settings` (row `page_ambassadors`) to convert the `region` field to type `select` with these options (EN + SO labels), keeping it required and preserving its existing `sort_order`, `label`, and `is_system` flag.
 
-### Changes
+## Plan
 
-**1. Migration — expose `custom_data` to the public view**
-The current `ambassadors_public` view doesn't include `custom_data`, so custom field answers can't reach the public modal. Recreate the view to add `custom_data` (only for `status = 'accepted'`, so no PII leak risk for unaccepted applicants).
+**Single migration** — `UPDATE site_settings` to patch the `region` field inside `application_form.fields`:
 
-```sql
-CREATE OR REPLACE VIEW public.ambassadors_public
-WITH (security_invoker = true) AS
-SELECT id, full_name, city, region, photo_url, motivation, experience,
-       occupation, education, status, reviewed_at, created_at, custom_data
-FROM public.ambassador_applications
-WHERE status = 'accepted';
-```
+- Change `type` from `text` → `select`
+- Add `options` array with 7 federal states:
+  - Puntland / Puntland
+  - Galmudug / Galmudug
+  - Hirshabelle / Hirshabelle
+  - Southwest / Koonfur Galbeed
+  - Jubaland / Jubaland
+  - Benadir / Banaadir
+  - Somaliland / Somaliland
+- Keep `required: true`, `visible: true`, `is_system: true`, existing labels and sort_order
+- Update placeholder to "Select your region" / "Dooro gobolkaaga"
 
-**2. Shared renderer — `src/components/ambassadors/AmbassadorDetailFields.tsx` (new)**
-Extract the same dynamic field-resolution logic used in the admin modal into a small reusable component:
-- Read `application_form.fields` from `useAmbassadorsPageSettings()`.
-- Sort by `sort_order`, filter `visible !== false`, skip fields already rendered in the header (`photo_url`, `full_name`).
-- Resolve values: system → row column, custom → `custom_data[key]`.
-- Resolve labels EN/SO via current language; resolve select/radio option labels.
-- Layout: `textarea`/long fields (motivation/experience) → full-width block; others → 2-col grid tile with icon.
-- Pick icons by system key (Calendar/Briefcase/GraduationCap/Mail/Phone/MapPin/Award) with a generic fallback for custom fields.
-- Fallback to current hardcoded layout if settings haven't loaded.
-
-**3. Wire it into both public modals**
-- `src/pages/AmbassadorsArchive.tsx` — replace the hardcoded grid (lines ~367-… Joined/Status/Occupation/Education tiles + About/Experience blocks) with `<AmbassadorDetailFields ambassador={selected} />`. Keep the photo header and Active badge.
-- `src/components/sections/AmbassadorsArchiveSection.tsx` — same swap inside its modal.
-
-**4. Type update**
-- Add `custom_data?: Record<string, any> | null` to the `Ambassador` type in both files (or import a shared type).
+Done via a JSONB array rebuild in the migration (read existing fields, replace the `region` entry, write back).
 
 ### Files touched
-- `supabase/migrations/<new>.sql` — recreate `ambassadors_public` with `custom_data`
-- `src/components/ambassadors/AmbassadorDetailFields.tsx` — new shared renderer
-- `src/pages/AmbassadorsArchive.tsx` — use shared renderer in modal
-- `src/components/sections/AmbassadorsArchiveSection.tsx` — use shared renderer in modal
+- `supabase/migrations/<new>.sql` — patch `region` field in `page_ambassadors.application_form.fields`
 
-No changes to the form editor, the public form, or admin views (already done previously).
+No code changes needed — the dynamic form, admin modal, and public archive modal all already handle `select` fields with bilingual options. Existing submissions storing free-text region values remain valid (they'll just display as raw strings in the modal).
