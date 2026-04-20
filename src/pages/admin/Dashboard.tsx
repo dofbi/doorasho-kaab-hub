@@ -466,6 +466,9 @@ export default function AdminDashboard() {
                   <DropdownMenuItem onClick={handleExportFullExcel} className="gap-2">
                     <FileSpreadsheet className="h-4 w-4" /> Export Full Dashboard (Excel)
                   </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleExportFullExcelWithCharts} className="gap-2">
+                    <FileSpreadsheet className="h-4 w-4" /> Export Excel + Chart View
+                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuCheckboxItem
                     checked={landscapePrint}
