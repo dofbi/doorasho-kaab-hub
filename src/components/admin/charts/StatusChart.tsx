@@ -79,10 +79,33 @@ export const StatusChart = forwardRef<HTMLDivElement, StatusChartProps>(
       ? chartData.findIndex((d) => d.status === selectedStatus)
       : undefined;
 
+    const renderInsideLabel = (props: any) => {
+      const { cx, cy, midAngle, innerRadius, outerRadius, percent } = props;
+      if (!percent || percent < 0.05) return null;
+      const RADIAN = Math.PI / 180;
+      const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
+      const x = cx + radius * Math.cos(-midAngle * RADIAN);
+      const y = cy + radius * Math.sin(-midAngle * RADIAN);
+      return (
+        <text
+          x={x}
+          y={y}
+          fill="#fff"
+          textAnchor="middle"
+          dominantBaseline="central"
+          fontSize={12}
+          fontWeight={600}
+          style={{ pointerEvents: "none" }}
+        >
+          {`${(percent * 100).toFixed(0)}%`}
+        </text>
+      );
+    };
+
     return (
       <div ref={ref}>
         <ResponsiveContainer width="100%" height={300}>
-          <PieChart>
+          <PieChart margin={{ top: 8, right: 8, bottom: 8, left: 8 }}>
             <Pie
               data={chartData}
               cx="50%"
@@ -91,7 +114,7 @@ export const StatusChart = forwardRef<HTMLDivElement, StatusChartProps>(
               outerRadius={100}
               paddingAngle={2}
               dataKey="value"
-              label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+              label={renderInsideLabel}
               labelLine={false}
               activeIndex={selectedIndex ?? activeIndex}
               activeShape={renderActiveShape}
