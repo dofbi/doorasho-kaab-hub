@@ -378,6 +378,34 @@ export default function AdminDashboard() {
     });
   };
 
+  const handleExportFullExcelWithCharts = async () => {
+    await exportFullDashboardExcelWithCharts({
+      incidents: filteredIncidents,
+      status: statusCounts,
+      type: typeCounts,
+      priority: priorityCounts,
+      region: regionCounts,
+      trendDays: 30,
+      reportTitle: `${logoText} — Incident Dashboard Report`,
+      logoUrl,
+      filtersSummary: {
+        "Date range": effectiveDateRange.from && effectiveDateRange.to
+          ? `${effectiveDateRange.from.toLocaleDateString()} – ${effectiveDateRange.to.toLocaleDateString()}`
+          : "All time",
+        "Status filter": activeFilters.status ?? "—",
+        "Type filter": activeFilters.type ?? "—",
+        "Priority filter": activeFilters.priority ?? "—",
+        "Region filter": activeFilters.region ?? "—",
+      },
+      charts: [
+        { id: "chart-trend", title: "Incident Trend (Last 30 Days)" },
+        { id: "chart-status", title: "Status Distribution" },
+        { id: "chart-type", title: "Incidents by Type" },
+        { id: "chart-priority", title: "Incidents by Priority" },
+      ],
+    });
+  };
+
   return (
     <AdminLayout>
       <div className="p-6 lg:p-8">
