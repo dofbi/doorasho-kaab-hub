@@ -168,10 +168,10 @@ export function AmbassadorApplicationForm() {
   const currentPageFields = pages[currentPage] ?? [];
 
 
-  // Group fields into sections (preserve sort order within section)
+  // Group CURRENT PAGE fields into sections (preserve sort order within section)
   const sectionedFields = useMemo(() => {
     const groups = new Map<string, ApplicationFormField[]>();
-    for (const f of fields) {
+    for (const f of currentPageFields) {
       const sid = sectionForKey(f.key);
       if (!groups.has(sid)) groups.set(sid, []);
       groups.get(sid)!.push(f);
@@ -184,7 +184,7 @@ export function AmbassadorApplicationForm() {
     const extra = groups.get("additional");
     if (extra?.length) ordered.push({ id: "additional", en: "Additional", so: "Dheeraad", items: extra });
     return ordered;
-  }, [fields]);
+  }, [currentPageFields]);
 
   // Required fields for progress
   const requiredKeys = useMemo(() => fields.filter((f) => f.required).map((f) => f.key), [fields]);
