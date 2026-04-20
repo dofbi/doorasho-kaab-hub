@@ -33,6 +33,14 @@ const SYSTEM_KEYS = new Set([
 ]);
 
 const DRAFT_KEY = "ambassador_application_draft_v1";
+const SUBMITTED_KEY = "ambassador_application_submitted_v1";
+
+function normalizeEmail(v: string): string {
+  return (v ?? "").trim().toLowerCase();
+}
+function normalizePhone(v: string): string {
+  return (v ?? "").replace(/\s+/g, "");
+}
 
 // Section grouping by key prefix/membership
 const SECTION_DEFS: Array<{ id: string; en: string; so: string; keys: string[]; prefix?: string[] }> = [
@@ -404,10 +412,33 @@ export function AmbassadorApplicationForm() {
         }
       }
 
+      const normalizedEmail = normalizeEmail(row.email ?? "");
+      const normalizedPhone = normalizePhone(row.phone ?? "");
+
+      // Device-level pre-check: block instantly if this browser already submitted
+      try {
+        const raw = localStorage.getItem(SUBMITTED_KEY);
+        if (raw) {
+          const prev = JSON.parse(raw);
+          const sameEmail = prev?.email && normalizedEmail && prev.email === normalizedEmail;
+          const samePhone = prev?.phone && normalizedPhone && prev.phone === normalizedPhone;
+          if (sameEmail || samePhone || (prev?.email && prev?.phone)) {
+            toast.error(
+              t(
+                "You have already submitted an application. Duplicate submissions are not allowed.",
+                "Mar hore ayaad gudbisay codsi. Codsiyada labanlaaban looma ogola.",
+              ),
+            );
+            setSubmitting(false);
+            return;
+          }
+        }
+      } catch { /* ignore */ }
+
       const insertRow: any = {
         full_name: row.full_name ?? "",
-        email: row.email ?? "",
-        phone: row.phone ?? "",
+        email: normalizedEmail,
+        phone: normalizedPhone,
         age: row.age ?? 18,
         city: row.city ?? "",
         motivation: row.motivation ?? "",
@@ -422,8 +453,48 @@ export function AmbassadorApplicationForm() {
       };
 
       const { error } = await supabase.from("ambassador_applications").insert(insertRow);
-      if (error) throw error;
+      if (error) {
+        // Postgres unique violation → already submitted
+        if ((error as any).code === "23505") {
+          // Best-effort log of the duplicate attempt (does not block UX)
+          try {
+            await supabase.from("ambassador_duplicate_attempts" as any).insert({
+              email: normalizedEmail || null,
+              phone: normalizedPhone || null,
+              full_name: row.full_name ?? null,
+              reason: (error as any).message ?? "unique_violation",
+              user_agent: typeof navigator !== "undefined" ? navigator.userAgent : null,
+            });
+          } catch { /* ignore */ }
+
+          // Persist the device flag so future attempts are blocked instantly
+          try {
+            localStorage.setItem(
+              SUBMITTED_KEY,
+              JSON.stringify({ email: normalizedEmail, phone: normalizedPhone, submittedAt: new Date().toISOString() }),
+            );
+          } catch { /* ignore */ }
+
+          toast.error(
+            t(
+              "You have already submitted an application. Duplicate submissions are not allowed.",
+              "Mar hore ayaad gudbisay codsi. Codsiyada labanlaaban looma ogola.",
+            ),
+          );
+          return;
+        }
+        throw error;
+      }
+
+      // Success: store device flag + clear draft
+      try {
+        localStorage.setItem(
+          SUBMITTED_KEY,
+          JSON.stringify({ email: normalizedEmail, phone: normalizedPhone, submittedAt: new Date().toISOString() }),
+        );
+      } catch { /* ignore */ }
       try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+
       setDone(true);
       setForm(initial);
       setCurrentPage(0);
