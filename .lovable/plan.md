@@ -1,27 +1,36 @@
 
-The user wants to remove the age restriction on the Age field in the Ambassador Application form. Currently the Age field likely has a min/max validation. They want it kept as a required field but with no numeric range limit.
+## Goal
+Make the "Experience" field label appear bold and larger — matching the visual weight of the "Background" section title — while the help text ("Do you have experience in any of the following?") stays as a muted subtitle.
 
-## Investigation
-The Age field is rendered in `AmbassadorApplicationForm.tsx`. Need to check `buildSchema` for the `number` type — likely has `.min(18)` or similar restriction.
+## Scope
+Only affects checkbox fields rendered as multi-select option groups (the case at line 554+ where `f.options.length > 0`). Other field labels (Education Level, Occupation, Current Work Status, etc.) stay as today.
 
-## Plan
+## Change — `src/components/ambassadors/AmbassadorApplicationForm.tsx`
 
-### Change — `src/components/ambassadors/AmbassadorApplicationForm.tsx`
-In the `buildSchema` function, find the `case "number":` branch. Remove any `.min()` / `.max()` numeric range restrictions on the value.
+In the `case "checkbox":` branch (multi-select group with options), render a custom heading instead of relying on the default field `<Label>` wrapper at the bottom of `renderField`.
 
-Keep:
-- Field stays **required** (so empty value still fails validation if `required: true`).
-- Type coercion to number stays.
-- Required-message stays ("This field is required" / equivalent).
+Approach: inside the checkbox-with-options control block, render the title and subtitle ourselves with bold/large styling:
 
-Remove:
-- Any `.min(N)` for age lower bound (e.g., 18).
-- Any `.max(N)` for age upper bound.
+```tsx
+<div className="space-y-3">
+  <div>
+    <h3 className="text-lg font-bold tracking-tight">
+      {labelText} {f.required && <span className="text-destructive">*</span>}
+    </h3>
+    {help && <p className="text-sm text-muted-foreground mt-1">{help}</p>}
+  </div>
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+    {/* existing checkbox option items */}
+  </div>
+</div>
+```
 
-### Not touched
-- Admin form editor — admins can still set the field as required/optional.
-- Any other field types (text, email, etc.).
-- Wizard, autosave, duplicate protection, CSV export.
+And in the wrapper return at line 653–662, **suppress the duplicate `<Label>` and `help` rendering** when the field is a multi-option checkbox (since we render them inside `control`). Simplest: skip rendering the outer `<Label>` and the outer `help` paragraph for `f.type === "checkbox" && f.options?.length > 0`.
+
+## Not touched
+- "Background" section heading itself (already correct).
+- Other field labels (text, select, radio, single boolean checkbox).
+- Validation, schema, wizard, autosave, duplicate protection.
 
 ## Files touched
-- `src/components/ambassadors/AmbassadorApplicationForm.tsx` (only the `number` case in `buildSchema`)
+- `src/components/ambassadors/AmbassadorApplicationForm.tsx` (only the checkbox-with-options renderer + the outer label conditional).
