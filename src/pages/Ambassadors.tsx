@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
 import * as Icons from "lucide-react";
 import { Sparkles, ArrowRight, Rocket, CheckCircle2, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,9 @@ import { HeroSection } from "@/components/shared/HeroSection";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import { useAmbassadorsPageSettings } from "@/hooks/useSiteSettings";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { AmbassadorApplicationForm } from "@/components/ambassadors/AmbassadorApplicationForm";
+
+const APPLY_ROUTE = "/ambassador-application";
+const isInternalApplyLink = (link?: string) => !link || link.trim() === "" || link.trim() === "#apply";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
