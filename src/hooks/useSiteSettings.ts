@@ -246,6 +246,39 @@ export interface AmbassadorsPageSettings {
   cta: AmbassadorsCTA;
 }
 
+// Ambassadors Archive page settings
+export interface AmbassadorsArchiveHero {
+  badge: string;
+  badge_so: string;
+  title: string;
+  title_so: string;
+  subtitle: string;
+  subtitle_so: string;
+  background_image?: string;
+  overlay_color?: string;
+  overlay_opacity?: number;
+}
+
+export interface AmbassadorsArchiveFilters {
+  search_placeholder: string;
+  search_placeholder_so: string;
+  all_regions_label: string;
+  all_regions_label_so: string;
+  show_sort: boolean;
+}
+
+export interface AmbassadorsArchiveEmptyState {
+  message: string;
+  message_so: string;
+}
+
+export interface AmbassadorsArchivePageSettings {
+  hero: AmbassadorsArchiveHero;
+  filters: AmbassadorsArchiveFilters;
+  empty_state: AmbassadorsArchiveEmptyState;
+  page_size: number;
+}
+
 export type SystemPageSettingsValue = 
   | HomePageSettings 
   | LearnPageSettings 
@@ -254,7 +287,8 @@ export type SystemPageSettingsValue =
   | ReportPageSettings 
   | TrackPageSettings 
   | ResourcesPageSettings
-  | AmbassadorsPageSettings;
+  | AmbassadorsPageSettings
+  | AmbassadorsArchivePageSettings;
 
 export interface SiteSetting<T = HeaderSettings | FooterSettings | BrandingSettings | SystemPageSettingsValue> {
   id: string;
@@ -375,6 +409,14 @@ export function useAmbassadorsPageSettings() {
   return {
     ...rest,
     data: data?.page_ambassadors?.setting_value as AmbassadorsPageSettings | undefined,
+  };
+}
+
+export function useAmbassadorsArchivePageSettings() {
+  const { data, ...rest } = useSiteSettings();
+  return {
+    ...rest,
+    data: data?.page_ambassadors_archive?.setting_value as AmbassadorsArchivePageSettings | undefined,
   };
 }
 

@@ -20,6 +20,7 @@ import {
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useAmbassadorsArchivePageSettings } from "@/hooks/useSiteSettings";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 
 type Ambassador = {
@@ -37,19 +38,34 @@ type Ambassador = {
   created_at: string;
 };
 
-const PAGE_SIZE = 12;
+const DEFAULT_PAGE_SIZE = 12;
 
 export default function AmbassadorsArchive() {
   const { language } = useLanguage();
   const isSo = language === "so";
   const t = (en: string, so: string) => (isSo ? so || en : en);
+  const { data: pageSettings } = useAmbassadorsArchivePageSettings();
+
+  const heroBadge = pageSettings?.hero ? t(pageSettings.hero.badge, pageSettings.hero.badge_so) : t("Ambassadors", "Safiirrada");
+  const heroTitle = pageSettings?.hero ? t(pageSettings.hero.title, pageSettings.hero.title_so) : t("Ambassadors Archive", "Diiwaanka Safiirrada");
+  const heroSubtitle = pageSettings?.hero
+    ? t(pageSettings.hero.subtitle, pageSettings.hero.subtitle_so)
+    : t("Meet the youth leaders driving civic awareness across Somalia.", "La kulan hoggaamiyeyaasha dhalinyarada ee horumarinaya wacyigelinta madaniga Soomaaliya.");
+  const searchPh = pageSettings?.filters
+    ? t(pageSettings.filters.search_placeholder, pageSettings.filters.search_placeholder_so)
+    : t("Search by name, city, or region…", "Ka raadi magac, magaalo, ama gobol…");
+  const allRegionsLabel = pageSettings?.filters
+    ? t(pageSettings.filters.all_regions_label, pageSettings.filters.all_regions_label_so)
+    : t("All regions", "Dhammaan gobollada");
+  const showSort = pageSettings?.filters?.show_sort ?? true;
+  const emptyMsg = pageSettings?.empty_state
+    ? t(pageSettings.empty_state.message, pageSettings.empty_state.message_so)
+    : t("No ambassadors found.", "Wax safiir ah lama helin.");
+  const PAGE_SIZE = pageSettings?.page_size ?? DEFAULT_PAGE_SIZE;
 
   useDocumentMeta({
-    title: t("Ambassadors Archive — DoorashoKaab", "Diiwaanka Safiirrada — DoorashoKaab"),
-    description: t(
-      "Meet the youth leaders driving civic awareness across Somalia.",
-      "La kulan hoggaamiyeyaasha dhalinyarada ee horumarinaya wacyigelinta madaniga Soomaaliya."
-    ),
+    title: `${heroTitle} — DoorashoKaab`,
+    description: heroSubtitle,
   });
 
   const [search, setSearch] = useState("");
@@ -117,22 +133,27 @@ export default function AmbassadorsArchive() {
     <Layout>
       <HeroSection
         hero={{
-          title: "Ambassadors Archive",
-          title_so: "Diiwaanka Safiirrada",
-          subtitle: "Meet the youth leaders driving civic awareness across Somalia.",
-          subtitle_so: "La kulan hoggaamiyeyaasha dhalinyarada ee horumarinaya wacyigelinta madaniga Soomaaliya.",
+          title: pageSettings?.hero?.title ?? "Ambassadors Archive",
+          title_so: pageSettings?.hero?.title_so ?? "Diiwaanka Safiirrada",
+          subtitle: pageSettings?.hero?.subtitle ?? "Meet the youth leaders driving civic awareness across Somalia.",
+          subtitle_so: pageSettings?.hero?.subtitle_so ?? "La kulan hoggaamiyeyaasha dhalinyarada ee horumarinaya wacyigelinta madaniga Soomaaliya.",
+          background_image: pageSettings?.hero?.background_image,
+          overlay_color: pageSettings?.hero?.overlay_color,
+          overlay_opacity: pageSettings?.hero?.overlay_opacity,
         }}
         className="py-16 lg:py-24"
       >
         <div className="max-w-3xl">
+          {heroBadge && (
+            <span className="inline-block mb-3 px-3 py-1 rounded-full bg-white/15 text-white/95 text-xs font-medium backdrop-blur">
+              {heroBadge}
+            </span>
+          )}
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold leading-tight mb-4">
-            {t("Ambassadors Archive", "Diiwaanka Safiirrada")}
+            {heroTitle}
           </h1>
           <p className="text-xl text-white/90">
-            {t(
-              "Meet the youth leaders driving civic awareness across Somalia.",
-              "La kulan hoggaamiyeyaasha dhalinyarada ee horumarinaya wacyigelinta madaniga Soomaaliya."
-            )}
+            {heroSubtitle}
           </p>
         </div>
       </HeroSection>
@@ -144,7 +165,7 @@ export default function AmbassadorsArchive() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder={t("Search by name, city, or region…", "Ka raadi magac, magaalo, ama gobol…")}
+                placeholder={searchPh}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-9"
@@ -152,10 +173,10 @@ export default function AmbassadorsArchive() {
             </div>
             <Select value={region} onValueChange={setRegion}>
               <SelectTrigger className="md:w-56">
-                <SelectValue placeholder={t("All regions", "Dhammaan gobollada")} />
+                <SelectValue placeholder={allRegionsLabel} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">{t("All regions", "Dhammaan gobollada")}</SelectItem>
+                <SelectItem value="all">{allRegionsLabel}</SelectItem>
                 {regions.map((r) => (
                   <SelectItem key={r} value={r}>
                     {r}
@@ -163,17 +184,19 @@ export default function AmbassadorsArchive() {
                 ))}
               </SelectContent>
             </Select>
-            <Select value={sort} onValueChange={setSort}>
-              <SelectTrigger className="md:w-48">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="newest">{t("Newest first", "Kuwa cusub marka hore")}</SelectItem>
-                <SelectItem value="oldest">{t("Oldest first", "Kuwa hore marka hore")}</SelectItem>
-                <SelectItem value="az">{t("Name (A–Z)", "Magac (A–Z)")}</SelectItem>
-                <SelectItem value="za">{t("Name (Z–A)", "Magac (Z–A)")}</SelectItem>
-              </SelectContent>
-            </Select>
+            {showSort && (
+              <Select value={sort} onValueChange={setSort}>
+                <SelectTrigger className="md:w-48">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="newest">{t("Newest first", "Kuwa cusub marka hore")}</SelectItem>
+                  <SelectItem value="oldest">{t("Oldest first", "Kuwa hore marka hore")}</SelectItem>
+                  <SelectItem value="az">{t("Name (A–Z)", "Magac (A–Z)")}</SelectItem>
+                  <SelectItem value="za">{t("Name (Z–A)", "Magac (Z–A)")}</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
           </div>
 
           {/* Results */}
@@ -187,7 +210,7 @@ export default function AmbassadorsArchive() {
             <div className="text-center py-20">
               <User className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
               <p className="text-muted-foreground">
-                {t("No ambassadors found.", "Wax safiir ah lama helin.")}
+                {emptyMsg}
               </p>
             </div>
           ) : (

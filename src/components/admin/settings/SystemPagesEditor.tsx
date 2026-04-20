@@ -44,6 +44,7 @@ import {
   type TrackPageSettings,
   type ResourcesPageSettings,
   type AmbassadorsPageSettings,
+  type AmbassadorsArchivePageSettings,
   type AmbassadorsSection,
   type AmbassadorsIconItem,
   type AmbassadorsEligibility,
@@ -1251,6 +1252,156 @@ function AmbassadorsPageEditor() {
   );
 }
 
+// Ambassadors Archive Page Editor
+function AmbassadorsArchivePageEditor() {
+  const { data: settings, isLoading } = useSiteSettings();
+  const updateMutation = useUpdateSiteSetting();
+  const [pageSettings, setPageSettings] = useState<AmbassadorsArchivePageSettings | null>(null);
+
+  useEffect(() => {
+    if (settings?.page_ambassadors_archive) {
+      setPageSettings(settings.page_ambassadors_archive.setting_value as AmbassadorsArchivePageSettings);
+    }
+  }, [settings]);
+
+  if (isLoading || !pageSettings) {
+    return <div className="flex items-center justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>;
+  }
+
+  const handleSave = async () => {
+    await updateMutation.mutateAsync({ settingKey: "page_ambassadors_archive", value: pageSettings });
+  };
+
+  const hero = pageSettings.hero;
+  const filters = pageSettings.filters;
+  const empty = pageSettings.empty_state;
+
+  return (
+    <div className="space-y-6">
+      {/* Hero */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Hero Section</CardTitle>
+          <CardDescription>Top banner of the Ambassadors Archive page</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Tabs defaultValue="en">
+            <TabsList className="mb-4">
+              <TabsTrigger value="en">English</TabsTrigger>
+              <TabsTrigger value="so">Somali</TabsTrigger>
+            </TabsList>
+            <TabsContent value="en" className="space-y-3">
+              <div className="space-y-2"><Label>Badge</Label><Input value={hero.badge} onChange={(e) => setPageSettings({ ...pageSettings, hero: { ...hero, badge: e.target.value } })} /></div>
+              <div className="space-y-2"><Label>Title</Label><Input value={hero.title} onChange={(e) => setPageSettings({ ...pageSettings, hero: { ...hero, title: e.target.value } })} /></div>
+              <div className="space-y-2"><Label>Subtitle</Label><Textarea rows={3} value={hero.subtitle} onChange={(e) => setPageSettings({ ...pageSettings, hero: { ...hero, subtitle: e.target.value } })} /></div>
+            </TabsContent>
+            <TabsContent value="so" className="space-y-3">
+              <div className="space-y-2"><Label>Badge (Somali)</Label><Input value={hero.badge_so} onChange={(e) => setPageSettings({ ...pageSettings, hero: { ...hero, badge_so: e.target.value } })} /></div>
+              <div className="space-y-2"><Label>Title (Somali)</Label><Input value={hero.title_so} onChange={(e) => setPageSettings({ ...pageSettings, hero: { ...hero, title_so: e.target.value } })} /></div>
+              <div className="space-y-2"><Label>Subtitle (Somali)</Label><Textarea rows={3} value={hero.subtitle_so} onChange={(e) => setPageSettings({ ...pageSettings, hero: { ...hero, subtitle_so: e.target.value } })} /></div>
+            </TabsContent>
+          </Tabs>
+
+          <div className="pt-4 border-t space-y-4">
+            <Label className="text-base font-semibold block">Background Settings</Label>
+            <BackgroundImageUploader
+              imageUrl={hero.background_image || ""}
+              onChange={(url) => setPageSettings({ ...pageSettings, hero: { ...hero, background_image: url } })}
+            />
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Overlay Color</Label>
+                <div className="flex gap-2">
+                  <input type="color" value={hero.overlay_color || "#1a1a2e"} onChange={(e) => setPageSettings({ ...pageSettings, hero: { ...hero, overlay_color: e.target.value } })} className="h-10 w-14 rounded border cursor-pointer" />
+                  <Input value={hero.overlay_color || "#1a1a2e"} onChange={(e) => setPageSettings({ ...pageSettings, hero: { ...hero, overlay_color: e.target.value } })} />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Overlay Opacity ({Math.round((hero.overlay_opacity ?? 0.7) * 100)}%)</Label>
+                <input type="range" min="0" max="100" value={Math.round((hero.overlay_opacity ?? 0.7) * 100)} onChange={(e) => setPageSettings({ ...pageSettings, hero: { ...hero, overlay_opacity: parseInt(e.target.value) / 100 } })} className="w-full mt-2" />
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Filter labels */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Filter Labels</CardTitle>
+          <CardDescription>Search bar, region picker, and sort options</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Search Placeholder (EN)</Label>
+              <Input value={filters.search_placeholder} onChange={(e) => setPageSettings({ ...pageSettings, filters: { ...filters, search_placeholder: e.target.value } })} />
+            </div>
+            <div className="space-y-2">
+              <Label>Search Placeholder (SO)</Label>
+              <Input value={filters.search_placeholder_so} onChange={(e) => setPageSettings({ ...pageSettings, filters: { ...filters, search_placeholder_so: e.target.value } })} />
+            </div>
+            <div className="space-y-2">
+              <Label>"All Regions" Label (EN)</Label>
+              <Input value={filters.all_regions_label} onChange={(e) => setPageSettings({ ...pageSettings, filters: { ...filters, all_regions_label: e.target.value } })} />
+            </div>
+            <div className="space-y-2">
+              <Label>"All Regions" Label (SO)</Label>
+              <Input value={filters.all_regions_label_so} onChange={(e) => setPageSettings({ ...pageSettings, filters: { ...filters, all_regions_label_so: e.target.value } })} />
+            </div>
+          </div>
+          <div className="flex items-center justify-between pt-2 border-t">
+            <div>
+              <Label>Show Sort Dropdown</Label>
+              <p className="text-xs text-muted-foreground">Toggle the Newest / Oldest / A–Z / Z–A selector</p>
+            </div>
+            <Switch checked={filters.show_sort} onCheckedChange={(checked) => setPageSettings({ ...pageSettings, filters: { ...filters, show_sort: checked } })} />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Empty state + page size */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Display Options</CardTitle>
+          <CardDescription>Empty-state message and pagination size</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Empty Message (EN)</Label>
+              <Input value={empty.message} onChange={(e) => setPageSettings({ ...pageSettings, empty_state: { ...empty, message: e.target.value } })} />
+            </div>
+            <div className="space-y-2">
+              <Label>Empty Message (SO)</Label>
+              <Input value={empty.message_so} onChange={(e) => setPageSettings({ ...pageSettings, empty_state: { ...empty, message_so: e.target.value } })} />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label>Page Size — cards per "Load more" ({pageSettings.page_size})</Label>
+            <input
+              type="range"
+              min="4"
+              max="48"
+              step="4"
+              value={pageSettings.page_size}
+              onChange={(e) => setPageSettings({ ...pageSettings, page_size: parseInt(e.target.value) })}
+              className="w-full mt-2"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="flex justify-end sticky bottom-4 bg-background/80 backdrop-blur p-2 rounded-lg">
+        <Button onClick={handleSave} disabled={updateMutation.isPending}>
+          {updateMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+          Save Ambassadors Archive Settings
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 // Main System Pages Editor
 export function SystemPagesEditor() {
   const pages = [
@@ -1262,6 +1413,7 @@ export function SystemPagesEditor() {
     { key: "track", label: "Track Page", icon: Search, component: TrackPageEditor },
     { key: "resources", label: "Resources Page", icon: BookOpen, component: ResourcesPageEditor },
     { key: "ambassadors", label: "Ambassadors Page", icon: Users, component: AmbassadorsPageEditor },
+    { key: "ambassadors-archive", label: "Ambassadors Archive", icon: Users, component: AmbassadorsArchivePageEditor },
   ];
 
   return (
