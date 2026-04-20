@@ -19,7 +19,14 @@ import {
   Briefcase,
   CalendarDays,
   Globe,
+  CircleDot,
+  Hash,
+  Type,
+  CheckSquare,
+  ListChecks,
 } from "lucide-react";
+import { useAmbassadorsPageSettings, type ApplicationFormField } from "@/hooks/useSiteSettings";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -78,6 +85,9 @@ export default function AmbassadorApplications() {
   const [viewApp, setViewApp] = useState<any>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { language } = useLanguage();
+  const { data: ambassadorsSettings } = useAmbassadorsPageSettings();
+  const formFields = ambassadorsSettings?.application_form?.fields;
 
   const { data: applications, isLoading } = useQuery({
     queryKey: ["ambassador-applications"],
@@ -356,42 +366,8 @@ export default function AmbassadorApplications() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t pt-4">
-                <InfoRow icon={Mail} label="Email" value={viewApp.email} />
-                <InfoRow icon={Phone} label="Phone" value={viewApp.phone} />
-                <InfoRow icon={MapPin} label="City" value={viewApp.city} />
-                <InfoRow icon={MapPin} label="Region" value={viewApp.region} />
-                <InfoRow icon={GraduationCap} label="Education" value={viewApp.education} />
-                <InfoRow icon={Briefcase} label="Occupation" value={viewApp.occupation} />
-                <InfoRow icon={CalendarDays} label="Availability" value={viewApp.availability} />
-                <InfoRow icon={Globe} label="Social media" value={viewApp.social_media} />
-              </div>
+              <DynamicSubmissionView app={viewApp} fields={formFields} language={language} />
 
-              <div className="border-t pt-4">
-                <p className="text-xs text-muted-foreground mb-1">Motivation</p>
-                <p className="text-sm whitespace-pre-wrap">{viewApp.motivation || "—"}</p>
-              </div>
-
-              {viewApp.experience && (
-                <div className="border-t pt-4">
-                  <p className="text-xs text-muted-foreground mb-1">Experience</p>
-                  <p className="text-sm whitespace-pre-wrap">{viewApp.experience}</p>
-                </div>
-              )}
-
-              {viewApp.custom_data && Object.keys(viewApp.custom_data).length > 0 && (
-                <div className="border-t pt-4">
-                  <p className="text-xs text-muted-foreground mb-2">Additional fields</p>
-                  <div className="space-y-2">
-                    {Object.entries(viewApp.custom_data as Record<string, any>).map(([k, v]) => (
-                      <div key={k} className="text-sm">
-                        <span className="text-muted-foreground">{k}: </span>
-                        <span className="whitespace-pre-wrap">{v === null || v === "" ? "—" : String(v)}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
 
               <div className="flex flex-wrap gap-2 border-t pt-4">
                 <Button
@@ -475,5 +451,195 @@ function InfoRow({
         <p className="text-sm font-medium break-words">{value || "—"}</p>
       </div>
     </div>
+  );
+}
+
+const SYSTEM_FIELD_ICONS: Record<string, React.ElementType> = {
+  full_name: User,
+  email: Mail,
+  phone: Phone,
+  city: MapPin,
+  region: MapPin,
+  age: Hash,
+  education: GraduationCap,
+  occupation: Briefcase,
+  availability: CalendarDays,
+  social_media: Globe,
+  motivation: Type,
+  experience: Briefcase,
+  photo_url: User,
+};
+
+const LONG_TEXT_KEYS = new Set(["motivation", "experience"]);
+
+function getFieldLabel(field: ApplicationFormField, lang: string): string {
+  if (lang === "so" && field.label_so) return field.label_so;
+  return field.label || field.key;
+}
+
+function getOptionLabel(
+  field: ApplicationFormField,
+  rawValue: any,
+  lang: string
+): string {
+  if (rawValue === null || rawValue === undefined || rawValue === "") return "—";
+  const opts = field.options || [];
+  const values = Array.isArray(rawValue) ? rawValue : [rawValue];
+  const labels = values.map((v) => {
+    const opt = opts.find((o) => o.value === String(v));
+    if (!opt) return String(v);
+    return lang === "so" && opt.label_so ? opt.label_so : opt.label;
+  });
+  return labels.join(", ");
+}
+
+function formatValue(field: ApplicationFormField, value: any, lang: string): string {
+  if (value === null || value === undefined || value === "") return "—";
+  if (field.type === "select" || field.type === "radio") {
+    return getOptionLabel(field, value, lang);
+  }
+  if (field.type === "checkbox") {
+    if (Array.isArray(value)) return getOptionLabel(field, value, lang);
+    return value ? "Yes" : "No";
+  }
+  if (field.type === "number") return String(value);
+  return String(value);
+}
+
+function resolveValue(field: ApplicationFormField, app: any): any {
+  if (field.is_system) return app?.[field.key];
+  return app?.custom_data?.[field.key];
+}
+
+function DynamicSubmissionView({
+  app,
+  fields,
+  language,
+}: {
+  app: any;
+  fields?: ApplicationFormField[];
+  language: string;
+}) {
+  // Fallback: legacy hardcoded layout if settings not loaded
+  if (!fields || fields.length === 0) {
+    return (
+      <>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t pt-4">
+          <InfoRow icon={Mail} label="Email" value={app.email} />
+          <InfoRow icon={Phone} label="Phone" value={app.phone} />
+          <InfoRow icon={MapPin} label="City" value={app.city} />
+          <InfoRow icon={MapPin} label="Region" value={app.region} />
+          <InfoRow icon={GraduationCap} label="Education" value={app.education} />
+          <InfoRow icon={Briefcase} label="Occupation" value={app.occupation} />
+          <InfoRow icon={CalendarDays} label="Availability" value={app.availability} />
+          <InfoRow icon={Globe} label="Social media" value={app.social_media} />
+        </div>
+        <div className="border-t pt-4">
+          <p className="text-xs text-muted-foreground mb-1">Motivation</p>
+          <p className="text-sm whitespace-pre-wrap">{app.motivation || "—"}</p>
+        </div>
+        {app.experience && (
+          <div className="border-t pt-4">
+            <p className="text-xs text-muted-foreground mb-1">Experience</p>
+            <p className="text-sm whitespace-pre-wrap">{app.experience}</p>
+          </div>
+        )}
+      </>
+    );
+  }
+
+  // Sort by sort_order, filter visible, skip photo (shown in header) and full_name/age (shown in header)
+  const ordered = [...fields]
+    .filter((f) => f.visible !== false)
+    .filter((f) => !["photo_url", "full_name", "age"].includes(f.key))
+    .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+
+  const compact: ApplicationFormField[] = [];
+  const longBlocks: ApplicationFormField[] = [];
+
+  for (const f of ordered) {
+    const isLong =
+      f.type === "textarea" ||
+      LONG_TEXT_KEYS.has(f.key) ||
+      (f.type === "checkbox" && (f.options?.length ?? 0) > 0);
+    if (isLong) longBlocks.push(f);
+    else compact.push(f);
+  }
+
+  // Track keys consumed from custom_data so leftover unknown fields can still appear
+  const consumedCustomKeys = new Set(
+    fields.filter((f) => !f.is_system).map((f) => f.key)
+  );
+  const leftoverCustom: Array<[string, any]> = app?.custom_data
+    ? Object.entries(app.custom_data as Record<string, any>).filter(
+        ([k]) => !consumedCustomKeys.has(k)
+      )
+    : [];
+
+  return (
+    <>
+      {compact.length > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t pt-4">
+          {compact.map((f) => {
+            const Icon =
+              (f.is_system && SYSTEM_FIELD_ICONS[f.key]) ||
+              (f.type === "checkbox"
+                ? CheckSquare
+                : f.type === "select" || f.type === "radio"
+                ? ListChecks
+                : f.type === "number"
+                ? Hash
+                : f.type === "email"
+                ? Mail
+                : f.type === "tel"
+                ? Phone
+                : f.type === "textarea"
+                ? Type
+                : CircleDot);
+            return (
+              <InfoRow
+                key={f.key}
+                icon={Icon}
+                label={getFieldLabel(f, language)}
+                value={formatValue(f, resolveValue(f, app), language)}
+              />
+            );
+          })}
+        </div>
+      )}
+
+      {longBlocks.map((f) => {
+        const value = resolveValue(f, app);
+        const formatted = formatValue(f, value, language);
+        if (!formatted || formatted === "—") {
+          // Hide empty optional long blocks unless required
+          if (!f.required) return null;
+        }
+        return (
+          <div key={f.key} className="border-t pt-4">
+            <p className="text-xs text-muted-foreground mb-1">
+              {getFieldLabel(f, language)}
+            </p>
+            <p className="text-sm whitespace-pre-wrap">{formatted}</p>
+          </div>
+        );
+      })}
+
+      {leftoverCustom.length > 0 && (
+        <div className="border-t pt-4">
+          <p className="text-xs text-muted-foreground mb-2">Additional fields</p>
+          <div className="space-y-2">
+            {leftoverCustom.map(([k, v]) => (
+              <div key={k} className="text-sm">
+                <span className="text-muted-foreground">{k}: </span>
+                <span className="whitespace-pre-wrap">
+                  {v === null || v === "" ? "—" : String(v)}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
   );
 }
