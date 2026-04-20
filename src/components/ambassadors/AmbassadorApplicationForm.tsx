@@ -112,13 +112,34 @@ export function AmbassadorApplicationForm() {
   const { data: pageSettings } = useAmbassadorsPageSettings();
   const formSettings = pageSettings?.application_form ?? DEFAULT_FORM;
 
-  const fields = useMemo(
+  // All visible fields including page_breaks (kept for page splitting)
+  const allVisible = useMemo(
     () =>
       [...(formSettings.fields ?? [])]
-        .filter((f) => f.visible && f.type !== "page_break")
+        .filter((f) => f.visible)
         .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)),
     [formSettings.fields],
   );
+
+  // Renderable fields (no page_breaks) — used for schema, defaults, submit, draft
+  const fields = useMemo(
+    () => allVisible.filter((f) => f.type !== "page_break"),
+    [allVisible],
+  );
+
+  // Split into pages by page_break markers
+  const pages = useMemo<ApplicationFormField[][]>(() => {
+    const result: ApplicationFormField[][] = [[]];
+    for (const f of allVisible) {
+      if (f.type === "page_break") {
+        if (result[result.length - 1].length > 0) result.push([]);
+      } else {
+        result[result.length - 1].push(f);
+      }
+    }
+    // ensure non-empty
+    return result.filter((p) => p.length > 0).length ? result.filter((p) => p.length > 0) : [[]];
+  }, [allVisible]);
 
   const initial = useMemo(() => {
     const o: Record<string, any> = {};
@@ -133,7 +154,19 @@ export function AmbassadorApplicationForm() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [done, setDone] = useState(false);
   const [activeSection, setActiveSection] = useState<string>("");
+  const [currentPage, setCurrentPage] = useState(0);
+  const formTopRef = useRef<HTMLFormElement>(null);
   const hydratedRef = useRef(false);
+
+  // Clamp currentPage if pages change
+  useEffect(() => {
+    if (currentPage > pages.length - 1) setCurrentPage(Math.max(0, pages.length - 1));
+  }, [pages.length, currentPage]);
+
+  const isWizard = pages.length > 1;
+  const isLastPage = currentPage >= pages.length - 1;
+  const currentPageFields = pages[currentPage] ?? [];
+
 
   // Group fields into sections (preserve sort order within section)
   const sectionedFields = useMemo(() => {
