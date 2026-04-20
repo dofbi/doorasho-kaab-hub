@@ -863,6 +863,37 @@ export function AmbassadorApplicationForm() {
           </div>
         </motion.form>
       )}
+      <AlertDialog open={confirmCancelOpen} onOpenChange={setConfirmCancelOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {t("Are you sure you want to cancel?", "Ma hubtaa inaad rabto inaad joojiso?")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {t(
+                "All entered data will be lost.",
+                "Dhammaan xogtii la geliyay way lumi doontaa.",
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>
+              {t("Continue Editing", "Sii wad wax ka beddelka")}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                resetForm();
+                setConfirmCancelOpen(false);
+                toast.success(t("Form cleared", "Foomka waa la nadiifiyay"));
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              <RotateCcw className="mr-2 h-4 w-4" />
+              {t("Yes, Clear Form", "Haa, Nadiifi Foomka")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AnimatePresence>
   );
 }
