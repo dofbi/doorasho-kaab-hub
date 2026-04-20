@@ -89,13 +89,6 @@ function formatValue(field: ApplicationFormField, value: any, lang: string): str
     if (Array.isArray(value)) return getOptionLabel(field, value, lang);
     return value ? (lang === "so" ? "Haa" : "Yes") : (lang === "so" ? "Maya" : "No");
   }
-  if (field.type === "date" && typeof value === "string") {
-    try {
-      return new Date(value).toLocaleDateString();
-    } catch {
-      return String(value);
-    }
-  }
   return String(value);
 }
 
@@ -186,9 +179,7 @@ export function AmbassadorDetailFields({ ambassador }: Props) {
                       ? Mail
                       : f.type === "tel"
                         ? Phone
-                        : f.type === "date"
-                          ? Calendar
-                          : CircleDot);
+                        : CircleDot);
             return (
               <Tile
                 key={f.key}
