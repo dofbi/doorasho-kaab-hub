@@ -743,7 +743,7 @@ export function AmbassadorApplicationForm() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onSubmit={handleSubmit}
-          autoComplete="off"
+          autoComplete="on"
           className="space-y-5 text-left scroll-mt-24 relative"
         >
           {/* Cancel / reset control — top-right */}
