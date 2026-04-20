@@ -207,14 +207,18 @@ export function AmbassadorApplicationForm() {
       if (!raw) return;
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === "object") {
-        const { photo_url: _omit, ...rest } = parsed;
+        const { photo_url: _omit, __currentPage, ...rest } = parsed;
         setForm((prev) => ({ ...prev, ...rest }));
+        if (typeof __currentPage === "number" && __currentPage >= 0 && __currentPage < pages.length) {
+          setCurrentPage(__currentPage);
+        }
         toast.success(t("Draft restored", "Qabyo-qoraal la soo celiyay"), {
           action: {
             label: t("Discard", "Tirtir"),
             onClick: () => {
               localStorage.removeItem(DRAFT_KEY);
               setForm(initial);
+              setCurrentPage(0);
             },
           },
         });
@@ -225,19 +229,19 @@ export function AmbassadorApplicationForm() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fields.length]);
 
-  // Debounced autosave
+  // Debounced autosave (includes current wizard page)
   useEffect(() => {
     if (!hydratedRef.current) return;
     const handle = setTimeout(() => {
       try {
         const { photo_url: _omit, ...rest } = form;
-        localStorage.setItem(DRAFT_KEY, JSON.stringify(rest));
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...rest, __currentPage: currentPage }));
       } catch {
         // ignore quota errors
       }
     }, 500);
     return () => clearTimeout(handle);
-  }, [form]);
+  }, [form, currentPage]);
 
   // Track active section via IntersectionObserver
   useEffect(() => {
