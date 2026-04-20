@@ -728,6 +728,10 @@ export default function AdminDashboard() {
                   </>
                 )}
               </h2>
+              <div className="flex items-center gap-1">
+                {!showMapWidget && (
+                  <ChartExcelButton onClick={() => exportRegionExcel(regionCounts)} />
+                )}
               <Tabs
                 value={showMapWidget ? "map" : "chart"}
                 onValueChange={(v) => setShowMapWidget(v === "map")}
