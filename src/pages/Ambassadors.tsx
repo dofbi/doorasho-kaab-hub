@@ -86,9 +86,15 @@ export default function Ambassadors() {
           <div className="flex flex-wrap gap-3">
             {hero.primary_cta_text && (
               <Button asChild size="lg" variant="hero">
-                <a href={hero.primary_cta_link || "#apply"}>
-                  {t(hero.primary_cta_text, hero.primary_cta_text_so)} <ArrowRight className="ml-1" />
-                </a>
+                {isInternalApplyLink(hero.primary_cta_link) ? (
+                  <Link to={APPLY_ROUTE}>
+                    {t(hero.primary_cta_text, hero.primary_cta_text_so)} <ArrowRight className="ml-1" />
+                  </Link>
+                ) : (
+                  <a href={hero.primary_cta_link}>
+                    {t(hero.primary_cta_text, hero.primary_cta_text_so)} <ArrowRight className="ml-1" />
+                  </a>
+                )}
               </Button>
             )}
             {hero.secondary_cta_text && (
