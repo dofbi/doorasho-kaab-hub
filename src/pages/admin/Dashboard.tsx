@@ -718,6 +718,7 @@ export default function AdminDashboard() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.45 }}
             className="card-elevated p-6"
+            id="chart-priority"
           >
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
               <Gauge className="h-5 w-5 text-primary" />
