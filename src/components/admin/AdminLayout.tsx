@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -19,6 +19,8 @@ import {
   FormInput,
   MessageSquare,
   ExternalLink,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
@@ -69,10 +71,18 @@ const navItems: NavItem[] = [
 
 export function AdminLayout({ children }: AdminLayoutProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(() => {
+    if (typeof window === "undefined") return true;
+    return localStorage.getItem("admin-sidebar-open") !== "false";
+  });
   const { user, userRole, signOut } = useAuth();
   const { data: headerSettings } = useHeaderSettings();
   const { data: profile } = useProfile();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    localStorage.setItem("admin-sidebar-open", String(desktopSidebarOpen));
+  }, [desktopSidebarOpen]);
 
   const handleSignOut = async () => {
     await signOut();
@@ -153,8 +163,9 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         {/* Sidebar */}
         <aside
           className={cn(
-            "fixed lg:sticky top-[57px] lg:top-0 left-0 z-50 lg:z-30 h-[calc(100vh-57px)] lg:h-screen w-64 bg-background border-r border-border transition-transform lg:translate-x-0",
-            isSidebarOpen ? "translate-x-0" : "-translate-x-full"
+            "fixed lg:sticky top-[57px] lg:top-0 left-0 z-50 lg:z-30 h-[calc(100vh-57px)] lg:h-screen w-64 bg-background border-r border-border transition-transform",
+            isSidebarOpen ? "translate-x-0" : "-translate-x-full",
+            desktopSidebarOpen ? "lg:translate-x-0" : "lg:hidden"
           )}
         >
           <div className="flex flex-col h-full">
@@ -235,7 +246,17 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         {/* Main Content */}
         <main className="flex-1 min-h-screen lg:min-h-[calc(100vh)]">
           {/* Desktop Header */}
-          <header className="hidden lg:flex sticky top-0 z-20 bg-background/95 backdrop-blur border-b border-border px-6 lg:px-8 py-4 items-center justify-end gap-4">
+          <header className="hidden lg:flex sticky top-0 z-20 bg-background/95 backdrop-blur border-b border-border px-6 lg:px-8 py-4 items-center justify-between gap-4">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setDesktopSidebarOpen((v) => !v)}
+              aria-label={desktopSidebarOpen ? "Hide sidebar" : "Show sidebar"}
+              className="no-print"
+            >
+              {desktopSidebarOpen ? <PanelLeftClose className="h-5 w-5" /> : <PanelLeftOpen className="h-5 w-5" />}
+            </Button>
+            <div className="flex items-center gap-4">
             <Button
               variant="outline"
               size="sm"
@@ -284,6 +305,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            </div>
           </header>
 
           {children}
