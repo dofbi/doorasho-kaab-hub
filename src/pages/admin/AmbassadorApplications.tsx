@@ -25,6 +25,7 @@ import {
   CheckSquare,
   ListChecks,
   ShieldAlert,
+  Download,
 } from "lucide-react";
 import { useAmbassadorsPageSettings, type ApplicationFormField } from "@/hooks/useSiteSettings";
 import { useLanguage } from "@/contexts/LanguageContext";
