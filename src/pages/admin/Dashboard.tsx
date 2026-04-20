@@ -57,6 +57,7 @@ import { AnimatedStatCard } from "@/components/admin/dashboard/AnimatedStatCard"
 import { DashboardDateFilter, DateRangePreset } from "@/components/admin/dashboard/DashboardDateFilter";
 import { DashboardActions, AutoRefreshInterval } from "@/components/admin/dashboard/DashboardActions";
 import { DashboardMapWidget } from "@/components/admin/dashboard/DashboardMapWidget";
+import { ChartExcelButton } from "@/components/admin/charts/ChartExcelButton";
 import type { Database } from "@/integrations/supabase/types";
 
 type IncidentType = Database["public"]["Enums"]["incident_type"];
