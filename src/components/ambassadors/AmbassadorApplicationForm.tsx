@@ -1,6 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
-import { Loader2, Send, CheckCircle2, Upload, X, ArrowLeft, ArrowRight } from "lucide-react";
+import { Loader2, Send, CheckCircle2, Upload, X, ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -176,6 +186,36 @@ export function AmbassadorApplicationForm() {
   const [currentPage, setCurrentPage] = useState(0);
   const formTopRef = useRef<HTMLFormElement>(null);
   const hydratedRef = useRef(false);
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
+
+  const resetForm = () => {
+    setForm(initial);
+    setErrors({});
+    setCurrentPage(0);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    try {
+      localStorage.removeItem(DRAFT_KEY);
+      sessionStorage.removeItem(DRAFT_KEY);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleCancelClick = () => {
+    // Check if any field has been touched
+    const dirty = Object.keys(form).some((k) => {
+      const v = form[k];
+      const init = initial[k];
+      if (Array.isArray(v)) return v.length > 0;
+      if (typeof v === "boolean") return v !== init;
+      return v != null && String(v).trim() !== "";
+    });
+    if (dirty) {
+      setConfirmCancelOpen(true);
+    } else {
+      resetForm();
+    }
+  };
 
   // Clamp currentPage if pages change
   useEffect(() => {
@@ -222,38 +262,19 @@ export function AmbassadorApplicationForm() {
     return Math.round((filled / requiredKeys.length) * 100);
   }, [form, requiredKeys]);
 
-  // Hydrate draft from localStorage
+  // Refresh = blank form: clear any stale draft on mount, never restore.
   useEffect(() => {
-    if (hydratedRef.current || !fields.length) return;
+    if (hydratedRef.current) return;
     hydratedRef.current = true;
     try {
-      const raw = localStorage.getItem(DRAFT_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === "object") {
-        const { photo_url: _omit, __currentPage, ...rest } = parsed;
-        setForm((prev) => ({ ...prev, ...rest }));
-        if (typeof __currentPage === "number" && __currentPage >= 0 && __currentPage < pages.length) {
-          setCurrentPage(__currentPage);
-        }
-        toast.success(t("Draft restored", "Qabyo-qoraal la soo celiyay"), {
-          action: {
-            label: t("Discard", "Tirtir"),
-            onClick: () => {
-              localStorage.removeItem(DRAFT_KEY);
-              setForm(initial);
-              setCurrentPage(0);
-            },
-          },
-        });
-      }
+      localStorage.removeItem(DRAFT_KEY);
+      sessionStorage.removeItem(DRAFT_KEY);
     } catch {
       // ignore
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fields.length]);
+  }, []);
 
-  // Debounced autosave (includes current wizard page)
+  // Debounced autosave (in-session only — wiped on refresh by the effect above)
   useEffect(() => {
     if (!hydratedRef.current) return;
     const handle = setTimeout(() => {
@@ -266,6 +287,20 @@ export function AmbassadorApplicationForm() {
     }, 500);
     return () => clearTimeout(handle);
   }, [form, currentPage]);
+
+  // Wipe draft when user closes/refreshes the tab
+  useEffect(() => {
+    const wipe = () => {
+      try {
+        localStorage.removeItem(DRAFT_KEY);
+        sessionStorage.removeItem(DRAFT_KEY);
+      } catch {
+        // ignore
+      }
+    };
+    window.addEventListener("beforeunload", wipe);
+    return () => window.removeEventListener("beforeunload", wipe);
+  }, []);
 
   // Track active section via IntersectionObserver
   useEffect(() => {
@@ -692,10 +727,23 @@ export function AmbassadorApplicationForm() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onSubmit={handleSubmit}
-          className="space-y-5 text-left scroll-mt-24"
+          autoComplete="off"
+          className="space-y-5 text-left scroll-mt-24 relative"
         >
+          {/* Cancel / reset control — top-right */}
+          <button
+            type="button"
+            onClick={handleCancelClick}
+            disabled={submitting || uploading}
+            aria-label={t("Cancel and clear form", "Jooji oo nadiifi foomka")}
+            title={t("Clear form", "Nadiifi foomka")}
+            className="absolute top-0 right-0 z-30 inline-flex items-center justify-center h-9 w-9 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 hover:rotate-90 transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 disabled:pointer-events-none"
+          >
+            <X className="h-5 w-5" />
+          </button>
+
           {(formSettings.title || formSettings.subtitle) && (
-            <div className="space-y-2 mb-2">
+            <div className="space-y-2 mb-2 pr-12">
               {formSettings.title && (
                 <h2 className="text-2xl font-bold">{t(formSettings.title, formSettings.title_so)}</h2>
               )}
@@ -815,6 +863,37 @@ export function AmbassadorApplicationForm() {
           </div>
         </motion.form>
       )}
+      <AlertDialog open={confirmCancelOpen} onOpenChange={setConfirmCancelOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {t("Are you sure you want to cancel?", "Ma hubtaa inaad rabto inaad joojiso?")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {t(
+                "All entered data will be lost.",
+                "Dhammaan xogtii la geliyay way lumi doontaa.",
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>
+              {t("Continue Editing", "Sii wad wax ka beddelka")}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                resetForm();
+                setConfirmCancelOpen(false);
+                toast.success(t("Form cleared", "Foomka waa la nadiifiyay"));
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              <RotateCcw className="mr-2 h-4 w-4" />
+              {t("Yes, Clear Form", "Haa, Nadiifi Foomka")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AnimatePresence>
   );
 }
