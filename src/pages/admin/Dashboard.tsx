@@ -38,6 +38,7 @@ import {
   exportPriorityExcel,
   exportRegionExcel,
 } from "@/lib/exportExcel";
+import { exportFullDashboardExcelWithCharts } from "@/lib/exportExcelWithCharts";
 import { useHeaderSettings } from "@/hooks/useSiteSettings";
 import { subDays, startOfDay, endOfDay, isWithinInterval } from "date-fns";
 import { formatDistanceToNow } from "date-fns";
