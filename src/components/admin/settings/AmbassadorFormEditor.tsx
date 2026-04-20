@@ -59,7 +59,7 @@ const FIELD_TYPES: { value: ApplicationFormFieldType; label: string }[] = [
   { value: "number", label: "Number" },
   { value: "textarea", label: "Long Text" },
   { value: "select", label: "Dropdown" },
-  { value: "checkbox", label: "Checkbox" },
+  { value: "checkbox", label: "Checkbox (single or multi)" },
   { value: "radio", label: "Radio" },
 ];
 
@@ -276,7 +276,7 @@ function SortableFieldItem({
     onChange({ options });
   };
 
-  const hasOptions = field.type === "select" || field.type === "radio";
+  const hasOptions = field.type === "select" || field.type === "radio" || field.type === "checkbox";
 
   if (field.type === "page_break") {
     return (

@@ -37,7 +37,7 @@ const DRAFT_KEY = "ambassador_application_draft_v1";
 // Section grouping by key prefix/membership
 const SECTION_DEFS: Array<{ id: string; en: string; so: string; keys: string[]; prefix?: string[] }> = [
   { id: "personal", en: "Personal Info", so: "Macluumaadka Shakhsi", keys: ["full_name", "gender", "email", "phone", "age", "region", "city"] },
-  { id: "background", en: "Background", so: "Asalka", keys: ["education", "occupation", "work_status", "social_media", "experience_brief", "experience"], prefix: ["experience_"] },
+  { id: "background", en: "Background", so: "Asalka", keys: ["education", "occupation", "work_status", "social_media", "experience_brief", "experience", "experience_areas"], prefix: ["experience_"] },
   { id: "motivation", en: "Motivation", so: "Dhiirrigelinta", keys: ["motivation", "passion_issue", "youth_engagement"] },
   { id: "skills", en: "Skills & Availability", so: "Xirfadaha & Heli karnaa", keys: ["smartphone_access", "digital_comfort", "availability"] },
   { id: "commitment", en: "Commitment", so: "Ballanqaad", keys: ["nonpartisan", "accurate_info", "ethical_guidelines"] },
@@ -83,7 +83,13 @@ function buildSchema(fields: ApplicationFormField[]) {
         s = z.string().trim().min(6, "Phone is too short").max(30);
         break;
       case "checkbox":
-        s = z.boolean();
+        // Multi-select when options are configured, else single boolean
+        if (f.options && f.options.length > 0) {
+          s = z.array(z.string());
+          if (f.required) s = (s as z.ZodArray<z.ZodString>).min(1, "Please select at least one option");
+        } else {
+          s = z.boolean();
+        }
         break;
       case "textarea":
         s = z.string().trim().max(2000);
@@ -143,7 +149,13 @@ export function AmbassadorApplicationForm() {
 
   const initial = useMemo(() => {
     const o: Record<string, any> = {};
-    for (const f of fields) o[f.key] = f.type === "checkbox" ? false : "";
+    for (const f of fields) {
+      if (f.type === "checkbox") {
+        o[f.key] = f.options && f.options.length > 0 ? [] : false;
+      } else {
+        o[f.key] = "";
+      }
+    }
     return o;
   }, [fields]);
 
@@ -193,7 +205,12 @@ export function AmbassadorApplicationForm() {
     let filled = 0;
     for (const k of requiredKeys) {
       const v = form[k];
-      if (typeof v === "boolean" ? v : v != null && String(v).trim() !== "") filled++;
+      const isFilled = Array.isArray(v)
+        ? v.length > 0
+        : typeof v === "boolean"
+          ? v
+          : v != null && String(v).trim() !== "";
+      if (isFilled) filled++;
     }
     return Math.round((filled / requiredKeys.length) * 100);
   }, [form, requiredKeys]);
@@ -465,6 +482,43 @@ export function AmbassadorApplicationForm() {
         );
         break;
       case "checkbox":
+        // Multi-select group when options exist
+        if (f.options && f.options.length > 0) {
+          const selected: string[] = Array.isArray(value) ? value : [];
+          const toggle = (optVal: string, checked: boolean) => {
+            const next = checked
+              ? Array.from(new Set([...selected, optVal]))
+              : selected.filter((v) => v !== optVal);
+            update(f.key, next);
+          };
+          return (
+            <div key={f.key} className="md:col-span-2 space-y-2">
+              <Label>
+                {labelText} {f.required && <span className="text-destructive">*</span>}
+              </Label>
+              {help && <p className="text-xs text-muted-foreground">{help}</p>}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                {f.options.map((opt) => {
+                  const checked = selected.includes(opt.value);
+                  const optId = `${id}_${opt.value}`;
+                  return (
+                    <div key={opt.value} className="flex items-center gap-2 py-1.5">
+                      <Checkbox
+                        id={optId}
+                        checked={checked}
+                        onCheckedChange={(v) => toggle(opt.value, !!v)}
+                      />
+                      <Label htmlFor={optId} className="font-normal cursor-pointer">
+                        {t(opt.label, opt.label_so)}
+                      </Label>
+                    </div>
+                  );
+                })}
+              </div>
+              {errors[f.key] && <p className="text-xs text-destructive">{errors[f.key]}</p>}
+            </div>
+          );
+        }
         return (
           <div key={f.key} className="md:col-span-2 space-y-1.5">
             <div className="flex items-center gap-2 py-2">
