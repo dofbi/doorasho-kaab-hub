@@ -30,6 +30,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { exportCSV, exportPNG, printDashboard } from "@/lib/exportDashboard";
+import {
+  exportFullDashboardExcel,
+  exportTrendExcel,
+  exportStatusExcel,
+  exportTypeExcel,
+  exportPriorityExcel,
+  exportRegionExcel,
+} from "@/lib/exportExcel";
 import { useHeaderSettings } from "@/hooks/useSiteSettings";
 import { subDays, startOfDay, endOfDay, isWithinInterval } from "date-fns";
 import { formatDistanceToNow } from "date-fns";
@@ -49,6 +57,7 @@ import { AnimatedStatCard } from "@/components/admin/dashboard/AnimatedStatCard"
 import { DashboardDateFilter, DateRangePreset } from "@/components/admin/dashboard/DashboardDateFilter";
 import { DashboardActions, AutoRefreshInterval } from "@/components/admin/dashboard/DashboardActions";
 import { DashboardMapWidget } from "@/components/admin/dashboard/DashboardMapWidget";
+import { ChartExcelButton } from "@/components/admin/charts/ChartExcelButton";
 import type { Database } from "@/integrations/supabase/types";
 
 type IncidentType = Database["public"]["Enums"]["incident_type"];
@@ -347,6 +356,27 @@ export default function AdminDashboard() {
     printDashboard({ landscape: landscapePrint });
   };
 
+  const handleExportFullExcel = () => {
+    exportFullDashboardExcel({
+      incidents: filteredIncidents,
+      status: statusCounts,
+      type: typeCounts,
+      priority: priorityCounts,
+      region: regionCounts,
+      trendDays: 30,
+      reportTitle: `${logoText} — Incident Dashboard Report`,
+      filtersSummary: {
+        "Date range": effectiveDateRange.from && effectiveDateRange.to
+          ? `${effectiveDateRange.from.toLocaleDateString()} – ${effectiveDateRange.to.toLocaleDateString()}`
+          : "All time",
+        "Status filter": activeFilters.status ?? "—",
+        "Type filter": activeFilters.type ?? "—",
+        "Priority filter": activeFilters.priority ?? "—",
+        "Region filter": activeFilters.region ?? "—",
+      },
+    });
+  };
+
   return (
     <AdminLayout>
       <div className="p-6 lg:p-8">
@@ -403,6 +433,9 @@ export default function AdminDashboard() {
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={handleExportCSV} className="gap-2">
                     <FileSpreadsheet className="h-4 w-4" /> Export Incidents CSV
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleExportFullExcel} className="gap-2">
+                    <FileSpreadsheet className="h-4 w-4" /> Export Full Dashboard (Excel)
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuCheckboxItem
@@ -575,6 +608,9 @@ export default function AdminDashboard() {
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
               <TrendingUp className="h-5 w-5 text-primary" />
               Incident Trend (Last 30 Days)
+              <span className="ml-auto">
+                <ChartExcelButton onClick={() => exportTrendExcel(filteredIncidents, 30)} />
+              </span>
             </h2>
             {isLoading ? (
               <Skeleton className="h-[300px] w-full" />
@@ -596,6 +632,7 @@ export default function AdminDashboard() {
               <span className="text-xs text-muted-foreground font-normal ml-auto">
                 Click to filter
               </span>
+              <ChartExcelButton onClick={() => exportStatusExcel(statusCounts)} />
             </h2>
             {isLoading ? (
               <Skeleton className="h-[300px] w-full" />
@@ -625,6 +662,7 @@ export default function AdminDashboard() {
               <span className="text-xs text-muted-foreground font-normal ml-auto">
                 Click to filter
               </span>
+              <ChartExcelButton onClick={() => exportTypeExcel(typeCounts)} />
             </h2>
             {isLoading ? (
               <Skeleton className="h-[300px] w-full" />
@@ -652,6 +690,7 @@ export default function AdminDashboard() {
               <span className="text-xs text-muted-foreground font-normal ml-auto">
                 Click to filter
               </span>
+              <ChartExcelButton onClick={() => exportPriorityExcel(priorityCounts)} />
             </h2>
             {isLoading ? (
               <Skeleton className="h-[300px] w-full" />
@@ -689,6 +728,10 @@ export default function AdminDashboard() {
                   </>
                 )}
               </h2>
+              <div className="flex items-center gap-1">
+                {!showMapWidget && (
+                  <ChartExcelButton onClick={() => exportRegionExcel(regionCounts)} />
+                )}
               <Tabs
                 value={showMapWidget ? "map" : "chart"}
                 onValueChange={(v) => setShowMapWidget(v === "map")}
@@ -704,6 +747,7 @@ export default function AdminDashboard() {
                   </TabsTrigger>
                 </TabsList>
               </Tabs>
+              </div>
             </div>
             {isLoading ? (
               <Skeleton className="h-[300px] w-full" />
