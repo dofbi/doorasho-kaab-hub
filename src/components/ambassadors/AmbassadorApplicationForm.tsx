@@ -186,6 +186,36 @@ export function AmbassadorApplicationForm() {
   const [currentPage, setCurrentPage] = useState(0);
   const formTopRef = useRef<HTMLFormElement>(null);
   const hydratedRef = useRef(false);
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
+
+  const resetForm = () => {
+    setForm(initial);
+    setErrors({});
+    setCurrentPage(0);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    try {
+      localStorage.removeItem(DRAFT_KEY);
+      sessionStorage.removeItem(DRAFT_KEY);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleCancelClick = () => {
+    // Check if any field has been touched
+    const dirty = Object.keys(form).some((k) => {
+      const v = form[k];
+      const init = initial[k];
+      if (Array.isArray(v)) return v.length > 0;
+      if (typeof v === "boolean") return v !== init;
+      return v != null && String(v).trim() !== "";
+    });
+    if (dirty) {
+      setConfirmCancelOpen(true);
+    } else {
+      resetForm();
+    }
+  };
 
   // Clamp currentPage if pages change
   useEffect(() => {
