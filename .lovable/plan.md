@@ -1,40 +1,66 @@
 
-## Plan: Editable Ambassadors Archive Page
+## Plan: Make Ambassador Application Form Editable
 
-Make the standalone `/ambassadors/archive` page (currently hardcoded hero text) editable from **Site Settings → Pages**.
+The "Ambassador Application Form" (rendered by `src/components/ambassadors/AmbassadorApplicationForm.tsx`) is currently hardcoded — fields, labels, placeholders, and validation are baked into the component. Make it admin-editable from **Site Settings → Pages → Ambassadors**.
 
 ### What becomes editable
-- Hero badge, title, subtitle (EN + Somali)
-- Hero background image, overlay color, overlay opacity
-- Filter labels: search placeholder, "All regions" label, sort options visibility
-- Empty-state message (EN + Somali)
-- Page size (load-more increment, default 12)
+
+**Form-level**
+- Form title + subtitle (EN/SO)
+- Submit button label (EN/SO)
+- Success message (EN/SO)
+
+**Field-level** (per field)
+- Label (EN/SO)
+- Placeholder (EN/SO)
+- Help text (EN/SO, optional)
+- Required toggle
+- Visible toggle
+- Sort order (drag to reorder)
+- For select/radio fields: option list with EN/SO labels
+
+System fields (name, email, phone, city, region, age, motivation, etc.) can be toggled visible/required and have their labels edited, but cannot be deleted. Admins can also add custom fields (text, textarea, select, checkbox).
 
 ### Implementation steps
 
-1. **Seed a new `site_settings` row** via migration: key `page_ambassadors_archive` with default JSON (mirrors current hardcoded EN/SO strings).
+1. **Extend `page_ambassadors` setting** — add a new `application_form` block to the existing `AmbassadorsPageSettings` JSON (no new settings row needed):
+   ```
+   application_form: {
+     title, title_so, subtitle, subtitle_so,
+     submit_label, submit_label_so,
+     success_message, success_message_so,
+     fields: [
+       { key, type, label, label_so, placeholder, placeholder_so,
+         help_text, help_text_so, required, visible, sort_order,
+         is_system, options?: [{value, label, label_so}] }
+     ]
+   }
+   ```
+   Seed defaults via migration mirroring the current hardcoded fields.
 
-2. **Extend `src/hooks/useSiteSettings.ts`**
-   - Add `AmbassadorsArchivePageSettings` interface (hero + filters + page_size).
-   - Add `useAmbassadorsArchivePageSettings()` hook.
-   - Add it to the `SystemPageSettingsValue` union.
+2. **Update `useSiteSettings.ts`** — extend `AmbassadorsPageSettings` interface with `application_form` types (`ApplicationFormSettings`, `ApplicationFormField`, `ApplicationFormFieldOption`).
 
-3. **Add editor `AmbassadorsArchivePageEditor`** inside `src/components/admin/settings/SystemPagesEditor.tsx`
-   - Reuse the existing `BackgroundImageUploader` and EN/SO Tabs pattern from `AmbassadorsPageEditor`.
-   - Cards: Hero (badge/title/subtitle/bg/overlay), Filter Labels, Display Options (page size slider, show/hide sort).
-   - Save button → `updateMutation.mutateAsync({ settingKey: "page_ambassadors_archive", value })`.
+3. **New admin editor** `AmbassadorFormEditor.tsx` (under `src/components/admin/settings/`)
+   - Reuse the existing `FormFieldEditor` pattern from the incident form builder where possible.
+   - Top section: form title/subtitle/submit/success message (EN+SO tabs).
+   - Field list: drag-to-reorder (dnd-kit, already in project), per-field accordion with EN/SO inputs, required/visible switches, options editor for select fields, "Add custom field" button.
+   - Wire into `AmbassadorsPageEditor` inside `SystemPagesEditor.tsx` as a new card/section "Application Form".
 
-4. **Register the new editor in the Pages tab** (`SystemPagesEditor`'s accordion/list of system pages) — add an "Ambassadors Archive" entry alongside the existing "Ambassadors" entry, with a `Users` icon.
+4. **Refactor `AmbassadorApplicationForm.tsx`**
+   - Read fields from `useAmbassadorsPageSettings().application_form`.
+   - Render fields dynamically based on type (text/email/tel/textarea/select/checkbox/radio).
+   - Build Zod schema dynamically from visible+required fields.
+   - Keep existing submit logic (`ambassador_applications` insert) intact — store custom field values in a JSONB `custom_data` column.
+   - Fall back to current hardcoded fields if settings haven't loaded (no UX regression).
 
-5. **Wire `src/pages/AmbassadorsArchive.tsx`** to consume `useAmbassadorsArchivePageSettings()`
-   - Replace the hardcoded hero with a `HeroSection` driven by settings (matches how `Ambassadors.tsx` does it).
-   - Use settings for filter placeholders, empty-state text, and `PAGE_SIZE`.
-   - Fall back to current hardcoded strings if settings aren't loaded yet (no UX regression).
+5. **DB migration** — add nullable `custom_data jsonb` column to `ambassador_applications` for storing custom field values; seed default `application_form` JSON into the existing `page_ambassadors` row.
 
 ### Files touched
-- `supabase/migrations/<new>.sql` — INSERT default settings row
-- `src/hooks/useSiteSettings.ts` — types + hook
-- `src/components/admin/settings/SystemPagesEditor.tsx` — new editor + registration
-- `src/pages/AmbassadorsArchive.tsx` — read settings, replace hardcoded strings
+- `supabase/migrations/<new>.sql` — UPDATE `page_ambassadors` + ADD `custom_data` column
+- `src/hooks/useSiteSettings.ts` — extend types
+- `src/components/admin/settings/AmbassadorFormEditor.tsx` — new
+- `src/components/admin/settings/SystemPagesEditor.tsx` — register editor inside Ambassadors page
+- `src/components/ambassadors/AmbassadorApplicationForm.tsx` — dynamic rendering
+- (admin view of submissions in `src/pages/admin/AmbassadorApplications.tsx` — display `custom_data` if present)
 
-No schema changes (uses existing `site_settings` table). No new RLS needed (existing policies cover it). No impact on the page-builder `AmbassadorsArchiveSection` (that stays as-is for embedding inside other pages).
+No RLS changes needed. Existing submissions remain valid (custom_data is nullable).
