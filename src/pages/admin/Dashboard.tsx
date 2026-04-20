@@ -30,7 +30,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { exportCSV, exportPNG, printDashboard } from "@/lib/exportDashboard";
-import { useSiteSettings } from "@/hooks/useSiteSettings";
+import { useHeaderSettings } from "@/hooks/useSiteSettings";
 import { subDays, startOfDay, endOfDay, isWithinInterval } from "date-fns";
 import { formatDistanceToNow } from "date-fns";
 import { AdminLayout } from "@/components/admin/AdminLayout";
@@ -164,9 +164,9 @@ export default function AdminDashboard() {
   });
 
   const [landscapePrint, setLandscapePrint] = useState(false);
-  const { data: siteSettings } = useSiteSettings();
-  const logoUrl = siteSettings?.header?.logo_url || null;
-  const logoText = siteSettings?.header?.logo_text || "Doorasho Kaab";
+  const { data: headerSettings } = useHeaderSettings();
+  const logoUrl = headerSettings?.logo_url || null;
+  const logoText = headerSettings?.logo_text || "Doorasho Kaab";
 
   // Fetch data
   const fetchDashboardData = useCallback(async () => {
