@@ -562,11 +562,13 @@ export function AmbassadorApplicationForm() {
             update(f.key, next);
           };
           return (
-            <div key={f.key} className="md:col-span-2 space-y-2">
-              <Label>
-                {labelText} {f.required && <span className="text-destructive">*</span>}
-              </Label>
-              {help && <p className="text-xs text-muted-foreground">{help}</p>}
+            <div key={f.key} className="md:col-span-2 space-y-3">
+              <div>
+                <h3 className="text-lg font-bold tracking-tight">
+                  {labelText} {f.required && <span className="text-destructive">*</span>}
+                </h3>
+                {help && <p className="text-sm text-muted-foreground mt-1">{help}</p>}
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                 {f.options.map((opt) => {
                   const checked = selected.includes(opt.value);
