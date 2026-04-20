@@ -1410,6 +1410,7 @@ export type Database = {
         Row: {
           city: string | null
           created_at: string | null
+          custom_data: Json | null
           education: string | null
           experience: string | null
           full_name: string | null
@@ -1424,6 +1425,7 @@ export type Database = {
         Insert: {
           city?: string | null
           created_at?: string | null
+          custom_data?: Json | null
           education?: string | null
           experience?: string | null
           full_name?: string | null
@@ -1438,6 +1440,7 @@ export type Database = {
         Update: {
           city?: string | null
           created_at?: string | null
+          custom_data?: Json | null
           education?: string | null
           experience?: string | null
           full_name?: string | null
