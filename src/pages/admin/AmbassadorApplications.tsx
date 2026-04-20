@@ -366,42 +366,8 @@ export default function AmbassadorApplications() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t pt-4">
-                <InfoRow icon={Mail} label="Email" value={viewApp.email} />
-                <InfoRow icon={Phone} label="Phone" value={viewApp.phone} />
-                <InfoRow icon={MapPin} label="City" value={viewApp.city} />
-                <InfoRow icon={MapPin} label="Region" value={viewApp.region} />
-                <InfoRow icon={GraduationCap} label="Education" value={viewApp.education} />
-                <InfoRow icon={Briefcase} label="Occupation" value={viewApp.occupation} />
-                <InfoRow icon={CalendarDays} label="Availability" value={viewApp.availability} />
-                <InfoRow icon={Globe} label="Social media" value={viewApp.social_media} />
-              </div>
+              <DynamicSubmissionView app={viewApp} fields={formFields} language={language} />
 
-              <div className="border-t pt-4">
-                <p className="text-xs text-muted-foreground mb-1">Motivation</p>
-                <p className="text-sm whitespace-pre-wrap">{viewApp.motivation || "—"}</p>
-              </div>
-
-              {viewApp.experience && (
-                <div className="border-t pt-4">
-                  <p className="text-xs text-muted-foreground mb-1">Experience</p>
-                  <p className="text-sm whitespace-pre-wrap">{viewApp.experience}</p>
-                </div>
-              )}
-
-              {viewApp.custom_data && Object.keys(viewApp.custom_data).length > 0 && (
-                <div className="border-t pt-4">
-                  <p className="text-xs text-muted-foreground mb-2">Additional fields</p>
-                  <div className="space-y-2">
-                    {Object.entries(viewApp.custom_data as Record<string, any>).map(([k, v]) => (
-                      <div key={k} className="text-sm">
-                        <span className="text-muted-foreground">{k}: </span>
-                        <span className="whitespace-pre-wrap">{v === null || v === "" ? "—" : String(v)}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
 
               <div className="flex flex-wrap gap-2 border-t pt-4">
                 <Button
