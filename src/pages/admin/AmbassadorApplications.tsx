@@ -19,7 +19,14 @@ import {
   Briefcase,
   CalendarDays,
   Globe,
+  CircleDot,
+  Hash,
+  Type,
+  CheckSquare,
+  ListChecks,
 } from "lucide-react";
+import { useAmbassadorsPageSettings, type ApplicationFormField } from "@/hooks/useSiteSettings";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
