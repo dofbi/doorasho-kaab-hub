@@ -229,6 +229,36 @@ export type Database = {
         }
         Relationships: []
       }
+      ambassador_duplicate_attempts: {
+        Row: {
+          attempted_at: string
+          email: string | null
+          full_name: string | null
+          id: string
+          phone: string | null
+          reason: string | null
+          user_agent: string | null
+        }
+        Insert: {
+          attempted_at?: string
+          email?: string | null
+          full_name?: string | null
+          id?: string
+          phone?: string | null
+          reason?: string | null
+          user_agent?: string | null
+        }
+        Update: {
+          attempted_at?: string
+          email?: string | null
+          full_name?: string | null
+          id?: string
+          phone?: string | null
+          reason?: string | null
+          user_agent?: string | null
+        }
+        Relationships: []
+      }
       categories: {
         Row: {
           content_type: Database["public"]["Enums"]["content_type"]
