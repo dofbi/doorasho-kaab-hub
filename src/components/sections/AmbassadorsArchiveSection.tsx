@@ -6,12 +6,10 @@ import {
   Search,
   MapPin,
   Calendar,
-  Award,
   User,
-  Briefcase,
-  GraduationCap,
   ArrowRight,
 } from "lucide-react";
+import { AmbassadorDetailFields } from "@/components/ambassadors/AmbassadorDetailFields";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,6 +42,7 @@ type Ambassador = {
   status: string | null;
   reviewed_at: string | null;
   created_at: string;
+  custom_data?: Record<string, any> | null;
 };
 
 interface AmbassadorsArchiveSectionProps {
@@ -330,60 +329,7 @@ export function AmbassadorsArchiveSection({
                   </Badge>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 mb-4">
-                  <div className="flex items-center gap-2 p-2.5 rounded-lg bg-muted/40">
-                    <Calendar className="h-4 w-4 text-primary shrink-0" />
-                    <div className="text-sm min-w-0">
-                      <div className="text-muted-foreground text-xs">{t("Joined", "Ku biiray")}</div>
-                      <div className="font-semibold">
-                        {new Date(selected.reviewed_at || selected.created_at).getFullYear()}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 p-2.5 rounded-lg bg-muted/40">
-                    <Award className="h-4 w-4 text-primary shrink-0" />
-                    <div className="text-sm min-w-0">
-                      <div className="text-muted-foreground text-xs">{t("Status", "Xaaladda")}</div>
-                      <div className="font-semibold">{t("Active", "Firfircoon")}</div>
-                    </div>
-                  </div>
-                  {selected.occupation && (
-                    <div className="flex items-center gap-2 p-2.5 rounded-lg bg-muted/40">
-                      <Briefcase className="h-4 w-4 text-primary shrink-0" />
-                      <div className="text-sm min-w-0">
-                        <div className="text-muted-foreground text-xs">{t("Occupation", "Shaqada")}</div>
-                        <div className="font-semibold line-clamp-1">{selected.occupation}</div>
-                      </div>
-                    </div>
-                  )}
-                  {selected.education && (
-                    <div className="flex items-center gap-2 p-2.5 rounded-lg bg-muted/40">
-                      <GraduationCap className="h-4 w-4 text-primary shrink-0" />
-                      <div className="text-sm min-w-0">
-                        <div className="text-muted-foreground text-xs">{t("Education", "Waxbarasho")}</div>
-                        <div className="font-semibold line-clamp-1">{selected.education}</div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {selected.motivation && (
-                  <div className="mb-4">
-                    <h3 className="font-semibold mb-1.5 text-sm">{t("About", "Ku saabsan")}</h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
-                      {selected.motivation}
-                    </p>
-                  </div>
-                )}
-
-                {selected.experience && (
-                  <div>
-                    <h3 className="font-semibold mb-1.5 text-sm">{t("Experience", "Khibrad")}</h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
-                      {selected.experience}
-                    </p>
-                  </div>
-                )}
+                <AmbassadorDetailFields ambassador={selected} />
               </div>
             </motion.div>
           )}
