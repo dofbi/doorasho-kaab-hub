@@ -355,6 +355,27 @@ export default function AdminDashboard() {
     printDashboard({ landscape: landscapePrint });
   };
 
+  const handleExportFullExcel = () => {
+    exportFullDashboardExcel({
+      incidents: filteredIncidents,
+      status: statusCounts,
+      type: typeCounts,
+      priority: priorityCounts,
+      region: regionCounts,
+      trendDays: 30,
+      reportTitle: `${logoText} — Incident Dashboard Report`,
+      filtersSummary: {
+        "Date range": effectiveDateRange.from && effectiveDateRange.to
+          ? `${effectiveDateRange.from.toLocaleDateString()} – ${effectiveDateRange.to.toLocaleDateString()}`
+          : "All time",
+        "Status filter": activeFilters.status ?? "—",
+        "Type filter": activeFilters.type ?? "—",
+        "Priority filter": activeFilters.priority ?? "—",
+        "Region filter": activeFilters.region ?? "—",
+      },
+    });
+  };
+
   return (
     <AdminLayout>
       <div className="p-6 lg:p-8">
