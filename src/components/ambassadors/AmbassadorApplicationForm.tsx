@@ -409,6 +409,7 @@ export function AmbassadorApplicationForm() {
       try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
       setDone(true);
       setForm(initial);
+      setCurrentPage(0);
       toast.success(t("Application submitted successfully!", "Codsiga si guul leh ayaa loo gudbiyay!"));
     } catch (err) {
       console.error(err);
