@@ -24,6 +24,7 @@ const Track = lazy(() => import("./pages/Track"));
 const Resources = lazy(() => import("./pages/Resources"));
 const ResourceDetail = lazy(() => import("./pages/ResourceDetail"));
 const Ambassadors = lazy(() => import("./pages/Ambassadors"));
+const AmbassadorApplication = lazy(() => import("./pages/AmbassadorApplication"));
 const AmbassadorsArchive = lazy(() => import("./pages/AmbassadorsArchive"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const DynamicPage = lazy(() => import("./pages/DynamicPage"));
@@ -78,6 +79,7 @@ const App = () => {
             <Route path="/resources" element={<Resources />} />
             <Route path="/resources/:slug" element={<ResourceDetail />} />
             <Route path="/ambassadors" element={<Ambassadors />} />
+            <Route path="/ambassador-application" element={<AmbassadorApplication />} />
             <Route path="/ambassadors/archive" element={<AmbassadorsArchive />} />
             
             {/* Admin Routes */}
