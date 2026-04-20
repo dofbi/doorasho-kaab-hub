@@ -235,6 +235,53 @@ export interface AmbassadorsCTA {
   button_link: string;
 }
 
+export type ApplicationFormFieldType =
+  | "text"
+  | "email"
+  | "tel"
+  | "number"
+  | "textarea"
+  | "select"
+  | "checkbox"
+  | "radio"
+  | "photo";
+
+export interface ApplicationFormFieldOption {
+  value: string;
+  label: string;
+  label_so: string;
+}
+
+export interface ApplicationFormField {
+  key: string;
+  type: ApplicationFormFieldType;
+  label: string;
+  label_so: string;
+  placeholder?: string;
+  placeholder_so?: string;
+  help_text?: string;
+  help_text_so?: string;
+  required: boolean;
+  visible: boolean;
+  sort_order: number;
+  is_system: boolean;
+  options?: ApplicationFormFieldOption[];
+}
+
+export interface ApplicationFormSettings {
+  title: string;
+  title_so: string;
+  subtitle: string;
+  subtitle_so: string;
+  submit_label: string;
+  submit_label_so: string;
+  success_title: string;
+  success_title_so: string;
+  success_message: string;
+  success_message_so: string;
+  fields: ApplicationFormField[];
+}
+
 export interface AmbassadorsPageSettings {
   hero: AmbassadorsHero;
   about: AmbassadorsAbout;
@@ -244,6 +291,7 @@ export interface AmbassadorsPageSettings {
   eligibility: AmbassadorsEligibility;
   apply: AmbassadorsApply;
   cta: AmbassadorsCTA;
+  application_form?: ApplicationFormSettings;
 }
 
 // Ambassadors Archive page settings

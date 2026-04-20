@@ -33,6 +33,7 @@ import { SystemPageSectionManager } from "./SystemPageSectionManager";
 import { VoterGuideDocumentsManager } from "./VoterGuideDocumentsManager";
 import { VoterGuideChecklistManager } from "./VoterGuideChecklistManager";
 import { FilteredSystemPageSectionManager } from "./FilteredSystemPageSectionManager";
+import { AmbassadorFormEditor } from "./AmbassadorFormEditor";
 import {
   useSiteSettings,
   useUpdateSiteSetting,
@@ -1241,6 +1242,12 @@ function AmbassadorsPageEditor() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Application Form */}
+      <AmbassadorFormEditor
+        value={pageSettings.application_form}
+        onChange={(application_form) => setPageSettings({ ...pageSettings, application_form })}
+      />
 
       <div className="flex justify-end sticky bottom-4 bg-background/80 backdrop-blur p-2 rounded-lg">
         <Button onClick={handleSave} disabled={updateMutation.isPending}>

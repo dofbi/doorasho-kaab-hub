@@ -161,6 +161,7 @@ export type Database = {
           availability: string | null
           city: string
           created_at: string
+          custom_data: Json | null
           education: string | null
           email: string
           experience: string | null
@@ -184,6 +185,7 @@ export type Database = {
           availability?: string | null
           city: string
           created_at?: string
+          custom_data?: Json | null
           education?: string | null
           email: string
           experience?: string | null
@@ -207,6 +209,7 @@ export type Database = {
           availability?: string | null
           city?: string
           created_at?: string
+          custom_data?: Json | null
           education?: string | null
           email?: string
           experience?: string | null

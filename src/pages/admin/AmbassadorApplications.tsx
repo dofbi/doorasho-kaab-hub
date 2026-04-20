@@ -379,6 +379,20 @@ export default function AmbassadorApplications() {
                 </div>
               )}
 
+              {viewApp.custom_data && Object.keys(viewApp.custom_data).length > 0 && (
+                <div className="border-t pt-4">
+                  <p className="text-xs text-muted-foreground mb-2">Additional fields</p>
+                  <div className="space-y-2">
+                    {Object.entries(viewApp.custom_data as Record<string, any>).map(([k, v]) => (
+                      <div key={k} className="text-sm">
+                        <span className="text-muted-foreground">{k}: </span>
+                        <span className="whitespace-pre-wrap">{v === null || v === "" ? "—" : String(v)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="flex flex-wrap gap-2 border-t pt-4">
                 <Button
                   className="bg-emerald-600 hover:bg-emerald-700 text-white"
