@@ -1,76 +1,123 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { Loader2, Send, CheckCircle2, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useAmbassadorsPageSettings, type ApplicationFormField, type ApplicationFormSettings } from "@/hooks/useSiteSettings";
 
-const schema = z.object({
-  full_name: z.string().trim().min(2, "Name is too short").max(100),
-  email: z.string().trim().email("Invalid email").max(255),
-  phone: z.string().trim().min(6, "Phone is too short").max(30),
-  age: z.coerce.number().int().min(18, "Must be 18+").max(35, "Must be 35 or younger"),
-  city: z.string().trim().min(2).max(100),
-  region: z.string().trim().max(100).optional().or(z.literal("")),
-  education: z.string().trim().max(150).optional().or(z.literal("")),
-  occupation: z.string().trim().max(150).optional().or(z.literal("")),
-  motivation: z.string().trim().min(20, "Please write at least 20 characters").max(2000),
-  experience: z.string().trim().max(2000).optional().or(z.literal("")),
-  social_media: z.string().trim().max(255).optional().or(z.literal("")),
-  availability: z.string().trim().max(100).optional().or(z.literal("")),
-  photo_url: z.string().trim().max(500).optional().or(z.literal("")),
-});
+// System field keys that map to ambassador_applications columns
+const SYSTEM_KEYS = new Set([
+  "full_name",
+  "email",
+  "phone",
+  "age",
+  "city",
+  "region",
+  "education",
+  "occupation",
+  "motivation",
+  "experience",
+  "social_media",
+  "availability",
+  "photo_url",
+]);
 
-type FormState = {
-  full_name: string;
-  email: string;
-  phone: string;
-  age: string;
-  city: string;
-  region: string;
-  education: string;
-  occupation: string;
-  motivation: string;
-  experience: string;
-  social_media: string;
-  availability: string;
-  photo_url: string;
+const DEFAULT_FORM: ApplicationFormSettings = {
+  title: "Apply to Become an Ambassador",
+  title_so: "Codso Inaad Noqoto Safiir",
+  subtitle: "",
+  subtitle_so: "",
+  submit_label: "Submit Application",
+  submit_label_so: "Gudbi Codsiga",
+  success_title: "Thank you for applying!",
+  success_title_so: "Mahadsanid codsigaaga!",
+  success_message: "We've received your application. Our team will review it and contact you soon.",
+  success_message_so: "Waan helnay codsigaaga. Kooxdayadu way dib u eegi doontaa oo ay ku soo xiriiri doontaa dhowaan.",
+  fields: [],
 };
 
-const initial: FormState = {
-  full_name: "",
-  email: "",
-  phone: "",
-  age: "",
-  city: "",
-  region: "",
-  education: "",
-  occupation: "",
-  motivation: "",
-  experience: "",
-  social_media: "",
-  availability: "",
-  photo_url: "",
-};
+function buildSchema(fields: ApplicationFormField[]) {
+  const shape: Record<string, z.ZodTypeAny> = {};
+  for (const f of fields) {
+    if (!f.visible) continue;
+    let s: z.ZodTypeAny;
+    switch (f.type) {
+      case "email":
+        s = z.string().trim().email("Invalid email").max(255);
+        break;
+      case "number":
+        s = z.coerce.number({ invalid_type_error: "Must be a number" });
+        if (f.key === "age") s = (s as z.ZodNumber).int().min(18, "Must be 18+").max(35, "Must be 35 or younger");
+        break;
+      case "tel":
+        s = z.string().trim().min(6, "Phone is too short").max(30);
+        break;
+      case "checkbox":
+        s = z.boolean();
+        break;
+      case "textarea":
+        s = z.string().trim().max(2000);
+        if (f.key === "motivation") s = (s as z.ZodString).min(20, "Please write at least 20 characters");
+        break;
+      default:
+        s = z.string().trim().max(500);
+    }
+    if (!f.required) {
+      // make optional / allow empty
+      if (f.type === "checkbox") s = s.optional();
+      else if (f.type === "number") s = z.union([s, z.literal("").transform(() => undefined)]).optional() as z.ZodTypeAny;
+      else s = (s as z.ZodString).optional().or(z.literal(""));
+    } else if (f.type === "string" || f.type === "text" || f.type === "select" || f.type === "radio") {
+      s = (s as z.ZodString).min(1, "This field is required");
+    }
+    shape[f.key] = s;
+  }
+  return z.object(shape);
+}
 
 export function AmbassadorApplicationForm() {
   const { language } = useLanguage();
   const isSo = language === "so";
   const t = (en: string, so: string) => (isSo ? so : en);
 
-  const [form, setForm] = useState<FormState>(initial);
+  const { data: pageSettings } = useAmbassadorsPageSettings();
+  const formSettings = pageSettings?.application_form ?? DEFAULT_FORM;
+
+  const fields = useMemo(
+    () =>
+      [...(formSettings.fields ?? [])]
+        .filter((f) => f.visible)
+        .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)),
+    [formSettings.fields],
+  );
+
+  const initial = useMemo(() => {
+    const o: Record<string, any> = {};
+    for (const f of fields) o[f.key] = f.type === "checkbox" ? false : "";
+    return o;
+  }, [fields]);
+
+  const [form, setForm] = useState<Record<string, any>>(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [done, setDone] = useState(false);
 
-  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const update = (k: string, v: any) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    if (errors[k]) setErrors((e) => ({ ...e, [k]: "" }));
+  };
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>, key: string) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith("image/")) {
@@ -90,7 +137,7 @@ export function AmbassadorApplicationForm() {
         .upload(path, file, { contentType: file.type });
       if (upErr) throw upErr;
       const { data } = supabase.storage.from("content-files").getPublicUrl(path);
-      update("photo_url", data.publicUrl);
+      update(key, data.publicUrl);
       toast.success(t("Photo uploaded", "Sawirka waa la geliyay"));
     } catch (err: any) {
       toast.error(err?.message || t("Upload failed", "Geliddu way fashilantay"));
@@ -100,13 +147,9 @@ export function AmbassadorApplicationForm() {
     }
   };
 
-  const update = (k: keyof FormState, v: string) => {
-    setForm((f) => ({ ...f, [k]: v }));
-    if (errors[k]) setErrors((e) => ({ ...e, [k]: "" }));
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const schema = buildSchema(fields);
     const parsed = schema.safeParse(form);
     if (!parsed.success) {
       const map: Record<string, string> = {};
@@ -120,21 +163,42 @@ export function AmbassadorApplicationForm() {
 
     setSubmitting(true);
     try {
-      const { error } = await supabase.from("ambassador_applications").insert({
-        full_name: parsed.data.full_name,
-        email: parsed.data.email,
-        phone: parsed.data.phone,
-        age: parsed.data.age,
-        city: parsed.data.city,
-        region: parsed.data.region || null,
-        education: parsed.data.education || null,
-        occupation: parsed.data.occupation || null,
-        motivation: parsed.data.motivation,
-        experience: parsed.data.experience || null,
-        social_media: parsed.data.social_media || null,
-        availability: parsed.data.availability || null,
-        photo_url: parsed.data.photo_url || null,
-      });
+      const data = parsed.data as Record<string, any>;
+      // Split system vs custom fields
+      const row: Record<string, any> = {};
+      const custom: Record<string, any> = {};
+      for (const f of fields) {
+        const v = data[f.key];
+        if (f.is_system && SYSTEM_KEYS.has(f.key)) {
+          if (f.key === "age") {
+            row.age = v;
+          } else {
+            row[f.key] = v === "" || v === undefined ? null : v;
+          }
+        } else {
+          custom[f.key] = v ?? null;
+        }
+      }
+
+      // Required system fields fall-back to ensure NOT NULL columns satisfied
+      const insertRow: any = {
+        full_name: row.full_name ?? "",
+        email: row.email ?? "",
+        phone: row.phone ?? "",
+        age: row.age ?? 18,
+        city: row.city ?? "",
+        motivation: row.motivation ?? "",
+        region: row.region ?? null,
+        education: row.education ?? null,
+        occupation: row.occupation ?? null,
+        experience: row.experience ?? null,
+        social_media: row.social_media ?? null,
+        availability: row.availability ?? null,
+        photo_url: row.photo_url ?? null,
+        custom_data: Object.keys(custom).length ? custom : null,
+      };
+
+      const { error } = await supabase.from("ambassador_applications").insert(insertRow);
       if (error) throw error;
       setDone(true);
       setForm(initial);
@@ -154,13 +218,10 @@ export function AmbassadorApplicationForm() {
           <CheckCircle2 className="h-8 w-8" />
         </div>
         <h3 className="text-2xl font-bold mb-2">
-          {t("Thank you for applying!", "Mahadsanid codsigaaga!")}
+          {t(formSettings.success_title, formSettings.success_title_so)}
         </h3>
         <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-          {t(
-            "We've received your application. Our team will review it and contact you soon.",
-            "Waan helnay codsigaaga. Kooxdayadu way dib u eegi doontaa oo ay ku soo xiriiri doontaa dhowaan."
-          )}
+          {t(formSettings.success_message, formSettings.success_message_so)}
         </p>
         <Button variant="outline" onClick={() => setDone(false)}>
           {t("Submit another application", "Gudbi codsi kale")}
@@ -169,145 +230,172 @@ export function AmbassadorApplicationForm() {
     );
   }
 
-  const Field = ({
-    name,
-    label,
-    label_so,
-    required,
-    children,
-  }: {
-    name: keyof FormState;
-    label: string;
-    label_so: string;
-    required?: boolean;
-    children: React.ReactNode;
-  }) => (
-    <div className="space-y-1.5">
-      <Label htmlFor={name}>
-        {t(label, label_so)} {required && <span className="text-destructive">*</span>}
-      </Label>
-      {children}
-      {errors[name] && <p className="text-xs text-destructive">{errors[name]}</p>}
-    </div>
-  );
+  // Layout: textarea/photo span 2 cols; everything else half-width on md+
+  const renderField = (f: ApplicationFormField) => {
+    const id = f.key;
+    const labelText = t(f.label, f.label_so);
+    const placeholder = t(f.placeholder ?? "", f.placeholder_so ?? "");
+    const help = t(f.help_text ?? "", f.help_text_so ?? "");
+    const fullWidth = f.type === "textarea" || f.type === "photo" || f.type === "checkbox";
+    const value = form[f.key];
+
+    let control: React.ReactNode = null;
+    switch (f.type) {
+      case "textarea":
+        control = (
+          <Textarea
+            id={id}
+            rows={5}
+            value={value ?? ""}
+            placeholder={placeholder}
+            onChange={(e) => update(f.key, e.target.value)}
+          />
+        );
+        break;
+      case "select":
+        control = (
+          <Select value={value ?? ""} onValueChange={(v) => update(f.key, v)}>
+            <SelectTrigger id={id}>
+              <SelectValue placeholder={placeholder || t("Select…", "Dooro…")} />
+            </SelectTrigger>
+            <SelectContent>
+              {(f.options ?? []).map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {t(opt.label, opt.label_so)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        );
+        break;
+      case "radio":
+        control = (
+          <RadioGroup value={value ?? ""} onValueChange={(v) => update(f.key, v)} className="flex flex-col gap-2">
+            {(f.options ?? []).map((opt) => (
+              <div key={opt.value} className="flex items-center gap-2">
+                <RadioGroupItem value={opt.value} id={`${id}_${opt.value}`} />
+                <Label htmlFor={`${id}_${opt.value}`} className="font-normal cursor-pointer">
+                  {t(opt.label, opt.label_so)}
+                </Label>
+              </div>
+            ))}
+          </RadioGroup>
+        );
+        break;
+      case "checkbox":
+        return (
+          <div key={f.key} className="md:col-span-2 space-y-1.5">
+            <div className="flex items-center gap-2">
+              <Checkbox id={id} checked={!!value} onCheckedChange={(v) => update(f.key, !!v)} />
+              <Label htmlFor={id} className="cursor-pointer">
+                {labelText} {f.required && <span className="text-destructive">*</span>}
+              </Label>
+            </div>
+            {help && <p className="text-xs text-muted-foreground">{help}</p>}
+            {errors[f.key] && <p className="text-xs text-destructive">{errors[f.key]}</p>}
+          </div>
+        );
+      case "photo":
+        control = (
+          <>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => handlePhotoUpload(e, f.key)}
+            />
+            {value ? (
+              <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/30 p-3">
+                <img
+                  src={value}
+                  alt={t("Uploaded photo", "Sawirka la geliyay")}
+                  className="h-16 w-16 rounded-md object-cover border border-border"
+                />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate">
+                    {t("Photo uploaded", "Sawirka waa la geliyay")}
+                  </p>
+                </div>
+                <Button type="button" variant="outline" size="sm" onClick={() => update(f.key, "")}>
+                  <X className="h-4 w-4 mr-1" />
+                  {t("Remove", "Tirtir")}
+                </Button>
+              </div>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploading}
+                className="w-full md:w-auto"
+              >
+                {uploading ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Upload className="h-4 w-4 mr-2" />
+                )}
+                {uploading
+                  ? t("Uploading…", "Waa la gelinayaa…")
+                  : t("Upload photo (max 5MB)", "Geli sawir (ugu badnaan 5MB)")}
+              </Button>
+            )}
+          </>
+        );
+        break;
+      case "number":
+        control = (
+          <Input
+            id={id}
+            type="number"
+            min={f.key === "age" ? 18 : undefined}
+            max={f.key === "age" ? 35 : undefined}
+            value={value ?? ""}
+            placeholder={placeholder}
+            onChange={(e) => update(f.key, e.target.value)}
+          />
+        );
+        break;
+      default:
+        control = (
+          <Input
+            id={id}
+            type={f.type === "email" ? "email" : f.type === "tel" ? "tel" : "text"}
+            value={value ?? ""}
+            placeholder={placeholder}
+            onChange={(e) => update(f.key, e.target.value)}
+          />
+        );
+    }
+
+    return (
+      <div key={f.key} className={`space-y-1.5 ${fullWidth ? "md:col-span-2" : ""}`}>
+        <Label htmlFor={id}>
+          {labelText} {f.required && <span className="text-destructive">*</span>}
+        </Label>
+        {control}
+        {help && <p className="text-xs text-muted-foreground">{help}</p>}
+        {errors[f.key] && <p className="text-xs text-destructive">{errors[f.key]}</p>}
+      </div>
+    );
+  };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5 text-left">
+      {(formSettings.title || formSettings.subtitle) && (
+        <div className="space-y-2 mb-2">
+          {formSettings.title && (
+            <h2 className="text-2xl font-bold">{t(formSettings.title, formSettings.title_so)}</h2>
+          )}
+          {formSettings.subtitle && (
+            <p className="text-muted-foreground">{t(formSettings.subtitle, formSettings.subtitle_so)}</p>
+          )}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <Field name="full_name" label="Full Name" label_so="Magaca Buuxa" required>
-          <Input id="full_name" value={form.full_name} onChange={(e) => update("full_name", e.target.value)} />
-        </Field>
-        <Field name="email" label="Email" label_so="Iimaylka" required>
-          <Input id="email" type="email" value={form.email} onChange={(e) => update("email", e.target.value)} />
-        </Field>
-        <Field name="phone" label="Phone" label_so="Taleefanka" required>
-          <Input id="phone" value={form.phone} onChange={(e) => update("phone", e.target.value)} />
-        </Field>
-        <Field name="age" label="Age (18–35)" label_so="Da'da (18–35)" required>
-          <Input id="age" type="number" min={18} max={35} value={form.age} onChange={(e) => update("age", e.target.value)} />
-        </Field>
-        <Field name="city" label="City" label_so="Magaalada" required>
-          <Input id="city" value={form.city} onChange={(e) => update("city", e.target.value)} />
-        </Field>
-        <Field name="region" label="Region / State" label_so="Gobolka">
-          <Input id="region" value={form.region} onChange={(e) => update("region", e.target.value)} />
-        </Field>
-        <Field name="education" label="Education Level" label_so="Heerka Waxbarasho">
-          <Input id="education" value={form.education} onChange={(e) => update("education", e.target.value)} placeholder={t("e.g. University, Secondary…", "tus. Jaamacad, Sare…")} />
-        </Field>
-        <Field name="occupation" label="Occupation" label_so="Shaqada">
-          <Input id="occupation" value={form.occupation} onChange={(e) => update("occupation", e.target.value)} />
-        </Field>
-        <Field name="availability" label="Weekly Availability" label_so="Wakhtiga Aad Heli Karto Toddobaadkii">
-          <Select value={form.availability} onValueChange={(v) => update("availability", v)}>
-            <SelectTrigger id="availability">
-              <SelectValue placeholder={t("Select hours", "Dooro saacadaha")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="1-5 hours">{t("1–5 hours", "1–5 saacadood")}</SelectItem>
-              <SelectItem value="5-10 hours">{t("5–10 hours", "5–10 saacadood")}</SelectItem>
-              <SelectItem value="10-20 hours">{t("10–20 hours", "10–20 saacadood")}</SelectItem>
-              <SelectItem value="20+ hours">{t("20+ hours", "20+ saacadood")}</SelectItem>
-            </SelectContent>
-          </Select>
-        </Field>
-        <Field name="social_media" label="Social Media (optional)" label_so="Baraha Bulshada (ikhtiyaari)">
-          <Input id="social_media" value={form.social_media} onChange={(e) => update("social_media", e.target.value)} placeholder="@username / link" />
-        </Field>
+        {fields.map(renderField)}
       </div>
-
-      <Field name="motivation" label="Why do you want to become an Ambassador?" label_so="Maxaad u rabtaa inaad noqoto Safiir?" required>
-        <Textarea
-          id="motivation"
-          rows={5}
-          value={form.motivation}
-          onChange={(e) => update("motivation", e.target.value)}
-          placeholder={t("Share your motivation…", "La wadaag dhiirrigelintaada…")}
-        />
-      </Field>
-
-      <Field name="experience" label="Relevant experience (optional)" label_so="Khibradda la xiriirta (ikhtiyaari)">
-        <Textarea
-          id="experience"
-          rows={4}
-          value={form.experience}
-          onChange={(e) => update("experience", e.target.value)}
-          placeholder={t("Civic, volunteer, or community work…", "Shaqo madani, iskaa wax u qabso, ama bulsho…")}
-        />
-      </Field>
-
-      <Field name="photo_url" label="Photo (optional)" label_so="Sawir (ikhtiyaari)">
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={handlePhotoUpload}
-        />
-        {form.photo_url ? (
-          <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/30 p-3">
-            <img
-              src={form.photo_url}
-              alt={t("Uploaded photo", "Sawirka la geliyay")}
-              className="h-16 w-16 rounded-md object-cover border border-border"
-            />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">
-                {t("Photo uploaded", "Sawirka waa la geliyay")}
-              </p>
-              <p className="text-xs text-muted-foreground truncate">
-                {t("Click remove to change", "Riix tirtir si aad u beddesho")}
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => update("photo_url", "")}
-            >
-              <X className="h-4 w-4 mr-1" />
-              {t("Remove", "Tirtir")}
-            </Button>
-          </div>
-        ) : (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={uploading}
-            className="w-full md:w-auto"
-          >
-            {uploading ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-            ) : (
-              <Upload className="h-4 w-4 mr-2" />
-            )}
-            {uploading
-              ? t("Uploading…", "Waa la gelinayaa…")
-              : t("Upload photo (max 5MB)", "Geli sawir (ugu badnaan 5MB)")}
-          </Button>
-        )}
-      </Field>
 
       <Button type="submit" size="lg" disabled={submitting || uploading} className="w-full md:w-auto">
         {submitting ? (
@@ -318,7 +406,7 @@ export function AmbassadorApplicationForm() {
         ) : (
           <>
             <Send className="mr-2 h-4 w-4" />
-            {t("Submit Application", "Gudbi Codsiga")}
+            {t(formSettings.submit_label, formSettings.submit_label_so)}
           </>
         )}
       </Button>
