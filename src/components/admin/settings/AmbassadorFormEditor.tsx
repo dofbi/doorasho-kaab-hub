@@ -205,9 +205,14 @@ export function AmbassadorFormEditor({ value, onChange }: Props) {
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <Label className="text-base font-semibold">Form Fields</Label>
-            <Button size="sm" variant="outline" onClick={addField}>
-              <Plus className="h-4 w-4 mr-1" /> Add Custom Field
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button size="sm" variant="outline" onClick={addPageBreak}>
+                <Plus className="h-4 w-4 mr-1" /> Add Page Break
+              </Button>
+              <Button size="sm" variant="outline" onClick={addField}>
+                <Plus className="h-4 w-4 mr-1" /> Add Custom Field
+              </Button>
+            </div>
           </div>
 
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
