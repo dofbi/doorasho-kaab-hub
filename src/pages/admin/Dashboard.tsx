@@ -30,6 +30,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { exportCSV, exportPNG, printDashboard } from "@/lib/exportDashboard";
+import {
+  exportFullDashboardExcel,
+  exportTrendExcel,
+  exportStatusExcel,
+  exportTypeExcel,
+  exportPriorityExcel,
+  exportRegionExcel,
+} from "@/lib/exportExcel";
 import { useHeaderSettings } from "@/hooks/useSiteSettings";
 import { subDays, startOfDay, endOfDay, isWithinInterval } from "date-fns";
 import { formatDistanceToNow } from "date-fns";
