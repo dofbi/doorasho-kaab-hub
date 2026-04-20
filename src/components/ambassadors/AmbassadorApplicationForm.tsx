@@ -205,7 +205,12 @@ export function AmbassadorApplicationForm() {
     let filled = 0;
     for (const k of requiredKeys) {
       const v = form[k];
-      if (typeof v === "boolean" ? v : v != null && String(v).trim() !== "") filled++;
+      const isFilled = Array.isArray(v)
+        ? v.length > 0
+        : typeof v === "boolean"
+          ? v
+          : v != null && String(v).trim() !== "";
+      if (isFilled) filled++;
     }
     return Math.round((filled / requiredKeys.length) * 100);
   }, [form, requiredKeys]);
