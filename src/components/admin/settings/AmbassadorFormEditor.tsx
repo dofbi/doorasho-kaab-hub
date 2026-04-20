@@ -104,6 +104,21 @@ export function AmbassadorFormEditor({ value, onChange }: Props) {
     onChange({ ...form, fields: [...form.fields, newField] });
   };
 
+  const addPageBreak = () => {
+    const newField: ApplicationFormField = {
+      key: `page_break_${Date.now()}`,
+      type: "page_break",
+      label: "Page Break",
+      label_so: "Bog Cusub",
+      required: false,
+      visible: true,
+      sort_order: form.fields.length + 1,
+      is_system: false,
+      options: [],
+    };
+    onChange({ ...form, fields: [...form.fields, newField] });
+  };
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
