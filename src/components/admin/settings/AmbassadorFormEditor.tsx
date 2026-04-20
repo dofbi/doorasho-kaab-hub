@@ -104,6 +104,21 @@ export function AmbassadorFormEditor({ value, onChange }: Props) {
     onChange({ ...form, fields: [...form.fields, newField] });
   };
 
+  const addPageBreak = () => {
+    const newField: ApplicationFormField = {
+      key: `page_break_${Date.now()}`,
+      type: "page_break",
+      label: "Page Break",
+      label_so: "Bog Cusub",
+      required: false,
+      visible: true,
+      sort_order: form.fields.length + 1,
+      is_system: false,
+      options: [],
+    };
+    onChange({ ...form, fields: [...form.fields, newField] });
+  };
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -190,9 +205,14 @@ export function AmbassadorFormEditor({ value, onChange }: Props) {
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <Label className="text-base font-semibold">Form Fields</Label>
-            <Button size="sm" variant="outline" onClick={addField}>
-              <Plus className="h-4 w-4 mr-1" /> Add Custom Field
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button size="sm" variant="outline" onClick={addPageBreak}>
+                <Plus className="h-4 w-4 mr-1" /> Add Page Break
+              </Button>
+              <Button size="sm" variant="outline" onClick={addField}>
+                <Plus className="h-4 w-4 mr-1" /> Add Custom Field
+              </Button>
+            </div>
           </div>
 
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -257,6 +277,32 @@ function SortableFieldItem({
   };
 
   const hasOptions = field.type === "select" || field.type === "radio";
+
+  if (field.type === "page_break") {
+    return (
+      <div ref={setNodeRef} style={style}>
+        <div className="border border-dashed rounded-lg px-3 py-2 flex items-center gap-2 bg-muted/30">
+          <button
+            type="button"
+            {...attributes}
+            {...listeners}
+            className="cursor-grab active:cursor-grabbing p-1 text-muted-foreground hover:text-foreground touch-none"
+            aria-label="Drag to reorder"
+          >
+            <GripVertical className="h-4 w-4" />
+          </button>
+          <div className="flex-1 flex items-center gap-2 text-muted-foreground text-sm font-medium">
+            <span className="flex-1 border-t border-dashed" />
+            <Badge variant="secondary" className="text-xs">Page Break</Badge>
+            <span className="flex-1 border-t border-dashed" />
+          </div>
+          <Button variant="ghost" size="icon" onClick={onRemove} aria-label="Delete page break">
+            <Trash2 className="h-4 w-4 text-destructive" />
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div ref={setNodeRef} style={style}>

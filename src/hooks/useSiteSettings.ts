@@ -244,7 +244,8 @@ export type ApplicationFormFieldType =
   | "select"
   | "checkbox"
   | "radio"
-  | "photo";
+  | "photo"
+  | "page_break";
 
 export interface ApplicationFormFieldOption {
   value: string;
