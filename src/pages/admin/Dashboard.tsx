@@ -322,6 +322,31 @@ export default function AdminDashboard() {
     navigate(`/admin/incidents?filter=${filter}`);
   };
 
+  // Export handlers
+  const handleExportCSV = () => {
+    const rows = filteredIncidents.map((i) => ({
+      tracking_code: i.tracking_code,
+      title: i.title,
+      status: i.status,
+      type: i.incident_type,
+      priority: i.priority || "",
+      region: i.region || "",
+      location: i.location,
+      created_at: new Date(i.created_at).toISOString(),
+    }));
+    const stamp = new Date().toISOString().slice(0, 10);
+    exportCSV(rows, `incidents-${stamp}.csv`);
+  };
+
+  const handleExportPNG = async () => {
+    const stamp = new Date().toISOString().slice(0, 10);
+    await exportPNG("dashboard-print-area", `dashboard-${stamp}.png`);
+  };
+
+  const handlePrint = () => {
+    printDashboard({ landscape: landscapePrint });
+  };
+
   return (
     <AdminLayout>
       <div className="p-6 lg:p-8">
