@@ -149,7 +149,13 @@ export function AmbassadorApplicationForm() {
 
   const initial = useMemo(() => {
     const o: Record<string, any> = {};
-    for (const f of fields) o[f.key] = f.type === "checkbox" ? false : "";
+    for (const f of fields) {
+      if (f.type === "checkbox") {
+        o[f.key] = f.options && f.options.length > 0 ? [] : false;
+      } else {
+        o[f.key] = "";
+      }
+    }
     return o;
   }, [fields]);
 
@@ -471,6 +477,43 @@ export function AmbassadorApplicationForm() {
         );
         break;
       case "checkbox":
+        // Multi-select group when options exist
+        if (f.options && f.options.length > 0) {
+          const selected: string[] = Array.isArray(value) ? value : [];
+          const toggle = (optVal: string, checked: boolean) => {
+            const next = checked
+              ? Array.from(new Set([...selected, optVal]))
+              : selected.filter((v) => v !== optVal);
+            update(f.key, next);
+          };
+          return (
+            <div key={f.key} className="md:col-span-2 space-y-2">
+              <Label>
+                {labelText} {f.required && <span className="text-destructive">*</span>}
+              </Label>
+              {help && <p className="text-xs text-muted-foreground">{help}</p>}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                {f.options.map((opt) => {
+                  const checked = selected.includes(opt.value);
+                  const optId = `${id}_${opt.value}`;
+                  return (
+                    <div key={opt.value} className="flex items-center gap-2 py-1.5">
+                      <Checkbox
+                        id={optId}
+                        checked={checked}
+                        onCheckedChange={(v) => toggle(opt.value, !!v)}
+                      />
+                      <Label htmlFor={optId} className="font-normal cursor-pointer">
+                        {t(opt.label, opt.label_so)}
+                      </Label>
+                    </div>
+                  );
+                })}
+              </div>
+              {errors[f.key] && <p className="text-xs text-destructive">{errors[f.key]}</p>}
+            </div>
+          );
+        }
         return (
           <div key={f.key} className="md:col-span-2 space-y-1.5">
             <div className="flex items-center gap-2 py-2">
