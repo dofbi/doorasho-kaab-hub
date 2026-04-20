@@ -71,10 +71,18 @@ const navItems: NavItem[] = [
 
 export function AdminLayout({ children }: AdminLayoutProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(() => {
+    if (typeof window === "undefined") return true;
+    return localStorage.getItem("admin-sidebar-open") !== "false";
+  });
   const { user, userRole, signOut } = useAuth();
   const { data: headerSettings } = useHeaderSettings();
   const { data: profile } = useProfile();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    localStorage.setItem("admin-sidebar-open", String(desktopSidebarOpen));
+  }, [desktopSidebarOpen]);
 
   const handleSignOut = async () => {
     await signOut();
