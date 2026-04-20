@@ -164,6 +164,31 @@ export default function AmbassadorApplications() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
+      // Look up the record so we can clean its uploaded photo from storage too
+      const { data: app, error: fetchErr } = await supabase
+        .from("ambassador_applications")
+        .select("photo_url")
+        .eq("id", id)
+        .maybeSingle();
+      if (fetchErr) throw fetchErr;
+
+      // Best-effort storage cleanup — extract object path after `/content-files/`
+      const photoUrl: string | null = (app as any)?.photo_url ?? null;
+      if (photoUrl) {
+        const marker = "/content-files/";
+        const idx = photoUrl.indexOf(marker);
+        if (idx !== -1) {
+          const path = decodeURIComponent(photoUrl.slice(idx + marker.length));
+          const { error: storageErr } = await supabase.storage
+            .from("content-files")
+            .remove([path]);
+          if (storageErr) {
+            // Don't block the DB delete on a storage cleanup failure
+            console.warn("Failed to remove ambassador photo from storage:", storageErr);
+          }
+        }
+      }
+
       const { error } = await supabase
         .from("ambassador_applications")
         .delete()
@@ -172,10 +197,16 @@ export default function AmbassadorApplications() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["ambassador-applications"] });
-      toast({ title: "Application deleted" });
+      toast({ title: "Record deleted successfully." });
       setDeleteId(null);
       setViewApp(null);
     },
+    onError: (err: any) =>
+      toast({
+        title: "Delete failed. Please try again.",
+        description: err?.message,
+        variant: "destructive",
+      }),
   });
 
   const handleView = (app: any) => {
@@ -520,21 +551,37 @@ export default function AmbassadorApplications() {
       </Dialog>
 
       {/* Delete confirmation */}
-      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
+      <AlertDialog
+        open={!!deleteId}
+        onOpenChange={(open) => {
+          if (!open && !deleteMutation.isPending) setDeleteId(null);
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete application</AlertDialogTitle>
+            <AlertDialogTitle>Are you sure you want to delete this record?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete this ambassador application. This action cannot be undone.
+              This will permanently delete this ambassador application and any uploaded photo. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>Cancel</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => deleteId && deleteMutation.mutate(deleteId)}
+              disabled={deleteMutation.isPending}
+              onClick={(e) => {
+                e.preventDefault();
+                if (deleteId && !deleteMutation.isPending) deleteMutation.mutate(deleteId);
+              }}
             >
-              Delete
+              {deleteMutation.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Deleting…
+                </>
+              ) : (
+                "Yes, Delete"
+              )}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

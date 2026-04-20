@@ -85,9 +85,15 @@ export default function ContactSubmissions() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["contact-submissions"] });
-      toast({ title: "Submission deleted" });
+      toast({ title: "Record deleted successfully." });
       setDeleteId(null);
     },
+    onError: (err: any) =>
+      toast({
+        title: "Delete failed. Please try again.",
+        description: err?.message,
+        variant: "destructive",
+      }),
   });
 
   const handleView = (submission: any) => {
@@ -283,21 +289,37 @@ export default function ContactSubmissions() {
       </Dialog>
 
       {/* Delete Confirmation */}
-      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
+      <AlertDialog
+        open={!!deleteId}
+        onOpenChange={(open) => {
+          if (!open && !deleteMutation.isPending) setDeleteId(null);
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Submission</AlertDialogTitle>
+            <AlertDialogTitle>Are you sure you want to delete this record?</AlertDialogTitle>
             <AlertDialogDescription>
               This will permanently delete this contact submission. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>Cancel</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => deleteId && deleteMutation.mutate(deleteId)}
+              disabled={deleteMutation.isPending}
+              onClick={(e) => {
+                e.preventDefault();
+                if (deleteId && !deleteMutation.isPending) deleteMutation.mutate(deleteId);
+              }}
             >
-              Delete
+              {deleteMutation.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Deleting…
+                </>
+              ) : (
+                "Yes, Delete"
+              )}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
