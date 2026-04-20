@@ -24,6 +24,7 @@ import {
   Type,
   CheckSquare,
   ListChecks,
+  ShieldAlert,
 } from "lucide-react";
 import { useAmbassadorsPageSettings, type ApplicationFormField } from "@/hooks/useSiteSettings";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -83,11 +84,27 @@ export default function AmbassadorApplications() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [viewApp, setViewApp] = useState<any>(null);
+  const [duplicatesOpen, setDuplicatesOpen] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { language } = useLanguage();
   const { data: ambassadorsSettings } = useAmbassadorsPageSettings();
   const formFields = ambassadorsSettings?.application_form?.fields;
+
+  const { data: duplicateAttempts } = useQuery({
+    queryKey: ["ambassador-duplicate-attempts"],
+    queryFn: async () => {
+      const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+      const { data, error } = await supabase
+        .from("ambassador_duplicate_attempts" as any)
+        .select("*")
+        .gte("attempted_at", since)
+        .order("attempted_at", { ascending: false })
+        .limit(200);
+      if (error) throw error;
+      return (data ?? []) as any[];
+    },
+  });
 
   const { data: applications, isLoading } = useQuery({
     queryKey: ["ambassador-applications"],
@@ -191,6 +208,17 @@ export default function AmbassadorApplications() {
               {pendingCount} pending · {unreadCount} unread · {applications?.length || 0} total
             </p>
           </div>
+          {(duplicateAttempts?.length ?? 0) > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setDuplicatesOpen(true)}
+              className="gap-2 border-amber-500/40 text-amber-700 dark:text-amber-400 hover:bg-amber-500/10"
+            >
+              <ShieldAlert className="h-4 w-4" />
+              {duplicateAttempts!.length} duplicate {duplicateAttempts!.length === 1 ? "attempt" : "attempts"} (30d)
+            </Button>
+          )}
         </div>
 
         <div className="flex flex-col sm:flex-row gap-3">
