@@ -688,3 +688,8 @@ export function AmbassadorApplicationForm() {
             </div>
           </div>
         </motion.form>
+      )}
+    </AnimatePresence>
+  );
+}
+
