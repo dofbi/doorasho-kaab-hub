@@ -1,34 +1,43 @@
 
-The user wants the admin "Ambassador Application" details modal (in `src/pages/admin/AmbassadorApplications.tsx`) to:
-1. Display custom field submissions using their **configured labels** (not raw keys), localized.
-2. Respect the **drag-to-reorder sort** from the form editor — both system and custom fields should appear in the modal in the order admins set in Site Settings.
+## Plan: Make Public Ambassador Detail Modal Dynamic
 
-Currently the modal hardcodes system fields in a fixed order and dumps `custom_data` as raw `key: value` pairs.
+Apply the same dynamic, ordered, label-aware rendering to the **public** Ambassador detail modals (the one on `/ambassadors/archive` and the embeddable `AmbassadorsArchiveSection`), matching what's already done for the admin modal.
 
-## Plan
+### Changes
 
-**File: `src/pages/admin/AmbassadorApplications.tsx`**
+**1. Migration — expose `custom_data` to the public view**
+The current `ambassadors_public` view doesn't include `custom_data`, so custom field answers can't reach the public modal. Recreate the view to add `custom_data` (only for `status = 'accepted'`, so no PII leak risk for unaccepted applicants).
 
-1. Read the form config via `useAmbassadorsPageSettings()` to get `application_form.fields` (already typed).
-2. Build an ordered render list:
-   - Sort `fields` by `sort_order`, filter `visible !== false`.
-   - For each field, resolve the value:
-     - System fields → from the application row column (`a[field.key]`, e.g. `email`, `phone`, `motivation`, `photo_url`).
-     - Custom fields → from `a.custom_data?.[field.key]`.
-   - Resolve label using current language (`label_so` when SO, else `label`); fallback to `label` then `key`.
-3. Render in the modal:
-   - Keep the **header block** (photo + name + age + submitted date) as-is.
-   - Replace the hardcoded `InfoRow` grid + Motivation/Experience/Additional sections with **one ordered renderer** that picks layout per field type:
-     - `textarea` / long text (motivation, experience) → full-width block with label + whitespace-pre-wrap value.
-     - `photo` → already shown in header; skip in the grid.
-     - `select` / `radio` → resolve option label (EN/SO) from `field.options` instead of raw value.
-     - `checkbox` (boolean) → "Yes / No".
-     - everything else → compact `InfoRow` (icon + label + value) in a 2-col grid.
-   - Pick an icon per system field key (Mail/Phone/MapPin/Calendar/etc.); use a generic icon (e.g. `CircleDot`) for custom fields.
-4. Keep the status badge, action buttons (Accept/Reject/Reset/Delete) and delete dialog unchanged.
-5. Fallback: if settings haven't loaded, fall back to the current hardcoded layout so the modal never breaks.
+```sql
+CREATE OR REPLACE VIEW public.ambassadors_public
+WITH (security_invoker = true) AS
+SELECT id, full_name, city, region, photo_url, motivation, experience,
+       occupation, education, status, reviewed_at, created_at, custom_data
+FROM public.ambassador_applications
+WHERE status = 'accepted';
+```
 
-No DB changes. No changes to the editor or the public form. Only the admin details modal is touched.
+**2. Shared renderer — `src/components/ambassadors/AmbassadorDetailFields.tsx` (new)**
+Extract the same dynamic field-resolution logic used in the admin modal into a small reusable component:
+- Read `application_form.fields` from `useAmbassadorsPageSettings()`.
+- Sort by `sort_order`, filter `visible !== false`, skip fields already rendered in the header (`photo_url`, `full_name`).
+- Resolve values: system → row column, custom → `custom_data[key]`.
+- Resolve labels EN/SO via current language; resolve select/radio option labels.
+- Layout: `textarea`/long fields (motivation/experience) → full-width block; others → 2-col grid tile with icon.
+- Pick icons by system key (Calendar/Briefcase/GraduationCap/Mail/Phone/MapPin/Award) with a generic fallback for custom fields.
+- Fallback to current hardcoded layout if settings haven't loaded.
+
+**3. Wire it into both public modals**
+- `src/pages/AmbassadorsArchive.tsx` — replace the hardcoded grid (lines ~367-… Joined/Status/Occupation/Education tiles + About/Experience blocks) with `<AmbassadorDetailFields ambassador={selected} />`. Keep the photo header and Active badge.
+- `src/components/sections/AmbassadorsArchiveSection.tsx` — same swap inside its modal.
+
+**4. Type update**
+- Add `custom_data?: Record<string, any> | null` to the `Ambassador` type in both files (or import a shared type).
 
 ### Files touched
-- `src/pages/admin/AmbassadorApplications.tsx` — dynamic, ordered, label-aware rendering of submissions in the details modal.
+- `supabase/migrations/<new>.sql` — recreate `ambassadors_public` with `custom_data`
+- `src/components/ambassadors/AmbassadorDetailFields.tsx` — new shared renderer
+- `src/pages/AmbassadorsArchive.tsx` — use shared renderer in modal
+- `src/components/sections/AmbassadorsArchiveSection.tsx` — use shared renderer in modal
+
+No changes to the form editor, the public form, or admin views (already done previously).
