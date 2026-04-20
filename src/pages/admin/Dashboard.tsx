@@ -608,6 +608,9 @@ export default function AdminDashboard() {
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
               <TrendingUp className="h-5 w-5 text-primary" />
               Incident Trend (Last 30 Days)
+              <span className="ml-auto">
+                <ChartExcelButton onClick={() => exportTrendExcel(filteredIncidents, 30)} />
+              </span>
             </h2>
             {isLoading ? (
               <Skeleton className="h-[300px] w-full" />
