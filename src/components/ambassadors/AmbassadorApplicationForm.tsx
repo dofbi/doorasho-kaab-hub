@@ -685,6 +685,7 @@ export function AmbassadorApplicationForm() {
             max={f.key === "age" ? 35 : undefined}
             value={value ?? ""}
             placeholder={placeholder}
+            autoComplete={autoCompleteAttr}
             onChange={(e) => update(f.key, e.target.value)}
           />
         );
@@ -696,6 +697,7 @@ export function AmbassadorApplicationForm() {
             type={f.type === "email" ? "email" : f.type === "tel" ? "tel" : "text"}
             value={value ?? ""}
             placeholder={placeholder}
+            autoComplete={autoCompleteAttr}
             onChange={(e) => update(f.key, e.target.value)}
           />
         );
