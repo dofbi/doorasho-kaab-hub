@@ -1,17 +1,40 @@
 
-The Ambassadors Archive details modal is too large and the photo is cropped. Mirror the smaller, scrollable, photo-friendly modal already used in `AmbassadorsArchiveSection.tsx`.
+## Plan: Editable Ambassadors Archive Page
 
-## Plan
+Make the standalone `/ambassadors/archive` page (currently hardcoded hero text) editable from **Site Settings → Pages**.
 
-Edit the Dialog in `src/pages/AmbassadorsArchive.tsx` (lines 286-389):
+### What becomes editable
+- Hero badge, title, subtitle (EN + Somali)
+- Hero background image, overlay color, overlay opacity
+- Filter labels: search placeholder, "All regions" label, sort options visibility
+- Empty-state message (EN + Somali)
+- Page size (load-more increment, default 12)
 
-1. **Smaller + scrollable**: change `DialogContent` from `max-w-2xl p-0 overflow-hidden` to `max-w-md p-0 overflow-hidden max-h-[85vh] overflow-y-auto`.
-2. **Full photo view**: replace the fixed-height `h-56` cropped header with an `aspect-square` container using `object-contain` on a muted background so the entire profile photo is visible (no cropping). Remove the dark gradient overlay so the image isn't dimmed.
-3. **Click-to-zoom**: add a `Maximize2` button + `cursor-zoom-in` on the image that opens an `ImageLightbox` (already imported pattern in `AmbassadorsArchiveSection.tsx`) for a true full-screen view.
-4. **Tighten spacing** to fit the smaller width: `p-6 md:p-8` -> `p-5`, header `text-2xl md:text-3xl` -> `text-xl`, info grid cells `p-3` -> `p-2.5`, section gaps `mb-5/6` -> `mb-4`. Add `truncate`/`shrink-0` to header to handle the narrower width.
-5. **Imports**: add `Maximize2` from `lucide-react` and `ImageLightbox` from `@/components/shared/ImageLightbox`; add `lightboxOpen` state.
+### Implementation steps
 
-Result: compact modal (max-w-md, 85vh scroll) showing the full profile photo uncropped, with a button to view it fullscreen via the lightbox — matching the section component's behavior.
+1. **Seed a new `site_settings` row** via migration: key `page_ambassadors_archive` with default JSON (mirrors current hardcoded EN/SO strings).
 
-## File touched
-- `src/pages/AmbassadorsArchive.tsx`
+2. **Extend `src/hooks/useSiteSettings.ts`**
+   - Add `AmbassadorsArchivePageSettings` interface (hero + filters + page_size).
+   - Add `useAmbassadorsArchivePageSettings()` hook.
+   - Add it to the `SystemPageSettingsValue` union.
+
+3. **Add editor `AmbassadorsArchivePageEditor`** inside `src/components/admin/settings/SystemPagesEditor.tsx`
+   - Reuse the existing `BackgroundImageUploader` and EN/SO Tabs pattern from `AmbassadorsPageEditor`.
+   - Cards: Hero (badge/title/subtitle/bg/overlay), Filter Labels, Display Options (page size slider, show/hide sort).
+   - Save button → `updateMutation.mutateAsync({ settingKey: "page_ambassadors_archive", value })`.
+
+4. **Register the new editor in the Pages tab** (`SystemPagesEditor`'s accordion/list of system pages) — add an "Ambassadors Archive" entry alongside the existing "Ambassadors" entry, with a `Users` icon.
+
+5. **Wire `src/pages/AmbassadorsArchive.tsx`** to consume `useAmbassadorsArchivePageSettings()`
+   - Replace the hardcoded hero with a `HeroSection` driven by settings (matches how `Ambassadors.tsx` does it).
+   - Use settings for filter placeholders, empty-state text, and `PAGE_SIZE`.
+   - Fall back to current hardcoded strings if settings aren't loaded yet (no UX regression).
+
+### Files touched
+- `supabase/migrations/<new>.sql` — INSERT default settings row
+- `src/hooks/useSiteSettings.ts` — types + hook
+- `src/components/admin/settings/SystemPagesEditor.tsx` — new editor + registration
+- `src/pages/AmbassadorsArchive.tsx` — read settings, replace hardcoded strings
+
+No schema changes (uses existing `site_settings` table). No new RLS needed (existing policies cover it). No impact on the page-builder `AmbassadorsArchiveSection` (that stays as-is for embedding inside other pages).
