@@ -37,7 +37,7 @@ const DRAFT_KEY = "ambassador_application_draft_v1";
 // Section grouping by key prefix/membership
 const SECTION_DEFS: Array<{ id: string; en: string; so: string; keys: string[]; prefix?: string[] }> = [
   { id: "personal", en: "Personal Info", so: "Macluumaadka Shakhsi", keys: ["full_name", "gender", "email", "phone", "age", "region", "city"] },
-  { id: "background", en: "Background", so: "Asalka", keys: ["education", "occupation", "work_status", "social_media", "experience_brief", "experience"], prefix: ["experience_"] },
+  { id: "background", en: "Background", so: "Asalka", keys: ["education", "occupation", "work_status", "social_media", "experience_brief", "experience", "experience_areas"], prefix: ["experience_"] },
   { id: "motivation", en: "Motivation", so: "Dhiirrigelinta", keys: ["motivation", "passion_issue", "youth_engagement"] },
   { id: "skills", en: "Skills & Availability", so: "Xirfadaha & Heli karnaa", keys: ["smartphone_access", "digital_comfort", "availability"] },
   { id: "commitment", en: "Commitment", so: "Ballanqaad", keys: ["nonpartisan", "accurate_info", "ethical_guidelines"] },
@@ -83,7 +83,13 @@ function buildSchema(fields: ApplicationFormField[]) {
         s = z.string().trim().min(6, "Phone is too short").max(30);
         break;
       case "checkbox":
-        s = z.boolean();
+        // Multi-select when options are configured, else single boolean
+        if (f.options && f.options.length > 0) {
+          s = z.array(z.string());
+          if (f.required) s = (s as z.ZodArray<z.ZodString>).min(1, "Please select at least one option");
+        } else {
+          s = z.boolean();
+        }
         break;
       case "textarea":
         s = z.string().trim().max(2000);
@@ -97,6 +103,9 @@ function buildSchema(fields: ApplicationFormField[]) {
       else if (f.type === "number") s = z.union([s, z.literal("").transform(() => undefined)]).optional() as z.ZodTypeAny;
       else s = (s as z.ZodString).optional().or(z.literal(""));
     } else if (f.type === "text" || f.type === "select" || f.type === "radio" || f.type === "email" || f.type === "tel" || f.type === "textarea") {
+      // already handled above
+    }
+    if (f.required && (f.type === "text" || f.type === "select" || f.type === "radio" || f.type === "email" || f.type === "tel" || f.type === "textarea")) {
       s = (s as z.ZodString).min(1, "This field is required");
     }
     shape[f.key] = s;
