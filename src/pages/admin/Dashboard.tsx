@@ -14,7 +14,23 @@ import {
   X,
   Map,
   BarChart2,
+  Printer,
+  FileDown,
+  Image as ImageIcon,
+  FileSpreadsheet,
+  ChevronDown,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuCheckboxItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { exportCSV, exportPNG, printDashboard } from "@/lib/exportDashboard";
+import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { subDays, startOfDay, endOfDay, isWithinInterval } from "date-fns";
 import { formatDistanceToNow } from "date-fns";
 import { AdminLayout } from "@/components/admin/AdminLayout";
