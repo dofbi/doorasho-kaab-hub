@@ -199,6 +199,75 @@ export default function AmbassadorApplications() {
   const unreadCount = applications?.filter((a) => !a.is_read).length || 0;
   const pendingCount = applications?.filter((a) => a.status === "pending").length || 0;
 
+  const handleExportCsv = () => {
+    if (!filtered?.length) {
+      toast({ title: "Nothing to export", description: "No applications match the current filters." });
+      return;
+    }
+    const cols: { label: string; get: (a: any) => any }[] = [
+      { label: "Full Name", get: (a) => a.full_name },
+      { label: "Email", get: (a) => a.email },
+      { label: "Phone", get: (a) => a.phone },
+      { label: "Age", get: (a) => a.age },
+      { label: "City", get: (a) => a.city },
+      { label: "Region", get: (a) => a.region },
+      { label: "Education", get: (a) => a.education },
+      { label: "Occupation", get: (a) => a.occupation },
+      { label: "Availability", get: (a) => a.availability },
+      { label: "Social Media", get: (a) => a.social_media },
+      { label: "Motivation", get: (a) => a.motivation },
+      { label: "Experience", get: (a) => a.experience },
+      { label: "Status", get: (a) => a.status },
+      { label: "Submitted At", get: (a) => format(new Date(a.created_at), "yyyy-MM-dd HH:mm") },
+      { label: "Reviewed At", get: (a) => (a.reviewed_at ? format(new Date(a.reviewed_at), "yyyy-MM-dd HH:mm") : "") },
+      { label: "Photo URL", get: (a) => a.photo_url },
+    ];
+
+    const escape = (v: any) => {
+      if (v == null) return "";
+      const s = String(v).replace(/\r?\n/g, " ").trim();
+      return /[",;\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+
+    const customKeys = new Set<string>();
+    filtered.forEach((a: any) => {
+      if (a.custom_data && typeof a.custom_data === "object") {
+        Object.keys(a.custom_data).forEach((k) => customKeys.add(k));
+      }
+    });
+    const customCols = Array.from(customKeys).sort();
+
+    const header = [...cols.map((c) => c.label), ...customCols.map((k) => `Custom: ${k}`)];
+    const rows = filtered.map((a: any) => {
+      const base = cols.map((c) => escape(c.get(a)));
+      const custom = customCols.map((k) => {
+        const v = a.custom_data?.[k];
+        return escape(
+          Array.isArray(v) ? v.join("; ") : typeof v === "object" && v !== null ? JSON.stringify(v) : v
+        );
+      });
+      return [...base, ...custom].join(",");
+    });
+    const csv = "\uFEFF" + [header.join(","), ...rows].join("\n");
+
+    const stamp = format(new Date(), "yyyy-MM-dd_HHmm");
+    const suffix = statusFilter === "all" ? "all" : statusFilter;
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `ambassador-applications_${suffix}_${stamp}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    toast({
+      title: "Export ready",
+      description: `${filtered.length} application${filtered.length === 1 ? "" : "s"} exported.`,
+    });
+  };
+
   return (
     <AdminLayout>
       <div className="p-4 lg:p-8 space-y-6">
