@@ -433,6 +433,9 @@ export default function AdminDashboard() {
                   <DropdownMenuItem onClick={handleExportCSV} className="gap-2">
                     <FileSpreadsheet className="h-4 w-4" /> Export Incidents CSV
                   </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleExportFullExcel} className="gap-2">
+                    <FileSpreadsheet className="h-4 w-4" /> Export Full Dashboard (Excel)
+                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuCheckboxItem
                     checked={landscapePrint}
