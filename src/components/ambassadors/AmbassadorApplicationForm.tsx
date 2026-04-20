@@ -561,11 +561,12 @@ export function AmbassadorApplicationForm() {
       ) : (
         <motion.form
           key="form"
+          ref={formTopRef}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onSubmit={handleSubmit}
-          className="space-y-5 text-left"
+          className="space-y-5 text-left scroll-mt-24"
         >
           {(formSettings.title || formSettings.subtitle) && (
             <div className="space-y-2 mb-2">
@@ -578,74 +579,112 @@ export function AmbassadorApplicationForm() {
             </div>
           )}
 
-          {/* Sticky progress + section nav */}
+          {/* Sticky progress + step/section nav */}
           {sectionedFields.length > 0 && (
             <div className="sticky top-16 z-20 -mx-4 px-4 py-3 bg-background/85 backdrop-blur-md border-b border-border">
-              <div className="flex items-center justify-between gap-3 mb-2">
-                <span className="text-xs font-medium text-muted-foreground">
-                  {t("Progress", "Horumar")}
-                </span>
-                <span className="text-xs font-semibold text-foreground">{progressPct}%</span>
-              </div>
-              <Progress value={progressPct} className="h-1.5 mb-3" />
-              <div className="flex gap-2 overflow-x-auto scrollbar-none -mx-1 px-1">
-                {sectionedFields.map((s, idx) => {
-                  const active = activeSection ? activeSection === s.id : idx === 0;
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => scrollToSection(s.id)}
-                      className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                        active
-                          ? "bg-primary text-primary-foreground border-primary"
-                          : "bg-muted/40 text-muted-foreground border-border hover:bg-muted"
-                      }`}
-                    >
-                      {idx + 1}. {t(s.en, s.so)}
-                    </button>
-                  );
-                })}
-              </div>
+              {isWizard ? (
+                <>
+                  <div className="flex items-center justify-between gap-3 mb-2">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {t("Step", "Tallaabo")} {currentPage + 1} {t("of", "ka mid ah")} {pages.length}
+                    </span>
+                    <span className="text-xs font-semibold text-foreground">
+                      {Math.round(((currentPage + 1) / pages.length) * 100)}%
+                    </span>
+                  </div>
+                  <Progress value={((currentPage + 1) / pages.length) * 100} className="h-1.5" />
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center justify-between gap-3 mb-2">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {t("Progress", "Horumar")}
+                    </span>
+                    <span className="text-xs font-semibold text-foreground">{progressPct}%</span>
+                  </div>
+                  <Progress value={progressPct} className="h-1.5 mb-3" />
+                  <div className="flex gap-2 overflow-x-auto scrollbar-none -mx-1 px-1">
+                    {sectionedFields.map((s, idx) => {
+                      const active = activeSection ? activeSection === s.id : idx === 0;
+                      return (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() => scrollToSection(s.id)}
+                          className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                            active
+                              ? "bg-primary text-primary-foreground border-primary"
+                              : "bg-muted/40 text-muted-foreground border-border hover:bg-muted"
+                          }`}
+                        >
+                          {idx + 1}. {t(s.en, s.so)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
             </div>
           )}
 
-          {sectionedFields.map((sec, idx) => (
-            <motion.section
-              key={sec.id}
-              id={`section-${sec.id}`}
-              data-section-id={sec.id}
-              initial={{ opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-50px" }}
-              transition={{ duration: 0.35, delay: idx * 0.04 }}
-              className="scroll-mt-40 space-y-4 pt-2"
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={`page-${currentPage}`}
+              initial={{ opacity: 0, x: 16 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -16 }}
+              transition={{ duration: 0.25 }}
+              className="space-y-5"
             >
-              <div className="flex items-baseline gap-2">
-                <span className="text-xs font-mono text-primary">0{idx + 1}</span>
-                <h3 className="text-lg font-semibold">{t(sec.en, sec.so)}</h3>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {sec.items.map(renderField)}
-              </div>
-            </motion.section>
-          ))}
+              {sectionedFields.map((sec, idx) => (
+                <section
+                  key={sec.id}
+                  id={`section-${sec.id}`}
+                  data-section-id={sec.id}
+                  className="scroll-mt-40 space-y-4 pt-2"
+                >
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-xs font-mono text-primary">0{idx + 1}</span>
+                    <h3 className="text-lg font-semibold">{t(sec.en, sec.so)}</h3>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    {sec.items.map(renderField)}
+                  </div>
+                </section>
+              ))}
+            </motion.div>
+          </AnimatePresence>
 
-          <Button type="submit" size="lg" disabled={submitting || uploading} className="w-full md:w-auto">
-            {submitting ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                {t("Submitting…", "Waa la gudbinayaa…")}
-              </>
-            ) : (
-              <>
-                <Send className="mr-2 h-4 w-4" />
-                {t(formSettings.submit_label, formSettings.submit_label_so)}
-              </>
-            )}
-          </Button>
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <div>
+              {isWizard && currentPage > 0 && (
+                <Button type="button" variant="outline" size="lg" onClick={goBack} disabled={submitting}>
+                  <ArrowLeft className="mr-2 h-4 w-4" />
+                  {t("Back", "Dib u noqo")}
+                </Button>
+              )}
+            </div>
+            <div>
+              {isWizard && !isLastPage ? (
+                <Button type="button" size="lg" onClick={goNext} disabled={uploading}>
+                  {t("Next", "Xiga")}
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+              ) : (
+                <Button type="submit" size="lg" disabled={submitting || uploading} className="w-full md:w-auto">
+                  {submitting ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      {t("Submitting…", "Waa la gudbinayaa…")}
+                    </>
+                  ) : (
+                    <>
+                      <Send className="mr-2 h-4 w-4" />
+                      {t(formSettings.submit_label, formSettings.submit_label_so)}
+                    </>
+                  )}
+                </Button>
+              )}
+            </div>
+          </div>
         </motion.form>
-      )}
-    </AnimatePresence>
-  );
-}
