@@ -866,6 +866,8 @@ export default function AdminDashboard() {
               </div>
             )}
           </motion.div>
+          </motion.div>
+        </div>
         </div>
       </div>
     </AdminLayout>
