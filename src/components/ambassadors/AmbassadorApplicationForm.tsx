@@ -85,7 +85,6 @@ function buildSchema(fields: ApplicationFormField[]) {
         break;
       case "number":
         s = z.coerce.number({ invalid_type_error: "Must be a number" });
-        if (f.key === "age") s = (s as z.ZodNumber).int().min(18, "Must be 18+").max(35, "Must be 35 or younger");
         break;
       case "tel":
         s = z.string().trim().min(6, "Phone is too short").max(30);
