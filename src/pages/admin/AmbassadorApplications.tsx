@@ -312,6 +312,17 @@ export default function AmbassadorApplications() {
               <SelectItem value="rejected">Rejected</SelectItem>
             </SelectContent>
           </Select>
+          <Button
+            variant="outline"
+            size="default"
+            onClick={handleExportCsv}
+            disabled={!filtered?.length}
+            className="gap-2 sm:ml-auto"
+            title="Export filtered applications to CSV"
+          >
+            <Download className="h-4 w-4" />
+            Export CSV{filtered?.length ? ` (${filtered.length})` : ""}
+          </Button>
         </div>
 
         {isLoading ? (
