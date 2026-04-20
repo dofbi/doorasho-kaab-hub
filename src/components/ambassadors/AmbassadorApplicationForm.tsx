@@ -302,6 +302,53 @@ export function AmbassadorApplicationForm() {
     }
   };
 
+  const validatePage = (pageIdx: number): boolean => {
+    const pageFields = pages[pageIdx] ?? [];
+    const schema = buildSchema(pageFields);
+    const subset: Record<string, any> = {};
+    for (const f of pageFields) subset[f.key] = form[f.key];
+    const parsed = schema.safeParse(subset);
+    if (!parsed.success) {
+      const map: Record<string, string> = { ...errors };
+      // clear current page's errors first
+      for (const f of pageFields) delete map[f.key];
+      parsed.error.issues.forEach((i) => {
+        if (i.path[0]) map[i.path[0] as string] = i.message;
+      });
+      setErrors(map);
+      return false;
+    }
+    // clear errors for this page
+    setErrors((prev) => {
+      const next = { ...prev };
+      for (const f of pageFields) delete next[f.key];
+      return next;
+    });
+    return true;
+  };
+
+  const scrollFormTop = () => {
+    if (formTopRef.current) {
+      formTopRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const goNext = () => {
+    if (!validatePage(currentPage)) {
+      toast.error(t("Please fix the errors before continuing", "Fadlan saxi khaladaadka ka hor inta aadan sii wadin"));
+      return;
+    }
+    setCurrentPage((p) => Math.min(pages.length - 1, p + 1));
+    scrollFormTop();
+  };
+
+  const goBack = () => {
+    setCurrentPage((p) => Math.max(0, p - 1));
+    scrollFormTop();
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const schema = buildSchema(fields);
@@ -312,6 +359,12 @@ export function AmbassadorApplicationForm() {
         if (i.path[0]) map[i.path[0] as string] = i.message;
       });
       setErrors(map);
+      // Jump to the first page that has an error
+      const firstBadPage = pages.findIndex((p) => p.some((f) => map[f.key]));
+      if (firstBadPage >= 0 && firstBadPage !== currentPage) {
+        setCurrentPage(firstBadPage);
+        scrollFormTop();
+      }
       toast.error(t("Please fix the errors in the form", "Fadlan saxi khaladaadka foomka"));
       return;
     }
