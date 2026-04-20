@@ -3,17 +3,25 @@ import { Layout } from "@/components/layout/Layout";
 import { AmbassadorApplicationForm } from "@/components/ambassadors/AmbassadorApplicationForm";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
+import { useAmbassadorsPageSettings } from "@/hooks/useSiteSettings";
 
 export default function AmbassadorApplication() {
   const { language } = useLanguage();
   const isSo = language === "so";
   const t = (en: string, so: string) => (isSo ? so : en);
 
-  const title = t("Ambassador Application", "Codsiga Safiirka");
-  const subtitle = t(
-    "Fill out the form below to start your journey.",
-    "Buuxi foomka hoose si aad u bilowdo safarkaaga.",
-  );
+  const { data: ambassadorsSettings } = useAmbassadorsPageSettings();
+  const pageHeader = ambassadorsSettings?.application_form;
+
+  const title =
+    (isSo ? pageHeader?.page_title_so : pageHeader?.page_title) ||
+    t("Ambassador Application", "Codsiga Safiirka");
+  const subtitle =
+    (isSo ? pageHeader?.page_subtitle_so : pageHeader?.page_subtitle) ||
+    t(
+      "Fill out the form below to start your journey.",
+      "Buuxi foomka hoose si aad u bilowdo safarkaaga.",
+    );
 
   useDocumentMeta({
     title: `${title} — Doorasho Kaab`,
