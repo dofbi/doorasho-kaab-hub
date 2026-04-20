@@ -632,6 +632,7 @@ export default function AdminDashboard() {
               <span className="text-xs text-muted-foreground font-normal ml-auto">
                 Click to filter
               </span>
+              <ChartExcelButton onClick={() => exportStatusExcel(statusCounts)} />
             </h2>
             {isLoading ? (
               <Skeleton className="h-[300px] w-full" />
