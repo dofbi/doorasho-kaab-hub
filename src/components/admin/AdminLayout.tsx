@@ -163,8 +163,9 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         {/* Sidebar */}
         <aside
           className={cn(
-            "fixed lg:sticky top-[57px] lg:top-0 left-0 z-50 lg:z-30 h-[calc(100vh-57px)] lg:h-screen w-64 bg-background border-r border-border transition-transform lg:translate-x-0",
-            isSidebarOpen ? "translate-x-0" : "-translate-x-full"
+            "fixed lg:sticky top-[57px] lg:top-0 left-0 z-50 lg:z-30 h-[calc(100vh-57px)] lg:h-screen w-64 bg-background border-r border-border transition-transform",
+            isSidebarOpen ? "translate-x-0" : "-translate-x-full",
+            desktopSidebarOpen ? "lg:translate-x-0" : "lg:hidden"
           )}
         >
           <div className="flex flex-col h-full">
