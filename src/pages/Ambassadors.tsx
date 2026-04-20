@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
 import * as Icons from "lucide-react";
 import { Sparkles, ArrowRight, Rocket, CheckCircle2, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,9 @@ import { HeroSection } from "@/components/shared/HeroSection";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import { useAmbassadorsPageSettings } from "@/hooks/useSiteSettings";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { AmbassadorApplicationForm } from "@/components/ambassadors/AmbassadorApplicationForm";
+
+const APPLY_ROUTE = "/ambassador-application";
+const isInternalApplyLink = (link?: string) => !link || link.trim() === "" || link.trim() === "#apply";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
@@ -83,9 +86,15 @@ export default function Ambassadors() {
           <div className="flex flex-wrap gap-3">
             {hero.primary_cta_text && (
               <Button asChild size="lg" variant="hero">
-                <a href={hero.primary_cta_link || "#apply"}>
-                  {t(hero.primary_cta_text, hero.primary_cta_text_so)} <ArrowRight className="ml-1" />
-                </a>
+                {isInternalApplyLink(hero.primary_cta_link) ? (
+                  <Link to={APPLY_ROUTE}>
+                    {t(hero.primary_cta_text, hero.primary_cta_text_so)} <ArrowRight className="ml-1" />
+                  </Link>
+                ) : (
+                  <a href={hero.primary_cta_link}>
+                    {t(hero.primary_cta_text, hero.primary_cta_text_so)} <ArrowRight className="ml-1" />
+                  </a>
+                )}
               </Button>
             )}
             {hero.secondary_cta_text && (
@@ -339,29 +348,13 @@ export default function Ambassadors() {
                 <Rocket className="h-7 w-7" />
               </div>
               <h2 className="text-3xl md:text-4xl font-bold mb-4">{t(cta.title, cta.title_so)}</h2>
-              <p className="text-base md:text-lg text-white/90">{t(cta.subtitle, cta.subtitle_so)}</p>
+              <p className="text-base md:text-lg text-white/90 mb-8">{t(cta.subtitle, cta.subtitle_so)}</p>
+              <Button asChild size="lg" variant="hero">
+                <Link to={APPLY_ROUTE}>
+                  {t("Apply Now", "Hadda Codso")} <ArrowRight className="ml-1" />
+                </Link>
+              </Button>
             </div>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-            className="max-w-3xl mx-auto bg-card border border-border/60 rounded-2xl p-6 md:p-10 shadow-elevation-2"
-          >
-            <div className="text-center mb-8">
-              <h3 className="text-2xl md:text-3xl font-bold mb-2">
-                {t("Ambassador Application", "Codsiga Safiirka")}
-              </h3>
-              <p className="text-muted-foreground">
-                {t(
-                  "Fill out the form below to start your journey.",
-                  "Buuxi foomka hoose si aad u bilowdo safarkaaga."
-                )}
-              </p>
-            </div>
-            <AmbassadorApplicationForm />
           </motion.div>
         </div>
       </section>
