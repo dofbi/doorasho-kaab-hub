@@ -156,6 +156,23 @@ export function AmbassadorFormEditor({ value, onChange }: Props) {
             </TabsList>
             <TabsContent value="en" className="space-y-3">
               <div className="space-y-1.5">
+                <Label>Page Hero Title</Label>
+                <Input
+                  value={form.page_title ?? ""}
+                  onChange={(e) => update({ page_title: e.target.value })}
+                  placeholder="Ambassador Application"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Page Hero Subtitle</Label>
+                <Textarea
+                  rows={2}
+                  value={form.page_subtitle ?? ""}
+                  onChange={(e) => update({ page_subtitle: e.target.value })}
+                  placeholder="Fill out the form below to start your journey."
+                />
+              </div>
+              <div className="space-y-1.5">
                 <Label>Form Title</Label>
                 <Input value={form.title} onChange={(e) => update({ title: e.target.value })} />
               </div>
@@ -177,6 +194,23 @@ export function AmbassadorFormEditor({ value, onChange }: Props) {
               </div>
             </TabsContent>
             <TabsContent value="so" className="space-y-3">
+              <div className="space-y-1.5">
+                <Label>Page Hero Title (Somali)</Label>
+                <Input
+                  value={form.page_title_so ?? ""}
+                  onChange={(e) => update({ page_title_so: e.target.value })}
+                  placeholder="Codsiga Safiirka"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Page Hero Subtitle (Somali)</Label>
+                <Textarea
+                  rows={2}
+                  value={form.page_subtitle_so ?? ""}
+                  onChange={(e) => update({ page_subtitle_so: e.target.value })}
+                  placeholder="Buuxi foomka hoose si aad u bilowdo safarkaaga."
+                />
+              </div>
               <div className="space-y-1.5">
                 <Label>Form Title (Somali)</Label>
                 <Input value={form.title_so} onChange={(e) => update({ title_so: e.target.value })} />

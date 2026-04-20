@@ -270,6 +270,10 @@ export interface ApplicationFormField {
 }
 
 export interface ApplicationFormSettings {
+  page_title?: string;
+  page_title_so?: string;
+  page_subtitle?: string;
+  page_subtitle_so?: string;
   title: string;
   title_so: string;
   subtitle: string;
