@@ -354,7 +354,7 @@ export default function AdminDashboard() {
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mb-6"
+          className="mb-6 no-print"
         >
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-4">
             <div>
@@ -374,22 +374,82 @@ export default function AdminDashboard() {
                 </Link>
               )}
             </div>
-            <DashboardDateFilter
-              selectedPreset={datePreset}
-              customRange={customDateRange}
-              onPresetChange={setDatePreset}
-              onCustomRangeChange={setCustomDateRange}
-            />
+            <div className="flex items-center gap-2 flex-wrap">
+              <DashboardDateFilter
+                selectedPreset={datePreset}
+                customRange={customDateRange}
+                onPresetChange={setDatePreset}
+                onCustomRangeChange={setCustomDateRange}
+              />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" className="gap-2 h-9">
+                    <Printer className="h-4 w-4" />
+                    Export
+                    <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuLabel>Export Dashboard</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handlePrint} className="gap-2">
+                    <Printer className="h-4 w-4" /> Print Dashboard
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handlePrint} className="gap-2">
+                    <FileDown className="h-4 w-4" /> Save as PDF
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleExportPNG} className="gap-2">
+                    <ImageIcon className="h-4 w-4" /> Export as PNG
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleExportCSV} className="gap-2">
+                    <FileSpreadsheet className="h-4 w-4" /> Export Incidents CSV
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuCheckboxItem
+                    checked={landscapePrint}
+                    onCheckedChange={setLandscapePrint}
+                  >
+                    Landscape orientation
+                  </DropdownMenuCheckboxItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
 
-          <DashboardActions
-            lastUpdated={lastUpdated}
-            isRefreshing={isRefreshing}
-            autoRefreshInterval={autoRefreshInterval}
-            onRefresh={fetchDashboardData}
-            onAutoRefreshChange={setAutoRefreshInterval}
-          />
+          <div className="dashboard-actions-bar">
+            <DashboardActions
+              lastUpdated={lastUpdated}
+              isRefreshing={isRefreshing}
+              autoRefreshInterval={autoRefreshInterval}
+              onRefresh={fetchDashboardData}
+              onAutoRefreshChange={setAutoRefreshInterval}
+            />
+          </div>
         </motion.div>
+
+        {/* Print-only report header */}
+        <div className="print-only mb-6">
+          <div style={{ display: "flex", alignItems: "center", gap: 16, borderBottom: "2px solid #111", paddingBottom: 12, marginBottom: 16 }}>
+            {logoUrl && (
+              <img src={logoUrl} alt={logoText} style={{ height: 48, width: "auto" }} />
+            )}
+            <div>
+              <div style={{ fontSize: 20, fontWeight: 700 }}>{logoText} — Incident Dashboard Report</div>
+              <div style={{ fontSize: 12, color: "#444" }}>
+                Generated: {new Date().toLocaleString()}
+                {effectiveDateRange.from && effectiveDateRange.to && (
+                  <>
+                    {" · Range: "}
+                    {effectiveDateRange.from.toLocaleDateString()} – {effectiveDateRange.to.toLocaleDateString()}
+                  </>
+                )}
+                {" · "}Total: {filteredIncidents.length}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="dashboard-print-area" className="print-area">
 
         {/* Active Filters Indicator */}
         <AnimatePresence>
@@ -398,7 +458,7 @@ export default function AdminDashboard() {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
-              className="mb-4"
+              className="mb-4 no-print"
             >
               <div className="flex items-center gap-2 p-3 bg-primary/5 border border-primary/20 rounded-lg">
                 <span className="text-sm text-muted-foreground">
