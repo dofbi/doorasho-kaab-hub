@@ -1,6 +1,7 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { Loader2, Send, CheckCircle2, Upload, X } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -8,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -29,6 +31,26 @@ const SYSTEM_KEYS = new Set([
   "availability",
   "photo_url",
 ]);
+
+const DRAFT_KEY = "ambassador_application_draft_v1";
+
+// Section grouping by key prefix/membership
+const SECTION_DEFS: Array<{ id: string; en: string; so: string; keys: string[]; prefix?: string[] }> = [
+  { id: "personal", en: "Personal Info", so: "Macluumaadka Shakhsi", keys: ["full_name", "gender", "email", "phone", "age", "region", "city"] },
+  { id: "background", en: "Background", so: "Asalka", keys: ["education", "occupation", "work_status", "social_media", "experience_brief", "experience"], prefix: ["experience_"] },
+  { id: "motivation", en: "Motivation", so: "Dhiirrigelinta", keys: ["motivation", "passion_issue", "youth_engagement"] },
+  { id: "skills", en: "Skills & Availability", so: "Xirfadaha & Heli karnaa", keys: ["smartphone_access", "digital_comfort", "availability"] },
+  { id: "commitment", en: "Commitment", so: "Ballanqaad", keys: ["nonpartisan", "accurate_info", "ethical_guidelines"] },
+  { id: "photo", en: "Photo", so: "Sawir", keys: ["photo_url"] },
+];
+
+function sectionForKey(key: string): string {
+  for (const sec of SECTION_DEFS) {
+    if (sec.keys.includes(key)) return sec.id;
+    if (sec.prefix?.some((p) => key.startsWith(p))) return sec.id;
+  }
+  return "additional";
+}
 
 const DEFAULT_FORM: ApplicationFormSettings = {
   title: "Apply to Become an Ambassador",
@@ -71,7 +93,6 @@ function buildSchema(fields: ApplicationFormField[]) {
         s = z.string().trim().max(500);
     }
     if (!f.required) {
-      // make optional / allow empty
       if (f.type === "checkbox") s = s.optional();
       else if (f.type === "number") s = z.union([s, z.literal("").transform(() => undefined)]).optional() as z.ZodTypeAny;
       else s = (s as z.ZodString).optional().or(z.literal(""));
@@ -111,10 +132,107 @@ export function AmbassadorApplicationForm() {
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [done, setDone] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>("");
+  const hydratedRef = useRef(false);
+
+  // Group fields into sections (preserve sort order within section)
+  const sectionedFields = useMemo(() => {
+    const groups = new Map<string, ApplicationFormField[]>();
+    for (const f of fields) {
+      const sid = sectionForKey(f.key);
+      if (!groups.has(sid)) groups.set(sid, []);
+      groups.get(sid)!.push(f);
+    }
+    const ordered: Array<{ id: string; en: string; so: string; items: ApplicationFormField[] }> = [];
+    for (const def of SECTION_DEFS) {
+      const items = groups.get(def.id);
+      if (items?.length) ordered.push({ id: def.id, en: def.en, so: def.so, items });
+    }
+    const extra = groups.get("additional");
+    if (extra?.length) ordered.push({ id: "additional", en: "Additional", so: "Dheeraad", items: extra });
+    return ordered;
+  }, [fields]);
+
+  // Required fields for progress
+  const requiredKeys = useMemo(() => fields.filter((f) => f.required).map((f) => f.key), [fields]);
+  const progressPct = useMemo(() => {
+    if (!requiredKeys.length) return 0;
+    let filled = 0;
+    for (const k of requiredKeys) {
+      const v = form[k];
+      if (typeof v === "boolean" ? v : v != null && String(v).trim() !== "") filled++;
+    }
+    return Math.round((filled / requiredKeys.length) * 100);
+  }, [form, requiredKeys]);
+
+  // Hydrate draft from localStorage
+  useEffect(() => {
+    if (hydratedRef.current || !fields.length) return;
+    hydratedRef.current = true;
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        const { photo_url: _omit, ...rest } = parsed;
+        setForm((prev) => ({ ...prev, ...rest }));
+        toast.success(t("Draft restored", "Qabyo-qoraal la soo celiyay"), {
+          action: {
+            label: t("Discard", "Tirtir"),
+            onClick: () => {
+              localStorage.removeItem(DRAFT_KEY);
+              setForm(initial);
+            },
+          },
+        });
+      }
+    } catch {
+      // ignore
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fields.length]);
+
+  // Debounced autosave
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    const handle = setTimeout(() => {
+      try {
+        const { photo_url: _omit, ...rest } = form;
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(rest));
+      } catch {
+        // ignore quota errors
+      }
+    }, 500);
+    return () => clearTimeout(handle);
+  }, [form]);
+
+  // Track active section via IntersectionObserver
+  useEffect(() => {
+    if (!sectionedFields.length) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible[0]) setActiveSection((visible[0].target as HTMLElement).dataset.sectionId || "");
+      },
+      { rootMargin: "-30% 0px -55% 0px", threshold: [0, 0.25, 0.5, 1] },
+    );
+    sectionedFields.forEach((s) => {
+      const el = document.getElementById(`section-${s.id}`);
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
+  }, [sectionedFields]);
 
   const update = (k: string, v: any) => {
     setForm((f) => ({ ...f, [k]: v }));
     if (errors[k]) setErrors((e) => ({ ...e, [k]: "" }));
+  };
+
+  const scrollToSection = (id: string) => {
+    const el = document.getElementById(`section-${id}`);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>, key: string) => {
@@ -164,7 +282,6 @@ export function AmbassadorApplicationForm() {
     setSubmitting(true);
     try {
       const data = parsed.data as Record<string, any>;
-      // Split system vs custom fields
       const row: Record<string, any> = {};
       const custom: Record<string, any> = {};
       for (const f of fields) {
@@ -180,7 +297,6 @@ export function AmbassadorApplicationForm() {
         }
       }
 
-      // Required system fields fall-back to ensure NOT NULL columns satisfied
       const insertRow: any = {
         full_name: row.full_name ?? "",
         email: row.email ?? "",
@@ -200,6 +316,7 @@ export function AmbassadorApplicationForm() {
 
       const { error } = await supabase.from("ambassador_applications").insert(insertRow);
       if (error) throw error;
+      try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
       setDone(true);
       setForm(initial);
       toast.success(t("Application submitted successfully!", "Codsiga si guul leh ayaa loo gudbiyay!"));
@@ -211,26 +328,6 @@ export function AmbassadorApplicationForm() {
     }
   };
 
-  if (done) {
-    return (
-      <div className="text-center py-12">
-        <div className="inline-flex h-16 w-16 rounded-full bg-primary/10 text-primary items-center justify-center mb-4">
-          <CheckCircle2 className="h-8 w-8" />
-        </div>
-        <h3 className="text-2xl font-bold mb-2">
-          {t(formSettings.success_title, formSettings.success_title_so)}
-        </h3>
-        <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-          {t(formSettings.success_message, formSettings.success_message_so)}
-        </p>
-        <Button variant="outline" onClick={() => setDone(false)}>
-          {t("Submit another application", "Gudbi codsi kale")}
-        </Button>
-      </div>
-    );
-  }
-
-  // Layout: textarea/photo span 2 cols; everything else half-width on md+
   const renderField = (f: ApplicationFormField) => {
     const id = f.key;
     const labelText = t(f.label, f.label_so);
@@ -243,13 +340,7 @@ export function AmbassadorApplicationForm() {
     switch (f.type) {
       case "textarea":
         control = (
-          <Textarea
-            id={id}
-            rows={5}
-            value={value ?? ""}
-            placeholder={placeholder}
-            onChange={(e) => update(f.key, e.target.value)}
-          />
+          <Textarea id={id} rows={5} value={value ?? ""} placeholder={placeholder} onChange={(e) => update(f.key, e.target.value)} />
         );
         break;
       case "select":
@@ -272,7 +363,7 @@ export function AmbassadorApplicationForm() {
         control = (
           <RadioGroup value={value ?? ""} onValueChange={(v) => update(f.key, v)} className="flex flex-col gap-2">
             {(f.options ?? []).map((opt) => (
-              <div key={opt.value} className="flex items-center gap-2">
+              <div key={opt.value} className="flex items-center gap-2 py-2">
                 <RadioGroupItem value={opt.value} id={`${id}_${opt.value}`} />
                 <Label htmlFor={`${id}_${opt.value}`} className="font-normal cursor-pointer">
                   {t(opt.label, opt.label_so)}
@@ -285,7 +376,7 @@ export function AmbassadorApplicationForm() {
       case "checkbox":
         return (
           <div key={f.key} className="md:col-span-2 space-y-1.5">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 py-2">
               <Checkbox id={id} checked={!!value} onCheckedChange={(v) => update(f.key, !!v)} />
               <Label htmlFor={id} className="cursor-pointer">
                 {labelText} {f.required && <span className="text-destructive">*</span>}
@@ -298,24 +389,12 @@ export function AmbassadorApplicationForm() {
       case "photo":
         control = (
           <>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => handlePhotoUpload(e, f.key)}
-            />
+            <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handlePhotoUpload(e, f.key)} />
             {value ? (
               <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/30 p-3">
-                <img
-                  src={value}
-                  alt={t("Uploaded photo", "Sawirka la geliyay")}
-                  className="h-16 w-16 rounded-md object-cover border border-border"
-                />
+                <img src={value} alt={t("Uploaded photo", "Sawirka la geliyay")} className="h-16 w-16 rounded-md object-cover border border-border" />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">
-                    {t("Photo uploaded", "Sawirka waa la geliyay")}
-                  </p>
+                  <p className="text-sm font-medium truncate">{t("Photo uploaded", "Sawirka waa la geliyay")}</p>
                 </div>
                 <Button type="button" variant="outline" size="sm" onClick={() => update(f.key, "")}>
                   <X className="h-4 w-4 mr-1" />
@@ -323,21 +402,9 @@ export function AmbassadorApplicationForm() {
                 </Button>
               </div>
             ) : (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploading}
-                className="w-full md:w-auto"
-              >
-                {uploading ? (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                ) : (
-                  <Upload className="h-4 w-4 mr-2" />
-                )}
-                {uploading
-                  ? t("Uploading…", "Waa la gelinayaa…")
-                  : t("Upload photo (max 5MB)", "Geli sawir (ugu badnaan 5MB)")}
+              <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={uploading} className="w-full md:w-auto">
+                {uploading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Upload className="h-4 w-4 mr-2" />}
+                {uploading ? t("Uploading…", "Waa la gelinayaa…") : t("Upload photo (max 5MB)", "Geli sawir (ugu badnaan 5MB)")}
               </Button>
             )}
           </>
@@ -381,35 +448,113 @@ export function AmbassadorApplicationForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 text-left">
-      {(formSettings.title || formSettings.subtitle) && (
-        <div className="space-y-2 mb-2">
-          {formSettings.title && (
-            <h2 className="text-2xl font-bold">{t(formSettings.title, formSettings.title_so)}</h2>
+    <AnimatePresence mode="wait">
+      {done ? (
+        <motion.div
+          key="success"
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.95 }}
+          transition={{ duration: 0.3 }}
+          className="text-center py-12"
+        >
+          <div className="inline-flex h-16 w-16 rounded-full bg-primary/10 text-primary items-center justify-center mb-4">
+            <CheckCircle2 className="h-8 w-8" />
+          </div>
+          <h3 className="text-2xl font-bold mb-2">{t(formSettings.success_title, formSettings.success_title_so)}</h3>
+          <p className="text-muted-foreground mb-6 max-w-md mx-auto">{t(formSettings.success_message, formSettings.success_message_so)}</p>
+          <Button variant="outline" onClick={() => setDone(false)}>
+            {t("Submit another application", "Gudbi codsi kale")}
+          </Button>
+        </motion.div>
+      ) : (
+        <motion.form
+          key="form"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onSubmit={handleSubmit}
+          className="space-y-5 text-left"
+        >
+          {(formSettings.title || formSettings.subtitle) && (
+            <div className="space-y-2 mb-2">
+              {formSettings.title && (
+                <h2 className="text-2xl font-bold">{t(formSettings.title, formSettings.title_so)}</h2>
+              )}
+              {formSettings.subtitle && (
+                <p className="text-muted-foreground">{t(formSettings.subtitle, formSettings.subtitle_so)}</p>
+              )}
+            </div>
           )}
-          {formSettings.subtitle && (
-            <p className="text-muted-foreground">{t(formSettings.subtitle, formSettings.subtitle_so)}</p>
+
+          {/* Sticky progress + section nav */}
+          {sectionedFields.length > 0 && (
+            <div className="sticky top-16 z-20 -mx-4 px-4 py-3 bg-background/85 backdrop-blur-md border-b border-border">
+              <div className="flex items-center justify-between gap-3 mb-2">
+                <span className="text-xs font-medium text-muted-foreground">
+                  {t("Progress", "Horumar")}
+                </span>
+                <span className="text-xs font-semibold text-foreground">{progressPct}%</span>
+              </div>
+              <Progress value={progressPct} className="h-1.5 mb-3" />
+              <div className="flex gap-2 overflow-x-auto scrollbar-none -mx-1 px-1">
+                {sectionedFields.map((s, idx) => {
+                  const active = activeSection ? activeSection === s.id : idx === 0;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => scrollToSection(s.id)}
+                      className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                        active
+                          ? "bg-primary text-primary-foreground border-primary"
+                          : "bg-muted/40 text-muted-foreground border-border hover:bg-muted"
+                      }`}
+                    >
+                      {idx + 1}. {t(s.en, s.so)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           )}
-        </div>
+
+          {sectionedFields.map((sec, idx) => (
+            <motion.section
+              key={sec.id}
+              id={`section-${sec.id}`}
+              data-section-id={sec.id}
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-50px" }}
+              transition={{ duration: 0.35, delay: idx * 0.04 }}
+              className="scroll-mt-40 space-y-4 pt-2"
+            >
+              <div className="flex items-baseline gap-2">
+                <span className="text-xs font-mono text-primary">0{idx + 1}</span>
+                <h3 className="text-lg font-semibold">{t(sec.en, sec.so)}</h3>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {sec.items.map(renderField)}
+              </div>
+            </motion.section>
+          ))}
+
+          <Button type="submit" size="lg" disabled={submitting || uploading} className="w-full md:w-auto">
+            {submitting ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                {t("Submitting…", "Waa la gudbinayaa…")}
+              </>
+            ) : (
+              <>
+                <Send className="mr-2 h-4 w-4" />
+                {t(formSettings.submit_label, formSettings.submit_label_so)}
+              </>
+            )}
+          </Button>
+        </motion.form>
       )}
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {fields.map(renderField)}
-      </div>
-
-      <Button type="submit" size="lg" disabled={submitting || uploading} className="w-full md:w-auto">
-        {submitting ? (
-          <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            {t("Submitting…", "Waa la gudbinayaa…")}
-          </>
-        ) : (
-          <>
-            <Send className="mr-2 h-4 w-4" />
-            {t(formSettings.submit_label, formSettings.submit_label_so)}
-          </>
-        )}
-      </Button>
-    </form>
+    </AnimatePresence>
   );
 }
