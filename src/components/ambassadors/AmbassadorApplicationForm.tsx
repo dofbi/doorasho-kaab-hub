@@ -549,11 +549,25 @@ export function AmbassadorApplicationForm() {
     const fullWidth = f.type === "textarea" || f.type === "photo" || f.type === "checkbox";
     const value = form[f.key];
 
+    const autoCompleteMap: Record<string, string> = {
+      full_name: "name",
+      name: "name",
+      email: "email",
+      phone: "tel",
+      tel: "tel",
+      age: "bday-year",
+      address: "street-address",
+      location: "street-address",
+      city: "address-level2",
+      region: "address-level1",
+    };
+    const autoCompleteAttr = autoCompleteMap[f.key] ?? "on";
+
     let control: React.ReactNode = null;
     switch (f.type) {
       case "textarea":
         control = (
-          <Textarea id={id} rows={5} value={value ?? ""} placeholder={placeholder} onChange={(e) => update(f.key, e.target.value)} />
+          <Textarea id={id} rows={5} value={value ?? ""} placeholder={placeholder} autoComplete={autoCompleteAttr} onChange={(e) => update(f.key, e.target.value)} />
         );
         break;
       case "select":
@@ -671,6 +685,7 @@ export function AmbassadorApplicationForm() {
             max={f.key === "age" ? 35 : undefined}
             value={value ?? ""}
             placeholder={placeholder}
+            autoComplete={autoCompleteAttr}
             onChange={(e) => update(f.key, e.target.value)}
           />
         );
@@ -682,6 +697,7 @@ export function AmbassadorApplicationForm() {
             type={f.type === "email" ? "email" : f.type === "tel" ? "tel" : "text"}
             value={value ?? ""}
             placeholder={placeholder}
+            autoComplete={autoCompleteAttr}
             onChange={(e) => update(f.key, e.target.value)}
           />
         );
@@ -727,7 +743,7 @@ export function AmbassadorApplicationForm() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onSubmit={handleSubmit}
-          autoComplete="off"
+          autoComplete="on"
           className="space-y-5 text-left scroll-mt-24 relative"
         >
           {/* Cancel / reset control — top-right */}
