@@ -115,7 +115,7 @@ export function AmbassadorApplicationForm() {
   const fields = useMemo(
     () =>
       [...(formSettings.fields ?? [])]
-        .filter((f) => f.visible)
+        .filter((f) => f.visible && f.type !== "page_break")
         .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)),
     [formSettings.fields],
   );
