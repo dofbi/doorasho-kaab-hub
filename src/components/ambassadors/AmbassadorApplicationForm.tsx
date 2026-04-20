@@ -103,9 +103,6 @@ function buildSchema(fields: ApplicationFormField[]) {
       else if (f.type === "number") s = z.union([s, z.literal("").transform(() => undefined)]).optional() as z.ZodTypeAny;
       else s = (s as z.ZodString).optional().or(z.literal(""));
     } else if (f.type === "text" || f.type === "select" || f.type === "radio" || f.type === "email" || f.type === "tel" || f.type === "textarea") {
-      // already handled above
-    }
-    if (f.required && (f.type === "text" || f.type === "select" || f.type === "radio" || f.type === "email" || f.type === "tel" || f.type === "textarea")) {
       s = (s as z.ZodString).min(1, "This field is required");
     }
     shape[f.key] = s;
