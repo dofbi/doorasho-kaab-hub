@@ -727,10 +727,23 @@ export function AmbassadorApplicationForm() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onSubmit={handleSubmit}
-          className="space-y-5 text-left scroll-mt-24"
+          autoComplete="off"
+          className="space-y-5 text-left scroll-mt-24 relative"
         >
+          {/* Cancel / reset control — top-right */}
+          <button
+            type="button"
+            onClick={handleCancelClick}
+            disabled={submitting || uploading}
+            aria-label={t("Cancel and clear form", "Jooji oo nadiifi foomka")}
+            title={t("Clear form", "Nadiifi foomka")}
+            className="absolute top-0 right-0 z-30 inline-flex items-center justify-center h-9 w-9 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 hover:rotate-90 transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 disabled:pointer-events-none"
+          >
+            <X className="h-5 w-5" />
+          </button>
+
           {(formSettings.title || formSettings.subtitle) && (
-            <div className="space-y-2 mb-2">
+            <div className="space-y-2 mb-2 pr-12">
               {formSettings.title && (
                 <h2 className="text-2xl font-bold">{t(formSettings.title, formSettings.title_so)}</h2>
               )}
