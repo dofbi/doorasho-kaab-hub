@@ -1,25 +1,18 @@
 import {
-  Mail,
-  Phone,
-  MapPin,
   Calendar,
-  CalendarDays,
-  GraduationCap,
-  Briefcase,
+  Facebook,
   Globe,
-  Award,
-  Hash,
-  Type,
-  CheckSquare,
-  ListChecks,
-  CircleDot,
+  Instagram,
+  Linkedin,
+  MapPin,
+  Twitter,
   User,
 } from "lucide-react";
 import {
   useAmbassadorsPageSettings,
-  type ApplicationFormField,
 } from "@/hooks/useSiteSettings";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { Badge } from "@/components/ui/badge";
 
 export type AmbassadorLike = {
   id: string;
@@ -37,64 +30,116 @@ export type AmbassadorLike = {
   custom_data?: Record<string, any> | null;
 };
 
-const SYSTEM_FIELD_ICONS: Record<string, React.ElementType> = {
-  full_name: User,
-  email: Mail,
-  phone: Phone,
-  city: MapPin,
-  region: MapPin,
-  age: Hash,
-  education: GraduationCap,
-  occupation: Briefcase,
-  availability: CalendarDays,
-  social_media: Globe,
-  motivation: Type,
-  experience: Briefcase,
-  photo_url: User,
-};
+const PUBLIC_GENDER_KEYS = ["gender", "sex"];
+const PUBLIC_BIO_KEYS = ["bio", "short_bio", "shortBio", "description", "about", "about_me", "motivation"];
+const PUBLIC_SOCIAL_KEYS = ["social_media", "socials", "social_links", "facebook", "twitter", "x", "instagram", "linkedin"];
 
-const LONG_TEXT_KEYS = new Set(["motivation", "experience"]);
-// Public modal already shows these in the header / status badge
-const HEADER_KEYS = new Set(["photo_url", "full_name", "city", "region"]);
-// Public-only: never expose contact PII even if admin includes it in the form
-const PII_KEYS = new Set(["email", "phone", "social_media"]);
-
-function getFieldLabel(field: ApplicationFormField, lang: string): string {
-  if (lang === "so" && field.label_so) return field.label_so;
-  return field.label || field.key;
+function isPresent(value: unknown): boolean {
+  if (value === null || value === undefined) return false;
+  if (typeof value === "string") return value.trim().length > 0;
+  if (Array.isArray(value)) return value.length > 0;
+  if (typeof value === "object") return Object.keys(value as Record<string, unknown>).length > 0;
+  return true;
 }
 
-function getOptionLabel(
-  field: ApplicationFormField,
-  rawValue: any,
-  lang: string,
-): string {
-  if (rawValue === null || rawValue === undefined || rawValue === "") return "—";
-  const opts = field.options || [];
-  const values = Array.isArray(rawValue) ? rawValue : [rawValue];
-  const labels = values.map((v) => {
-    const opt = opts.find((o) => o.value === String(v));
-    if (!opt) return String(v);
-    return lang === "so" && opt.label_so ? opt.label_so : opt.label;
-  });
-  return labels.join(", ");
+function getCustomValue(app: AmbassadorLike, keys: string[]): unknown {
+  for (const key of keys) {
+    const value = app.custom_data?.[key];
+    if (isPresent(value)) return value;
+  }
+  return undefined;
 }
 
-function formatValue(field: ApplicationFormField, value: any, lang: string): string {
-  if (value === null || value === undefined || value === "") return "—";
-  if (field.type === "select" || field.type === "radio") {
-    return getOptionLabel(field, value, lang);
-  }
-  if (field.type === "checkbox") {
-    if (Array.isArray(value)) return getOptionLabel(field, value, lang);
-    return value ? (lang === "so" ? "Haa" : "Yes") : (lang === "so" ? "Maya" : "No");
-  }
+function getLocationLabel(app: AmbassadorLike, lang: string): string {
+  const location = [app.city, app.region].filter(Boolean).join(", ");
+  return location || (lang === "so" ? "Soomaaliya" : "Somalia");
+}
+
+function formatJoinedDate(dateString: string | null | undefined, lang: string): string {
+  if (!dateString) return "—";
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat(lang === "so" ? "so-SO" : "en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  }).format(date);
+}
+
+function formatGender(value: unknown, lang: string): string {
+  if (!isPresent(value)) return "—";
+  const normalized = String(value).trim().toLowerCase();
+  if (normalized === "male") return lang === "so" ? "Lab" : "Male";
+  if (normalized === "female") return lang === "so" ? "Dheddig" : "Female";
   return String(value);
 }
 
-function resolveValue(field: ApplicationFormField, app: AmbassadorLike): any {
-  if (field.is_system) return (app as any)?.[field.key];
-  return app?.custom_data?.[field.key];
+function getStatusConfig(status: string | null | undefined, lang: string) {
+  const normalized = (status ?? "").trim().toLowerCase();
+  if (normalized.includes("alumni")) {
+    return {
+      label: lang === "so" ? "Qalinjabiyey" : "Alumni",
+      variant: "outline" as const,
+    };
+  }
+  if (normalized.includes("training")) {
+    return {
+      label: lang === "so" ? "Tababar" : "Training",
+      variant: "secondary" as const,
+    };
+  }
+  return {
+    label: lang === "so" ? "Firfircoon" : "Active",
+    variant: "default" as const,
+  };
+}
+
+function normalizeUrl(url: string): string {
+  const trimmed = url.trim();
+  if (!trimmed) return "";
+  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+}
+
+function detectPlatform(value: string): "facebook" | "twitter" | "instagram" | "linkedin" | "website" {
+  const lower = value.toLowerCase();
+  if (lower.includes("facebook")) return "facebook";
+  if (lower.includes("twitter") || lower.includes("x.com")) return "twitter";
+  if (lower.includes("instagram")) return "instagram";
+  if (lower.includes("linkedin")) return "linkedin";
+  return "website";
+}
+
+function parseSocialLinks(app: AmbassadorLike) {
+  const links: Array<{ platform: "facebook" | "twitter" | "instagram" | "linkedin" | "website"; url: string }> = [];
+  const pushLink = (value: unknown, platformHint?: string) => {
+    if (!isPresent(value)) return;
+    if (Array.isArray(value)) {
+      value.forEach((entry) => pushLink(entry, platformHint));
+      return;
+    }
+    if (typeof value === "object") {
+      Object.entries(value as Record<string, unknown>).forEach(([key, entry]) => pushLink(entry, key));
+      return;
+    }
+    const raw = String(value)
+      .split(/[\n,]+/)
+      .map((item) => item.trim())
+      .filter(Boolean);
+    raw.forEach((item) => {
+      const url = normalizeUrl(item);
+      if (!url) return;
+      const platform = platformHint
+        ? detectPlatform(platformHint)
+        : detectPlatform(item);
+      if (!links.some((link) => link.url === url)) {
+        links.push({ platform, url });
+      }
+    });
+  };
+
+  pushLink(getCustomValue(app, PUBLIC_SOCIAL_KEYS));
+  PUBLIC_SOCIAL_KEYS.forEach((key) => pushLink(app.custom_data?.[key], key));
+  return links;
 }
 
 interface Props {
@@ -108,123 +153,87 @@ interface Props {
  */
 export function AmbassadorDetailFields({ ambassador }: Props) {
   const { language } = useLanguage();
-  const { data: settings } = useAmbassadorsPageSettings();
-  const fields = settings?.application_form?.fields;
   const isSo = language === "so";
   const t = (en: string, so: string) => (isSo ? so || en : en);
+  useAmbassadorsPageSettings();
 
-  // Fallback: legacy hardcoded layout if settings haven't loaded
-  if (!fields || fields.length === 0) {
-    return (
-      <LegacyLayout ambassador={ambassador} t={t} />
-    );
-  }
-
-  const ordered = [...fields]
-    .filter((f) => f.visible !== false)
-    .filter((f) => !HEADER_KEYS.has(f.key))
-    .filter((f) => !PII_KEYS.has(f.key))
-    .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
-
-  const compact: ApplicationFormField[] = [];
-  const longBlocks: ApplicationFormField[] = [];
-
-  for (const f of ordered) {
-    const isLong =
-      f.type === "textarea" ||
-      LONG_TEXT_KEYS.has(f.key) ||
-      (f.type === "checkbox" && (f.options?.length ?? 0) > 0);
-    if (isLong) longBlocks.push(f);
-    else compact.push(f);
-  }
-
-  // Always include the "Joined" tile (derived, not in the form schema)
-  const joinYear = new Date(
-    ambassador.reviewed_at || ambassador.created_at,
-  ).getFullYear();
-
-  // Track keys consumed so leftover unknown custom answers can still appear
-  const consumedCustomKeys = new Set(
-    fields.filter((f) => !f.is_system).map((f) => f.key),
-  );
-  const leftoverCustom: Array<[string, any]> = ambassador.custom_data
-    ? Object.entries(ambassador.custom_data).filter(
-        ([k]) => !consumedCustomKeys.has(k),
-      )
-    : [];
-
-  const hasAnyCompact = compact.length > 0;
+  const location = getLocationLabel(ambassador, language);
+  const joinedDate = formatJoinedDate(ambassador.reviewed_at || ambassador.created_at, language);
+  const gender = formatGender(getCustomValue(ambassador, PUBLIC_GENDER_KEYS), language);
+  const bio = getCustomValue(ambassador, PUBLIC_BIO_KEYS);
+  const socialLinks = parseSocialLinks(ambassador);
+  const status = getStatusConfig(ambassador.status, language);
 
   return (
-    <>
-      <div className="grid grid-cols-2 gap-2 mb-4">
-        {/* Derived tiles always shown */}
-        <Tile icon={Calendar} label={t("Joined", "Ku biiray")} value={String(joinYear)} />
-        <Tile icon={Award} label={t("Status", "Xaaladda")} value={t("Active", "Firfircoon")} />
-
-        {hasAnyCompact &&
-          compact.map((f) => {
-            const value = resolveValue(f, ambassador);
-            const formatted = formatValue(f, value, language);
-            if (!formatted || formatted === "—") return null;
-            const Icon =
-              (f.is_system && SYSTEM_FIELD_ICONS[f.key]) ||
-              (f.type === "checkbox"
-                ? CheckSquare
-                : f.type === "select" || f.type === "radio"
-                  ? ListChecks
-                  : f.type === "number"
-                    ? Hash
-                    : f.type === "email"
-                      ? Mail
-                      : f.type === "tel"
-                        ? Phone
-                        : CircleDot);
-            return (
-              <Tile
-                key={f.key}
-                icon={Icon}
-                label={getFieldLabel(f, language)}
-                value={formatted}
-              />
-            );
-          })}
+    <div className="space-y-5">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <Tile icon={MapPin} label={t("Location", "Goobta")} value={location} />
+        <Tile icon={Calendar} label={t("Joined", "Ku biiray")} value={joinedDate} />
+        {gender !== "—" && <Tile icon={User} label={t("Gender", "Jinsi")} value={gender} />}
+        <div className="flex items-center gap-2 rounded-lg bg-muted/40 p-3">
+          <User className="h-4 w-4 shrink-0 text-primary" />
+          <div className="min-w-0 text-sm">
+            <div className="text-xs text-muted-foreground">{t("Status", "Xaaladda")}</div>
+            <Badge variant={status.variant} className="mt-1 w-fit">
+              {status.label}
+            </Badge>
+          </div>
+        </div>
       </div>
 
-      {longBlocks.map((f) => {
-        const value = resolveValue(f, ambassador);
-        const formatted = formatValue(f, value, language);
-        if (!formatted || formatted === "—") return null;
-        return (
-          <div key={f.key} className="mb-4">
-            <h3 className="font-semibold mb-1.5 text-sm">
-              {getFieldLabel(f, language)}
-            </h3>
-            <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
-              {formatted}
-            </p>
-          </div>
-        );
-      })}
+      {isPresent(bio) && (
+        <div className="space-y-2 border-t border-border/60 pt-4">
+          <h3 className="text-sm font-semibold">{t("Bio", "Taariikh kooban")}</h3>
+          <p className="text-sm leading-relaxed text-muted-foreground whitespace-pre-line">
+            {String(bio)}
+          </p>
+        </div>
+      )}
 
-      {leftoverCustom.length > 0 && (
-        <div className="mb-2">
-          <h3 className="font-semibold mb-1.5 text-sm">
-            {t("Additional", "Faahfaahin dheeraad ah")}
-          </h3>
-          <div className="space-y-1.5">
-            {leftoverCustom.map(([k, v]) => (
-              <div key={k} className="text-sm">
-                <span className="text-muted-foreground">{k}: </span>
-                <span className="whitespace-pre-line">
-                  {v === null || v === "" ? "—" : String(v)}
-                </span>
-              </div>
-            ))}
+      {socialLinks.length > 0 && (
+        <div className="space-y-2 border-t border-border/60 pt-4">
+          <h3 className="text-sm font-semibold">{t("Social Media", "Baraha bulshada")}</h3>
+          <div className="flex flex-wrap gap-2">
+            {socialLinks.map((link) => {
+              const Icon =
+                link.platform === "facebook"
+                  ? Facebook
+                  : link.platform === "twitter"
+                    ? Twitter
+                    : link.platform === "instagram"
+                      ? Instagram
+                      : link.platform === "linkedin"
+                        ? Linkedin
+                        : Globe;
+
+              const label =
+                link.platform === "facebook"
+                  ? "Facebook"
+                  : link.platform === "twitter"
+                    ? "X"
+                    : link.platform === "instagram"
+                      ? "Instagram"
+                      : link.platform === "linkedin"
+                        ? "LinkedIn"
+                        : t("Website", "Websaydh");
+
+              return (
+                <a
+                  key={`${link.platform}-${link.url}`}
+                  href={link.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm font-medium transition-colors hover:bg-muted"
+                >
+                  <Icon className="h-4 w-4 text-primary" />
+                  <span>{label}</span>
+                </a>
+              );
+            })}
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }
 
@@ -255,37 +264,59 @@ function LegacyLayout({
   ambassador: AmbassadorLike;
   t: (en: string, so: string) => string;
 }) {
-  const joinYear = new Date(
-    ambassador.reviewed_at || ambassador.created_at,
-  ).getFullYear();
+  const status = getStatusConfig(ambassador.status, "en");
+  const gender = formatGender(getCustomValue(ambassador, PUBLIC_GENDER_KEYS), "en");
+  const bio = getCustomValue(ambassador, PUBLIC_BIO_KEYS) ?? ambassador.motivation;
+  const socialLinks = parseSocialLinks(ambassador);
   return (
-    <>
-      <div className="grid grid-cols-2 gap-2 mb-4">
-        <Tile icon={Calendar} label={t("Joined", "Ku biiray")} value={String(joinYear)} />
-        <Tile icon={Award} label={t("Status", "Xaaladda")} value={t("Active", "Firfircoon")} />
-        {ambassador.occupation && (
-          <Tile icon={Briefcase} label={t("Occupation", "Shaqada")} value={ambassador.occupation} />
-        )}
-        {ambassador.education && (
-          <Tile icon={GraduationCap} label={t("Education", "Waxbarasho")} value={ambassador.education} />
-        )}
+    <div className="space-y-5">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <Tile icon={MapPin} label={t("Location", "Goobta")} value={getLocationLabel(ambassador, "en")} />
+        <Tile
+          icon={Calendar}
+          label={t("Joined", "Ku biiray")}
+          value={formatJoinedDate(ambassador.reviewed_at || ambassador.created_at, "en")}
+        />
+        {gender !== "—" && <Tile icon={User} label={t("Gender", "Jinsi")} value={gender} />}
+        <div className="flex items-center gap-2 rounded-lg bg-muted/40 p-3">
+          <User className="h-4 w-4 shrink-0 text-primary" />
+          <div className="min-w-0 text-sm">
+            <div className="text-xs text-muted-foreground">{t("Status", "Xaaladda")}</div>
+            <Badge variant={status.variant} className="mt-1 w-fit">
+              {status.label}
+            </Badge>
+          </div>
+        </div>
       </div>
-      {ambassador.motivation && (
-        <div className="mb-4">
-          <h3 className="font-semibold mb-1.5 text-sm">{t("About", "Ku saabsan")}</h3>
-          <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
-            {ambassador.motivation}
+
+      {isPresent(bio) && (
+        <div className="space-y-2 border-t border-border/60 pt-4">
+          <h3 className="text-sm font-semibold">{t("Bio", "Taariikh kooban")}</h3>
+          <p className="text-sm leading-relaxed text-muted-foreground whitespace-pre-line">
+            {String(bio)}
           </p>
         </div>
       )}
-      {ambassador.experience && (
-        <div className="mb-4">
-          <h3 className="font-semibold mb-1.5 text-sm">{t("Experience", "Khibrad")}</h3>
-          <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
-            {ambassador.experience}
-          </p>
+
+      {socialLinks.length > 0 && (
+        <div className="space-y-2 border-t border-border/60 pt-4">
+          <h3 className="text-sm font-semibold">{t("Social Media", "Baraha bulshada")}</h3>
+          <div className="flex flex-wrap gap-2">
+            {socialLinks.map((link) => (
+              <a
+                key={`${link.platform}-${link.url}`}
+                href={link.url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm font-medium transition-colors hover:bg-muted"
+              >
+                <Globe className="h-4 w-4 text-primary" />
+                <span>{link.platform === "twitter" ? "X" : link.platform === "website" ? t("Website", "Websaydh") : link.platform.charAt(0).toUpperCase() + link.platform.slice(1)}</span>
+              </a>
+            ))}
+          </div>
         </div>
       )}
-    </>
+    </div>
   );
 }
