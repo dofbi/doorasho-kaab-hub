@@ -108,9 +108,9 @@ export function Header() {
 
   return (
     <header className={cn("sticky top-0 z-[1000] w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 transition-transform duration-300", hidden ? "-translate-y-full" : "translate-y-0")}>
-      <nav className="container-app flex h-16 items-center justify-between" aria-label="Global">
+      <nav className="container-app flex h-16 max-w-[1400px] items-center justify-between gap-4 xl:max-w-[1500px]" aria-label="Global">
         {/* Logo */}
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <Link to="/" className="flex items-center gap-2">
             {headerSettings?.logo_url && (
               <img
@@ -125,7 +125,7 @@ export function Header() {
         </div>
 
         {/* Desktop Navigation */}
-        <div className="hidden lg:flex lg:gap-1">
+        <div className="hidden min-w-0 flex-1 items-center justify-center lg:flex lg:gap-0.5 xl:gap-1">
           {navLinks.map((link) => {
             const visibleChildren = (link.children || []).filter((c) => c.visible);
             const hasChildren = visibleChildren.length > 0;
@@ -133,7 +133,7 @@ export function Header() {
               location.pathname === link.href ||
               visibleChildren.some((c) => location.pathname === c.href);
             const triggerClass = cn(
-              "px-3 py-2 text-sm font-medium rounded-lg transition-colors inline-flex items-center gap-1",
+              "inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-2 text-[0.925rem] font-medium transition-colors xl:px-3",
               isActive
                 ? "bg-primary/10 text-primary"
                 : "text-muted-foreground hover:text-foreground hover:bg-muted"
@@ -171,7 +171,7 @@ export function Header() {
         </div>
 
         {/* Desktop Actions */}
-        <div className="hidden lg:flex lg:items-center lg:gap-2">
+        <div className="hidden shrink-0 lg:flex lg:items-center lg:gap-2">
           {showSearch && (
             <Button
               variant="ghost"
