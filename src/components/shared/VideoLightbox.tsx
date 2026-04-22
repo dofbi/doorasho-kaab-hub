@@ -1,5 +1,4 @@
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 
 interface VideoLightboxProps {
   open: boolean;
@@ -40,9 +39,7 @@ export function VideoLightbox({ open, onOpenChange, videoUrl, title }: VideoLigh
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-5xl w-[95vw] p-0 overflow-hidden border-0 bg-black">
-        <VisuallyHidden>
-          <DialogTitle>{title || "Video player"}</DialogTitle>
-        </VisuallyHidden>
+        <DialogTitle className="sr-only">{title || "Video player"}</DialogTitle>
         <div className="aspect-video w-full bg-black">
           {open && embed.src && (
             embed.type === "iframe" ? (
