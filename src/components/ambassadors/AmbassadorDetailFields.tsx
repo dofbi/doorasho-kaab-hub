@@ -31,7 +31,7 @@ export type AmbassadorLike = {
 };
 
 const PUBLIC_GENDER_KEYS = ["gender", "sex"];
-const PUBLIC_BIO_KEYS = ["bio", "short_bio", "shortBio", "description", "about", "about_me", "motivation"];
+const PUBLIC_BIO_KEYS = ["brief_experience_description", "briefExperienceDescription", "experience", "bio", "short_bio", "shortBio", "description", "about", "about_me", "motivation"];
 const PUBLIC_SOCIAL_KEYS = ["social_media", "socials", "social_links", "facebook", "twitter", "x", "instagram", "linkedin"];
 
 function isPresent(value: unknown): boolean {
@@ -160,7 +160,7 @@ export function AmbassadorDetailFields({ ambassador }: Props) {
   const location = getLocationLabel(ambassador, language);
   const joinedDate = formatJoinedDate(ambassador.reviewed_at || ambassador.created_at, language);
   const gender = formatGender(getCustomValue(ambassador, PUBLIC_GENDER_KEYS), language);
-  const bio = getCustomValue(ambassador, PUBLIC_BIO_KEYS);
+  const bio = getCustomValue(ambassador, PUBLIC_BIO_KEYS) ?? ambassador.experience ?? ambassador.motivation;
   const socialLinks = parseSocialLinks(ambassador);
   const status = getStatusConfig(ambassador.status, language);
 
@@ -266,7 +266,7 @@ function LegacyLayout({
 }) {
   const status = getStatusConfig(ambassador.status, "en");
   const gender = formatGender(getCustomValue(ambassador, PUBLIC_GENDER_KEYS), "en");
-  const bio = getCustomValue(ambassador, PUBLIC_BIO_KEYS) ?? ambassador.motivation;
+  const bio = getCustomValue(ambassador, PUBLIC_BIO_KEYS) ?? ambassador.experience ?? ambassador.motivation;
   const socialLinks = parseSocialLinks(ambassador);
   return (
     <div className="space-y-5">
