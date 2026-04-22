@@ -1,6 +1,5 @@
 import { useEffect, useCallback } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AnimatePresence, motion } from "framer-motion";
@@ -52,9 +51,7 @@ export function ImageLightbox({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-6xl w-[95vw] p-0 overflow-hidden border-0 bg-black/95">
-        <VisuallyHidden>
-          <DialogTitle>{current.alt || "Image preview"}</DialogTitle>
-        </VisuallyHidden>
+        <DialogTitle className="sr-only">{current.alt || "Image preview"}</DialogTitle>
         <div className="relative w-full h-[85vh] flex items-center justify-center">
           <AnimatePresence mode="wait">
             <motion.img

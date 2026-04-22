@@ -826,16 +826,15 @@ export function AmbassadorApplicationForm() {
               transition={{ duration: 0.25 }}
               className="space-y-5"
             >
-              {sectionedFields.map((sec, idx) => (
+              {sectionedFields.map((sec) => (
                 <section
                   key={sec.id}
                   id={`section-${sec.id}`}
                   data-section-id={sec.id}
                   className="scroll-mt-40 space-y-4 pt-2"
                 >
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-xs font-mono text-primary">0{idx + 1}</span>
-                    <h3 className="text-lg font-semibold">{t(sec.en, sec.so)}</h3>
+                  <div className="space-y-2 border-b border-border/60 pb-3">
+                    <h3 className="text-lg font-bold tracking-tight">{t(sec.en, sec.so)}</h3>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     {sec.items.map(renderField)}
