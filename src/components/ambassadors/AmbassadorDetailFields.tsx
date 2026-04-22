@@ -236,9 +236,9 @@ function Tile({
   value: string;
 }) {
   return (
-    <div className="flex items-center gap-2 p-2.5 rounded-lg bg-muted/40">
-      <Icon className="h-4 w-4 text-primary shrink-0" />
-      <div className="text-sm min-w-0">
+    <div className="flex items-center gap-3 rounded-lg bg-muted/40 p-3">
+      <Icon className="h-4 w-4 shrink-0 text-primary" />
+      <div className="min-w-0 text-sm">
         <div className="text-muted-foreground text-xs">{label}</div>
         <div className="font-semibold truncate">{value}</div>
       </div>
@@ -253,13 +253,12 @@ function LegacyLayout({
   ambassador: AmbassadorLike;
   t: (en: string, so: string) => string;
 }) {
-  const status = getStatusConfig(ambassador.status, "en");
   const gender = formatGender(getCustomValue(ambassador, PUBLIC_GENDER_KEYS), "en");
   const bio = getCustomValue(ambassador, PUBLIC_BIO_KEYS) ?? ambassador.experience ?? ambassador.motivation;
   const socialLinks = parseSocialLinks(ambassador);
   return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Tile icon={MapPin} label={t("Location", "Goobta")} value={getLocationLabel(ambassador, "en")} />
         <Tile
           icon={Calendar}
@@ -267,15 +266,6 @@ function LegacyLayout({
           value={formatJoinedDate(ambassador.reviewed_at || ambassador.created_at, "en")}
         />
         {gender !== "—" && <Tile icon={User} label={t("Gender", "Jinsi")} value={gender} />}
-        <div className="flex items-center gap-2 rounded-lg bg-muted/40 p-3">
-          <User className="h-4 w-4 shrink-0 text-primary" />
-          <div className="min-w-0 text-sm">
-            <div className="text-xs text-muted-foreground">{t("Status", "Xaaladda")}</div>
-            <Badge variant={status.variant} className="mt-1 w-fit">
-              {status.label}
-            </Badge>
-          </div>
-        </div>
       </div>
 
       {isPresent(bio) && (
