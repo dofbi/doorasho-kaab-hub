@@ -234,7 +234,7 @@ export function AmbassadorsArchiveSection({
                           </span>
                         </div>
                         {a.motivation && (
-                          <p className="text-sm text-muted-foreground line-clamp-2 mb-4">
+                          <p className="mb-4 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
                             {a.motivation}
                           </p>
                         )}
