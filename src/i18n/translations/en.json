@@ -178,8 +178,7 @@
       "phoneMax": "Phone number too long",
       "emailInvalid": "Invalid email address",
       "emailMax": "Email too long",
-      "fieldRequired": "This field is required",
-      "requiredSuffix": "is required"
+      "fieldRequired": "This field is required"
     },
     "step": "Step",
     "of": "of",

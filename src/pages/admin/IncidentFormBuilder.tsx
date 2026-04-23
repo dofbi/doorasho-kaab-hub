@@ -73,7 +73,6 @@ import {
   type IncidentFormField,
   type FormFieldOption,
 } from "@/hooks/useIncidentForm";
-import { getSystemFieldOptions } from "@/lib/incidentFormConfig";
 
 const FIELD_TYPES: { value: IncidentFormField["field_type"]; label: string }[] = [
   { value: "text", label: "Text" },
@@ -444,7 +443,6 @@ function SortableIncidentFieldItem({
   const isPageBreak = draft.field_type === "page_break";
   const Icon = FIELD_TYPE_ICONS[draft.field_type] ?? Type;
   const inlineFieldType = inferInlineFieldType(draft);
-  const optionItems = draft.options?.length ? draft.options : getSystemFieldOptions(draft);
 
   const commit = async (patch: Partial<IncidentFormField>) => {
     const next = { ...draft, ...patch };
@@ -453,7 +451,7 @@ function SortableIncidentFieldItem({
   };
 
   const updateOption = async (index: number, patch: Partial<FormFieldOption>) => {
-    const options = [...optionItems];
+    const options = [...(draft.options ?? [])];
     options[index] = { ...options[index], ...patch };
     setDraft({ ...draft, options });
     await onChange({ options });
@@ -461,7 +459,7 @@ function SortableIncidentFieldItem({
 
   const addOption = async () => {
     const options = [
-      ...optionItems,
+      ...(draft.options ?? []),
       { value: `option_${Date.now()}`, label: "New option", label_so: "Doorasho cusub" },
     ];
     setDraft({ ...draft, options });
@@ -469,7 +467,7 @@ function SortableIncidentFieldItem({
   };
 
   const removeOption = async (index: number) => {
-    const options = optionItems.filter((_, optionIndex) => optionIndex !== index);
+    const options = (draft.options ?? []).filter((_, optionIndex) => optionIndex !== index);
     setDraft({ ...draft, options });
     await onChange({ options });
   };
@@ -665,65 +663,22 @@ function SortableIncidentFieldItem({
             <div className="space-y-2 border-t pt-2">
               <div className="flex items-center justify-between">
                 <Label>Options</Label>
-                {!draft.is_system_field && (
-                  <Button size="sm" variant="outline" onClick={() => void addOption()}>
-                    <Plus className="mr-1 h-3 w-3" /> Add Option
-                  </Button>
-                )}
+                <Button size="sm" variant="outline" onClick={() => void addOption()}>
+                  <Plus className="mr-1 h-3 w-3" /> Add Option
+                </Button>
               </div>
               <div className="space-y-2">
-                {optionItems.map((option, index) => (
+                {(draft.options ?? []).map((option, index) => (
                   <div key={`${field.id}-option-${index}`} className="grid items-center gap-2 sm:grid-cols-[1fr,1fr,1fr,auto]">
-                    <Input
-                      value={option.value}
-                      placeholder="value"
-                      disabled={draft.is_system_field}
-                      onChange={(event) =>
-                        setDraft({
-                          ...draft,
-                          options: optionItems.map((item, optionIndex) =>
-                            optionIndex === index ? { ...item, value: event.target.value } : item,
-                          ),
-                        })
-                      }
-                      onBlur={() => void updateOption(index, { value: optionItems[index]?.value ?? "" })}
-                    />
-                    <Input
-                      value={option.label}
-                      placeholder="Label (EN)"
-                      onChange={(event) =>
-                        setDraft({
-                          ...draft,
-                          options: optionItems.map((item, optionIndex) =>
-                            optionIndex === index ? { ...item, label: event.target.value } : item,
-                          ),
-                        })
-                      }
-                      onBlur={() => void updateOption(index, { label: optionItems[index]?.label ?? "" })}
-                    />
-                    <Input
-                      value={option.label_so ?? ""}
-                      placeholder="Label (SO)"
-                      onChange={(event) =>
-                        setDraft({
-                          ...draft,
-                          options: optionItems.map((item, optionIndex) =>
-                            optionIndex === index ? { ...item, label_so: event.target.value } : item,
-                          ),
-                        })
-                      }
-                      onBlur={() => void updateOption(index, { label_so: optionItems[index]?.label_so ?? "" })}
-                    />
-                    {!draft.is_system_field ? (
-                      <Button variant="ghost" size="icon" onClick={() => void removeOption(index)}>
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
-                    ) : (
-                      <div className="h-9" />
-                    )}
+                    <Input value={option.value} placeholder="value" onChange={(event) => setDraft({ ...draft, options: (draft.options ?? []).map((item, optionIndex) => optionIndex === index ? { ...item, value: event.target.value } : item) })} onBlur={() => void updateOption(index, { value: draft.options?.[index]?.value ?? "" })} />
+                    <Input value={option.label} placeholder="Label (EN)" onChange={(event) => setDraft({ ...draft, options: (draft.options ?? []).map((item, optionIndex) => optionIndex === index ? { ...item, label: event.target.value } : item) })} onBlur={() => void updateOption(index, { label: draft.options?.[index]?.label ?? "" })} />
+                    <Input value={option.label_so ?? ""} placeholder="Label (SO)" onChange={(event) => setDraft({ ...draft, options: (draft.options ?? []).map((item, optionIndex) => optionIndex === index ? { ...item, label_so: event.target.value } : item) })} onBlur={() => void updateOption(index, { label_so: draft.options?.[index]?.label_so ?? "" })} />
+                    <Button variant="ghost" size="icon" onClick={() => void removeOption(index)}>
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
                   </div>
                 ))}
-                {optionItems.length === 0 && <p className="text-xs text-muted-foreground">No options yet.</p>}
+                {(draft.options ?? []).length === 0 && <p className="text-xs text-muted-foreground">No options yet.</p>}
               </div>
             </div>
           )}

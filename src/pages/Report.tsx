@@ -16,13 +16,6 @@ import { SectionRenderer } from "@/components/sections";
 import { HeroSection } from "@/components/shared/HeroSection";
 import type { IncidentFormField } from "@/hooks/useIncidentForm";
 import type { Database } from "@/integrations/supabase/types";
-import {
-  getLocalizedFieldLabel,
-  getLocalizedOptionLabel,
-  SYSTEM_FIELD_FORM_KEYS,
-  getSystemFieldOptions,
-  getSystemFieldValue,
-} from "@/lib/incidentFormConfig";
 
 type IncidentType = Database["public"]["Enums"]["incident_type"];
 
@@ -129,40 +122,29 @@ export default function Report() {
   const totalSteps = formSteps.length;
   const currentFields = formSteps[currentStep] || [];
 
-  const getRequiredMessage = (fieldLabel: string) => `${fieldLabel} ${t('report.validation.requiredSuffix')}`;
-
   const validateCurrentStep = (): boolean => {
     const newErrors: Record<string, string> = {};
     
     currentFields.forEach((field) => {
-      const localizedLabel = getLocalizedFieldLabel(field, language);
       if (field.is_required) {
         if (field.is_system_field) {
           const key = field.system_field_key;
-          const boundValue = getSystemFieldValue(formData, key);
-          const stringValue = typeof boundValue === "string" ? boundValue.trim() : boundValue;
-
-          if ((boundValue === undefined || boundValue === null || stringValue === "" || boundValue === false) && key !== "gps_coordinates") {
-            const formKey = key ? SYSTEM_FIELD_FORM_KEYS[key] : undefined;
-
-            if (formKey) {
-              newErrors[formKey] = getRequiredMessage(localizedLabel);
-            }
+          if (key === "incident_type" && !formData.incidentType) {
+            newErrors.incidentType = t('report.validation.incidentTypeRequired');
           }
-
-          if (key === "location" && stringValue && (stringValue as string).length < 3) {
+          if (key === "region" && !formData.region) {
+            newErrors.region = t('report.validation.regionRequired');
+          }
+          if (key === "location" && (!formData.location || (formData.location as string).length < 3)) {
             newErrors.location = t('report.validation.locationMin');
           }
-          if (key === "description" && stringValue && (stringValue as string).length < 10) {
+          if (key === "description" && (!formData.description || (formData.description as string).length < 10)) {
             newErrors.description = t('report.validation.descriptionMin');
-          }
-          if (key === "gps_coordinates" && !coordinates) {
-            newErrors.gps_coordinates = getRequiredMessage(localizedLabel);
           }
         } else {
           const value = customFieldValues[field.id];
           if (!value || (typeof value === "string" && value.trim() === "")) {
-            newErrors[field.id] = getRequiredMessage(localizedLabel);
+            newErrors[field.id] = t('report.validation.fieldRequired');
           }
         }
       }
@@ -227,13 +209,7 @@ export default function Report() {
         }
       }
       
-      const incidentTypeField = formFields?.find((field) => field.system_field_key === "incident_type");
-      const incidentTypeOption = incidentTypeField
-        ? getSystemFieldOptions(incidentTypeField).find((option) => option.value === formData.incidentType)
-        : undefined;
-      const incidentTypeLabel = incidentTypeOption
-        ? getLocalizedOptionLabel(incidentTypeOption, language)
-        : t(`report.types.${formData.incidentType}`);
+      const incidentTypeLabel = t(`report.types.${formData.incidentType}`);
       const title = `${incidentTypeLabel} - ${(formData.location as string).substring(0, 50)}`;
       
       // Generate ID client-side to avoid needing SELECT after INSERT
