@@ -205,7 +205,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
           };
 
           return (
-            <div className="flex flex-wrap gap-2 mb-4">
+            <div className="relative z-20 mb-4 flex flex-wrap gap-2">
               {topRegions.length > 0 && (
                 <Select value={matchValue(topRegions)} onValueChange={(v) => handleSelect(v, "region")}>
                   <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs">
@@ -241,9 +241,9 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
         })()}
 
         {(showSearch || showGps) && (
-          <div className="flex flex-col sm:flex-row gap-3 mb-6">
+          <div className="relative z-20 mb-6 flex flex-col gap-3 sm:flex-row">
             {showSearch && (
-              <div className="relative flex-1">
+              <div className="relative z-20 flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground z-10" />
                 <Input
                   type="text"
@@ -276,7 +276,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                     s.city?.toLowerCase().includes(q)
                   ).slice(0, 8);
                   return (
-                    <div ref={suggestionsRef} className="absolute top-full left-0 right-0 mt-1 bg-popover text-popover-foreground border border-border rounded-md shadow-lg z-50 max-h-72 overflow-auto">
+                    <div ref={suggestionsRef} className="absolute left-0 right-0 top-full z-[1100] mt-1 max-h-72 overflow-auto rounded-md border border-border bg-popover text-popover-foreground shadow-lg">
                       {suggestions.length === 0 ? (
                         <div className="px-4 py-3 text-sm text-muted-foreground">
                           {t("voterGuide.finder.noStationsFound") || "No stations found"}
@@ -356,7 +356,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
         )}
 
         {viewMode === "map" && (
-          <div className="rounded-lg overflow-hidden border border-border" style={{ height: `${mapHeight}px` }}>
+          <div className="relative z-0 overflow-hidden rounded-lg border border-border" style={{ height: `${mapHeight}px` }}>
             <Suspense fallback={
               <div className="h-full flex items-center justify-center bg-muted/50">
                 <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
