@@ -108,24 +108,29 @@ export function Header() {
 
   return (
     <header className={cn("sticky top-0 z-[1000] w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 transition-transform duration-300", hidden ? "-translate-y-full" : "translate-y-0")}>
-      <nav className="container-app flex h-16 max-w-[1400px] items-center justify-between gap-4 xl:max-w-[1500px]" aria-label="Global">
+      <nav className="container-app flex h-14 max-w-[1400px] items-center justify-between gap-2 sm:h-16 sm:gap-3 lg:gap-4 xl:max-w-[1500px]" aria-label="Global">
         {/* Logo */}
-        <div className="flex shrink-0 items-center gap-2">
-          <Link to="/" className="flex items-center gap-2">
+        <div className="min-w-0 shrink items-center gap-2">
+          <Link to="/" className="flex min-w-0 items-center gap-2">
             {headerSettings?.logo_url && (
               <img
                 src={headerSettings.logo_url}
                 alt={logoText}
                 width={200}
                 height={40}
-                className="h-10 max-w-[200px] object-contain dark:invert dark:brightness-0 dark:contrast-200"
+                className="h-8 w-auto max-w-[132px] object-contain dark:invert dark:brightness-0 dark:contrast-200 sm:h-9 sm:max-w-[160px] md:max-w-[180px] lg:max-w-[200px]"
               />
+            )}
+            {!headerSettings?.logo_url && (
+              <span className="truncate text-sm font-semibold text-foreground sm:text-base">
+                {logoText}
+              </span>
             )}
           </Link>
         </div>
 
         {/* Desktop Navigation */}
-        <div className="hidden min-w-0 flex-1 items-center justify-center lg:flex lg:gap-0.5 xl:gap-1">
+        <div className="hidden min-w-0 flex-1 items-center justify-center xl:flex xl:gap-0.5 2xl:gap-1">
           {navLinks.map((link) => {
             const visibleChildren = (link.children || []).filter((c) => c.visible);
             const hasChildren = visibleChildren.length > 0;
@@ -171,13 +176,14 @@ export function Header() {
         </div>
 
         {/* Desktop Actions */}
-        <div className="hidden shrink-0 lg:flex lg:items-center lg:gap-2">
+        <div className="hidden shrink-0 xl:flex xl:items-center xl:gap-2">
           {showSearch && (
             <Button
               variant="ghost"
               size="icon"
               className="text-muted-foreground"
               onClick={() => setSearchOpen(true)}
+              aria-label="Search"
             >
               <Search className="h-5 w-5" />
             </Button>
@@ -233,20 +239,32 @@ export function Header() {
           )}
         </div>
 
-        {/* Mobile Actions */}
-        <div className="flex items-center gap-2 lg:hidden">
+        {/* Mobile / Tablet Actions */}
+        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5 xl:hidden">
+          {showSearch && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="hidden text-muted-foreground sm:inline-flex"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Search"
+            >
+              <Search className="h-5 w-5" />
+            </Button>
+          )}
+          {showLanguageSwitcher && <div className="hidden md:block"><LanguageSwitcher /></div>}
           {showNotifications && user && <NotificationBell />}
           <ThemeToggle />
 
-          {/* Mobile Sidebar Sheet */}
+          {/* Mobile / Tablet Sidebar Sheet */}
           <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon">
+              <Button variant="ghost" size="icon" aria-label="Open navigation menu">
                 <span className="sr-only">Open menu</span>
                 <Menu className="h-6 w-6" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-72 p-0 flex flex-col">
+            <SheetContent side="left" className="flex w-[min(22rem,calc(100vw-1rem))] max-w-none flex-col p-0 sm:w-80">
               {/* Sidebar Header */}
               <div className="flex items-center gap-3 px-5 py-4 border-b border-border">
                 {headerSettings?.logo_url ? (
@@ -320,7 +338,7 @@ export function Header() {
               {/* Sidebar Footer */}
               <div className="px-3 py-4 border-t border-border space-y-3">
                 {/* Language + Search row */}
-                <div className="flex items-center gap-2 px-1">
+                <div className="flex items-center gap-2 px-1 md:hidden">
                   {showSearch && (
                     <Button
                       variant="ghost"
