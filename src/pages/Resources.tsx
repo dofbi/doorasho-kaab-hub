@@ -233,7 +233,13 @@ export default function Resources() {
 
       {/* Resources Grid */}
       <section className="container-app py-8 lg:py-12">
-        {isLoading ? (
+        {!isLoading && (
+          <p className="text-sm text-muted-foreground mb-4">
+            {language === "so"
+              ? `Soo bandhig ${filteredResources.length} ka mid ah ${resources?.length ?? 0} agab`
+              : `Showing ${filteredResources.length} of ${resources?.length ?? 0} resources`}
+          </p>
+        )}
           <div className="flex items-center justify-center py-12">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
