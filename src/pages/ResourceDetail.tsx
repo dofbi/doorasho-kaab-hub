@@ -379,8 +379,21 @@ export default function ResourceDetail() {
       <Dialog open={shareOpen} onOpenChange={setShareOpen}>
         <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-md p-0 gap-0 max-h-[90vh] flex flex-col">
           <DialogHeader className="px-5 pt-5 pb-3 shrink-0">
-            <DialogTitle>{language === "so" ? "Wadaag agabkan" : "Share this resource"}</DialogTitle>
-            <DialogDescription className="line-clamp-2">{shareTitle}</DialogDescription>
+            <div className="flex items-start gap-3">
+              <div className="flex-1 min-w-0 text-left">
+                <DialogTitle>{language === "so" ? "Wadaag agabkan" : "Share this resource"}</DialogTitle>
+                <DialogDescription className="line-clamp-2">{shareTitle}</DialogDescription>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="shrink-0 rounded-full h-8 w-8"
+                onClick={() => setShareOpen(false)}
+                aria-label={language === "so" ? "Xidh" : "Close"}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
           </DialogHeader>
 
           {/* Native share pinned near the top */}
