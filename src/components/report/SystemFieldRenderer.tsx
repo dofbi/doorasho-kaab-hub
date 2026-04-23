@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { 
   MapPin, 
   Upload, 
@@ -7,7 +7,9 @@ import {
   Film, 
   Navigation, 
   MapPinned,
-  Loader2
+  Loader2,
+  Check,
+  ChevronsUpDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +22,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useToast } from "@/hooks/use-toast";
@@ -112,6 +123,7 @@ export function SystemFieldRenderer({
   const [isGettingLocation, setIsGettingLocation] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [isRegionOpen, setIsRegionOpen] = useState(false);
 
   const label = language === "so" && field.label_so ? field.label_so : field.label;
   const placeholder = language === "so" && field.placeholder_so ? field.placeholder_so : field.placeholder;
@@ -122,6 +134,13 @@ export function SystemFieldRenderer({
 
   const resolveOptions = (fallbackOptions: FormFieldOption[]) =>
     field.options && field.options.length > 0 ? field.options : fallbackOptions;
+
+  const regionFieldOptions = useMemo(() => resolveOptions(regionOptions), [field.options]);
+
+  const selectedRegionLabel = useMemo(() => {
+    const selectedValue = (formData.region as string) || "";
+    return regionFieldOptions.find((option) => option.value === selectedValue);
+  }, [formData.region, regionFieldOptions]);
 
   const renderSelectItems = (
     options: FormFieldOption[],
@@ -328,17 +347,61 @@ export function SystemFieldRenderer({
           <Label className={cn(field.is_required && "after:content-['*'] after:ml-0.5 after:text-destructive")}>
             {label}
           </Label>
-          <Select
-            value={(formData.region as string) || ""}
-            onValueChange={(value) => setFormData({ ...formData, region: value })}
-          >
-            <SelectTrigger className="w-full bg-background">
-              <SelectValue placeholder={placeholder || t('report.form.regionPlaceholder')} />
-            </SelectTrigger>
-            <SelectContent className="bg-background z-50">
-              {renderSelectItems(resolveOptions(regionOptions))}
-            </SelectContent>
-          </Select>
+          <Popover open={isRegionOpen} onOpenChange={setIsRegionOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                role="combobox"
+                aria-expanded={isRegionOpen}
+                className={cn(
+                  "w-full justify-between bg-background font-normal",
+                  !(formData.region as string) && "text-muted-foreground",
+                )}
+              >
+                <span className="truncate">
+                  {selectedRegionLabel
+                    ? getOptionLabel(selectedRegionLabel)
+                    : (placeholder || t('report.form.regionPlaceholder'))}
+                </span>
+                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+              <Command>
+                <CommandInput placeholder={placeholder || t('report.form.regionPlaceholder')} />
+                <CommandList>
+                  <CommandEmpty>
+                    {language === "so" ? "Natiijo lama helin." : "No region found."}
+                  </CommandEmpty>
+                  <CommandGroup>
+                    {regionFieldOptions.map((option) => {
+                      const optionLabel = getOptionLabel(option);
+
+                      return (
+                        <CommandItem
+                          key={option.value}
+                          value={`${option.value} ${optionLabel}`}
+                          onSelect={() => {
+                            setFormData({ ...formData, region: option.value });
+                            setIsRegionOpen(false);
+                          }}
+                        >
+                          <Check
+                            className={cn(
+                              "mr-2 h-4 w-4",
+                              option.value === formData.region ? "opacity-100" : "opacity-0",
+                            )}
+                          />
+                          <span>{optionLabel}</span>
+                        </CommandItem>
+                      );
+                    })}
+                  </CommandGroup>
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
           {helpText && <p className="text-sm text-muted-foreground">{helpText}</p>}
           {errors.region && (
             <p className="text-sm text-destructive">{errors.region}</p>
