@@ -362,32 +362,44 @@ export default function ResourceDetail() {
 
       {/* Share Dialog */}
       <Dialog open={shareOpen} onOpenChange={setShareOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
+        <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-md p-0 gap-0 max-h-[90vh] flex flex-col">
+          <DialogHeader className="px-5 pt-5 pb-3 shrink-0">
             <DialogTitle>{language === "so" ? "Wadaag agabkan" : "Share this resource"}</DialogTitle>
             <DialogDescription className="line-clamp-2">{shareTitle}</DialogDescription>
           </DialogHeader>
 
-          <div className="grid grid-cols-3 gap-3 py-2">
-            {socialLinks.map(({ name, icon: Icon, url, color }) => (
-              <a
-                key={name}
-                href={url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`flex flex-col items-center justify-center gap-2 p-3 rounded-xl border border-border bg-card transition-all ${color}`}
-              >
-                <Icon className="h-6 w-6" />
-                <span className="text-xs font-medium">{name}</span>
-              </a>
-            ))}
-          </div>
+          {/* Native share pinned near the top */}
+          {canNativeShare && (
+            <div className="px-5 pb-3 shrink-0">
+              <Button onClick={handleNativeShare} className="w-full" size="lg">
+                <Share2 className="h-4 w-4 mr-2" />
+                {language === "so" ? "Wadaag adigoo isticmaalaya nidaamka" : "Share via device"}
+              </Button>
+            </div>
+          )}
 
-          <div className="flex items-center gap-2 mt-2">
-            <Input value={shareUrl} readOnly className="text-sm" onFocus={(e) => e.target.select()} />
-            <Button onClick={handleCopyLink} size="icon" variant={copied ? "default" : "outline"} className="shrink-0">
-              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-            </Button>
+          <div className="overflow-y-auto px-5 pb-5">
+            <div className="grid grid-cols-3 gap-2 sm:gap-3 py-2">
+              {socialLinks.map(({ name, icon: Icon, url, color }) => (
+                <a
+                  key={name}
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`flex flex-col items-center justify-center gap-2 p-3 rounded-xl border border-border bg-card transition-all ${color}`}
+                >
+                  <Icon className="h-6 w-6" />
+                  <span className="text-xs font-medium">{name}</span>
+                </a>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2 mt-3">
+              <Input value={shareUrl} readOnly className="text-sm min-w-0 flex-1" onFocus={(e) => e.target.select()} />
+              <Button onClick={handleCopyLink} size="icon" variant={copied ? "default" : "outline"} className="shrink-0">
+                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>
