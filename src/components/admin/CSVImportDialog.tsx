@@ -117,6 +117,8 @@ export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: C
 
       const name = getValue("name");
       const address = getValue("address");
+      const federalStateRaw = getValue("federal_state");
+      const federal_state = federalStateRaw ? federalStateRaw.toLowerCase() : null;
       const region = getValue("region") || null;
       const city = getValue("city") || null;
       const hours = getValue("hours") || null;
@@ -133,6 +135,13 @@ export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: C
       // Validate capacity
       if (capacity && !VALID_CAPACITIES.includes(capacity)) {
         errors.push(`Invalid capacity: ${capacity}. Must be Low, Medium, or High`);
+      }
+
+      // Validate federal_state
+      if (federal_state && !VALID_FEDERAL_STATES.includes(federal_state)) {
+        errors.push(
+          `Invalid federal_state: ${federalStateRaw}. Must be one of: ${VALID_FEDERAL_STATES.join(", ")}`
+        );
       }
 
       // Validate region (warn only)
@@ -168,6 +177,7 @@ export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: C
       parsed.push({
         name,
         address,
+        federal_state,
         region,
         city,
         hours,
