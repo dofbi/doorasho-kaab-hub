@@ -49,6 +49,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ToastAction } from "@/components/ui/toast";
 import {
   Plus,
   Trash2,
@@ -73,6 +74,7 @@ import {
   type IncidentFormField,
   type FormFieldOption,
 } from "@/hooks/useIncidentForm";
+import { toast } from "@/hooks/use-toast";
 
 const FIELD_TYPES: { value: IncidentFormField["field_type"]; label: string }[] = [
   { value: "text", label: "Text" },
@@ -215,18 +217,24 @@ export default function IncidentFormBuilder() {
 
   const [orderedFields, setOrderedFields] = useState<IncidentFormField[]>([]);
   const [deleteConfirm, setDeleteConfirm] = useState<IncidentFormField | null>(null);
+  const [pendingDeletionIds, setPendingDeletionIds] = useState<string[]>([]);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
   const saveTimeoutRef = useRef<number | null>(null);
+  const deleteTimeoutsRef = useRef<Record<string, number>>({});
 
   useEffect(() => {
-    setOrderedFields(fields);
-  }, [fields]);
+    setOrderedFields(fields.filter((field) => !pendingDeletionIds.includes(field.id)));
+  }, [fields, pendingDeletionIds]);
 
   useEffect(() => {
     return () => {
       if (saveTimeoutRef.current) {
         window.clearTimeout(saveTimeoutRef.current);
       }
+
+      Object.values(deleteTimeoutsRef.current).forEach((timeoutId) => {
+        window.clearTimeout(timeoutId);
+      });
     };
   }, []);
 
@@ -289,10 +297,49 @@ export default function IncidentFormBuilder() {
   };
 
   const removeField = async (field: IncidentFormField) => {
-    setSaveStatus("saving");
-    await deleteField.mutateAsync(field.id);
     setDeleteConfirm(null);
-    announceSaved();
+    setPendingDeletionIds((current) => [...current, field.id]);
+    setOrderedFields((current) => current.filter((item) => item.id !== field.id));
+
+    const timeoutId = window.setTimeout(async () => {
+      delete deleteTimeoutsRef.current[field.id];
+      setSaveStatus("saving");
+
+      try {
+        await deleteField.mutateAsync(field.id);
+        setPendingDeletionIds((current) => current.filter((id) => id !== field.id));
+        announceSaved();
+      } catch {
+        setPendingDeletionIds((current) => current.filter((id) => id !== field.id));
+        setOrderedFields((current) => [...current, field].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)));
+        setSaveStatus("idle");
+      }
+    }, 5000);
+
+    deleteTimeoutsRef.current[field.id] = timeoutId;
+
+    toast({
+      title: "Field removed",
+      description: `“${field.label}” will be deleted in 5 seconds.`,
+      action: (
+        <ToastAction
+          altText="Undo field deletion"
+          onClick={() => {
+            const pendingTimeout = deleteTimeoutsRef.current[field.id];
+            if (pendingTimeout) {
+              window.clearTimeout(pendingTimeout);
+              delete deleteTimeoutsRef.current[field.id];
+            }
+
+            setPendingDeletionIds((current) => current.filter((id) => id !== field.id));
+            setOrderedFields((current) => [...current, field].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)));
+            setSaveStatus("idle");
+          }}
+        >
+          Undo
+        </ToastAction>
+      ),
+    });
   };
 
   const sensors = useSensors(
