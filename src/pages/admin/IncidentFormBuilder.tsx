@@ -119,7 +119,7 @@ const inferInlineFieldType = (field: IncidentFormField): BuilderFieldType => {
     return "date";
   }
 
-  if (field.settings?.inputMode === "numeric") {
+  if (field.validation?.pattern === "^[0-9]+$") {
     return "number";
   }
 
@@ -136,14 +136,13 @@ const getPatchFromInlineFieldType = (
   delete nextValidation.pattern;
   delete nextValidation.min;
   delete nextValidation.max;
-  delete nextSettings.inputMode;
 
   switch (nextType) {
     case "number":
       return {
         field_type: "text",
         validation: { ...nextValidation, pattern: "^[0-9]+$" },
-        settings: { ...nextSettings, inputMode: "numeric" },
+        settings: nextSettings,
         options: [],
       };
     case "date":
