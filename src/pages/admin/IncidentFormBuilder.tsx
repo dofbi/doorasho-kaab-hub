@@ -123,7 +123,6 @@ export default function IncidentFormBuilder() {
   const [orderedFields, setOrderedFields] = useState<IncidentFormField[]>([]);
   const [deleteConfirm, setDeleteConfirm] = useState<IncidentFormField | null>(null);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
-  const [activeActionKey, setActiveActionKey] = useState<string | null>(null);
   const saveTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -164,63 +163,43 @@ export default function IncidentFormBuilder() {
   };
 
   const addField = async (fieldType: IncidentFormField["field_type"] = "text") => {
-    if (activeActionKey) return;
-    setActiveActionKey(`add-${fieldType}`);
     const maxSortOrder = Math.max(...orderedFields.map((field) => field.sort_order ?? 0), 0);
-    try {
-      setSaveStatus("saving");
-      await createField.mutateAsync({
-        ...DEFAULT_FIELD,
-        field_type: fieldType,
-        label: fieldType === "page_break" ? "Page Break" : DEFAULT_FIELD.label,
-        label_so: fieldType === "page_break" ? "Bog Cusub" : DEFAULT_FIELD.label_so,
-        sort_order: maxSortOrder + 1,
-      });
-      announceSaved();
-    } finally {
-      setActiveActionKey(null);
-    }
+    setSaveStatus("saving");
+    await createField.mutateAsync({
+      ...DEFAULT_FIELD,
+      field_type: fieldType,
+      label: fieldType === "page_break" ? "Page Break" : DEFAULT_FIELD.label,
+      label_so: fieldType === "page_break" ? "Bog Cusub" : DEFAULT_FIELD.label_so,
+      sort_order: maxSortOrder + 1,
+    });
+    announceSaved();
   };
 
   const duplicateField = async (field: IncidentFormField) => {
-    const actionKey = `duplicate-${field.id}`;
-    if (activeActionKey) return;
-    setActiveActionKey(actionKey);
-    try {
-      setSaveStatus("saving");
-      await createField.mutateAsync({
-        field_type: field.field_type,
-        label: `${field.label} Copy`,
-        label_so: field.label_so,
-        placeholder: field.placeholder,
-        placeholder_so: field.placeholder_so,
-        is_required: field.is_required,
-        is_active: field.is_active,
-        options: field.options,
-        validation: field.validation,
-        settings: field.settings,
-        is_system_field: false,
-        system_field_key: null,
-        sort_order: Math.max(...orderedFields.map((item) => item.sort_order ?? 0), 0) + 1,
-      });
-      announceSaved();
-    } finally {
-      setActiveActionKey(null);
-    }
+    setSaveStatus("saving");
+    await createField.mutateAsync({
+      field_type: field.field_type,
+      label: `${field.label} Copy`,
+      label_so: field.label_so,
+      placeholder: field.placeholder,
+      placeholder_so: field.placeholder_so,
+      is_required: field.is_required,
+      is_active: field.is_active,
+      options: field.options,
+      validation: field.validation,
+      settings: field.settings,
+      is_system_field: false,
+      system_field_key: null,
+      sort_order: Math.max(...orderedFields.map((item) => item.sort_order ?? 0), 0) + 1,
+    });
+    announceSaved();
   };
 
   const removeField = async (field: IncidentFormField) => {
-    const actionKey = `delete-${field.id}`;
-    if (activeActionKey) return;
-    setActiveActionKey(actionKey);
-    try {
-      setSaveStatus("saving");
-      await deleteField.mutateAsync(field.id);
-      setDeleteConfirm(null);
-      announceSaved();
-    } finally {
-      setActiveActionKey(null);
-    }
+    setSaveStatus("saving");
+    await deleteField.mutateAsync(field.id);
+    setDeleteConfirm(null);
+    announceSaved();
   };
 
   const sensors = useSensors(
@@ -305,7 +284,6 @@ export default function IncidentFormBuilder() {
                       onChange={(patch) => persistField(field.id, patch)}
                       onDuplicate={() => duplicateField(field)}
                       onDelete={() => setDeleteConfirm(field)}
-                      isDuplicating={activeActionKey === `duplicate-${field.id}`}
                     />
                   ))}
                 </Accordion>
@@ -354,7 +332,6 @@ function SortableIncidentFieldItem({
   onChange: (patch: Partial<IncidentFormField>) => Promise<void>;
   onDuplicate: () => void;
   onDelete: () => void;
-  isDuplicating?: boolean;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: field.id });
   const [draft, setDraft] = useState<IncidentFormField>(field);
@@ -626,8 +603,8 @@ function SortableIncidentFieldItem({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <Button variant="outline" size="sm" onClick={onDuplicate} disabled={isDuplicating}>
-                <Copy className="mr-1 h-4 w-4" /> {isDuplicating ? "Duplicating..." : "Duplicate"}
+              <Button variant="outline" size="sm" onClick={onDuplicate}>
+                <Copy className="mr-1 h-4 w-4" /> Duplicate
               </Button>
               {!draft.is_system_field && (
                 <Button variant="ghost" size="sm" onClick={onDelete} className="text-destructive hover:text-destructive">
