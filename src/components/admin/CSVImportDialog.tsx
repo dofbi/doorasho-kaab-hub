@@ -266,15 +266,27 @@ export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: C
 
         <div className="space-y-4">
           {/* Template download */}
-          <div className="flex items-center justify-between p-3 rounded-lg border border-border bg-muted/30">
-            <div className="text-sm">
-              <p className="font-medium text-foreground">Need a template?</p>
-              <p className="text-muted-foreground">Download a sample CSV with the correct column headers</p>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between p-3 rounded-lg border border-border bg-muted/30">
+              <div className="text-sm">
+                <p className="font-medium text-foreground">Need a template?</p>
+                <p className="text-muted-foreground">Download a sample CSV with the correct column headers</p>
+              </div>
+              <Button variant="outline" size="sm" onClick={downloadTemplate}>
+                <Download className="h-4 w-4 mr-2" />
+                Download Template
+              </Button>
             </div>
-            <Button variant="outline" size="sm" onClick={downloadTemplate}>
-              <Download className="h-4 w-4 mr-2" />
-              Download Template
-            </Button>
+            <p className="text-xs text-muted-foreground px-1">
+              <span className="font-medium text-foreground">federal_state</span> must be one of (lowercase):{" "}
+              <code className="rounded bg-muted px-1 py-0.5 text-foreground">banadir</code>,{" "}
+              <code className="rounded bg-muted px-1 py-0.5 text-foreground">puntland</code>,{" "}
+              <code className="rounded bg-muted px-1 py-0.5 text-foreground">jubaland</code>,{" "}
+              <code className="rounded bg-muted px-1 py-0.5 text-foreground">south_west</code>,{" "}
+              <code className="rounded bg-muted px-1 py-0.5 text-foreground">galmudug</code>,{" "}
+              <code className="rounded bg-muted px-1 py-0.5 text-foreground">hirshabelle</code>,{" "}
+              <code className="rounded bg-muted px-1 py-0.5 text-foreground">somaliland</code>.
+            </p>
           </div>
 
           {/* File upload */}
