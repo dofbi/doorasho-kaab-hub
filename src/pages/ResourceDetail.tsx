@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Calendar, Check, Copy, Download, ExternalLink, Facebook, FileText, Globe, Linkedin, Loader2, Mail, Maximize2, MessageCircle, Minimize2, Send, Share2, Twitter, X } from "lucide-react";
@@ -19,6 +19,15 @@ export default function ResourceDetail() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [isFullscreen]);
 
   const { data: resource, isLoading, error } = useQuery({
     queryKey: ["resource", slug],
@@ -300,7 +309,7 @@ export default function ResourceDetail() {
 
             {/* Fullscreen Overlay */}
             {isFullscreen && (
-              <div className="fixed inset-0 z-[100] bg-background flex flex-col">
+              <div className="fixed inset-0 z-[1100] bg-background flex flex-col" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
                 <div className="flex items-center justify-between px-3 py-2 border-b border-border bg-card shrink-0 gap-2">
                   <h2 className="text-xs sm:text-sm font-semibold text-foreground truncate min-w-0 flex-1">
                     {language === "so" && getMetadata().title_so ? getMetadata().title_so : resource.title}
