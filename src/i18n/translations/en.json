@@ -273,8 +273,10 @@
       "capacity": "Capacity",
       "away": "away",
       "searchPrompt": "Search for a location or switch to Map view to see all polling stations",
+      "federalStates": "Federal State/Region",
       "regions": "Region",
       "cities": "City",
+      "allFederalStates": "All federal states/regions",
       "allRegions": "All regions",
       "allCities": "All cities"
     },

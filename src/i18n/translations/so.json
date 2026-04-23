@@ -273,8 +273,10 @@
       "capacity": "Awoodda",
       "away": "fog",
       "searchPrompt": "Raadi goob ama u beddel khariidadda si aad u aragto dhammaan goobaha codbixinta",
+      "federalStates": "Dowlad Goboleed/Gobol",
       "regions": "Gobolka",
       "cities": "Magaalada",
+      "allFederalStates": "Dhammaan dowlad goboleedyada/gobollada",
       "allRegions": "Dhammaan gobollada",
       "allCities": "Dhammaan magaalooyinka"
     },

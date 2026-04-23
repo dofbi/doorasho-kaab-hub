@@ -43,6 +43,7 @@ interface PollingStation {
   id: string;
   name: string;
   address: string;
+  federal_state: string | null;
   region: string | null;
   city: string | null;
   latitude: number | null;
@@ -92,7 +93,7 @@ export default function VoterGuide() {
   const [maxDistance, setMaxDistance] = useState<number>(0);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
-  const [locationFilter, setLocationFilter] = useState<{ type: "region" | "city"; value: string } | null>(null);
+  const [locationFilter, setLocationFilter] = useState<{ type: "federal_state" | "region" | "city"; value: string } | null>(null);
   const suggestionsRef = useRef<HTMLDivElement>(null);
 
   // Get localized text helper
@@ -148,7 +149,7 @@ export default function VoterGuide() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("polling_stations")
-        .select("id, name, address, region, city, latitude, longitude, hours, phone, capacity")
+        .select("id, name, address, federal_state, region, city, latitude, longitude, hours, phone, capacity")
         .eq("is_active", true)
         .order("name", { ascending: true });
       if (error) throw error;
@@ -216,6 +217,7 @@ export default function VoterGuide() {
       return (
         station.name.toLowerCase().includes(query) ||
         station.address.toLowerCase().includes(query) ||
+        station.federal_state?.toLowerCase().includes(query) ||
         station.region?.toLowerCase().includes(query) ||
         station.city?.toLowerCase().includes(query)
       );
@@ -291,9 +293,9 @@ export default function VoterGuide() {
             </Tabs>
           </div>
 
-          {/* Quick filter dropdowns - top regions and cities */}
+          {/* Quick filter dropdowns - federal states, regions, and cities */}
           {pollingStations && pollingStations.length > 0 && (() => {
-            const countBy = (key: "region" | "city") => {
+            const countBy = (key: "federal_state" | "region" | "city") => {
               const counts: Record<string, number> = {};
               pollingStations.forEach((s) => {
                 const v = s[key];
@@ -304,14 +306,15 @@ export default function VoterGuide() {
                 .slice(0, 5)
                 .map(([name, count]) => ({ name, count }));
             };
+            const topFederalStates = countBy("federal_state");
             const topRegions = countBy("region");
             const topCities = countBy("city");
-            if (topRegions.length === 0 && topCities.length === 0) return null;
+            if (topFederalStates.length === 0 && topRegions.length === 0 && topCities.length === 0) return null;
 
             const matchValue = (list: { name: string }[]) =>
               list.find((o) => o.name.toLowerCase() === searchLocation.toLowerCase())?.name ?? "";
 
-            const handleSelect = (val: string, type: "region" | "city") => {
+            const handleSelect = (val: string, type: "federal_state" | "region" | "city") => {
               if (val === "__clear__") {
                 setSearchLocation("");
                 setShowResults(false);
@@ -326,6 +329,23 @@ export default function VoterGuide() {
 
             return (
               <div className="flex flex-wrap gap-2 mb-4">
+                {topFederalStates.length > 0 && (
+                  <Select value={matchValue(topFederalStates)} onValueChange={(v) => handleSelect(v, "federal_state")}>
+                    <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs">
+                      <SelectValue placeholder={t("voterGuide.finder.federalStates") || "Federal State/Region"} />
+                    </SelectTrigger>
+                    <SelectContent className="z-[1000]">
+                      <SelectItem value="__clear__" className="focus:bg-secondary focus:text-secondary-foreground">
+                        {t("voterGuide.finder.allFederalStates") || "All federal states/regions"}
+                      </SelectItem>
+                      {topFederalStates.map((federalState) => (
+                        <SelectItem key={federalState.name} value={federalState.name} className="focus:bg-secondary focus:text-secondary-foreground">
+                          {federalState.name} <span className="text-muted-foreground">({federalState.count})</span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
                 {topRegions.length > 0 && (
                   <Select value={matchValue(topRegions)} onValueChange={(v) => handleSelect(v, "region")}>
                     <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs">
@@ -385,6 +405,7 @@ export default function VoterGuide() {
                     return q && (
                       s.name.toLowerCase().includes(q) ||
                       s.address.toLowerCase().includes(q) ||
+                      s.federal_state?.toLowerCase().includes(q) ||
                       s.region?.toLowerCase().includes(q) ||
                       s.city?.toLowerCase().includes(q)
                     );
@@ -418,6 +439,7 @@ export default function VoterGuide() {
                 const suggestions = (pollingStations || []).filter((s) =>
                   s.name.toLowerCase().includes(q) ||
                   s.address.toLowerCase().includes(q) ||
+                  s.federal_state?.toLowerCase().includes(q) ||
                   s.region?.toLowerCase().includes(q) ||
                   s.city?.toLowerCase().includes(q)
                 ).slice(0, 8);
@@ -462,15 +484,15 @@ export default function VoterGuide() {
                           <MapPin className="h-4 w-4 mt-0.5 text-primary shrink-0" />
                           <div className="min-w-0 flex-1">
                             <div className="font-semibold text-sm truncate">{highlight(s.name)}</div>
-                            {(s.region || s.city || s.address) && (
+                            {(s.federal_state || s.region || s.city || s.address) && (
                               <div className="text-xs text-muted-foreground truncate">
-                                {[s.city, s.region].filter(Boolean).map((part, idx, arr) => (
+                                {[s.city, s.region, s.federal_state].filter(Boolean).map((part, idx, arr) => (
                                   <span key={idx}>
                                     {highlight(part as string)}
                                     {idx < arr.length - 1 ? " • " : ""}
                                   </span>
                                 ))}
-                                {!s.city && !s.region && highlight(s.address)}
+                                {!s.city && !s.region && !s.federal_state && highlight(s.address)}
                               </div>
                             )}
                           </div>
@@ -586,10 +608,10 @@ export default function VoterGuide() {
                               }
                             </span>
                           )}
-                          {(station.region || station.city) && (
+                          {(station.federal_state || station.region || station.city) && (
                             <span className="flex items-center gap-1 text-info">
                               <MapPin className="h-4 w-4" />
-                              {[station.region, station.city].filter(Boolean).join(", ")}
+                              [station.federal_state, station.region, station.city].filter(Boolean).join(", ")
                             </span>
                           )}
                           {station.hours && (
