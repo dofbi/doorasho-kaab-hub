@@ -427,6 +427,7 @@ function SortableIncidentFieldItem({
   const hasOptions = draft.field_type === "select" || draft.field_type === "radio" || draft.field_type === "checkbox";
   const isPageBreak = draft.field_type === "page_break";
   const Icon = FIELD_TYPE_ICONS[draft.field_type] ?? Type;
+  const canDeleteField = !draft.is_system_field || isOrphanHiddenSystemField(draft);
 
   const commit = async (patch: Partial<IncidentFormField>) => {
     const next = { ...draft, ...patch };
@@ -477,7 +478,7 @@ function SortableIncidentFieldItem({
           <Button variant="ghost" size="icon" onClick={() => void commit({ is_active: !draft.is_active })}>
             <Minus className="h-4 w-4" />
           </Button>
-          {!draft.is_system_field && (
+          {canDeleteField && (
             <Button variant="ghost" size="icon" onClick={onDelete}>
               <Trash2 className="h-4 w-4 text-destructive" />
             </Button>
@@ -683,7 +684,7 @@ function SortableIncidentFieldItem({
               <Button variant="outline" size="sm" onClick={onDuplicate}>
                 <Copy className="mr-1 h-4 w-4" /> Duplicate
               </Button>
-              {!draft.is_system_field && (
+              {canDeleteField && (
                 <Button variant="ghost" size="sm" onClick={onDelete} className="text-destructive hover:text-destructive">
                   <Trash2 className="mr-1 h-4 w-4" /> Delete Field
                 </Button>
