@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Calendar, Download, ExternalLink, FileText, Globe, Loader2, Maximize2, Minimize2, Share2, X } from "lucide-react";
+import { ArrowLeft, Calendar, Check, Copy, Download, ExternalLink, Facebook, FileText, Globe, Linkedin, Loader2, Mail, Maximize2, MessageCircle, Minimize2, Send, Share2, Twitter, X } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Layout } from "@/components/layout/Layout";
@@ -15,6 +17,8 @@ export default function ResourceDetail() {
   const { slug } = useParams<{ slug: string }>();
   const { t, language } = useLanguage();
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const { data: resource, isLoading, error } = useQuery({
     queryKey: ["resource", slug],
@@ -109,22 +113,29 @@ export default function ResourceDetail() {
     : new Date(resource.created_at);
 
   const shareTitle = language === "so" && meta.title_so ? meta.title_so : resource.title;
-  const handleShare = async () => {
-    const url = window.location.href;
-    const shareData = { title: shareTitle, text: resource.excerpt || "", url };
-    if (typeof navigator !== "undefined" && navigator.share) {
-      try {
-        await navigator.share(shareData);
-        return;
-      } catch (err) {
-        if ((err as DOMException)?.name === "AbortError") return;
-      }
-    }
+  const shareUrl = typeof window !== "undefined" ? window.location.href : "";
+  const shareText = resource?.excerpt || "";
+  const encodedUrl = encodeURIComponent(shareUrl);
+  const encodedTitle = encodeURIComponent(shareTitle || "");
+  const encodedText = encodeURIComponent(shareText);
+
+  const socialLinks = [
+    { name: "Facebook", icon: Facebook, url: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`, color: "hover:bg-[#1877F2]/10 hover:text-[#1877F2]" },
+    { name: "Twitter", icon: Twitter, url: `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`, color: "hover:bg-foreground/10 hover:text-foreground" },
+    { name: "WhatsApp", icon: MessageCircle, url: `https://api.whatsapp.com/send?text=${encodedTitle}%20${encodedUrl}`, color: "hover:bg-[#25D366]/10 hover:text-[#25D366]" },
+    { name: "LinkedIn", icon: Linkedin, url: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`, color: "hover:bg-[#0A66C2]/10 hover:text-[#0A66C2]" },
+    { name: "Telegram", icon: Send, url: `https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}`, color: "hover:bg-[#229ED9]/10 hover:text-[#229ED9]" },
+    { name: "Email", icon: Mail, url: `mailto:?subject=${encodedTitle}&body=${encodedText}%20${encodedUrl}`, color: "hover:bg-primary/10 hover:text-primary" },
+  ];
+
+  const handleCopyLink = async () => {
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
       toast.success(language === "so" ? "Link-ka waa la koobiyeeyay" : "Link copied");
+      setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error(language === "so" ? "Wadaagista way fashilantay" : "Unable to share");
+      toast.error(language === "so" ? "Koobiyeenta way fashilantay" : "Unable to copy");
     }
   };
 
@@ -197,7 +208,7 @@ export default function ResourceDetail() {
               </Button>
             </>
           )}
-          <Button variant="outline" onClick={handleShare}>
+          <Button variant="outline" onClick={() => setShareOpen(true)}>
             <Share2 className="h-4 w-4 mr-2" />
             {language === "so" ? "Wadaag" : "Share"}
           </Button>
@@ -337,6 +348,38 @@ export default function ResourceDetail() {
           </div>
         )}
       </article>
+
+      {/* Share Dialog */}
+      <Dialog open={shareOpen} onOpenChange={setShareOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{language === "so" ? "Wadaag agabkan" : "Share this resource"}</DialogTitle>
+            <DialogDescription className="line-clamp-2">{shareTitle}</DialogDescription>
+          </DialogHeader>
+
+          <div className="grid grid-cols-3 gap-3 py-2">
+            {socialLinks.map(({ name, icon: Icon, url, color }) => (
+              <a
+                key={name}
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`flex flex-col items-center justify-center gap-2 p-3 rounded-xl border border-border bg-card transition-all ${color}`}
+              >
+                <Icon className="h-6 w-6" />
+                <span className="text-xs font-medium">{name}</span>
+              </a>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2 mt-2">
+            <Input value={shareUrl} readOnly className="text-sm" onFocus={(e) => e.target.select()} />
+            <Button onClick={handleCopyLink} size="icon" variant={copied ? "default" : "outline"} className="shrink-0">
+              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Layout>
   );
 }
