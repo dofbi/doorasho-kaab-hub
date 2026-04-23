@@ -108,6 +108,12 @@ const LOCATION_SYSTEM_KEYS = new Set([
   "longitude",
 ]);
 
+const OPTION_EDITABLE_SYSTEM_KEYS = new Set(["incident_type", "priority", "region"]);
+
+const fieldSupportsOptions = (field: IncidentFormField) =>
+  ["select", "radio", "checkbox"].includes(field.field_type) ||
+  !!(field.system_field_key && OPTION_EDITABLE_SYSTEM_KEYS.has(field.system_field_key));
+
 const inferInlineFieldType = (field: IncidentFormField): BuilderFieldType => {
   if (field.system_field_key && LOCATION_SYSTEM_KEYS.has(field.system_field_key)) {
     return "location";
@@ -486,7 +492,7 @@ function SortableIncidentFieldItem({
     opacity: isDragging ? 0.5 : 1,
   };
 
-  const hasOptions = draft.field_type === "select" || draft.field_type === "radio" || draft.field_type === "checkbox";
+  const hasOptions = fieldSupportsOptions(draft);
   const isPageBreak = draft.field_type === "page_break";
   const Icon = FIELD_TYPE_ICONS[draft.field_type] ?? Type;
   const inlineFieldType = inferInlineFieldType(draft);
