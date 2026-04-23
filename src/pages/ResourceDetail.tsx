@@ -368,6 +368,13 @@ export default function ResourceDetail() {
             <DialogDescription className="line-clamp-2">{shareTitle}</DialogDescription>
           </DialogHeader>
 
+          {canNativeShare && (
+            <Button onClick={handleNativeShare} className="w-full gap-2" variant="default">
+              <Share2 className="h-4 w-4" />
+              {language === "so" ? "Wadaag adigoo isticmaalaya nidaamka" : "Share with system"}
+            </Button>
+          )}
+
           <div className="grid grid-cols-3 gap-3 py-2">
             {socialLinks.map(({ name, icon: Icon, url, color }) => (
               <a
