@@ -19,6 +19,7 @@ import type { Database } from "@/integrations/supabase/types";
 import {
   getLocalizedFieldLabel,
   getLocalizedOptionLabel,
+  SYSTEM_FIELD_FORM_KEYS,
   getSystemFieldOptions,
   getSystemFieldValue,
 } from "@/lib/incidentFormConfig";
@@ -142,21 +143,7 @@ export default function Report() {
           const stringValue = typeof boundValue === "string" ? boundValue.trim() : boundValue;
 
           if ((boundValue === undefined || boundValue === null || stringValue === "" || boundValue === false) && key !== "gps_coordinates") {
-            const formKey = key ? ({
-              incident_type: "incidentType",
-              priority: "priority",
-              city: "city",
-              region: "region",
-              district: "district",
-              location: "location",
-              description: "description",
-              incident_date: "date",
-              incident_time: "time",
-              reporter_name: "contactName",
-              reporter_phone: "contactPhone",
-              reporter_email: "contactEmail",
-              is_anonymous: "anonymous",
-            } as const)[key] : undefined;
+            const formKey = key ? SYSTEM_FIELD_FORM_KEYS[key] : undefined;
 
             if (formKey) {
               newErrors[formKey] = getRequiredMessage(localizedLabel);
