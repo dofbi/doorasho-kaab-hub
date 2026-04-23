@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -11,7 +11,8 @@ import {
   Shield,
   ChevronRight,
   ExternalLink,
-  Loader2
+  Loader2,
+  X
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,6 +39,18 @@ export default function Resources() {
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get("category") || "All");
   const [selectedSource, setSelectedSource] = useState(searchParams.get("source") || "All");
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const openSearch = () => {
+    setSearchOpen(true);
+    setTimeout(() => searchInputRef.current?.focus(), 0);
+  };
+
+  const clearAndCloseSearch = () => {
+    setSearchQuery("");
+    setSearchOpen(false);
+  };
 
   // Sync URL param to state when it changes externally (e.g. footer link click)
   useEffect(() => {
@@ -155,17 +168,52 @@ export default function Resources() {
       {/* Search & Filters */}
       <section className="border-b border-border bg-card">
         <div className="container-app py-4">
-          <div className="flex flex-col sm:flex-row gap-4">
-            {/* Search */}
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-              <Input
-                type="text"
-                placeholder={language === "so" ? "Raadi agabka..." : "Search resources..."}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
-              />
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+            {/* Search (icon-only, expands on click) */}
+            <div className="shrink-0">
+              {!searchOpen && searchQuery === "" ? (
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={openSearch}
+                  aria-label={language === "so" ? "Raadi" : "Search"}
+                >
+                  <Search className="h-5 w-5" />
+                </Button>
+              ) : (
+                <div className={cn(
+                  "relative transition-all duration-200",
+                  "w-full sm:w-64"
+                )}>
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                  <Input
+                    ref={searchInputRef}
+                    type="text"
+                    placeholder={language === "so" ? "Raadi agabka..." : "Search resources..."}
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onBlur={() => {
+                      if (searchQuery === "") setSearchOpen(false);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") {
+                        clearAndCloseSearch();
+                      }
+                    }}
+                    className="pl-10 pr-10"
+                  />
+                  {searchQuery !== "" && (
+                    <button
+                      type="button"
+                      onClick={clearAndCloseSearch}
+                      aria-label={language === "so" ? "Tirtir" : "Clear"}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 h-7 w-7 rounded-md flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Category Filter */}
