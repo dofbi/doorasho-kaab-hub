@@ -1,32 +1,41 @@
 
-Improve the readability of the Voter Guide quick-filter text by updating the filter trigger and dropdown option styling at the source level.
 
-1. Adjust the filter trigger text in `src/pages/VoterGuide.tsx`
-- Update the three quick-filter `SelectTrigger` class names for Federal State/Region, Region, and City.
-- Replace the current extra-small presentation with clearer typography such as a larger text size, stronger color, and better weight while preserving the compact layout.
-- Keep the existing spacing, min width, and responsive wrapping behavior.
+Update the polling-stations CSV import template and parser to include `federal_state`, matching the admin form and database schema.
 
-2. Improve dropdown item readability using the shared select component
-- Update `src/components/ui/select.tsx` so `SelectItem` has stronger default text contrast and slightly more readable sizing/line-height.
-- Keep focus/hover states accessible and preserve the current keyboard/select behavior.
+## Changes to `src/components/admin/CSVImportDialog.tsx`
 
-3. Make count text readable without overpowering labels
-- In `src/pages/VoterGuide.tsx`, refine the count `<span>` styling inside each `SelectItem` so the station counts remain visible but secondary to the main label.
-- Preserve the current label + count structure.
+1. **Add `federal_state` to the template and types**
+   - Add `federal_state: string | null` to the `ParsedStation` interface.
+   - Insert `"federal_state"` into `OPTIONAL_COLUMNS` (placed right after `name`/`address`, before `region`, to mirror the admin form order).
+   - Add a `VALID_FEDERAL_STATES` constant with the 7 keys from `SOMALI_REGION_CONFIG`: `banadir`, `puntland`, `jubaland`, `south_west`, `galmudug`, `hirshabelle`, `somaliland`.
 
-4. Keep the styling change scoped to the filter UX
-- If a global change in `src/components/ui/select.tsx` would unintentionally affect other selects across the app, apply the readability classes directly to the Voter Guide filter dropdown items instead.
-- Follow existing app design conventions and avoid changing the data, filtering logic, or layout behavior.
+2. **Update the downloaded template**
+   - Update `downloadTemplate` so headers include `federal_state` and the example row provides a realistic value (e.g. `banadir` for the Mogadishu sample).
+   - Optionally add a second example row showing another federal state (e.g. Puntland/Garowe) so admins can see the expected lowercase key format.
 
-5. Validate the final result
-- Confirm the trigger text is readable in both default and selected states.
-- Confirm dropdown options are readable against the popover background.
-- Confirm the Federal State/Region, Region, and City filters remain aligned and compact on mobile and desktop.
+3. **Update the parser**
+   - In `parseCSV`, read `federal_state` via `getValue("federal_state")`, normalize to lowercase, default to `null` when empty.
+   - Validate: if provided and not in `VALID_FEDERAL_STATES`, push a clear error like `Invalid federal_state: X. Must be one of: banadir, puntland, jubaland, south_west, galmudug, hirshabelle, somaliland`.
+   - Include `federal_state` in the pushed `ParsedStation` object.
 
-Files involved
-- `src/pages/VoterGuide.tsx`
-- `src/components/ui/select.tsx`
+4. **Update the preview table**
+   - Add a `Federal State` column to the preview `Table` (between Region and Capacity), rendering the value or `—`.
 
-Expected result
-- The quick-filter buttons and dropdown options on `/voter-guide` will be easier to read.
-- Filter labels will have clearer contrast and more legible sizing without changing the existing filtering behavior.
+## Changes to `src/pages/admin/PollingStations.tsx`
+
+1. **Accept `federal_state` on import**
+   - Confirm the `onImport` handler/insert payload includes `federal_state`. If the current insert mapping omits it, add it so the new column flows through to Supabase. (No DB migration needed — column already exists.)
+
+## Validation
+
+- Download the new template and confirm `federal_state` appears as a header and the example uses a valid lowercase key.
+- Import a CSV with valid and invalid `federal_state` values and confirm:
+  - Valid rows import and appear with the correct Federal State badge in the admin list.
+  - Invalid values are flagged with a clear error in the preview and excluded from import.
+- Existing CSVs without `federal_state` continue to import successfully (column is optional).
+
+## Files involved
+
+- `src/components/admin/CSVImportDialog.tsx`
+- `src/pages/admin/PollingStations.tsx`
+
