@@ -1294,9 +1294,7 @@ export default function AdminIncidentDetail() {
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground mb-1">Region</p>
-                  <p className="text-sm font-medium text-foreground">
-                    {(incident as any).district ? toTitleCase((incident as any).district) : "Not specified"}
-                  </p>
+                  <p className="text-sm font-medium text-foreground">{resolvedRegionValue}</p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground mb-1">City</p>
@@ -1375,38 +1373,24 @@ export default function AdminIncidentDetail() {
             )}
 
             {/* Custom Form Responses */}
-            {customResponses.length > 0 && (
+            {visibleCustomResponses.length > 0 && (
               <div className="card-elevated p-6">
                 <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
                   <ClipboardList className="h-5 w-5 text-primary" />
                   Custom Field Responses
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {customResponses
-                    .filter((r) => !r.field.is_system_field)
-                    .map((response) => {
-                      const fieldLabel = response.field.label;
-                      let displayValue = "-";
+                  {visibleCustomResponses.map((response) => {
+                    const fieldLabel = response.field.label;
+                    const displayValue = formatResponseValue(response.value) || "-";
 
-                      if (response.value !== null && response.value !== undefined) {
-                        if (typeof response.value === "boolean") {
-                          displayValue = response.value ? "Yes" : "No";
-                        } else if (Array.isArray(response.value)) {
-                          displayValue = (response.value as string[]).join(", ");
-                        } else if (typeof response.value === "object") {
-                          displayValue = JSON.stringify(response.value);
-                        } else {
-                          displayValue = String(response.value);
-                        }
-                      }
-
-                      return (
-                        <div key={response.id}>
-                          <p className="text-xs text-muted-foreground mb-1">{fieldLabel}</p>
-                          <p className="text-sm font-medium text-foreground">{displayValue}</p>
-                        </div>
-                      );
-                    })}
+                    return (
+                      <div key={response.id}>
+                        <p className="text-xs text-muted-foreground mb-1">{fieldLabel}</p>
+                        <p className="text-sm font-medium text-foreground">{displayValue}</p>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
