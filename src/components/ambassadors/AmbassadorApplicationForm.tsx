@@ -536,6 +536,9 @@ export function AmbassadorApplicationForm() {
       setForm(initial);
       setCurrentPage(0);
       toast.success(t("Application submitted successfully!", "Codsiga si guul leh ayaa loo gudbiyay!"));
+      setTimeout(() => {
+        navigate("/ambassadors");
+      }, 2000);
     } catch (err) {
       console.error(err);
       toast.error(t("Failed to submit application. Please try again.", "Gudbinta way fashilantay. Fadlan isku day mar kale."));
