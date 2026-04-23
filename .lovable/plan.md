@@ -1,54 +1,71 @@
 
-Goal: make the admin Incident Detail page actually show the saved custom Region response inside the main selected “Region” field when `incident.district` is empty, while hiding the duplicate custom response row and keeping export output aligned.
+Goal: make the built-in incident system fields in the Form Builder actually customizable, so edits made in admin are reflected in the public report form instead of being overridden by hardcoded defaults.
 
-1. Wire the existing fallback value into the visible Region detail field
-- Update `src/pages/admin/IncidentDetail.tsx` so the on-screen “Region” block renders `resolvedRegionValue` instead of reading directly from `incident.district`.
-- Keep the current precedence exactly:
-  1. `incident.district`
-  2. matching custom response for Region
-  3. `"Not specified"`
+1. Make system-field admin edits persist without being auto-reset
+- Update `src/pages/admin/IncidentFormBuilder.tsx` so the location-field normalization only fixes legacy key mismatches once, without continually forcing labels/options back to hardcoded values.
+- Keep the key migration behavior that maps old system keys correctly:
+  - legacy `region` -> `federal_state_region`
+  - legacy `district` -> `region`
+- Preserve protection for true field identity (`system_field_key`, system wiring), but stop overwriting admin-managed content such as:
+  - label / label_so
+  - placeholder / placeholder_so
+  - help text / helpText_so
+  - active / required
+  - selectable options where appropriate
 
-2. Keep the fallback scoped to Region only
-- Do not apply this behavior to Federal State/Region, City, or other summary fields.
-- Continue matching the fallback response from `customResponses` using the existing lookup strategy:
-  - `system_field_key`
-  - field label
-  - normalized label text
-- Preserve compatibility with existing incidents where `district` is already populated.
+2. Use system field configuration from the database in the public form
+- Update `src/components/report/SystemFieldRenderer.tsx` so system fields read their visible configuration from the `field` record first, rather than relying on hardcoded label and placeholder overrides.
+- Keep the system behavior bindings intact:
+  - incident type still writes to `formData.incidentType`
+  - priority still writes to `formData.priority`
+  - region still writes to `formData.region`
+  - etc.
+- Continue using built-in validation/state logic, but let the admin-defined field content drive what users see.
 
-3. Hide the duplicate Region row from Custom Field Responses only when promoted
-- Change the Custom Field Responses UI to render `visibleCustomResponses` instead of the raw `customResponses.filter(...)`.
-- This removes duplicate Region display only when the main Region field is using the custom-response fallback.
-- Keep all other non-system custom responses visible exactly as before.
+3. Make select-type system fields truly customizable
+- Replace the hardcoded option arrays in `SystemFieldRenderer` with `field.options` whenever they exist for configurable system selects:
+  - Incident Type
+  - Priority
+  - Federal State/Region
+  - Region
+- Keep safe fallback defaults only when a system field has no stored options, so existing forms do not break.
+- Render localized option labels from stored option data (`label` / `label_so`) instead of always using translation keys or fixed text.
 
-4. Keep exported/printed incident details consistent
-- Preserve the existing export/PDF logic that already uses `resolvedRegionValue` and `visibleCustomResponses`.
-- Verify the exported “Region” line matches the on-screen Region field so admins see the same value in both places.
+4. Respect customized placeholders and helper copy for system fields
+- Ensure the public form uses `placeholder`, `placeholder_so`, and help text from the builder for supported system inputs/selects.
+- Remove current hardcoded placeholder overrides where they block admin changes.
+- Preserve special-purpose instructional text only where it is functional rather than editorial, such as GPS/browser capability messaging and upload constraints.
 
-5. Preserve current formatting and layout
-- Keep the existing card structure, labels, spacing, and typography unchanged.
-- Continue using the current formatting helpers so Region values display cleanly and title-cased where appropriate, instead of raw JSON or unformatted strings.
+5. Keep system-only mechanics protected
+- Do not make system fields behave like arbitrary custom fields internally.
+- Continue preventing changes that would break submission mapping, including:
+  - system field key rewiring
+  - replacing special renderers for GPS, files, anonymous toggle, and contact fields
+- The customization should affect presentation/configuration, not the underlying data model or insert logic.
+
+6. Keep validation and submission compatible
+- Leave `src/pages/Report.tsx` submission and validation mappings intact so incidents still save into the existing incident columns exactly as before.
+- Verify that required/hidden system fields continue to influence:
+  - step rendering
+  - validation
+  - submission payloads
+- No database schema changes and no migration required.
 
 Technical details
-- File to update:
-  - `src/pages/admin/IncidentDetail.tsx`
-- Targeted change:
-  - replace the current on-screen Region rendering from:
-    - direct `incident.district` usage
-  - to:
-    - `resolvedRegionValue`
-- Keep in place:
-  - `responseLookup`
-  - `formatResponseValue(...)`
-  - `formatDisplayText(...)`
-  - `regionFallbackResponse`
-  - `visibleCustomResponses`
-- No database migration
-- No schema changes
-- No changes to incident submission or storage
+- Files to update:
+  - `src/pages/admin/IncidentFormBuilder.tsx`
+  - `src/components/report/SystemFieldRenderer.tsx`
+  - possibly `src/pages/Report.tsx` only if small compatibility adjustments are needed for visibility/validation behavior
+- Keep:
+  - `is_system_field`
+  - `system_field_key`
+  - existing `formData` property mappings
+  - current incident insert structure in `Report.tsx`
+- Change:
+  - remove UI-content hardcoding that overrides admin-configured system fields
+  - use `field` database values as the source of truth for system field presentation
 
 Expected result
-- The selected “Region” field on the admin Incident Detail page shows the saved custom Region response when the incident record has no `district`.
-- The Region value no longer appears twice when it is promoted into the selected field.
-- Existing incidents with a populated `district` continue to behave exactly as before.
-- Export/PDF output stays consistent with the admin detail page.
+- Admins can customize built-in/system fields from the Incident Form Builder.
+- Changes to system-field labels, placeholders, help text, required/visible state, and supported dropdown options show up on the public report form.
+- System fields still save into the correct incident columns and keep all existing workflow behavior.
