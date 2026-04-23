@@ -528,6 +528,7 @@ function SortableIncidentFieldItem({
     opacity: isDragging ? 0.5 : 1,
   };
 
+  const editableOptions = getEditableOptions(draft);
   const hasOptions = fieldSupportsOptions(draft);
   const isPageBreak = draft.field_type === "page_break";
   const Icon = FIELD_TYPE_ICONS[draft.field_type] ?? Type;
@@ -540,7 +541,7 @@ function SortableIncidentFieldItem({
   };
 
   const updateOption = async (index: number, patch: Partial<FormFieldOption>) => {
-    const options = [...(draft.options ?? [])];
+    const options = [...editableOptions];
     options[index] = { ...options[index], ...patch };
     setDraft({ ...draft, options });
     await onChange({ options });
@@ -548,7 +549,7 @@ function SortableIncidentFieldItem({
 
   const addOption = async () => {
     const options = [
-      ...(draft.options ?? []),
+      ...editableOptions,
       { value: `option_${Date.now()}`, label: "New option", label_so: "Doorasho cusub" },
     ];
     setDraft({ ...draft, options });
@@ -556,7 +557,7 @@ function SortableIncidentFieldItem({
   };
 
   const removeOption = async (index: number) => {
-    const options = (draft.options ?? []).filter((_, optionIndex) => optionIndex !== index);
+    const options = editableOptions.filter((_, optionIndex) => optionIndex !== index);
     setDraft({ ...draft, options });
     await onChange({ options });
   };
@@ -755,17 +756,17 @@ function SortableIncidentFieldItem({
                 </Button>
               </div>
               <div className="space-y-2">
-                {(draft.options ?? []).map((option, index) => (
+                {editableOptions.map((option, index) => (
                   <div key={`${field.id}-option-${index}`} className="grid items-center gap-2 sm:grid-cols-[1fr,1fr,1fr,auto]">
-                    <Input value={option.value} placeholder="value" onChange={(event) => setDraft({ ...draft, options: (draft.options ?? []).map((item, optionIndex) => optionIndex === index ? { ...item, value: event.target.value } : item) })} onBlur={() => void updateOption(index, { value: draft.options?.[index]?.value ?? "" })} />
-                    <Input value={option.label} placeholder="Label (EN)" onChange={(event) => setDraft({ ...draft, options: (draft.options ?? []).map((item, optionIndex) => optionIndex === index ? { ...item, label: event.target.value } : item) })} onBlur={() => void updateOption(index, { label: draft.options?.[index]?.label ?? "" })} />
-                    <Input value={option.label_so ?? ""} placeholder="Label (SO)" onChange={(event) => setDraft({ ...draft, options: (draft.options ?? []).map((item, optionIndex) => optionIndex === index ? { ...item, label_so: event.target.value } : item) })} onBlur={() => void updateOption(index, { label_so: draft.options?.[index]?.label_so ?? "" })} />
+                    <Input value={option.value} placeholder="value" onChange={(event) => setDraft({ ...draft, options: editableOptions.map((item, optionIndex) => optionIndex === index ? { ...item, value: event.target.value } : item) })} onBlur={() => void updateOption(index, { value: draft.options?.[index]?.value ?? option.value ?? "" })} />
+                    <Input value={option.label} placeholder="Label (EN)" onChange={(event) => setDraft({ ...draft, options: editableOptions.map((item, optionIndex) => optionIndex === index ? { ...item, label: event.target.value } : item) })} onBlur={() => void updateOption(index, { label: draft.options?.[index]?.label ?? option.label ?? "" })} />
+                    <Input value={option.label_so ?? ""} placeholder="Label (SO)" onChange={(event) => setDraft({ ...draft, options: editableOptions.map((item, optionIndex) => optionIndex === index ? { ...item, label_so: event.target.value } : item) })} onBlur={() => void updateOption(index, { label_so: draft.options?.[index]?.label_so ?? option.label_so ?? "" })} />
                     <Button variant="ghost" size="icon" onClick={() => void removeOption(index)}>
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
                   </div>
                 ))}
-                {(draft.options ?? []).length === 0 && <p className="text-xs text-muted-foreground">No options yet.</p>}
+                {editableOptions.length === 0 && <p className="text-xs text-muted-foreground">No options yet.</p>}
               </div>
             </div>
           )}
