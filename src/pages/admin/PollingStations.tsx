@@ -326,13 +326,14 @@ export default function PollingStations() {
   const handleExportCSV = () => {
     if (!stations?.length) return;
 
-    const headers = ["name", "address", "region", "city", "hours", "phone", "capacity", "latitude", "longitude", "is_active"];
+    const headers = ["name", "address", "federal_state", "region", "city", "hours", "phone", "capacity", "latitude", "longitude", "is_active"];
     const csvRows = [
       headers.join(","),
       ...stations.map((station) => {
         const values = [
           `"${(station.name || "").replace(/"/g, '""')}"`,
           `"${(station.address || "").replace(/"/g, '""')}"`,
+          `"${(station.federal_state || "").toLowerCase().replace(/"/g, '""')}"`,
           `"${(station.region || "").replace(/"/g, '""')}"`,
           `"${(station.city || "").replace(/"/g, '""')}"`,
           `"${(station.hours || "").replace(/"/g, '""')}"`,
