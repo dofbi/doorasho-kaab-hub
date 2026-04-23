@@ -63,6 +63,7 @@ import {
   Clock,
   Upload,
   Minus,
+  MapPin,
 } from "lucide-react";
 import {
   useIncidentFormFields,
@@ -87,7 +88,7 @@ const FIELD_TYPES: { value: IncidentFormField["field_type"]; label: string }[] =
   { value: "page_break", label: "Page Break" },
 ];
 
-type BuilderFieldType = "text" | "number" | "date" | "select" | "location";
+type BuilderFieldType = "text" | "number" | "date" | "select" | "location" | "file";
 
 const INLINE_FIELD_TYPES: { value: BuilderFieldType; label: string }[] = [
   { value: "text", label: "Text" },
@@ -95,11 +96,11 @@ const INLINE_FIELD_TYPES: { value: BuilderFieldType; label: string }[] = [
   { value: "date", label: "Date" },
   { value: "select", label: "Select" },
   { value: "location", label: "Location" },
+  { value: "file", label: "File Upload" },
 ];
 
 const LOCATION_SYSTEM_KEYS = new Set([
   "location",
-  "region",
   "district",
   "city",
   "admin_region",
@@ -108,6 +109,14 @@ const LOCATION_SYSTEM_KEYS = new Set([
 ]);
 
 const inferInlineFieldType = (field: IncidentFormField): BuilderFieldType => {
+  if (field.system_field_key === "evidence_files" || field.field_type === "file") {
+    return "file";
+  }
+
+  if (field.system_field_key === "region") {
+    return "select";
+  }
+
   if (field.system_field_key && LOCATION_SYSTEM_KEYS.has(field.system_field_key)) {
     return "location";
   }
@@ -162,6 +171,13 @@ const getPatchFromInlineFieldType = (
           ? field.options
           : [{ value: `option_${Date.now()}`, label: "New option", label_so: "Doorasho cusub" }],
       };
+    case "file":
+      return {
+        field_type: "file",
+        validation: nextValidation,
+        settings: nextSettings,
+        options: [],
+      };
     case "location":
       return {
         field_type: "text",
@@ -190,6 +206,21 @@ const FIELD_TYPE_ICONS: Record<IncidentFormField["field_type"], React.ComponentT
   time: Clock,
   file: Upload,
   page_break: Minus,
+};
+
+const INLINE_TYPE_ICONS: Record<BuilderFieldType, React.ComponentType<{ className?: string }>> = {
+  text: Type,
+  number: Type,
+  date: Calendar,
+  select: ChevronDown,
+  location: MapPin,
+  file: Upload,
+};
+
+const getInlineFieldTypeLabel = (field: IncidentFormField, inlineFieldType: BuilderFieldType) => {
+  if (field.system_field_key === "region") return "Dropdown";
+  if (field.system_field_key === "evidence_files") return "Image Upload";
+  return INLINE_FIELD_TYPES.find((item) => item.value === inlineFieldType)?.label ?? inlineFieldType;
 };
 
 const DEFAULT_FIELD: Partial<IncidentFormField> = {
@@ -440,10 +471,15 @@ function SortableIncidentFieldItem({
     opacity: isDragging ? 0.5 : 1,
   };
 
-  const hasOptions = draft.field_type === "select" || draft.field_type === "radio" || draft.field_type === "checkbox";
+  const hasOptions =
+    draft.field_type === "select" ||
+    draft.field_type === "radio" ||
+    draft.field_type === "checkbox" ||
+    draft.system_field_key === "region";
   const isPageBreak = draft.field_type === "page_break";
-  const Icon = FIELD_TYPE_ICONS[draft.field_type] ?? Type;
   const inlineFieldType = inferInlineFieldType(draft);
+  const InlineIcon = INLINE_TYPE_ICONS[inlineFieldType] ?? FIELD_TYPE_ICONS[draft.field_type] ?? Type;
+  const inlineTypeLabel = getInlineFieldTypeLabel(draft, inlineFieldType);
   const optionItems = draft.options?.length ? draft.options : getSystemFieldOptions(draft);
 
   const commit = async (patch: Partial<IncidentFormField>) => {
@@ -562,10 +598,10 @@ function SortableIncidentFieldItem({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-left">
-              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-muted-foreground">
-                <Icon className="h-4 w-4" />
+                <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                <InlineIcon className="h-4 w-4" />
               </div>
-              <Badge variant="outline" className="text-xs">{INLINE_FIELD_TYPES.find((item) => item.value === inlineFieldType)?.label}</Badge>
+              <Badge variant="outline" className="text-xs">{inlineTypeLabel}</Badge>
               {draft.is_system_field && <Badge variant="secondary" className="text-xs">System</Badge>}
               {!draft.is_required && <Badge variant="outline" className="text-xs">Optional</Badge>}
               {!draft.is_active && <Badge variant="outline" className="text-xs">Hidden</Badge>}
