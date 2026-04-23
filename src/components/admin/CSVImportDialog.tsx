@@ -366,6 +366,7 @@ export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: C
                           {station.address || "—"}
                         </TableCell>
                         <TableCell>{station.region || "—"}</TableCell>
+                        <TableCell>{station.federal_state || "—"}</TableCell>
                         <TableCell>{station.capacity || "—"}</TableCell>
                         <TableCell className="text-destructive text-xs max-w-[200px]">
                           {station.errors.join("; ")}
