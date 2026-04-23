@@ -17,6 +17,8 @@ export default function ResourceDetail() {
   const { slug } = useParams<{ slug: string }>();
   const { t, language } = useLanguage();
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const { data: resource, isLoading, error } = useQuery({
     queryKey: ["resource", slug],
