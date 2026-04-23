@@ -13,31 +13,14 @@ export const FALLBACK_INCIDENT_TYPE_OPTIONS: FormFieldOption[] = [
 ];
 
 export const FALLBACK_REGION_OPTIONS: FormFieldOption[] = [
-  { value: "awdal", label: "Awdal", label_so: "Awdal" },
-  { value: "bakool", label: "Bakool", label_so: "Bakool" },
-  { value: "banaadir", label: "Banaadir", label_so: "Banaadir" },
-  { value: "bari", label: "Bari", label_so: "Bari" },
-  { value: "bay", label: "Bay", label_so: "Bay" },
-  { value: "galguduud", label: "Galguduud", label_so: "Galguduud" },
-  { value: "gedo", label: "Gedo", label_so: "Gedo" },
-  { value: "hiiraan", label: "Hiiraan", label_so: "Hiiraan" },
-  { value: "jubbada_dhexe", label: "Jubbada Dhexe", label_so: "Jubbada Dhexe" },
-  { value: "jubbada_hoose", label: "Jubbada Hoose", label_so: "Jubbada Hoose" },
-  { value: "mudug", label: "Mudug", label_so: "Mudug" },
-  { value: "nugaal", label: "Nugaal", label_so: "Nugaal" },
-  { value: "sanaag", label: "Sanaag", label_so: "Sanaag" },
-  { value: "shabeellaha_dhexe", label: "Shabeellaha Dhexe", label_so: "Shabeellaha Dhexe" },
-  { value: "shabeellaha_hoose", label: "Shabeellaha Hoose", label_so: "Shabeellaha Hoose" },
-  { value: "sool", label: "Sool", label_so: "Sool" },
-  { value: "togdheer", label: "Togdheer", label_so: "Togdheer" },
-  { value: "woqooyi_galbeed", label: "Woqooyi Galbeed", label_so: "Woqooyi Galbeed" },
-  { value: "saaxil", label: "Saaxil", label_so: "Saaxil" },
-  { value: "selal", label: "Selal", label_so: "Selal" },
-  { value: "haylaan", label: "Haylaan", label_so: "Haylaan" },
-  { value: "karkaar", label: "Karkaar", label_so: "Karkaar" },
-  { value: "raascaseyr", label: "Raascaseyr", label_so: "Raascaseyr" },
-  { value: "cayn", label: "Cayn", label_so: "Cayn" },
-  { value: "maroodijeex", label: "Maroodijeex", label_so: "Maroodijeex" },
+  { value: "banadir", label: "Banadir (Mogadishu)", label_so: "Banaadir (Muqdisho)" },
+  { value: "hirshabelle", label: "Hirshabelle", label_so: "Hirshabeele" },
+  { value: "galmudug", label: "Galmudug", label_so: "Galmudug" },
+  { value: "south_west", label: "South West", label_so: "Koonfur Galbeed" },
+  { value: "jubaland", label: "Jubaland", label_so: "Jubbaland" },
+  { value: "puntland", label: "Puntland", label_so: "Puntland" },
+  { value: "somaliland", label: "Somaliland", label_so: "Somaliland" },
+  { value: "other", label: "Other / Unknown", label_so: "Mid Kale / Aan La Garanayn" },
 ];
 
 export const FALLBACK_PRIORITY_OPTIONS: FormFieldOption[] = [
@@ -90,7 +73,6 @@ export function getSystemFieldOptions(field: IncidentFormField): FormFieldOption
     case "incident_type":
       return FALLBACK_INCIDENT_TYPE_OPTIONS;
     case "region":
-    case "admin_region":
       return FALLBACK_REGION_OPTIONS;
     case "priority":
       return FALLBACK_PRIORITY_OPTIONS;

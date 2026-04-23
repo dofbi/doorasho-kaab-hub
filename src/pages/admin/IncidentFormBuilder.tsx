@@ -99,12 +99,11 @@ const INLINE_FIELD_TYPES: { value: BuilderFieldType; label: string }[] = [
   { value: "file", label: "File Upload" },
 ];
 
-const SELECT_SYSTEM_KEYS = new Set(["region", "admin_region"]);
-
 const LOCATION_SYSTEM_KEYS = new Set([
   "location",
   "district",
   "city",
+  "admin_region",
   "latitude",
   "longitude",
 ]);
@@ -114,7 +113,7 @@ const inferInlineFieldType = (field: IncidentFormField): BuilderFieldType => {
     return "file";
   }
 
-  if (field.system_field_key && SELECT_SYSTEM_KEYS.has(field.system_field_key)) {
+  if (field.system_field_key === "region") {
     return "select";
   }
 
@@ -219,7 +218,7 @@ const INLINE_TYPE_ICONS: Record<BuilderFieldType, React.ComponentType<{ classNam
 };
 
 const getInlineFieldTypeLabel = (field: IncidentFormField, inlineFieldType: BuilderFieldType) => {
-  if (field.system_field_key && SELECT_SYSTEM_KEYS.has(field.system_field_key)) return "Dropdown";
+  if (field.system_field_key === "region") return "Dropdown";
   if (field.system_field_key === "evidence_files") return "Image Upload";
   return INLINE_FIELD_TYPES.find((item) => item.value === inlineFieldType)?.label ?? inlineFieldType;
 };
@@ -476,7 +475,7 @@ function SortableIncidentFieldItem({
     draft.field_type === "select" ||
     draft.field_type === "radio" ||
     draft.field_type === "checkbox" ||
-    (draft.system_field_key ? SELECT_SYSTEM_KEYS.has(draft.system_field_key) : false);
+    draft.system_field_key === "region";
   const isPageBreak = draft.field_type === "page_break";
   const inlineFieldType = inferInlineFieldType(draft);
   const InlineIcon = INLINE_TYPE_ICONS[inlineFieldType] ?? FIELD_TYPE_ICONS[draft.field_type] ?? Type;
