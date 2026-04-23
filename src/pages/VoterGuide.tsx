@@ -328,7 +328,7 @@ export default function VoterGuide() {
             };
 
             return (
-              <div className="relative z-20 mb-4 flex flex-wrap gap-2">
+              <div className="relative z-20 mb-4 flex flex-wrap gap-2 font-normal">
                 {topFederalStates.length > 0 && (
                   <Select value={matchValue(topFederalStates)} onValueChange={(v) => handleSelect(v, "federal_state")}>
                     <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs">
