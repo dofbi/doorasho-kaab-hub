@@ -63,6 +63,7 @@ import {
   Clock,
   Upload,
   Minus,
+  MapPin,
 } from "lucide-react";
 import {
   useIncidentFormFields,
@@ -87,7 +88,7 @@ const FIELD_TYPES: { value: IncidentFormField["field_type"]; label: string }[] =
   { value: "page_break", label: "Page Break" },
 ];
 
-type BuilderFieldType = "text" | "number" | "date" | "select" | "location";
+type BuilderFieldType = "text" | "number" | "date" | "select" | "location" | "file";
 
 const INLINE_FIELD_TYPES: { value: BuilderFieldType; label: string }[] = [
   { value: "text", label: "Text" },
@@ -95,11 +96,11 @@ const INLINE_FIELD_TYPES: { value: BuilderFieldType; label: string }[] = [
   { value: "date", label: "Date" },
   { value: "select", label: "Select" },
   { value: "location", label: "Location" },
+  { value: "file", label: "File Upload" },
 ];
 
 const LOCATION_SYSTEM_KEYS = new Set([
   "location",
-  "region",
   "district",
   "city",
   "admin_region",
@@ -108,6 +109,14 @@ const LOCATION_SYSTEM_KEYS = new Set([
 ]);
 
 const inferInlineFieldType = (field: IncidentFormField): BuilderFieldType => {
+  if (field.system_field_key === "evidence_files" || field.field_type === "file") {
+    return "file";
+  }
+
+  if (field.system_field_key === "region") {
+    return "select";
+  }
+
   if (field.system_field_key && LOCATION_SYSTEM_KEYS.has(field.system_field_key)) {
     return "location";
   }
@@ -162,6 +171,13 @@ const getPatchFromInlineFieldType = (
           ? field.options
           : [{ value: `option_${Date.now()}`, label: "New option", label_so: "Doorasho cusub" }],
       };
+    case "file":
+      return {
+        field_type: "file",
+        validation: nextValidation,
+        settings: nextSettings,
+        options: [],
+      };
     case "location":
       return {
         field_type: "text",
@@ -190,6 +206,21 @@ const FIELD_TYPE_ICONS: Record<IncidentFormField["field_type"], React.ComponentT
   time: Clock,
   file: Upload,
   page_break: Minus,
+};
+
+const INLINE_TYPE_ICONS: Record<BuilderFieldType, React.ComponentType<{ className?: string }>> = {
+  text: Type,
+  number: Type,
+  date: Calendar,
+  select: ChevronDown,
+  location: MapPin,
+  file: Upload,
+};
+
+const getInlineFieldTypeLabel = (field: IncidentFormField, inlineFieldType: BuilderFieldType) => {
+  if (field.system_field_key === "region") return "Dropdown";
+  if (field.system_field_key === "evidence_files") return "Image Upload";
+  return INLINE_FIELD_TYPES.find((item) => item.value === inlineFieldType)?.label ?? inlineFieldType;
 };
 
 const DEFAULT_FIELD: Partial<IncidentFormField> = {
