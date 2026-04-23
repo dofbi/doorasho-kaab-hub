@@ -74,7 +74,7 @@ import {
   type IncidentFormField,
   type FormFieldOption,
 } from "@/hooks/useIncidentForm";
-import { FALLBACK_REGION_OPTIONS, getSystemFieldOptions } from "@/lib/incidentFormConfig";
+import { getSystemFieldOptions } from "@/lib/incidentFormConfig";
 
 const FIELD_TYPES: { value: IncidentFormField["field_type"]; label: string }[] = [
   { value: "text", label: "Text" },
@@ -460,11 +460,6 @@ function SortableIncidentFieldItem({
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: field.id });
   const [draft, setDraft] = useState<IncidentFormField>(field);
-
-  useEffect(() => {
-    if (field.system_field_key !== "region" || field.options?.length) return;
-    void onChange({ field_type: "select", options: FALLBACK_REGION_OPTIONS });
-  }, [field.field_type, field.options, field.system_field_key, onChange]);
 
   useEffect(() => {
     setDraft(field);
