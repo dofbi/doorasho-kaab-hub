@@ -101,6 +101,10 @@ const defaultFormData = {
 
 export default function PollingStations() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [federalStateFilter, setFederalStateFilter] = useState<string>("all");
+  const [regionFilter, setRegionFilter] = useState<string>("all");
+  const [cityFilter, setCityFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [editingStation, setEditingStation] = useState<PollingStation | null>(null);
