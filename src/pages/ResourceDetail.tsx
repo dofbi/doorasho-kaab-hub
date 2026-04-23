@@ -128,6 +128,17 @@ export default function ResourceDetail() {
     { name: "Email", icon: Mail, url: `mailto:?subject=${encodedTitle}&body=${encodedText}%20${encodedUrl}`, color: "hover:bg-primary/10 hover:text-primary" },
   ];
 
+  const canNativeShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
+
+  const handleNativeShare = async () => {
+    try {
+      await navigator.share({ title: shareTitle, text: shareText, url: shareUrl });
+      setShareOpen(false);
+    } catch {
+      // user cancelled or share failed; ignore silently
+    }
+  };
+
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(shareUrl);
