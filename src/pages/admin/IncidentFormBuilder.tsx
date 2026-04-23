@@ -49,7 +49,6 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ToastAction } from "@/components/ui/toast";
 import {
   Plus,
   Trash2,
@@ -74,7 +73,6 @@ import {
   type IncidentFormField,
   type FormFieldOption,
 } from "@/hooks/useIncidentForm";
-import { toast } from "@/hooks/use-toast";
 
 const FIELD_TYPES: { value: IncidentFormField["field_type"]; label: string }[] = [
   { value: "text", label: "Text" },
@@ -87,177 +85,6 @@ const FIELD_TYPES: { value: IncidentFormField["field_type"]; label: string }[] =
   { value: "file", label: "File Upload" },
   { value: "page_break", label: "Page Break" },
 ];
-
-type BuilderFieldType = "text" | "number" | "date" | "select" | "location";
-
-const INLINE_FIELD_TYPES: { value: BuilderFieldType; label: string }[] = [
-  { value: "text", label: "Text" },
-  { value: "number", label: "Number" },
-  { value: "date", label: "Date" },
-  { value: "select", label: "Select" },
-  { value: "location", label: "Location" },
-];
-
-const LOCATION_SYSTEM_KEYS = new Set([
-  "location",
-  "region",
-  "district",
-  "city",
-  "admin_region",
-  "latitude",
-  "longitude",
-]);
-
-const OPTION_EDITABLE_SYSTEM_KEYS = new Set(["incident_type", "priority", "region"]);
-
-const SYSTEM_FIELD_DEFAULT_OPTIONS: Partial<Record<string, FormFieldOption[]>> = {
-  incident_type: [
-    { value: "voter_intimidation", label: "Voter intimidation", label_so: "Cabsi gelinta codbixiyaha" },
-    { value: "ballot_tampering", label: "Ballot tampering", label_so: "Faragelinta warqadda codbixinta" },
-    { value: "polling_station_issues", label: "Polling station issues", label_so: "Dhibaatooyinka goobta codbixinta" },
-    { value: "registration_problems", label: "Registration problems", label_so: "Dhibaatooyinka diiwaangelinta" },
-    { value: "campaign_violations", label: "Campaign violations", label_so: "Xadgudubyada ololaha" },
-    { value: "accessibility_issues", label: "Accessibility issues", label_so: "Dhibaatooyinka helitaanka" },
-    { value: "other", label: "Other", label_so: "Kale" },
-  ],
-  priority: [
-    { value: "low", label: "Low", label_so: "Hoose" },
-    { value: "medium", label: "Medium", label_so: "Dhexe" },
-    { value: "high", label: "High", label_so: "Sare" },
-    { value: "critical", label: "Critical", label_so: "Aad u daran" },
-  ],
-  region: [
-    { value: "banadir", label: "Banadir", label_so: "Banaadir" },
-    { value: "hirshabelle", label: "Hirshabelle", label_so: "Hirshabeelle" },
-    { value: "galmudug", label: "Galmudug", label_so: "Galmudug" },
-    { value: "south_west", label: "South West", label_so: "Koonfur Galbeed" },
-    { value: "jubaland", label: "Jubaland", label_so: "Jubbaland" },
-    { value: "puntland", label: "Puntland", label_so: "Puntland" },
-    { value: "somaliland", label: "Somaliland", label_so: "Somaliland" },
-    { value: "other", label: "Other", label_so: "Kale" },
-  ],
-};
-
-const SYSTEM_FIELD_ASSIGNMENTS = [
-  { value: "custom", label: "Custom field" },
-  { value: "incident_type", label: "Incident Type" },
-  { value: "priority", label: "Priority" },
-  { value: "region", label: "Region" },
-] as const;
-
-const SYSTEM_FIELD_LABELS: Partial<Record<string, { label: string; label_so: string }>> = {
-  incident_type: { label: "Incident Type", label_so: "Nooca dhacdada" },
-  priority: { label: "Priority", label_so: "Mudnaanta" },
-  region: { label: "Region", label_so: "Gobolka" },
-};
-
-const fieldSupportsOptions = (field: IncidentFormField) =>
-  ["select", "radio", "checkbox"].includes(field.field_type) ||
-  !!(field.system_field_key && OPTION_EDITABLE_SYSTEM_KEYS.has(field.system_field_key));
-
-const getEditableOptions = (field: IncidentFormField) => {
-  if (field.options?.length) return field.options;
-  if (field.system_field_key && SYSTEM_FIELD_DEFAULT_OPTIONS[field.system_field_key]) {
-    return SYSTEM_FIELD_DEFAULT_OPTIONS[field.system_field_key] ?? [];
-  }
-  return [];
-};
-
-const getPatchFromSystemAssignment = (
-  nextSystemKey: string,
-  field: IncidentFormField,
-): Partial<IncidentFormField> => {
-  if (nextSystemKey === "custom") {
-    return {
-      is_system_field: false,
-      system_field_key: null,
-    };
-  }
-
-  const localizedLabel = SYSTEM_FIELD_LABELS[nextSystemKey];
-
-  return {
-    is_system_field: true,
-    system_field_key: nextSystemKey,
-    field_type: "select",
-    label: localizedLabel?.label ?? field.label,
-    label_so: localizedLabel?.label_so ?? field.label_so,
-    options: SYSTEM_FIELD_DEFAULT_OPTIONS[nextSystemKey] ?? field.options,
-  };
-};
-
-const inferInlineFieldType = (field: IncidentFormField): BuilderFieldType => {
-  if (field.system_field_key && LOCATION_SYSTEM_KEYS.has(field.system_field_key)) {
-    return "location";
-  }
-
-  if (["select", "radio", "checkbox"].includes(field.field_type)) {
-    return "select";
-  }
-
-  if (["date", "time"].includes(field.field_type)) {
-    return "date";
-  }
-
-  if (field.validation?.pattern === "^[0-9]+$") {
-    return "number";
-  }
-
-  return "text";
-};
-
-const getPatchFromInlineFieldType = (
-  nextType: BuilderFieldType,
-  field: IncidentFormField,
-): Partial<IncidentFormField> => {
-  const nextValidation = { ...(field.validation ?? {}) };
-  const nextSettings = { ...(field.settings ?? {}) };
-
-  delete nextValidation.pattern;
-  delete nextValidation.min;
-  delete nextValidation.max;
-
-  switch (nextType) {
-    case "number":
-      return {
-        field_type: "text",
-        validation: { ...nextValidation, pattern: "^[0-9]+$" },
-        settings: nextSettings,
-        options: [],
-      };
-    case "date":
-      return {
-        field_type: "date",
-        validation: nextValidation,
-        settings: nextSettings,
-        options: [],
-      };
-    case "select":
-      return {
-        field_type: "select",
-        validation: nextValidation,
-        settings: nextSettings,
-        options: field.options?.length
-          ? field.options
-          : [{ value: `option_${Date.now()}`, label: "New option", label_so: "Doorasho cusub" }],
-      };
-    case "location":
-      return {
-        field_type: "text",
-        validation: nextValidation,
-        settings: { ...nextSettings, icon: "location" },
-        options: [],
-      };
-    case "text":
-    default:
-      return {
-        field_type: "text",
-        validation: nextValidation,
-        settings: nextSettings,
-        options: [],
-      };
-  }
-};
 
 const FIELD_TYPE_ICONS: Record<IncidentFormField["field_type"], React.ComponentType<{ className?: string }>> = {
   text: Type,
@@ -295,24 +122,18 @@ export default function IncidentFormBuilder() {
 
   const [orderedFields, setOrderedFields] = useState<IncidentFormField[]>([]);
   const [deleteConfirm, setDeleteConfirm] = useState<IncidentFormField | null>(null);
-  const [pendingDeletionIds, setPendingDeletionIds] = useState<string[]>([]);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
   const saveTimeoutRef = useRef<number | null>(null);
-  const deleteTimeoutsRef = useRef<Record<string, number>>({});
 
   useEffect(() => {
-    setOrderedFields(fields.filter((field) => !pendingDeletionIds.includes(field.id)));
-  }, [fields, pendingDeletionIds]);
+    setOrderedFields(fields);
+  }, [fields]);
 
   useEffect(() => {
     return () => {
       if (saveTimeoutRef.current) {
         window.clearTimeout(saveTimeoutRef.current);
       }
-
-      Object.values(deleteTimeoutsRef.current).forEach((timeoutId) => {
-        window.clearTimeout(timeoutId);
-      });
     };
   }, []);
 
@@ -375,49 +196,10 @@ export default function IncidentFormBuilder() {
   };
 
   const removeField = async (field: IncidentFormField) => {
+    setSaveStatus("saving");
+    await deleteField.mutateAsync(field.id);
     setDeleteConfirm(null);
-    setPendingDeletionIds((current) => [...current, field.id]);
-    setOrderedFields((current) => current.filter((item) => item.id !== field.id));
-
-    const timeoutId = window.setTimeout(async () => {
-      delete deleteTimeoutsRef.current[field.id];
-      setSaveStatus("saving");
-
-      try {
-        await deleteField.mutateAsync(field.id);
-        setPendingDeletionIds((current) => current.filter((id) => id !== field.id));
-        announceSaved();
-      } catch {
-        setPendingDeletionIds((current) => current.filter((id) => id !== field.id));
-        setOrderedFields((current) => [...current, field].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)));
-        setSaveStatus("idle");
-      }
-    }, 5000);
-
-    deleteTimeoutsRef.current[field.id] = timeoutId;
-
-    toast({
-      title: "Field removed",
-      description: `“${field.label}” will be deleted in 5 seconds.`,
-      action: (
-        <ToastAction
-          altText="Undo field deletion"
-          onClick={() => {
-            const pendingTimeout = deleteTimeoutsRef.current[field.id];
-            if (pendingTimeout) {
-              window.clearTimeout(pendingTimeout);
-              delete deleteTimeoutsRef.current[field.id];
-            }
-
-            setPendingDeletionIds((current) => current.filter((id) => id !== field.id));
-            setOrderedFields((current) => [...current, field].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)));
-            setSaveStatus("idle");
-          }}
-        >
-          Undo
-        </ToastAction>
-      ),
-    });
+    announceSaved();
   };
 
   const sensors = useSensors(
@@ -564,11 +346,9 @@ function SortableIncidentFieldItem({
     opacity: isDragging ? 0.5 : 1,
   };
 
-  const editableOptions = getEditableOptions(draft);
-  const hasOptions = fieldSupportsOptions(draft);
+  const hasOptions = draft.field_type === "select" || draft.field_type === "radio" || draft.field_type === "checkbox";
   const isPageBreak = draft.field_type === "page_break";
   const Icon = FIELD_TYPE_ICONS[draft.field_type] ?? Type;
-  const inlineFieldType = inferInlineFieldType(draft);
 
   const commit = async (patch: Partial<IncidentFormField>) => {
     const next = { ...draft, ...patch };
@@ -577,7 +357,7 @@ function SortableIncidentFieldItem({
   };
 
   const updateOption = async (index: number, patch: Partial<FormFieldOption>) => {
-    const options = [...editableOptions];
+    const options = [...(draft.options ?? [])];
     options[index] = { ...options[index], ...patch };
     setDraft({ ...draft, options });
     await onChange({ options });
@@ -585,7 +365,7 @@ function SortableIncidentFieldItem({
 
   const addOption = async () => {
     const options = [
-      ...editableOptions,
+      ...(draft.options ?? []),
       { value: `option_${Date.now()}`, label: "New option", label_so: "Doorasho cusub" },
     ];
     setDraft({ ...draft, options });
@@ -593,7 +373,7 @@ function SortableIncidentFieldItem({
   };
 
   const removeOption = async (index: number) => {
-    const options = editableOptions.filter((_, optionIndex) => optionIndex !== index);
+    const options = (draft.options ?? []).filter((_, optionIndex) => optionIndex !== index);
     setDraft({ ...draft, options });
     await onChange({ options });
   };
@@ -619,9 +399,11 @@ function SortableIncidentFieldItem({
           <Button variant="ghost" size="icon" onClick={() => void commit({ is_active: !draft.is_active })}>
             <Minus className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" onClick={onDelete}>
-            <Trash2 className="h-4 w-4 text-destructive" />
-          </Button>
+          {!draft.is_system_field && (
+            <Button variant="ghost" size="icon" onClick={onDelete}>
+              <Trash2 className="h-4 w-4 text-destructive" />
+            </Button>
+          )}
         </div>
       </div>
     );
@@ -630,7 +412,7 @@ function SortableIncidentFieldItem({
   return (
     <div ref={setNodeRef} style={style}>
       <AccordionItem value={field.id} className="rounded-lg border px-3">
-        <div className="flex items-start gap-2 py-3">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             {...attributes}
@@ -641,63 +423,23 @@ function SortableIncidentFieldItem({
             <GripVertical className="h-4 w-4" />
           </button>
 
-          <div className="flex-1 space-y-3">
-            <div className="grid gap-3 lg:grid-cols-[minmax(0,1.5fr)_220px_auto_auto] lg:items-end">
-              <div className="space-y-1.5">
-                <Label>Label</Label>
-                <Input
-                  value={draft.label}
-                  onChange={(event) => setDraft({ ...draft, label: event.target.value })}
-                  onBlur={() => void commit({ label: draft.label })}
-                  placeholder="Untitled field"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label>Field Type</Label>
-                <Select
-                  value={inlineFieldType}
-                  onValueChange={(value) => void commit(getPatchFromInlineFieldType(value as BuilderFieldType, draft))}
-                  disabled={draft.is_system_field}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="bg-background">
-                    {INLINE_FIELD_TYPES.map((type) => (
-                      <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="flex min-h-10 items-center gap-2 pt-0 lg:pt-6">
-                <Switch checked={draft.is_required} onCheckedChange={(value) => void commit({ is_required: value })} />
-                <Label className="text-sm">Required</Label>
-              </div>
-
-              <div className="flex justify-start lg:justify-end lg:pt-6">
-                <AccordionTrigger className="py-0 hover:no-underline">
-                  <span className="text-sm text-muted-foreground">More</span>
-                </AccordionTrigger>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 text-left">
+          <AccordionTrigger className="flex-1 py-3 hover:no-underline">
+            <div className="flex flex-1 items-center gap-2 text-left">
               <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-muted-foreground">
                 <Icon className="h-4 w-4" />
               </div>
-              <Badge variant="outline" className="text-xs">{INLINE_FIELD_TYPES.find((item) => item.value === inlineFieldType)?.label}</Badge>
+              <span className="truncate text-sm font-medium">{draft.label || "Untitled field"}</span>
+              <Badge variant="outline" className="text-xs">{FIELD_TYPES.find((item) => item.value === draft.field_type)?.label}</Badge>
               {draft.is_system_field && <Badge variant="secondary" className="text-xs">System</Badge>}
-              {!draft.is_required && <Badge variant="outline" className="text-xs">Optional</Badge>}
+              {draft.is_required && <Badge className="text-xs">Required</Badge>}
               {!draft.is_active && <Badge variant="outline" className="text-xs">Hidden</Badge>}
             </div>
-          </div>
+          </AccordionTrigger>
         </div>
 
         <AccordionContent className="space-y-4 pb-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            {!draft.is_system_field && (
+          {!draft.is_system_field && (
+            <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label>Field Type</Label>
                 <Select value={draft.field_type} onValueChange={(value) => void commit({ field_type: value as IncidentFormField["field_type"] })}>
@@ -711,26 +453,12 @@ function SortableIncidentFieldItem({
                   </SelectContent>
                 </Select>
               </div>
-            )}
-            <div className="space-y-1.5">
-              <Label>System Key</Label>
-              <Select
-                value={draft.system_field_key ?? "custom"}
-                onValueChange={(value) => void commit(getPatchFromSystemAssignment(value, draft))}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="bg-background">
-                  {SYSTEM_FIELD_ASSIGNMENTS.map((assignment) => (
-                    <SelectItem key={assignment.value} value={assignment.value}>
-                      {assignment.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="space-y-1.5">
+                <Label>System Key</Label>
+                <Input value={draft.system_field_key ?? "Custom field"} disabled />
+              </div>
             </div>
-          </div>
+          )}
 
           <Tabs defaultValue="en">
             <TabsList className="mb-2">
@@ -806,17 +534,17 @@ function SortableIncidentFieldItem({
                 </Button>
               </div>
               <div className="space-y-2">
-                {editableOptions.map((option, index) => (
+                {(draft.options ?? []).map((option, index) => (
                   <div key={`${field.id}-option-${index}`} className="grid items-center gap-2 sm:grid-cols-[1fr,1fr,1fr,auto]">
-                    <Input value={option.value} placeholder="value" onChange={(event) => setDraft({ ...draft, options: editableOptions.map((item, optionIndex) => optionIndex === index ? { ...item, value: event.target.value } : item) })} onBlur={() => void updateOption(index, { value: draft.options?.[index]?.value ?? option.value ?? "" })} />
-                    <Input value={option.label} placeholder="Label (EN)" onChange={(event) => setDraft({ ...draft, options: editableOptions.map((item, optionIndex) => optionIndex === index ? { ...item, label: event.target.value } : item) })} onBlur={() => void updateOption(index, { label: draft.options?.[index]?.label ?? option.label ?? "" })} />
-                    <Input value={option.label_so ?? ""} placeholder="Label (SO)" onChange={(event) => setDraft({ ...draft, options: editableOptions.map((item, optionIndex) => optionIndex === index ? { ...item, label_so: event.target.value } : item) })} onBlur={() => void updateOption(index, { label_so: draft.options?.[index]?.label_so ?? option.label_so ?? "" })} />
+                    <Input value={option.value} placeholder="value" onChange={(event) => setDraft({ ...draft, options: (draft.options ?? []).map((item, optionIndex) => optionIndex === index ? { ...item, value: event.target.value } : item) })} onBlur={() => void updateOption(index, { value: draft.options?.[index]?.value ?? "" })} />
+                    <Input value={option.label} placeholder="Label (EN)" onChange={(event) => setDraft({ ...draft, options: (draft.options ?? []).map((item, optionIndex) => optionIndex === index ? { ...item, label: event.target.value } : item) })} onBlur={() => void updateOption(index, { label: draft.options?.[index]?.label ?? "" })} />
+                    <Input value={option.label_so ?? ""} placeholder="Label (SO)" onChange={(event) => setDraft({ ...draft, options: (draft.options ?? []).map((item, optionIndex) => optionIndex === index ? { ...item, label_so: event.target.value } : item) })} onBlur={() => void updateOption(index, { label_so: draft.options?.[index]?.label_so ?? "" })} />
                     <Button variant="ghost" size="icon" onClick={() => void removeOption(index)}>
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
                   </div>
                 ))}
-                {editableOptions.length === 0 && <p className="text-xs text-muted-foreground">No options yet.</p>}
+                {(draft.options ?? []).length === 0 && <p className="text-xs text-muted-foreground">No options yet.</p>}
               </div>
             </div>
           )}
@@ -878,9 +606,11 @@ function SortableIncidentFieldItem({
               <Button variant="outline" size="sm" onClick={onDuplicate}>
                 <Copy className="mr-1 h-4 w-4" /> Duplicate
               </Button>
-              <Button variant="ghost" size="sm" onClick={onDelete} className="text-destructive hover:text-destructive">
-                <Trash2 className="mr-1 h-4 w-4" /> Delete Field
-              </Button>
+              {!draft.is_system_field && (
+                <Button variant="ghost" size="sm" onClick={onDelete} className="text-destructive hover:text-destructive">
+                  <Trash2 className="mr-1 h-4 w-4" /> Delete Field
+                </Button>
+              )}
             </div>
           </div>
         </AccordionContent>

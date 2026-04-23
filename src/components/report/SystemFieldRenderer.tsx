@@ -55,24 +55,6 @@ const priorityValues = [
   { value: "critical", labelKey: "critical" },
 ] as const;
 
-const getLocalizedOptionLabel = (
-  field: IncidentFormField,
-  value: string,
-  language: string,
-  t: (key: string) => string,
-) => {
-  const customOption = field.options?.find((option) => option.value === value);
-  if (customOption) {
-    return language === "so" && customOption.label_so ? customOption.label_so : customOption.label;
-  }
-
-  if (field.system_field_key === "incident_type") return t(`report.types.${value}`);
-  if (field.system_field_key === "region") return t(`report.regions.${value}`);
-  if (field.system_field_key === "priority") return t(`report.priority.${value}`);
-
-  return value;
-};
-
 interface SystemFieldRendererProps {
   field: IncidentFormField;
   formData: Record<string, unknown>;
@@ -193,7 +175,6 @@ export function SystemFieldRenderer({
 
   switch (field.system_field_key) {
     case "incident_type":
-      const incidentTypeOptions = field.options?.length ? field.options.map((option) => option.value) : incidentTypeValues;
       return (
         <div className="space-y-2">
           <Label className={cn(field.is_required && "after:content-['*'] after:ml-0.5 after:text-destructive")}>
@@ -207,9 +188,9 @@ export function SystemFieldRenderer({
               <SelectValue placeholder={t('report.form.selectType')} />
             </SelectTrigger>
             <SelectContent className="bg-background z-50">
-              {incidentTypeOptions.map((type) => (
+              {incidentTypeValues.map((type) => (
                 <SelectItem key={type} value={type}>
-                  {getLocalizedOptionLabel(field, type, language, t)}
+                  {t(`report.types.${type}`)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -221,9 +202,6 @@ export function SystemFieldRenderer({
       );
 
     case "priority":
-      const priorityOptions = field.options?.length
-        ? field.options.map((option) => option.value)
-        : priorityValues.map((option) => option.value);
       return (
         <div className="space-y-2">
           <Label className={cn(field.is_required && "after:content-['*'] after:ml-0.5 after:text-destructive")}>
@@ -237,9 +215,9 @@ export function SystemFieldRenderer({
               <SelectValue placeholder={t('report.form.selectPriority')} />
             </SelectTrigger>
             <SelectContent className="bg-background z-50">
-              {priorityOptions.map((priority) => (
-                <SelectItem key={priority} value={priority}>
-                  {getLocalizedOptionLabel(field, priority, language, t)}
+              {priorityValues.map((p) => (
+                <SelectItem key={p.value} value={p.value}>
+                  {t(`report.priority.${p.labelKey}`)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -270,7 +248,6 @@ export function SystemFieldRenderer({
       );
 
     case "region":
-      const regionOptions = field.options?.length ? field.options.map((option) => option.value) : regionValues;
       return (
         <div className="space-y-2">
           <Label className={cn(field.is_required && "after:content-['*'] after:ml-0.5 after:text-destructive")}>
@@ -284,9 +261,9 @@ export function SystemFieldRenderer({
               <SelectValue placeholder={t('report.form.selectRegion')} />
             </SelectTrigger>
             <SelectContent className="bg-background z-50">
-              {regionOptions.map((region) => (
+              {regionValues.map((region) => (
                 <SelectItem key={region} value={region}>
-                  {getLocalizedOptionLabel(field, region, language, t)}
+                  {t(`report.regions.${region}`)}
                 </SelectItem>
               ))}
             </SelectContent>
