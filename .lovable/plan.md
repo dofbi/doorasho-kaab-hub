@@ -1,51 +1,54 @@
 
-Goal: make the admin Incident Detail page show the Region value in the main selected/detail field by falling back to the saved form response when the incident table’s `district` column is empty, without breaking existing incident data.
+Goal: make the admin Incident Detail page actually show the saved custom Region response inside the main selected “Region” field when `incident.district` is empty, while hiding the duplicate custom response row and keeping export output aligned.
 
-1. Add a response-to-display mapping layer in `src/pages/admin/IncidentDetail.tsx`
-- Create a small helper that reads `customResponses` and builds a lookup by:
-  - custom field label
-  - `system_field_key`
-  - normalized label text
-- Add a formatter for response values so select/radio/checkbox values display cleanly instead of raw JSON.
-
-2. Use Region custom response as a fallback for the selected summary field
-- Update the main “Region” display block (the selected field the user highlighted) so it resolves value in this order:
+1. Wire the existing fallback value into the visible Region detail field
+- Update `src/pages/admin/IncidentDetail.tsx` so the on-screen “Region” block renders `resolvedRegionValue` instead of reading directly from `incident.district`.
+- Keep the current precedence exactly:
   1. `incident.district`
-  2. matching form response for the Region field
+  2. matching custom response for Region
   3. `"Not specified"`
-- Keep the current database-backed behavior first, so existing incidents continue to render exactly as before when table data exists.
 
-3. Keep the custom field section compatible
-- Do not change submitted data or storage.
-- Preserve the Custom Field Responses section, but prevent confusing duplication if the same Region value is already surfaced in the main summary area.
-- Only suppress duplication when the summary field is using that response as its fallback source.
+2. Keep the fallback scoped to Region only
+- Do not apply this behavior to Federal State/Region, City, or other summary fields.
+- Continue matching the fallback response from `customResponses` using the existing lookup strategy:
+  - `system_field_key`
+  - field label
+  - normalized label text
+- Preserve compatibility with existing incidents where `district` is already populated.
 
-4. Keep PDF/export output consistent
-- Update the incident export section in `src/pages/admin/IncidentDetail.tsx` so the exported “Region” line uses the same fallback logic as the on-screen detail card.
-- This keeps admin screen and downloaded report aligned.
+3. Hide the duplicate Region row from Custom Field Responses only when promoted
+- Change the Custom Field Responses UI to render `visibleCustomResponses` instead of the raw `customResponses.filter(...)`.
+- This removes duplicate Region display only when the main Region field is using the custom-response fallback.
+- Keep all other non-system custom responses visible exactly as before.
 
-5. Match existing UI conventions
-- Preserve the current card layout, labels, and typography.
-- Only improve value resolution; no form-system replacement and no schema change.
-- Continue showing clean title-cased text for Region values like `nugaal` -> `Nugaal`.
+4. Keep exported/printed incident details consistent
+- Preserve the existing export/PDF logic that already uses `resolvedRegionValue` and `visibleCustomResponses`.
+- Verify the exported “Region” line matches the on-screen Region field so admins see the same value in both places.
+
+5. Preserve current formatting and layout
+- Keep the existing card structure, labels, spacing, and typography unchanged.
+- Continue using the current formatting helpers so Region values display cleanly and title-cased where appropriate, instead of raw JSON or unformatted strings.
 
 Technical details
-- Files to update:
+- File to update:
   - `src/pages/admin/IncidentDetail.tsx`
-- Likely implementation shape:
-  - derive `regionFallbackResponse` from `customResponses`
-  - centralize `formatResponseValue(...)`
-  - compute `resolvedRegionValue`
-  - use `resolvedRegionValue` in both:
-    - the main detail card
-    - the export/PDF HTML template
-- Compatibility rules:
-  - no database migration
-  - no changes to `incidents` inserts/updates
-  - no changes to `incident_form_responses` structure
-  - existing incidents with `district` populated keep precedence
+- Targeted change:
+  - replace the current on-screen Region rendering from:
+    - direct `incident.district` usage
+  - to:
+    - `resolvedRegionValue`
+- Keep in place:
+  - `responseLookup`
+  - `formatResponseValue(...)`
+  - `formatDisplayText(...)`
+  - `regionFallbackResponse`
+  - `visibleCustomResponses`
+- No database migration
+- No schema changes
+- No changes to incident submission or storage
 
 Expected result
-- The selected “Region” field on the admin Incident Detail page displays the saved Region from the custom/form response when the main incident record does not have it.
-- Existing incident submissions remain intact.
-- The UI no longer forces admins to look in “Custom Field Responses” to find the Region value when it should appear in the main selected field.
+- The selected “Region” field on the admin Incident Detail page shows the saved custom Region response when the incident record has no `district`.
+- The Region value no longer appears twice when it is promoted into the selected field.
+- Existing incidents with a populated `district` continue to behave exactly as before.
+- Export/PDF output stays consistent with the admin detail page.
