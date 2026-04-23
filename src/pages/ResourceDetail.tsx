@@ -348,6 +348,38 @@ export default function ResourceDetail() {
           </div>
         )}
       </article>
+
+      {/* Share Dialog */}
+      <Dialog open={shareOpen} onOpenChange={setShareOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{language === "so" ? "Wadaag agabkan" : "Share this resource"}</DialogTitle>
+            <DialogDescription className="line-clamp-2">{shareTitle}</DialogDescription>
+          </DialogHeader>
+
+          <div className="grid grid-cols-3 gap-3 py-2">
+            {socialLinks.map(({ name, icon: Icon, url, color }) => (
+              <a
+                key={name}
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`flex flex-col items-center justify-center gap-2 p-3 rounded-xl border border-border bg-card transition-all ${color}`}
+              >
+                <Icon className="h-6 w-6" />
+                <span className="text-xs font-medium">{name}</span>
+              </a>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2 mt-2">
+            <Input value={shareUrl} readOnly className="text-sm" onFocus={(e) => e.target.select()} />
+            <Button onClick={handleCopyLink} size="icon" variant={copied ? "default" : "outline"} className="shrink-0">
+              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Layout>
   );
 }
