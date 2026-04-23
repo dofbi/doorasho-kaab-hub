@@ -1,84 +1,58 @@
 
-Goal: update the existing system “Region” field so it behaves as a required dropdown in the Incident Report form builder, uses the provided selectable values, preserves the current `region` data binding, and improves usability with search.
+Goal: make the Incident Report Form builder correctly reflect these system fields in-context:
+- Federal State/Region should behave as a dropdown/select field
+- Evidence/Photos should behave as an image/file upload field
 
-Implementation
+What to update
 
-1. Update the Region system-field defaults at the data source
-- Replace the current fallback `region` options in `src/lib/incidentFormConfig.ts`.
-- Keep the system field key as `region` and keep `SYSTEM_FIELD_FORM_KEYS.region = "region"` unchanged.
-- Set the dropdown options exactly to:
-  - Awdal
-  - Bakool
-  - Banaadir
-  - Bari
-  - Bay
-  - Galguduud
-  - Gedo
-  - Hiiraan
-  - Jubbada Dhexe
-  - Jubbada Hoose
-  - Mudug
-  - Nugaal
-  - Sanaag
-  - Shabeellaha Dhexe
-  - Shabeellaha Hoose
-  - Sool
-  - Togdheer
-  - Woqooyi Galbeed
-  - Saaxil
-  - Selal
-  - Haylaan
-  - Karkaar
-  - Raascaseyr
-  - Cayn
-  - Maroodijeex
-- Use stable option `value` strings so existing submission structure remains compatible.
+1. Fix system-field type detection in the builder
+- Update the inline type inference in `src/pages/admin/IncidentFormBuilder.tsx` so:
+  - `region` is recognized as a select/dropdown system field
+  - `evidence_files` is recognized as a file/image upload field
+- Expand the builder’s editable type model beyond the current simplified set so system fields can display the right type instead of being flattened into generic text/location.
 
-2. Enforce dropdown behavior for the existing Region field in the builder
-- In `src/pages/admin/IncidentFormBuilder.tsx`, keep explicit detection of `system_field_key === "region"` as `select`.
-- Ensure the Region card always displays the dropdown/select type badge and never falls back to text/location UI.
-- Preserve the current field label “Region” unless the admin edits it manually.
-- Keep `is_required` unchanged so if Region was already required, it stays required.
+2. Add proper builder type support for file/image fields
+- Extend the builder type options and mapping logic so file-based system fields are represented clearly.
+- Treat `evidence_files` as a file/image upload field in the builder card:
+  - show the correct type label/badge
+  - keep the underlying system key unchanged
+  - preserve current submission/storage behavior
 
-3. Seed/persist option data for the existing Region system field
-- When the Region field has no saved `options`, make the builder use the updated fallback option list.
-- On first edit of any Region option label, persist the full options array into the existing field record so the builder becomes the source of truth afterward.
-- Keep system-field option values locked to prevent breaking downstream reporting/submission compatibility.
+3. Preserve select behavior for region
+- Keep `region` tied to its existing option list from `getSystemFieldOptions` in `src/lib/incidentFormConfig.ts`.
+- Ensure the builder card for the region system field shows the options editor and dropdown semantics, not a text/location type.
+- Continue allowing bilingual option-label editing without changing stored option values.
 
-4. Add searchable dropdown UX for Region in the public renderer
-- Update `src/components/report/SystemFieldRenderer.tsx` so the `region` system field uses a searchable select/combobox pattern instead of a plain Radix select.
-- Build it from the existing UI primitives already in the project:
-  - `Popover`
-  - `Command`
-  - `CommandInput`
-  - `CommandList`
-  - `CommandItem`
-- Keep the selected value stored in `formData.region` exactly as today.
-- Use builder-managed localized labels when available, with fallback to the new default option list.
+4. Keep public form rendering unchanged where already correct
+- The public renderer in `src/components/report/SystemFieldRenderer.tsx` already treats:
+  - `region` as a `Select`
+  - `evidence_files` as a file/image upload area
+- Verify the builder changes align with this existing public behavior rather than changing submission logic.
 
-5. Preserve validation and submission behavior
+5. Improve UI clarity in the builder
+- Update field badges/labels in `src/pages/admin/IncidentFormBuilder.tsx` so admins immediately see:
+  - Region = Dropdown / Select
+  - Evidence/Photos = Image Upload or File Upload
+- Keep the current inline editing workflow and avoid modal-based editing.
+
+6. Preserve compatibility
 - Do not change:
-  - incident submission payload shape
-  - `formData.region`
-  - `incident_form_fields` schema
-  - saved response structure
-- Required validation should continue to rely on the existing `field.is_required` logic in `src/pages/Report.tsx`.
-- Only the input control and option source change; submitted data remains mapped to the same Region field.
-
-6. Align with current localization model
-- Keep the field label editable from the builder.
-- Allow English/Somali option labels through the existing inline options editor for system fields.
-- If Somali labels are not yet customized, fall back safely to the default option labels until edited.
+  - `system_field_key`
+  - submission payload
+  - storage bucket flow for evidence uploads
+  - existing saved form data
+- This is only a builder UX/type-classification correction.
 
 Files to update
-- `src/lib/incidentFormConfig.ts`
 - `src/pages/admin/IncidentFormBuilder.tsx`
-- `src/components/report/SystemFieldRenderer.tsx`
+- optionally `src/lib/incidentFormConfig.ts` if a small shared helper is needed for clearer system-field type classification
 
 Expected result
-- The existing Region field is a dropdown, not a text input.
-- It contains exactly the provided selectable Region values.
-- Required behavior is preserved.
-- The label remains “Region” unless changed elsewhere.
-- The form still writes to the same `region` field in the current data structure.
-- Users get a more user-friendly searchable Region selector.
+- Federal State/Region appears in the builder as a dropdown/select field.
+- Evidence/Photos appears in the builder as an image/file upload field.
+- Admins can still edit bilingual option labels for region.
+- Existing incident data model and uploads remain intact.
+
+Technical notes
+- Current issue source: the builder’s `BuilderFieldType` and `inferInlineFieldType()` are too limited and currently classify some system fields inaccurately.
+- Best fix: introduce explicit handling for `evidence_files` and keep `region` in the select bucket, while leaving rendering/storage logic untouched.
