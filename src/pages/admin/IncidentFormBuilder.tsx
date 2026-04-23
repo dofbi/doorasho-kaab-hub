@@ -73,6 +73,7 @@ import {
   type IncidentFormField,
   type FormFieldOption,
 } from "@/hooks/useIncidentForm";
+import { getSystemFieldOptions } from "@/lib/incidentFormConfig";
 
 const FIELD_TYPES: { value: IncidentFormField["field_type"]; label: string }[] = [
   { value: "text", label: "Text" },
@@ -443,6 +444,7 @@ function SortableIncidentFieldItem({
   const isPageBreak = draft.field_type === "page_break";
   const Icon = FIELD_TYPE_ICONS[draft.field_type] ?? Type;
   const inlineFieldType = inferInlineFieldType(draft);
+  const optionItems = draft.options?.length ? draft.options : getSystemFieldOptions(draft);
 
   const commit = async (patch: Partial<IncidentFormField>) => {
     const next = { ...draft, ...patch };
@@ -451,7 +453,7 @@ function SortableIncidentFieldItem({
   };
 
   const updateOption = async (index: number, patch: Partial<FormFieldOption>) => {
-    const options = [...(draft.options ?? [])];
+    const options = [...optionItems];
     options[index] = { ...options[index], ...patch };
     setDraft({ ...draft, options });
     await onChange({ options });
@@ -459,7 +461,7 @@ function SortableIncidentFieldItem({
 
   const addOption = async () => {
     const options = [
-      ...(draft.options ?? []),
+      ...optionItems,
       { value: `option_${Date.now()}`, label: "New option", label_so: "Doorasho cusub" },
     ];
     setDraft({ ...draft, options });
@@ -467,7 +469,7 @@ function SortableIncidentFieldItem({
   };
 
   const removeOption = async (index: number) => {
-    const options = (draft.options ?? []).filter((_, optionIndex) => optionIndex !== index);
+    const options = optionItems.filter((_, optionIndex) => optionIndex !== index);
     setDraft({ ...draft, options });
     await onChange({ options });
   };
