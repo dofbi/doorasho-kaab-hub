@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { z } from "zod";
 import { Loader2, Send, CheckCircle2, Upload, X, ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -131,6 +133,7 @@ export function AmbassadorApplicationForm() {
   const { language } = useLanguage();
   const isSo = language === "so";
   const t = (en: string, so: string) => (isSo ? so : en);
+  const navigate = useNavigate();
 
   const { data: pageSettings } = useAmbassadorsPageSettings();
   const formSettings = pageSettings?.application_form ?? DEFAULT_FORM;
@@ -533,6 +536,9 @@ export function AmbassadorApplicationForm() {
       setForm(initial);
       setCurrentPage(0);
       toast.success(t("Application submitted successfully!", "Codsiga si guul leh ayaa loo gudbiyay!"));
+      setTimeout(() => {
+        navigate("/ambassadors");
+      }, 2000);
     } catch (err) {
       console.error(err);
       toast.error(t("Failed to submit application. Please try again.", "Gudbinta way fashilantay. Fadlan isku day mar kale."));
@@ -720,20 +726,30 @@ export function AmbassadorApplicationForm() {
       {done ? (
         <motion.div
           key="success"
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.95 }}
-          transition={{ duration: 0.3 }}
-          className="text-center py-12"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+          role="dialog"
+          aria-modal="true"
         >
-          <div className="inline-flex h-16 w-16 rounded-full bg-primary/10 text-primary items-center justify-center mb-4">
-            <CheckCircle2 className="h-8 w-8" />
-          </div>
-          <h3 className="text-2xl font-bold mb-2">{t(formSettings.success_title, formSettings.success_title_so)}</h3>
-          <p className="text-muted-foreground mb-6 max-w-md mx-auto">{t(formSettings.success_message, formSettings.success_message_so)}</p>
-          <Button variant="outline" onClick={() => setDone(false)}>
-            {t("Submit another application", "Gudbi codsi kale")}
-          </Button>
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.3, ease: "easeOut" }}
+            className="w-full max-w-md rounded-2xl border border-border bg-background shadow-2xl p-8 text-center"
+          >
+            <div className="inline-flex h-16 w-16 rounded-full bg-primary/10 text-primary items-center justify-center mb-4">
+              <CheckCircle2 className="h-8 w-8" />
+            </div>
+            <h3 className="text-2xl font-bold mb-2">{t(formSettings.success_title, formSettings.success_title_so)}</h3>
+            <p className="text-muted-foreground mb-5">{t(formSettings.success_message, formSettings.success_message_so)}</p>
+            <p className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              {t("Redirecting…", "Waa lagu wareejinayaa…")}
+            </p>
+          </motion.div>
         </motion.div>
       ) : (
         <motion.form
