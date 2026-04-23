@@ -488,7 +488,6 @@ function SortableIncidentFieldItem({
                 <Icon className="h-4 w-4" />
               </div>
               <span className="truncate text-sm font-medium">{draft.label || "Untitled field"}</span>
-              <Badge variant="outline" className="text-xs">{FIELD_TYPES.find((item) => item.value === draft.field_type)?.label}</Badge>
               {draft.is_system_field && <Badge variant="secondary" className="text-xs">System</Badge>}
               {draft.is_required && <Badge className="text-xs">Required</Badge>}
               {!draft.is_active && <Badge variant="outline" className="text-xs">Hidden</Badge>}
