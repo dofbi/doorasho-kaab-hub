@@ -1,58 +1,44 @@
 
-Add a third quick filter on the Voter Guide polling-station finder for Federal State/Region, matching the existing Region and City filter behavior.
+Goal: ensure the polling-station search suggestions/dropdowns on `/voter-guide` always render above the map and remain readable/clickable on all screen sizes.
 
-1. Extend the polling-station data used by `/voter-guide`
-- Update `src/pages/VoterGuide.tsx` so the local `PollingStation` type includes `federal_state`.
-- Update the public polling-stations query to select `federal_state` from Supabase.
-- Keep the existing public access pattern unchanged since `polling_stations` already allows public reads for active records.
+1. Raise the search suggestions above the map stacking context
+- Update `src/pages/VoterGuide.tsx` so the search input wrapper creates its own higher stacking context.
+- Increase the suggestions panel z-index beyond the map overlays and make the wrapper `relative` with an explicit higher layer.
+- Keep the current width, positioning, keyboard navigation, and click behavior unchanged.
 
-2. Add a Federal State/Region quick-filter dropdown beside Region and City
-- In the existing quick-filter block in `src/pages/VoterGuide.tsx`, compute top federal states the same way top regions and top cities are currently derived.
-- Render a third `Select` with:
-  - localized placeholder text
-  - an “All federal states/regions” clear option
-  - options showing the federal-state label plus station count
-- Keep the current compact styling and responsive wrapping so all three filters work on smaller screens.
+2. Prevent the map container from visually overtaking nearby UI
+- Adjust the map wrapper in `src/pages/VoterGuide.tsx` so it sits on a lower stacking layer than the search/filter controls.
+- If needed, add a local class or utility to ensure the map section does not compete with the search panel’s stacking order.
+- Preserve the existing map size, rounded corners, border, and lazy-loading behavior.
 
-3. Reuse the existing filter state instead of introducing a separate system
-- Expand `locationFilter` from `{ type: "region" | "city"; value: string }` to include `"federal_state"`.
-- Reuse the existing `handleSelect` flow so choosing a federal state:
-  - updates `searchLocation`
-  - shows results
-  - sets the active filter
-  - clears suggestions
-- Preserve the current clear/reset behavior used by Region and City.
+3. Normalize dropdown layering for the quick-filter selects
+- Review the Federal State/Region, Region, and City `SelectContent` usage in `src/pages/VoterGuide.tsx`.
+- Align their z-index/portal behavior with the search suggestions so all three quick-filter menus also appear above the map.
+- Keep the current compact filter styling and responsive wrap layout intact.
 
-4. Make filtering/search respect the new federal-state value
-- Update the `filteredStations` matching logic so search text also matches `station.federal_state`.
-- Update the live suggestion filtering to include `federal_state` in the searchable fields.
-- Update the suggestion row secondary text so it can show federal state together with city/region when useful, without making the list visually noisy.
+4. Check the reusable polling-station finder section for the same issue
+- Apply the same stacking-context fix in `src/components/sections/PollingStationFinderSection.tsx`, since it uses the same search suggestions pattern and can regress in page-builder usage.
+- Keep its existing props-driven behavior unchanged.
 
-5. Keep map/list behavior aligned with the new filter
-- Ensure the existing map handoff still works when `locationFilter.type === "federal_state"`.
-- Keep the current map focus behavior, selected-station behavior, and list rendering intact.
-- If needed, make the `focusKey` string generation generic so federal-state filtering triggers the same map refocus as region/city filters.
+5. Fix the current preview runtime breakage affecting `/voter-guide`
+- Resolve the `useLanguage must be used within a LanguageProvider` runtime issue at the app/provider level so the page renders reliably in preview.
+- Verify the fix preserves the existing i18n setup and does not change translation behavior elsewhere.
 
-6. Add localization strings
-- Update:
-  - `src/i18n/translations/en.json`
-  - `src/i18n/translations/so.json`
-- Add keys for:
-  - federal state/region dropdown label
-  - “All federal states/regions”
-- Keep wording consistent with the rest of the Voter Guide finder labels.
+6. Validation after implementation
+- Verify on `/voter-guide` that:
+  - typing in the search box shows suggestions fully above the map
+  - quick-filter dropdowns open above the map
+  - suggestion items remain clickable
+  - both list and map modes still work
+  - mobile/tablet wrapping still looks correct
+- Confirm the same behavior in the reusable finder section if it is used on other pages.
 
-Technical details
-- Primary file:
-  - `src/pages/VoterGuide.tsx`
-- Translation files:
-  - `src/i18n/translations/en.json`
-  - `src/i18n/translations/so.json`
-- No database migration needed.
-- No RLS changes needed.
-- The feature should use the existing `polling_stations.federal_state` column and existing public read policy.
+Files likely involved
+- `src/pages/VoterGuide.tsx`
+- `src/components/sections/PollingStationFinderSection.tsx`
+- app/provider wiring file(s) causing the `LanguageProvider` runtime issue, likely `src/App.tsx` and/or `src/main.tsx`
 
 Expected result
-- The Voter Guide finder will show three quick filters: Federal State/Region, Region, and City.
-- Users will be able to narrow polling stations by federal state/region with the same UX pattern already used for Region and City.
-- Search, suggestions, list results, and map results will all stay in sync with the new filter.
+- The search suggestion dropdown and quick-filter dropdowns will appear in front of the map instead of behind it.
+- Users will be able to read and select suggestions/options normally on desktop and smaller devices.
+- `/voter-guide` will render without the current LanguageProvider runtime crash.
