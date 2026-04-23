@@ -293,9 +293,9 @@ export default function VoterGuide() {
             </Tabs>
           </div>
 
-          {/* Quick filter dropdowns - top regions and cities */}
+          {/* Quick filter dropdowns - federal states, regions, and cities */}
           {pollingStations && pollingStations.length > 0 && (() => {
-            const countBy = (key: "region" | "city") => {
+            const countBy = (key: "federal_state" | "region" | "city") => {
               const counts: Record<string, number> = {};
               pollingStations.forEach((s) => {
                 const v = s[key];
@@ -306,14 +306,15 @@ export default function VoterGuide() {
                 .slice(0, 5)
                 .map(([name, count]) => ({ name, count }));
             };
+            const topFederalStates = countBy("federal_state");
             const topRegions = countBy("region");
             const topCities = countBy("city");
-            if (topRegions.length === 0 && topCities.length === 0) return null;
+            if (topFederalStates.length === 0 && topRegions.length === 0 && topCities.length === 0) return null;
 
             const matchValue = (list: { name: string }[]) =>
               list.find((o) => o.name.toLowerCase() === searchLocation.toLowerCase())?.name ?? "";
 
-            const handleSelect = (val: string, type: "region" | "city") => {
+            const handleSelect = (val: string, type: "federal_state" | "region" | "city") => {
               if (val === "__clear__") {
                 setSearchLocation("");
                 setShowResults(false);
@@ -328,6 +329,23 @@ export default function VoterGuide() {
 
             return (
               <div className="flex flex-wrap gap-2 mb-4">
+                {topFederalStates.length > 0 && (
+                  <Select value={matchValue(topFederalStates)} onValueChange={(v) => handleSelect(v, "federal_state")}>
+                    <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs">
+                      <SelectValue placeholder={t("voterGuide.finder.federalStates") || "Federal State/Region"} />
+                    </SelectTrigger>
+                    <SelectContent className="z-[1000]">
+                      <SelectItem value="__clear__" className="focus:bg-secondary focus:text-secondary-foreground">
+                        {t("voterGuide.finder.allFederalStates") || "All federal states/regions"}
+                      </SelectItem>
+                      {topFederalStates.map((federalState) => (
+                        <SelectItem key={federalState.name} value={federalState.name} className="focus:bg-secondary focus:text-secondary-foreground">
+                          {federalState.name} <span className="text-muted-foreground">({federalState.count})</span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
                 {topRegions.length > 0 && (
                   <Select value={matchValue(topRegions)} onValueChange={(v) => handleSelect(v, "region")}>
                     <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs">
