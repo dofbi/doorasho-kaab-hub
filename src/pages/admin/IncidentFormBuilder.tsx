@@ -465,6 +465,12 @@ function SortableIncidentFieldItem({
     setDraft(field);
   }, [field]);
 
+  useEffect(() => {
+    if (field.system_field_key === "region" && field.field_type !== "select") {
+      void onChange({ field_type: "select" });
+    }
+  }, [field.field_type, field.system_field_key, onChange]);
+
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
