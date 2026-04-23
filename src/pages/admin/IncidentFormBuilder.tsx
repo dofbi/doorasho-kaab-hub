@@ -605,11 +605,13 @@ export default function IncidentFormBuilder() {
 
 function SortableIncidentFieldItem({
   field,
+  onDraftChange,
   onChange,
   onDuplicate,
   onDelete,
 }: {
   field: IncidentFormField;
+  onDraftChange: (draft: IncidentFormField) => void;
   onChange: (patch: Partial<IncidentFormField>) => Promise<void>;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -619,6 +621,7 @@ function SortableIncidentFieldItem({
 
   useEffect(() => {
     setDraft(field);
+    onDraftChange(field);
   }, [field]);
 
   const style = {
@@ -636,13 +639,16 @@ function SortableIncidentFieldItem({
   const commit = async (patch: Partial<IncidentFormField>) => {
     const next = { ...draft, ...patch };
     setDraft(next);
+    onDraftChange(next);
     await onChange(patch);
   };
 
   const updateOption = async (index: number, patch: Partial<FormFieldOption>) => {
     const options = [...editableOptions];
     options[index] = { ...options[index], ...patch };
-    setDraft({ ...draft, options });
+    const next = { ...draft, options };
+    setDraft(next);
+    onDraftChange(next);
     await onChange({ options });
   };
 
@@ -651,13 +657,17 @@ function SortableIncidentFieldItem({
       ...editableOptions,
       { value: `option_${Date.now()}`, label: "New option", label_so: "Doorasho cusub" },
     ];
-    setDraft({ ...draft, options });
+    const next = { ...draft, options };
+    setDraft(next);
+    onDraftChange(next);
     await onChange({ options });
   };
 
   const removeOption = async (index: number) => {
     const options = editableOptions.filter((_, optionIndex) => optionIndex !== index);
-    setDraft({ ...draft, options });
+    const next = { ...draft, options };
+    setDraft(next);
+    onDraftChange(next);
     await onChange({ options });
   };
 
