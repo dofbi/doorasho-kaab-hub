@@ -1,58 +1,86 @@
 
-Goal: make the Incident Report Form builder correctly reflect these system fields in-context:
-- Federal State/Region should behave as a dropdown/select field
-- Evidence/Photos should behave as an image/file upload field
+Goal: make the Incident Report form fully editable/localizable from the existing incident form builder instead of relying on hardcoded labels, placeholders, options, and validation copy in the public form.
 
-What to update
+Implementation plan
 
-1. Fix system-field type detection in the builder
-- Update the inline type inference in `src/pages/admin/IncidentFormBuilder.tsx` so:
-  - `region` is recognized as a select/dropdown system field
-  - `evidence_files` is recognized as a file/image upload field
-- Expand the builder’s editable type model beyond the current simplified set so system fields can display the right type instead of being flattened into generic text/location.
+1. Audit and define which incident fields are still hardcoded
+- Keep the existing `incident_form_fields` table and submission payload unchanged.
+- Treat the current hardcoded system-field behavior in `src/components/report/SystemFieldRenderer.tsx` and `src/pages/Report.tsx` as the main gap:
+  - hardcoded placeholders like location/description
+  - hardcoded select option sources for incident type, region, and priority
+  - hardcoded validation messages tied to fixed field keys
+  - hardcoded step titles/defaults
+- Preserve dynamic custom fields exactly as they work today.
 
-2. Add proper builder type support for file/image fields
-- Extend the builder type options and mapping logic so file-based system fields are represented clearly.
-- Treat `evidence_files` as a file/image upload field in the builder card:
-  - show the correct type label/badge
-  - keep the underlying system key unchanged
-  - preserve current submission/storage behavior
+2. Extend the existing incident builder UI so system fields are editable/localizable
+- Update `src/pages/admin/IncidentFormBuilder.tsx` to let admins edit system fields in-context, not just custom fields.
+- Reuse the same inline card workflow already present:
+  - English/Somali label editing
+  - English/Somali placeholder editing
+  - English/Somali help text editing
+  - required / visible toggles
+  - reorder support
+- Add inline option editing for system select fields too, so fields like incident type / region / priority can use builder-managed options instead of code constants.
+- Keep system keys locked, but allow their presentation/content settings to be edited.
 
-3. Preserve select behavior for region
-- Keep `region` tied to its existing option list from `getSystemFieldOptions` in `src/lib/incidentFormConfig.ts`.
-- Ensure the builder card for the region system field shows the options editor and dropdown semantics, not a text/location type.
-- Continue allowing bilingual option-label editing without changing stored option values.
+3. Make public rendering read builder data first, translations second
+- Refactor `src/components/report/SystemFieldRenderer.tsx` so every system field uses:
+  - `field.label` / `field.label_so`
+  - `field.placeholder` / `field.placeholder_so`
+  - `field.settings.helpText` / `field.settings.helpText_so`
+  - `field.options` and localized option labels when present
+- Keep translation-file strings only as fallback defaults when a field config is missing content.
+- For select/radio-like system fields:
+  - prefer builder options if configured
+  - fall back to current hardcoded option lists only for backward compatibility
 
-4. Keep public form rendering unchanged where already correct
-- The public renderer in `src/components/report/SystemFieldRenderer.tsx` already treats:
-  - `region` as a `Select`
-  - `evidence_files` as a file/image upload area
-- Verify the builder changes align with this existing public behavior rather than changing submission logic.
+4. Move validation/display copy away from fixed hardcoded assumptions
+- Update `src/pages/Report.tsx` validation logic so required-field errors for system fields can use the field’s localized label instead of only fixed translation keys.
+- Keep special validation rules that are genuinely business-critical:
+  - GPS/location requirements already defined by project rules
+  - minimum description/location lengths where still needed
+- Show friendly localized generic messages based on the active field label, with translation fallback for shared phrases like “is required”.
 
-5. Improve UI clarity in the builder
-- Update field badges/labels in `src/pages/admin/IncidentFormBuilder.tsx` so admins immediately see:
-  - Region = Dropdown / Select
-  - Evidence/Photos = Image Upload or File Upload
-- Keep the current inline editing workflow and avoid modal-based editing.
-
-6. Preserve compatibility
+5. Preserve existing incident submission schema and response storage
 - Do not change:
-  - `system_field_key`
-  - submission payload
-  - storage bucket flow for evidence uploads
-  - existing saved form data
-- This is only a builder UX/type-classification correction.
+  - `incidents` insert structure in `src/pages/Report.tsx`
+  - `incident_form_responses` saving logic in `src/hooks/useIncidentForm.ts`
+  - field IDs, system keys, or stored answer shape
+- Map edited system-field presentation only to UI, not database column names.
+
+6. Improve localization consistency across builder and public form
+- Ensure Somali/English switching behaves the same for:
+  - labels
+  - placeholders
+  - help text
+  - select/radio option labels
+  - page-break step labels
+- Verify the builder uses the same bilingual editing pattern already used elsewhere in the app.
+
+7. Backward compatibility safeguards
+- If a system field has no builder-managed options/content yet:
+  - keep current fallback values from translations/hardcoded arrays
+- If a system field already exists in the database:
+  - render it without requiring a migration
+- Avoid introducing any schema change unless inspection during implementation proves a missing column is blocking localization.
 
 Files to update
 - `src/pages/admin/IncidentFormBuilder.tsx`
-- optionally `src/lib/incidentFormConfig.ts` if a small shared helper is needed for clearer system-field type classification
+- `src/components/report/SystemFieldRenderer.tsx`
+- `src/pages/Report.tsx`
+- possibly `src/hooks/useIncidentForm.ts` only for stronger typing/helpers if needed
+- `src/i18n/translations/en.json`
+- `src/i18n/translations/so.json` only for fallback/shared validation strings, not for field-specific hardcoded form content
 
 Expected result
-- Federal State/Region appears in the builder as a dropdown/select field.
-- Evidence/Photos appears in the builder as an image/file upload field.
-- Admins can still edit bilingual option labels for region.
-- Existing incident data model and uploads remain intact.
+- Admin can localize and edit the Incident Report form from the existing builder.
+- Public incident form labels/placeholders/options no longer depend on hardcoded UI text.
+- Incident submission behavior and saved data remain unchanged.
+- The form becomes easier to maintain, bilingual, and fully builder-driven while keeping technical compatibility.
 
 Technical notes
-- Current issue source: the builder’s `BuilderFieldType` and `inferInlineFieldType()` are too limited and currently classify some system fields inaccurately.
-- Best fix: introduce explicit handling for `evidence_files` and keep `region` in the select bucket, while leaving rendering/storage logic untouched.
+- No new form builder.
+- No rebuild of the incident form system.
+- No change to submitted data model.
+- Prefer configuration-driven rendering over hardcoded switch-case copy.
+- Keep translation JSON as fallback/shared UI language, not as the primary source for editable form field content.
