@@ -113,45 +113,6 @@ const DEFAULT_FIELD: Partial<IncidentFormField> = {
   system_field_key: null,
 };
 
-const FEDERAL_STATE_REGION_OPTIONS: FormFieldOption[] = [
-  { value: "banadir", label: "Banaadir", label_so: "Banaadir" },
-  { value: "hirshabelle", label: "Hirshabelle", label_so: "Hirshabelle" },
-  { value: "galmudug", label: "Galmudug", label_so: "Galmudug" },
-  { value: "south_west", label: "South West", label_so: "Koonfur Galbeed" },
-  { value: "jubaland", label: "Jubaland", label_so: "Jubaland" },
-  { value: "puntland", label: "Puntland", label_so: "Puntland" },
-  { value: "somaliland", label: "Somaliland", label_so: "Somaliland" },
-  { value: "other", label: "Other", label_so: "Kale" },
-];
-
-const REGION_OPTIONS: FormFieldOption[] = [
-  "Awdal",
-  "Bakool",
-  "Banaadir",
-  "Bari",
-  "Bay",
-  "Galguduud",
-  "Gedo",
-  "Hiiraan",
-  "Jubbada Dhexe",
-  "Jubbada Hoose",
-  "Mudug",
-  "Nugaal",
-  "Sanaag",
-  "Shabeellaha Dhexe",
-  "Shabeellaha Hoose",
-  "Sool",
-  "Togdheer",
-  "Woqooyi Galbeed",
-  "Saaxil",
-  "Selal",
-  "Haylaan",
-  "Karkaar",
-  "Raascaseyr",
-  "Cayn",
-  "Maroodijeex",
-].map((label) => ({ value: label, label, label_so: label }));
-
 export default function IncidentFormBuilder() {
   const { data: fields = [], isLoading } = useIncidentFormFields();
   const createField = useCreateFormField();

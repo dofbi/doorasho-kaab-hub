@@ -292,6 +292,7 @@ export default function Report() {
       incidentType: "",
       priority: "",
       city: "",
+      federal_state_region: "",
       region: "",
       district: "",
       location: "",
