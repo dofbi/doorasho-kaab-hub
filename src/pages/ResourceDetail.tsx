@@ -139,17 +139,6 @@ export default function ResourceDetail() {
     }
   };
 
-  const canNativeShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
-  const handleNativeShare = async () => {
-    try {
-      await navigator.share({ title: shareTitle, text: shareText, url: shareUrl });
-      setShareOpen(false);
-    } catch (err) {
-      if ((err as DOMException)?.name === "AbortError") return;
-      toast.error(language === "so" ? "Wadaagista way fashilantay" : "Unable to share");
-    }
-  };
-
   return (
     <Layout>
       <article className="container-app max-w-4xl py-8 lg:py-12">
@@ -367,13 +356,6 @@ export default function ResourceDetail() {
             <DialogTitle>{language === "so" ? "Wadaag agabkan" : "Share this resource"}</DialogTitle>
             <DialogDescription className="line-clamp-2">{shareTitle}</DialogDescription>
           </DialogHeader>
-
-          {canNativeShare && (
-            <Button onClick={handleNativeShare} className="w-full gap-2" variant="default">
-              <Share2 className="h-4 w-4" />
-              {language === "so" ? "Wadaag adigoo isticmaalaya nidaamka" : "Share with system"}
-            </Button>
-          )}
 
           <div className="grid grid-cols-3 gap-3 py-2">
             {socialLinks.map(({ name, icon: Icon, url, color }) => (
