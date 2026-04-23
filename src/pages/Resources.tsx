@@ -105,6 +105,19 @@ export default function Resources() {
     )
   ).sort();
 
+  // Counts per category
+  const categoryCounts: Record<string, number> = {};
+  categoryCounts["All"] = resources?.length ?? 0;
+  categories.forEach(c => {
+    categoryCounts[c.key] = resources?.filter(r => r.category === c.key).length ?? 0;
+  });
+
+  // Counts per source
+  const sourceCounts: Record<string, number> = {};
+  uniqueSources.forEach(s => {
+    sourceCounts[s] = resources?.filter(r => (r.metadata as Record<string, any> | null)?.source === s).length ?? 0;
+  });
+
   const filteredResources = resources?.filter(resource => {
     const categoryMatch = selectedCategory === "All" || resource.category === selectedCategory;
     const meta = resource.metadata as Record<string, any> | null;
