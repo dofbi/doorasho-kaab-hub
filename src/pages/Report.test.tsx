@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { render } from "@testing-library/react";
+import { describe, expect, it, vi, beforeEach, waitFor } from "vitest";
 import Report from "./Report";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import type { IncidentFormField } from "@/hooks/useIncidentForm";
@@ -63,28 +63,31 @@ describe("Report region searchable dropdown", () => {
   });
 
   it("opens the Region dropdown and filters options through the search input", async () => {
-    render(
+    const { getByRole, findByPlaceholderText, getByText, queryByText } = render(
       <LanguageProvider>
         <Report />
       </LanguageProvider>,
     );
 
-    fireEvent.click(screen.getByRole("combobox"));
+    getByRole("combobox").click();
 
-    const searchInput = await screen.findByPlaceholderText(/search options/i);
+    const searchInput = await findByPlaceholderText(/search options/i);
     expect(searchInput).toBeInTheDocument();
 
-    fireEvent.change(searchInput, { target: { value: "Bari" } });
+    searchInput.focus();
+    searchInput.dispatchEvent(new Event("focus", { bubbles: true }));
+    searchInput.setAttribute("value", "Bari");
+    searchInput.dispatchEvent(new Event("input", { bubbles: true }));
 
     await waitFor(() => {
-      expect(screen.getByText("Bari")).toBeInTheDocument();
-      expect(screen.queryByText("Awdal")).not.toBeInTheDocument();
+      expect(getByText("Bari")).toBeInTheDocument();
+      expect(queryByText("Awdal")).not.toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByText("Bari"));
+    getByText("Bari").click();
 
     await waitFor(() => {
-      expect(screen.getByRole("combobox")).toHaveTextContent("Bari");
+      expect(getByRole("combobox")).toHaveTextContent("Bari");
     });
   });
 });
