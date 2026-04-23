@@ -24,6 +24,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 interface ParsedStation {
   name: string;
   address: string;
+  federal_state: string | null;
   region: string | null;
   city: string | null;
   hours: string | null;
