@@ -1,43 +1,23 @@
 
-Make the Resources search box icon-only: replace the always-visible text input with a search icon button that expands into an input on click (and collapses when empty + blurred).
+Add a Close (X) button and a Download icon to the Share dialog on `src/pages/ResourceDetail.tsx`.
 
 ## Behavior
 
-- Default state: a single search icon button (no visible input field) sits in the filter row where the search box is today.
-- Click the icon → the input expands inline (animated width) and auto-focuses.
-- User types → results filter as they do today.
-- Collapse rules:
-  - If input is empty and loses focus → collapse back to icon-only.
-  - If input has text, show a small "×" clear button inside; clicking it clears the text and collapses.
-  - Pressing `Escape` clears and collapses.
-- The category and source dropdowns stay where they are; the icon-only search sits at the start of the row and no longer dominates the width.
-- Counts ("Showing X of Y") and all filter logic remain unchanged.
+- **Close (X) button**: A circular icon button in the top-right corner of the Share dialog header. Clicking it sets `shareOpen` to `false`. (Note: shadcn `DialogContent` already renders a built-in X close in the corner — we'll add an explicit, styled one inside the header for clearer visual presence as requested.)
+- **Download icon**: When `meta.file_url` is present, render a "Download" tile in the share grid (alongside Facebook, Twitter, etc.). It uses the `Download` lucide icon and acts as a normal `<a href={meta.file_url} download>` link. Clicking it triggers the browser download and closes the dialog.
+- If `meta.file_url` is empty, the Download tile is omitted (no broken link).
 
-## Change to `src/pages/Resources.tsx`
+## Changes to `src/pages/ResourceDetail.tsx`
 
-1. Add local state: `const [searchOpen, setSearchOpen] = useState(false)` and a ref to the input for focusing.
-2. Replace the current search `<Input>` block with a small wrapper:
-   - When `searchOpen === false` and `searchTerm === ""`: render a `Button` variant `outline` size `icon` containing the `Search` lucide icon. `onClick` sets `searchOpen=true` and focuses the input on next tick.
-   - When `searchOpen === true` or `searchTerm !== ""`: render the existing `Input` with the search icon inside (left), plus an `X` clear button on the right when `searchTerm` is non-empty. Width animates from `w-10` to `w-64` (desktop) / `w-full` (mobile) via Tailwind `transition-all duration-200`.
-3. `onBlur` of the input: if `searchTerm === ""`, set `searchOpen=false`.
-4. `onKeyDown`: if key is `Escape`, clear `searchTerm` and set `searchOpen=false`.
-5. Clear button: sets `searchTerm=""`, sets `searchOpen=false`, no refetch (filtering is client-side).
-6. Remove the old wide search wrapper from the filters grid; the icon-only control becomes a fixed-width item at the start.
-
-No changes to:
-- Data fetching or filter logic (still matches current scope).
-- Category pills, source dropdown, counts.
-- i18n keys (the existing search placeholder is reused when expanded).
-
-## Files involved
-
-- `src/pages/Resources.tsx`
+1. **Header X button** — In the `DialogHeader` (around line 381), wrap title + description in a flex row and append a small `Button variant="ghost" size="icon"` with the `X` icon on the right. `onClick={() => setShareOpen(false)}`. Add `aria-label` localized ("Xidh" / "Close").
+   - Keep header layout: title/description on the left taking remaining space, X button shrink-0 on the right.
+2. **Download tile in social grid** — In the grid loop (around line 397), prepend a conditional Download tile (only when `meta.file_url` exists). It mirrors the styling of the social anchors (`flex flex-col items-center justify-center gap-2 p-3 rounded-xl border`), uses the `Download` icon, label "Download" / "Soo Degso", and `onClick={() => setShareOpen(false)}` to close after click. Hover color: `hover:bg-primary/10 hover:text-primary`.
+3. No changes to imports (`Download` and `X` are already imported).
+4. No changes to native share button, copy link, or social link logic.
 
 ## Validation
 
-- On `/resources`, the search box is replaced by a single search icon button by default.
-- Clicking the icon expands an input inline, focused and ready to type.
-- Typing filters resources as before; an `×` appears to clear.
-- Clearing or blurring an empty input collapses it back to the icon.
-- `Escape` collapses and clears.
-- Category/Source filters and result counts continue to work.
+- Open `/resources/<slug>`, click Share.
+- Dialog shows an X button in the header — clicking it closes the dialog.
+- When the resource has a downloadable file, a "Download" tile appears as the first item in the social grid; clicking it downloads the file and closes the dialog.
+- All existing share/copy actions continue to work unchanged.
