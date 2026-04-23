@@ -7,7 +7,9 @@ import {
   Film, 
   Navigation, 
   MapPinned,
-  Loader2
+  Loader2,
+  Check,
+  ChevronsUpDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +22,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useToast } from "@/hooks/use-toast";
@@ -58,6 +62,7 @@ export function SystemFieldRenderer({
   const [isGettingLocation, setIsGettingLocation] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [isRegionOpen, setIsRegionOpen] = useState(false);
 
   const label = getLocalizedFieldLabel(field, language);
   const placeholder = getLocalizedFieldPlaceholder(field, language);
@@ -235,21 +240,56 @@ export function SystemFieldRenderer({
           <Label className={cn(field.is_required && "after:content-['*'] after:ml-0.5 after:text-destructive")}>
             {label}
           </Label>
-          <Select
-            value={(formData.region as string) || ""}
-            onValueChange={(value) => setFormData({ ...formData, region: value })}
-          >
-            <SelectTrigger className="w-full bg-background">
-              <SelectValue placeholder={placeholder || t('report.form.selectRegion')} />
-            </SelectTrigger>
-            <SelectContent className="bg-background z-50">
-              {options.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {getLocalizedOptionLabel(option, language)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Popover open={isRegionOpen} onOpenChange={setIsRegionOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                role="combobox"
+                aria-expanded={isRegionOpen}
+                className="w-full justify-between bg-background font-normal"
+              >
+                <span className="truncate">
+                  {(formData.region as string)
+                    ? getLocalizedOptionLabel(
+                        options.find((option) => option.value === (formData.region as string)) ?? {
+                          value: formData.region as string,
+                          label: formData.region as string,
+                        },
+                        language,
+                      )
+                    : placeholder || t('report.form.selectRegion')}
+                </span>
+                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+              <Command>
+                <CommandInput placeholder={placeholder || t('report.form.selectRegion')} />
+                <CommandList>
+                  <CommandEmpty>No region found.</CommandEmpty>
+                  {options.map((option) => {
+                    const optionLabel = getLocalizedOptionLabel(option, language);
+                    const isSelected = (formData.region as string) === option.value;
+
+                    return (
+                      <CommandItem
+                        key={option.value}
+                        value={`${option.value} ${optionLabel}`}
+                        onSelect={() => {
+                          setFormData({ ...formData, region: option.value });
+                          setIsRegionOpen(false);
+                        }}
+                      >
+                        <Check className={cn("mr-2 h-4 w-4", isSelected ? "opacity-100" : "opacity-0")} />
+                        <span>{optionLabel}</span>
+                      </CommandItem>
+                    );
+                  })}
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
           {helpText && <p className="text-sm text-muted-foreground">{helpText}</p>}
           {errors.region && (
             <p className="text-sm text-destructive">{errors.region}</p>
