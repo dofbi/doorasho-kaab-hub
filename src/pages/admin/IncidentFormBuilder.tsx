@@ -138,6 +138,19 @@ const SYSTEM_FIELD_DEFAULT_OPTIONS: Partial<Record<string, FormFieldOption[]>> =
   ],
 };
 
+const SYSTEM_FIELD_ASSIGNMENTS = [
+  { value: "custom", label: "Custom field" },
+  { value: "incident_type", label: "Incident Type" },
+  { value: "priority", label: "Priority" },
+  { value: "region", label: "Region" },
+] as const;
+
+const SYSTEM_FIELD_LABELS: Partial<Record<string, { label: string; label_so: string }>> = {
+  incident_type: { label: "Incident Type", label_so: "Nooca dhacdada" },
+  priority: { label: "Priority", label_so: "Mudnaanta" },
+  region: { label: "Region", label_so: "Gobolka" },
+};
+
 const fieldSupportsOptions = (field: IncidentFormField) =>
   ["select", "radio", "checkbox"].includes(field.field_type) ||
   !!(field.system_field_key && OPTION_EDITABLE_SYSTEM_KEYS.has(field.system_field_key));
@@ -148,6 +161,29 @@ const getEditableOptions = (field: IncidentFormField) => {
     return SYSTEM_FIELD_DEFAULT_OPTIONS[field.system_field_key] ?? [];
   }
   return [];
+};
+
+const getPatchFromSystemAssignment = (
+  nextSystemKey: string,
+  field: IncidentFormField,
+): Partial<IncidentFormField> => {
+  if (nextSystemKey === "custom") {
+    return {
+      is_system_field: false,
+      system_field_key: null,
+    };
+  }
+
+  const localizedLabel = SYSTEM_FIELD_LABELS[nextSystemKey];
+
+  return {
+    is_system_field: true,
+    system_field_key: nextSystemKey,
+    field_type: "select",
+    label: localizedLabel?.label ?? field.label,
+    label_so: localizedLabel?.label_so ?? field.label_so,
+    options: SYSTEM_FIELD_DEFAULT_OPTIONS[nextSystemKey] ?? field.options,
+  };
 };
 
 const inferInlineFieldType = (field: IncidentFormField): BuilderFieldType => {
@@ -660,8 +696,8 @@ function SortableIncidentFieldItem({
         </div>
 
         <AccordionContent className="space-y-4 pb-4">
-          {!draft.is_system_field && (
-            <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {!draft.is_system_field && (
               <div className="space-y-1.5">
                 <Label>Field Type</Label>
                 <Select value={draft.field_type} onValueChange={(value) => void commit({ field_type: value as IncidentFormField["field_type"] })}>
@@ -675,12 +711,26 @@ function SortableIncidentFieldItem({
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1.5">
-                <Label>System Key</Label>
-                <Input value={draft.system_field_key ?? "Custom field"} disabled />
-              </div>
+            )}
+            <div className="space-y-1.5">
+              <Label>System Key</Label>
+              <Select
+                value={draft.system_field_key ?? "custom"}
+                onValueChange={(value) => void commit(getPatchFromSystemAssignment(value, draft))}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-background">
+                  {SYSTEM_FIELD_ASSIGNMENTS.map((assignment) => (
+                    <SelectItem key={assignment.value} value={assignment.value}>
+                      {assignment.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-          )}
+          </div>
 
           <Tabs defaultValue="en">
             <TabsList className="mb-2">
