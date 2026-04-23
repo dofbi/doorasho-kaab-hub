@@ -471,10 +471,15 @@ function SortableIncidentFieldItem({
     opacity: isDragging ? 0.5 : 1,
   };
 
-  const hasOptions = draft.field_type === "select" || draft.field_type === "radio" || draft.field_type === "checkbox";
+  const hasOptions =
+    draft.field_type === "select" ||
+    draft.field_type === "radio" ||
+    draft.field_type === "checkbox" ||
+    draft.system_field_key === "region";
   const isPageBreak = draft.field_type === "page_break";
-  const Icon = FIELD_TYPE_ICONS[draft.field_type] ?? Type;
   const inlineFieldType = inferInlineFieldType(draft);
+  const InlineIcon = INLINE_TYPE_ICONS[inlineFieldType] ?? FIELD_TYPE_ICONS[draft.field_type] ?? Type;
+  const inlineTypeLabel = getInlineFieldTypeLabel(draft, inlineFieldType);
   const optionItems = draft.options?.length ? draft.options : getSystemFieldOptions(draft);
 
   const commit = async (patch: Partial<IncidentFormField>) => {
@@ -593,10 +598,10 @@ function SortableIncidentFieldItem({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-left">
-              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-muted-foreground">
-                <Icon className="h-4 w-4" />
+                <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                <InlineIcon className="h-4 w-4" />
               </div>
-              <Badge variant="outline" className="text-xs">{INLINE_FIELD_TYPES.find((item) => item.value === inlineFieldType)?.label}</Badge>
+              <Badge variant="outline" className="text-xs">{inlineTypeLabel}</Badge>
               {draft.is_system_field && <Badge variant="secondary" className="text-xs">System</Badge>}
               {!draft.is_required && <Badge variant="outline" className="text-xs">Optional</Badge>}
               {!draft.is_active && <Badge variant="outline" className="text-xs">Hidden</Badge>}
