@@ -152,13 +152,6 @@ const REGION_OPTIONS: FormFieldOption[] = [
   "Maroodijeex",
 ].map((label) => ({ value: label, label, label_so: label }));
 
-const sameOptions = (left: FormFieldOption[] = [], right: FormFieldOption[] = []) =>
-  left.length === right.length &&
-  left.every((option, index) => {
-    const comparison = right[index];
-    return !!comparison && option.value === comparison.value && option.label === comparison.label && option.label_so === comparison.label_so;
-  });
-
 export default function IncidentFormBuilder() {
   const { data: fields = [], isLoading } = useIncidentFormFields();
   const createField = useCreateFormField();
@@ -192,19 +185,15 @@ export default function IncidentFormBuilder() {
 
     if (federalStateField) {
       const needsUpdate =
-        federalStateField.label !== "Federal State/Region" ||
         federalStateField.field_type !== "select" ||
-        federalStateField.system_field_key !== "federal_state_region" ||
-        !sameOptions(federalStateField.options, FEDERAL_STATE_REGION_OPTIONS);
+        federalStateField.system_field_key !== "federal_state_region";
 
       if (needsUpdate) {
         updates.push(
           updateField.mutateAsync({
             id: federalStateField.id,
-            label: "Federal State/Region",
             field_type: "select",
             system_field_key: "federal_state_region",
-            options: FEDERAL_STATE_REGION_OPTIONS,
           }),
         );
       }
@@ -212,19 +201,15 @@ export default function IncidentFormBuilder() {
 
     if (regionField) {
       const needsUpdate =
-        regionField.label !== "Region" ||
         regionField.field_type !== "select" ||
-        regionField.system_field_key !== "region" ||
-        !sameOptions(regionField.options, REGION_OPTIONS);
+        regionField.system_field_key !== "region";
 
       if (needsUpdate) {
         updates.push(
           updateField.mutateAsync({
             id: regionField.id,
-            label: "Region",
             field_type: "select",
             system_field_key: "region",
-            options: REGION_OPTIONS,
           }),
         );
       }

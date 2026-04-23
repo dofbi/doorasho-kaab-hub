@@ -23,7 +23,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useToast } from "@/hooks/use-toast";
-import type { IncidentFormField } from "@/hooks/useIncidentForm";
+import type { FormFieldOption, IncidentFormField } from "@/hooks/useIncidentForm";
 
 const incidentTypeValues = [
   "voter_intimidation",
@@ -81,6 +81,11 @@ const priorityValues = [
   { value: "critical", labelKey: "critical" },
 ] as const;
 
+const incidentTypeOptions: FormFieldOption[] = incidentTypeValues.map((value) => ({ value, label: value, label_so: value }));
+const federalStateRegionOptions: FormFieldOption[] = federalStateRegionValues.map((value) => ({ value, label: value, label_so: value }));
+const regionOptions: FormFieldOption[] = regionValues.map((value) => ({ value, label: value, label_so: value }));
+const priorityOptions: FormFieldOption[] = priorityValues.map(({ value, labelKey }) => ({ value, label: labelKey, label_so: labelKey }));
+
 interface SystemFieldRendererProps {
   field: IncidentFormField;
   formData: Record<string, unknown>;
@@ -108,18 +113,25 @@ export function SystemFieldRenderer({
   const [locationError, setLocationError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
-  const defaultLabel = language === "so" && field.label_so ? field.label_so : field.label;
-  const labelOverrides: Partial<Record<NonNullable<IncidentFormField["system_field_key"]>, string>> = {
-    federal_state_region: "Federal State/Region",
-    region: "Region",
-    district: "District",
-  };
-  const placeholderOverrides: Partial<Record<NonNullable<IncidentFormField["system_field_key"]>, string>> = {
-    federal_state_region: "Select a federal state/region",
-    region: "Select a region",
-    district: "Select a district",
-  };
-  const label = (field.system_field_key && labelOverrides[field.system_field_key]) || defaultLabel;
+  const label = language === "so" && field.label_so ? field.label_so : field.label;
+  const placeholder = language === "so" && field.placeholder_so ? field.placeholder_so : field.placeholder;
+  const helpText = language === "so" && field.settings?.helpText_so ? field.settings.helpText_so : field.settings?.helpText;
+
+  const getOptionLabel = (option: FormFieldOption) =>
+    language === "so" && option.label_so ? option.label_so : option.label;
+
+  const resolveOptions = (fallbackOptions: FormFieldOption[]) =>
+    field.options && field.options.length > 0 ? field.options : fallbackOptions;
+
+  const renderSelectItems = (
+    options: FormFieldOption[],
+    fallbackLabel?: (option: FormFieldOption) => string,
+  ) =>
+    options.map((option) => (
+      <SelectItem key={option.value} value={option.value}>
+        {fallbackLabel ? fallbackLabel(option) : getOptionLabel(option)}
+      </SelectItem>
+    ));
 
   const handleGetLocation = () => {
     if (!navigator.geolocation) {
@@ -208,10 +220,6 @@ export function SystemFieldRenderer({
     processFiles(droppedFiles);
   };
 
-  const placeholder =
-    (field.system_field_key && placeholderOverrides[field.system_field_key]) ||
-    (language === "so" && field.placeholder_so ? field.placeholder_so : field.placeholder);
-
   switch (field.system_field_key) {
     case "incident_type":
       return (
@@ -224,16 +232,16 @@ export function SystemFieldRenderer({
             onValueChange={(value) => setFormData({ ...formData, incidentType: value })}
           >
             <SelectTrigger className="w-full bg-background">
-              <SelectValue placeholder={t('report.form.selectType')} />
+              <SelectValue placeholder={placeholder || t('report.form.selectType')} />
             </SelectTrigger>
             <SelectContent className="bg-background z-50">
-              {incidentTypeValues.map((type) => (
-                <SelectItem key={type} value={type}>
-                  {t(`report.types.${type}`)}
-                </SelectItem>
-              ))}
+              {renderSelectItems(resolveOptions(incidentTypeOptions), (option) => {
+                if (field.options && field.options.length > 0) return getOptionLabel(option);
+                return t(`report.types.${option.value}`);
+              })}
             </SelectContent>
           </Select>
+          {helpText && <p className="text-sm text-muted-foreground">{helpText}</p>}
           {errors.incidentType && (
             <p className="text-sm text-destructive">{errors.incidentType}</p>
           )}
@@ -251,16 +259,16 @@ export function SystemFieldRenderer({
             onValueChange={(value) => setFormData({ ...formData, priority: value })}
           >
             <SelectTrigger className="w-full bg-background">
-              <SelectValue placeholder={t('report.form.selectPriority')} />
+              <SelectValue placeholder={placeholder || t('report.form.selectPriority')} />
             </SelectTrigger>
             <SelectContent className="bg-background z-50">
-              {priorityValues.map((p) => (
-                <SelectItem key={p.value} value={p.value}>
-                  {t(`report.priority.${p.labelKey}`)}
-                </SelectItem>
-              ))}
+              {renderSelectItems(resolveOptions(priorityOptions), (option) => {
+                if (field.options && field.options.length > 0) return getOptionLabel(option);
+                return t(`report.priority.${option.label}`);
+              })}
             </SelectContent>
           </Select>
+          {helpText && <p className="text-sm text-muted-foreground">{helpText}</p>}
           {errors.priority && (
             <p className="text-sm text-destructive">{errors.priority}</p>
           )}
@@ -280,6 +288,7 @@ export function SystemFieldRenderer({
             onChange={(e) => setFormData({ ...formData, city: e.target.value })}
             maxLength={100}
           />
+          {helpText && <p className="text-sm text-muted-foreground">{helpText}</p>}
           {errors.city && (
             <p className="text-sm text-destructive">{errors.city}</p>
           )}
@@ -300,13 +309,13 @@ export function SystemFieldRenderer({
               <SelectValue placeholder={placeholder || t('report.form.selectRegion')} />
             </SelectTrigger>
             <SelectContent className="bg-background z-50">
-              {federalStateRegionValues.map((region) => (
-                <SelectItem key={region} value={region}>
-                  {t(`report.regions.${region}`)}
-                </SelectItem>
-              ))}
+              {renderSelectItems(resolveOptions(federalStateRegionOptions), (option) => {
+                if (field.options && field.options.length > 0) return getOptionLabel(option);
+                return t(`report.regions.${option.value}`);
+              })}
             </SelectContent>
           </Select>
+          {helpText && <p className="text-sm text-muted-foreground">{helpText}</p>}
           {errors.federal_state_region && (
             <p className="text-sm text-destructive">{errors.federal_state_region}</p>
           )}
@@ -327,13 +336,10 @@ export function SystemFieldRenderer({
               <SelectValue placeholder={placeholder || t('report.form.regionPlaceholder')} />
             </SelectTrigger>
             <SelectContent className="bg-background z-50">
-              {regionValues.map((region) => (
-                <SelectItem key={region} value={region}>
-                  {region}
-                </SelectItem>
-              ))}
+              {renderSelectItems(resolveOptions(regionOptions))}
             </SelectContent>
           </Select>
+          {helpText && <p className="text-sm text-muted-foreground">{helpText}</p>}
           {errors.region && (
             <p className="text-sm text-destructive">{errors.region}</p>
           )}
@@ -354,13 +360,10 @@ export function SystemFieldRenderer({
               <SelectValue placeholder={placeholder || t('report.form.regionPlaceholder')} />
             </SelectTrigger>
             <SelectContent className="bg-background z-50">
-              {regionValues.map((region) => (
-                <SelectItem key={`district-${region}`} value={region}>
-                  {region}
-                </SelectItem>
-              ))}
+              {renderSelectItems(resolveOptions(regionOptions))}
             </SelectContent>
           </Select>
+          {helpText && <p className="text-sm text-muted-foreground">{helpText}</p>}
           {errors.district && (
             <p className="text-sm text-destructive">{errors.district}</p>
           )}
@@ -377,12 +380,13 @@ export function SystemFieldRenderer({
             <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
             <Input
               type="text"
-              placeholder={t('report.form.locationPlaceholder')}
+              placeholder={placeholder || t('report.form.locationPlaceholder')}
               value={(formData.location as string) || ""}
               onChange={(e) => setFormData({ ...formData, location: e.target.value })}
               className="pl-10"
             />
           </div>
+          {helpText && <p className="text-sm text-muted-foreground">{helpText}</p>}
           {errors.location && (
             <p className="text-sm text-destructive">{errors.location}</p>
           )}
@@ -393,6 +397,7 @@ export function SystemFieldRenderer({
       return (
         <div className="space-y-2">
           <Label>{label}</Label>
+          {helpText && <p className="text-sm text-muted-foreground">{helpText}</p>}
           {coordinates ? (
             <div className="flex items-center gap-2 p-3 rounded-lg bg-success/10 border border-success/20">
               <MapPinned className="h-4 w-4 text-success shrink-0" />
@@ -438,6 +443,7 @@ export function SystemFieldRenderer({
             onChange={(e) => setFormData({ ...formData, date: e.target.value })}
             max={new Date().toISOString().split('T')[0]}
           />
+          {helpText && <p className="text-sm text-muted-foreground">{helpText}</p>}
         </div>
       );
 
@@ -450,6 +456,7 @@ export function SystemFieldRenderer({
             value={(formData.time as string) || ""}
             onChange={(e) => setFormData({ ...formData, time: e.target.value })}
           />
+          {helpText && <p className="text-sm text-muted-foreground">{helpText}</p>}
         </div>
       );
 
@@ -460,11 +467,12 @@ export function SystemFieldRenderer({
             {label}
           </Label>
           <Textarea
-            placeholder={t('report.form.descriptionPlaceholder')}
+            placeholder={placeholder || t('report.form.descriptionPlaceholder')}
             rows={5}
             value={(formData.description as string) || ""}
             onChange={(e) => setFormData({ ...formData, description: e.target.value })}
           />
+          {helpText && <p className="text-sm text-muted-foreground">{helpText}</p>}
           {errors.description && (
             <p className="text-sm text-destructive">{errors.description}</p>
           )}
@@ -475,6 +483,7 @@ export function SystemFieldRenderer({
       return (
         <div className="space-y-2">
           <Label>{label}</Label>
+          {helpText && <p className="text-sm text-muted-foreground">{helpText}</p>}
           <div 
             className={cn(
               "border-2 border-dashed rounded-xl p-6 text-center transition-all",
@@ -553,6 +562,7 @@ export function SystemFieldRenderer({
             className="rounded border-border"
           />
           <Label htmlFor="anonymous" className="cursor-pointer">{label}</Label>
+          {helpText && <p className="text-sm text-muted-foreground">{helpText}</p>}
         </div>
       );
 
@@ -563,11 +573,12 @@ export function SystemFieldRenderer({
           <Label>{label}</Label>
           <Input
             type="text"
-            placeholder={t('report.form.namePlaceholder')}
+            placeholder={placeholder || t('report.form.namePlaceholder')}
             value={(formData.contactName as string) || ""}
             onChange={(e) => setFormData({ ...formData, contactName: e.target.value })}
             maxLength={100}
           />
+          {helpText && <p className="text-sm text-muted-foreground">{helpText}</p>}
         </div>
       );
 
@@ -578,11 +589,12 @@ export function SystemFieldRenderer({
           <Label>{label}</Label>
           <Input
             type="tel"
-            placeholder="+252..."
+            placeholder={placeholder || "+252..."}
             value={(formData.contactPhone as string) || ""}
             onChange={(e) => setFormData({ ...formData, contactPhone: e.target.value })}
             maxLength={20}
           />
+          {helpText && <p className="text-sm text-muted-foreground">{helpText}</p>}
         </div>
       );
 
@@ -593,11 +605,12 @@ export function SystemFieldRenderer({
           <Label>{label}</Label>
           <Input
             type="email"
-            placeholder="your@email.com"
+            placeholder={placeholder || "your@email.com"}
             value={(formData.contactEmail as string) || ""}
             onChange={(e) => setFormData({ ...formData, contactEmail: e.target.value })}
             maxLength={255}
           />
+          {helpText && <p className="text-sm text-muted-foreground">{helpText}</p>}
           {errors.contactEmail && (
             <p className="text-sm text-destructive">{errors.contactEmail}</p>
           )}
