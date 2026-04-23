@@ -208,7 +208,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
             <div className="relative z-20 mb-4 flex flex-wrap gap-2">
               {topRegions.length > 0 && (
                 <Select value={matchValue(topRegions)} onValueChange={(v) => handleSelect(v, "region")}>
-                  <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs">
+                  <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs font-bold [&>span]:font-bold">
                     <SelectValue placeholder={t("voterGuide.finder.regions") || "Regions"} />
                   </SelectTrigger>
                   <SelectContent className="z-[1000]">
