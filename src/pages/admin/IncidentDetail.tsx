@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -107,6 +107,56 @@ interface StatusHistoryEntry {
   } | null;
 }
 
+type IncidentFormResponseWithField = Database["public"]["Tables"]["incident_form_responses"]["Row"] & {
+  field: {
+    label: string;
+    system_field_key: string | null;
+    is_system_field: boolean | null;
+  };
+};
+
+const normalizeResponseKey = (value: string | null | undefined) =>
+  value?.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "";
+
+const formatDisplayText = (value: string | null | undefined): string => {
+  if (!value) return "";
+
+  return toTitleCase(
+    value
+      .replace(/[_-]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+  );
+};
+
+const formatResponseValue = (value: unknown): string => {
+  if (value === null || value === undefined) return "";
+
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+
+  if (typeof value === "string") return formatDisplayText(value) || value.trim();
+
+  if (typeof value === "number") return String(value);
+
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => formatResponseValue(item))
+      .filter(Boolean)
+      .join(", ");
+  }
+
+  if (typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    const preferredValue = [record.label, record.value, record.name].find(
+      (item): item is string => typeof item === "string" && item.trim().length > 0
+    );
+
+    return preferredValue ? formatDisplayText(preferredValue) || preferredValue : JSON.stringify(value);
+  }
+
+  return String(value);
+};
+
 export default function AdminIncidentDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -143,6 +193,39 @@ export default function AdminIncidentDetail() {
 
   // Custom form responses
   const { data: customResponses = [] } = useIncidentFormResponses(id || "");
+
+  const responseLookup = useMemo(() => {
+    const lookup = new Map<string, IncidentFormResponseWithField>();
+
+    (customResponses as IncidentFormResponseWithField[]).forEach((response) => {
+      const keys = [response.field.system_field_key, response.field.label, normalizeResponseKey(response.field.label)];
+
+      keys.forEach((key) => {
+        const normalizedKey = normalizeResponseKey(key);
+        if (normalizedKey && !lookup.has(normalizedKey)) {
+          lookup.set(normalizedKey, response);
+        }
+      });
+    });
+
+    return lookup;
+  }, [customResponses]);
+
+  const regionFallbackResponse = responseLookup.get("region");
+  const districtValue = formatDisplayText((incident as { district?: string | null } | null)?.district);
+  const fallbackRegionValue = formatResponseValue(regionFallbackResponse?.value);
+  const isUsingRegionFallback = !districtValue && !!fallbackRegionValue;
+  const resolvedRegionValue = districtValue || fallbackRegionValue || "Not specified";
+
+  const visibleCustomResponses = useMemo(
+    () =>
+      (customResponses as IncidentFormResponseWithField[]).filter((response) => {
+        if (response.field.is_system_field) return false;
+        if (!isUsingRegionFallback) return true;
+        return response.id !== regionFallbackResponse?.id;
+      }),
+    [customResponses, isUsingRegionFallback, regionFallbackResponse?.id]
+  );
 
   useEffect(() => {
     const fetchIncident = async () => {
@@ -767,25 +850,14 @@ export default function AdminIncidentDetail() {
       : "Not specified";
     
     // Custom responses HTML
-    const customResponsesFiltered = customResponses.filter(r => !r.field.is_system_field);
+    const customResponsesFiltered = visibleCustomResponses;
     let customResponsesHtml = "";
     if (customResponsesFiltered.length > 0) {
       customResponsesHtml = `
         <div class="section">
           <h2>Custom Field Responses</h2>
           ${customResponsesFiltered.map(response => {
-            let displayValue = "-";
-            if (response.value !== null && response.value !== undefined) {
-              if (typeof response.value === "boolean") {
-                displayValue = response.value ? "Yes" : "No";
-              } else if (Array.isArray(response.value)) {
-                displayValue = (response.value as string[]).join(", ");
-              } else if (typeof response.value === "object") {
-                displayValue = JSON.stringify(response.value);
-              } else {
-                displayValue = String(response.value);
-              }
-            }
+            const displayValue = formatResponseValue(response.value) || "-";
             return `<p><strong>${response.field.label}:</strong> ${displayValue}</p>`;
           }).join("")}
         </div>
@@ -1044,15 +1116,15 @@ export default function AdminIncidentDetail() {
               </div>
               <div class="grid-item">
                 <strong>Federal State/Region</strong>
-                ${incident.region?.replace("_", " ") || "Not specified"}
+                ${formatDisplayText(incident.region) || "Not specified"}
               </div>
               <div class="grid-item">
                 <strong>Region</strong>
-                ${(incident as any).district || "Not specified"}
+                ${resolvedRegionValue}
               </div>
               <div class="grid-item">
                 <strong>City</strong>
-                ${incident.city || "Not specified"}
+                ${formatDisplayText(incident.city) || "Not specified"}
               </div>
               <div class="grid-item">
                 <strong>Location</strong>
