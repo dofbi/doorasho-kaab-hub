@@ -131,11 +131,26 @@ export default function ResourceDetail() {
   const canNativeShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
   const handleNativeShare = async () => {
+    if (typeof navigator === "undefined" || typeof navigator.share !== "function") {
+      toast.info(
+        language === "so"
+          ? "Wadaagista nidaamka lama taageero — isticmaal doorashooyinka hoose."
+          : "Device sharing isn't available — use the options below."
+      );
+      return;
+    }
     try {
       await navigator.share({ title: shareTitle, text: shareText, url: shareUrl });
       setShareOpen(false);
-    } catch {
-      // user cancelled or share failed; ignore silently
+    } catch (err) {
+      // Ignore user cancellation; surface real failures with a fallback hint
+      const e = err as { name?: string };
+      if (e?.name === "AbortError") return;
+      toast.error(
+        language === "so"
+          ? "Wadaagistu way fashilantay — isticmaal doorashooyinka hoose."
+          : "Sharing failed — use the options below."
+      );
     }
   };
 
