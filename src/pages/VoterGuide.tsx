@@ -43,6 +43,7 @@ interface PollingStation {
   id: string;
   name: string;
   address: string;
+  federal_state: string | null;
   region: string | null;
   city: string | null;
   latitude: number | null;
@@ -92,7 +93,7 @@ export default function VoterGuide() {
   const [maxDistance, setMaxDistance] = useState<number>(0);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
-  const [locationFilter, setLocationFilter] = useState<{ type: "region" | "city"; value: string } | null>(null);
+  const [locationFilter, setLocationFilter] = useState<{ type: "federal_state" | "region" | "city"; value: string } | null>(null);
   const suggestionsRef = useRef<HTMLDivElement>(null);
 
   // Get localized text helper
@@ -148,7 +149,7 @@ export default function VoterGuide() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("polling_stations")
-        .select("id, name, address, region, city, latitude, longitude, hours, phone, capacity")
+        .select("id, name, address, federal_state, region, city, latitude, longitude, hours, phone, capacity")
         .eq("is_active", true)
         .order("name", { ascending: true });
       if (error) throw error;
@@ -216,6 +217,7 @@ export default function VoterGuide() {
       return (
         station.name.toLowerCase().includes(query) ||
         station.address.toLowerCase().includes(query) ||
+        station.federal_state?.toLowerCase().includes(query) ||
         station.region?.toLowerCase().includes(query) ||
         station.city?.toLowerCase().includes(query)
       );
