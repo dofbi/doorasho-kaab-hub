@@ -405,6 +405,7 @@ export default function VoterGuide() {
                     return q && (
                       s.name.toLowerCase().includes(q) ||
                       s.address.toLowerCase().includes(q) ||
+                      s.federal_state?.toLowerCase().includes(q) ||
                       s.region?.toLowerCase().includes(q) ||
                       s.city?.toLowerCase().includes(q)
                     );
@@ -438,6 +439,7 @@ export default function VoterGuide() {
                 const suggestions = (pollingStations || []).filter((s) =>
                   s.name.toLowerCase().includes(q) ||
                   s.address.toLowerCase().includes(q) ||
+                  s.federal_state?.toLowerCase().includes(q) ||
                   s.region?.toLowerCase().includes(q) ||
                   s.city?.toLowerCase().includes(q)
                 ).slice(0, 8);
@@ -482,15 +484,15 @@ export default function VoterGuide() {
                           <MapPin className="h-4 w-4 mt-0.5 text-primary shrink-0" />
                           <div className="min-w-0 flex-1">
                             <div className="font-semibold text-sm truncate">{highlight(s.name)}</div>
-                            {(s.region || s.city || s.address) && (
+                            {(s.federal_state || s.region || s.city || s.address) && (
                               <div className="text-xs text-muted-foreground truncate">
-                                {[s.city, s.region].filter(Boolean).map((part, idx, arr) => (
+                                {[s.city, s.region, s.federal_state].filter(Boolean).map((part, idx, arr) => (
                                   <span key={idx}>
                                     {highlight(part as string)}
                                     {idx < arr.length - 1 ? " • " : ""}
                                   </span>
                                 ))}
-                                {!s.city && !s.region && highlight(s.address)}
+                                {!s.city && !s.region && !s.federal_state && highlight(s.address)}
                               </div>
                             )}
                           </div>
@@ -606,10 +608,10 @@ export default function VoterGuide() {
                               }
                             </span>
                           )}
-                          {(station.region || station.city) && (
+                          {(station.federal_state || station.region || station.city) && (
                             <span className="flex items-center gap-1 text-info">
                               <MapPin className="h-4 w-4" />
-                              {[station.region, station.city].filter(Boolean).join(", ")}
+                              [station.federal_state, station.region, station.city].filter(Boolean).join(", ")
                             </span>
                           )}
                           {station.hours && (
