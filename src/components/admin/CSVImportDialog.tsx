@@ -346,6 +346,7 @@ export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: C
                       <TableHead>Name</TableHead>
                       <TableHead>Address</TableHead>
                       <TableHead>Region</TableHead>
+                      <TableHead>Federal State</TableHead>
                       <TableHead>Capacity</TableHead>
                       <TableHead>Errors</TableHead>
                     </TableRow>
