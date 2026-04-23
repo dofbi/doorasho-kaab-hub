@@ -139,6 +139,9 @@ export default function Report() {
           if (key === "region" && !formData.region) {
             newErrors.region = t('report.validation.regionRequired');
           }
+          if (key === "district" && !formData.district) {
+            newErrors.district = t('report.validation.regionRequired');
+          }
           if (key === "location" && (!formData.location || (formData.location as string).length < 3)) {
             newErrors.location = t('report.validation.locationMin');
           }
@@ -231,7 +234,7 @@ export default function Report() {
           city: (formData.city as string) || null,
           district: (formData.region as string) || (formData.district as string) || null,
           priority: (formData.priority as string) || null,
-          region: (formData.federal_state_region as string) || (formData.region as string) || null,
+          region: (formData.federal_state_region as string) || null,
           incident_date: (formData.date as string) || null,
           incident_time: (formData.time as string) || null,
           reporter_name: formData.anonymous ? null : (formData.contactName as string) || null,

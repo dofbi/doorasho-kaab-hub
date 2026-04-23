@@ -328,7 +328,31 @@ export function SystemFieldRenderer({
       );
 
     case "district":
-      return null;
+      return (
+        <div className="space-y-2">
+          <Label className={cn(field.is_required && "after:content-['*'] after:ml-0.5 after:text-destructive")}>
+            {label}
+          </Label>
+          <Select
+            value={(formData.district as string) || ""}
+            onValueChange={(value) => setFormData({ ...formData, district: value })}
+          >
+            <SelectTrigger className="w-full bg-background">
+              <SelectValue placeholder={placeholder || t('report.form.regionPlaceholder')} />
+            </SelectTrigger>
+            <SelectContent className="bg-background z-50">
+              {regionValues.map((region) => (
+                <SelectItem key={`district-${region}`} value={region}>
+                  {region}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {errors.district && (
+            <p className="text-sm text-destructive">{errors.district}</p>
+          )}
+        </div>
+      );
 
     case "location":
       return (
