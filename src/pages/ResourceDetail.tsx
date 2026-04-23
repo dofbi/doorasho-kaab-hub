@@ -139,6 +139,17 @@ export default function ResourceDetail() {
     }
   };
 
+  const canNativeShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
+  const handleNativeShare = async () => {
+    try {
+      await navigator.share({ title: shareTitle, text: shareText, url: shareUrl });
+      setShareOpen(false);
+    } catch (err) {
+      if ((err as DOMException)?.name === "AbortError") return;
+      toast.error(language === "so" ? "Wadaagista way fashilantay" : "Unable to share");
+    }
+  };
+
   return (
     <Layout>
       <article className="container-app max-w-4xl py-8 lg:py-12">
