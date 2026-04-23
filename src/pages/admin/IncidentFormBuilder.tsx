@@ -621,8 +621,11 @@ function SortableIncidentFieldItem({
 
   useEffect(() => {
     setDraft(field);
-    onDraftChange(field);
   }, [field]);
+
+  useEffect(() => {
+    onDraftChange(draft);
+  }, [draft, onDraftChange]);
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -639,7 +642,6 @@ function SortableIncidentFieldItem({
   const commit = async (patch: Partial<IncidentFormField>) => {
     const next = { ...draft, ...patch };
     setDraft(next);
-    onDraftChange(next);
     await onChange(patch);
   };
 
@@ -648,7 +650,6 @@ function SortableIncidentFieldItem({
     options[index] = { ...options[index], ...patch };
     const next = { ...draft, options };
     setDraft(next);
-    onDraftChange(next);
     await onChange({ options });
   };
 
@@ -659,7 +660,6 @@ function SortableIncidentFieldItem({
     ];
     const next = { ...draft, options };
     setDraft(next);
-    onDraftChange(next);
     await onChange({ options });
   };
 
@@ -667,7 +667,6 @@ function SortableIncidentFieldItem({
     const options = editableOptions.filter((_, optionIndex) => optionIndex !== index);
     const next = { ...draft, options };
     setDraft(next);
-    onDraftChange(next);
     await onChange({ options });
   };
 
