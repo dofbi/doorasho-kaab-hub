@@ -45,8 +45,9 @@ interface CSVImportDialogProps {
 }
 
 const REQUIRED_COLUMNS = ["name", "address"];
-const OPTIONAL_COLUMNS = ["region", "city", "hours", "phone", "capacity", "latitude", "longitude", "is_active"];
+const OPTIONAL_COLUMNS = ["federal_state", "region", "city", "hours", "phone", "capacity", "latitude", "longitude", "is_active"];
 const VALID_CAPACITIES = ["Low", "Medium", "High"];
+const VALID_FEDERAL_STATES = ["banadir", "puntland", "jubaland", "south_west", "galmudug", "hirshabelle", "somaliland"];
 const VALID_REGIONS = ["Mogadishu", "Hargeisa", "Kismayo", "Bosaso", "Baidoa", "Garowe", "Beledweyne"];
 
 export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: CSVImportDialogProps) {
