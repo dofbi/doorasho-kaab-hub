@@ -436,16 +436,76 @@ export default function PollingStations() {
           </div>
         </div>
 
-        {/* Search */}
+        {/* Search & Filters */}
         <div className="mb-6">
-          <div className="relative max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search stations..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9"
-            />
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-full max-w-sm">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search stations..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+            <Select value={federalStateFilter} onValueChange={setFederalStateFilter}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Federal State" />
+              </SelectTrigger>
+              <SelectContent className="bg-background z-50">
+                <SelectItem value="all">All Federal States</SelectItem>
+                {federalStateOptions.map((key) => (
+                  <SelectItem key={key} value={key}>
+                    {SOMALI_REGION_CONFIG[key]?.label ?? key}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={regionFilter} onValueChange={handleRegionFilterChange}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Region" />
+              </SelectTrigger>
+              <SelectContent className="bg-background z-50">
+                <SelectItem value="all">All Regions</SelectItem>
+                {regionOptions.map((r) => (
+                  <SelectItem key={r} value={r}>
+                    {r}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={cityFilter} onValueChange={setCityFilter}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="City" />
+              </SelectTrigger>
+              <SelectContent className="bg-background z-50">
+                <SelectItem value="all">All Cities</SelectItem>
+                {cityOptions.map((c) => (
+                  <SelectItem key={c} value={c}>
+                    {c}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={statusFilter}
+              onValueChange={(v) => setStatusFilter(v as "all" | "active" | "inactive")}
+            >
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent className="bg-background z-50">
+                <SelectItem value="all">All Statuses</SelectItem>
+                <SelectItem value="active">Active</SelectItem>
+                <SelectItem value="inactive">Inactive</SelectItem>
+              </SelectContent>
+            </Select>
+            {hasActiveFilters && (
+              <Button variant="ghost" size="sm" onClick={handleClearFilters}>
+                <X className="h-4 w-4 mr-1" />
+                Clear
+              </Button>
+            )}
           </div>
         </div>
 
@@ -460,7 +520,7 @@ export default function PollingStations() {
               <MapPin className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
               <p className="text-lg font-medium text-foreground">No polling stations found</p>
               <p className="text-muted-foreground mt-1">
-                {searchQuery ? "Try adjusting your search" : "Add your first polling station"}
+                {hasActiveFilters ? "Try adjusting your search or filters" : "Add your first polling station"}
               </p>
             </div>
           ) : (
