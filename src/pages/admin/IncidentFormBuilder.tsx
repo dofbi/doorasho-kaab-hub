@@ -110,9 +110,45 @@ const LOCATION_SYSTEM_KEYS = new Set([
 
 const OPTION_EDITABLE_SYSTEM_KEYS = new Set(["incident_type", "priority", "region"]);
 
+const SYSTEM_FIELD_DEFAULT_OPTIONS: Partial<Record<string, FormFieldOption[]>> = {
+  incident_type: [
+    { value: "voter_intimidation", label: "Voter intimidation", label_so: "Cabsi gelinta codbixiyaha" },
+    { value: "ballot_tampering", label: "Ballot tampering", label_so: "Faragelinta warqadda codbixinta" },
+    { value: "polling_station_issues", label: "Polling station issues", label_so: "Dhibaatooyinka goobta codbixinta" },
+    { value: "registration_problems", label: "Registration problems", label_so: "Dhibaatooyinka diiwaangelinta" },
+    { value: "campaign_violations", label: "Campaign violations", label_so: "Xadgudubyada ololaha" },
+    { value: "accessibility_issues", label: "Accessibility issues", label_so: "Dhibaatooyinka helitaanka" },
+    { value: "other", label: "Other", label_so: "Kale" },
+  ],
+  priority: [
+    { value: "low", label: "Low", label_so: "Hoose" },
+    { value: "medium", label: "Medium", label_so: "Dhexe" },
+    { value: "high", label: "High", label_so: "Sare" },
+    { value: "critical", label: "Critical", label_so: "Aad u daran" },
+  ],
+  region: [
+    { value: "banadir", label: "Banadir", label_so: "Banaadir" },
+    { value: "hirshabelle", label: "Hirshabelle", label_so: "Hirshabeelle" },
+    { value: "galmudug", label: "Galmudug", label_so: "Galmudug" },
+    { value: "south_west", label: "South West", label_so: "Koonfur Galbeed" },
+    { value: "jubaland", label: "Jubaland", label_so: "Jubbaland" },
+    { value: "puntland", label: "Puntland", label_so: "Puntland" },
+    { value: "somaliland", label: "Somaliland", label_so: "Somaliland" },
+    { value: "other", label: "Other", label_so: "Kale" },
+  ],
+};
+
 const fieldSupportsOptions = (field: IncidentFormField) =>
   ["select", "radio", "checkbox"].includes(field.field_type) ||
   !!(field.system_field_key && OPTION_EDITABLE_SYSTEM_KEYS.has(field.system_field_key));
+
+const getEditableOptions = (field: IncidentFormField) => {
+  if (field.options?.length) return field.options;
+  if (field.system_field_key && SYSTEM_FIELD_DEFAULT_OPTIONS[field.system_field_key]) {
+    return SYSTEM_FIELD_DEFAULT_OPTIONS[field.system_field_key] ?? [];
+  }
+  return [];
+};
 
 const inferInlineFieldType = (field: IncidentFormField): BuilderFieldType => {
   if (field.system_field_key && LOCATION_SYSTEM_KEYS.has(field.system_field_key)) {
