@@ -1,71 +1,60 @@
 
-Goal: make the built-in incident system fields in the Form Builder actually customizable, so edits made in admin are reflected in the public report form instead of being overridden by hardcoded defaults.
+Goal: make the selected Region system field use a searchable dropdown in the public incident report form, while keeping its existing data mapping and admin configurability intact.
 
-1. Make system-field admin edits persist without being auto-reset
-- Update `src/pages/admin/IncidentFormBuilder.tsx` so the location-field normalization only fixes legacy key mismatches once, without continually forcing labels/options back to hardcoded values.
-- Keep the key migration behavior that maps old system keys correctly:
-  - legacy `region` -> `federal_state_region`
-  - legacy `district` -> `region`
-- Preserve protection for true field identity (`system_field_key`, system wiring), but stop overwriting admin-managed content such as:
-  - label / label_so
-  - placeholder / placeholder_so
-  - help text / helpText_so
-  - active / required
-  - selectable options where appropriate
+1. Add a searchable select UI path for the selected Region system field
+- Update `src/components/report/SystemFieldRenderer.tsx` so the `region` system field no longer uses the plain Radix `Select`.
+- Replace it with a searchable combobox pattern built from existing shared UI primitives already in the project:
+  - `Popover`
+  - `Command`
+  - `CommandInput`
+  - `CommandList`
+  - `CommandItem`
+- Keep the selected value writing to `formData.region` exactly as it does today.
 
-2. Use system field configuration from the database in the public form
-- Update `src/components/report/SystemFieldRenderer.tsx` so system fields read their visible configuration from the `field` record first, rather than relying on hardcoded label and placeholder overrides.
-- Keep the system behavior bindings intact:
-  - incident type still writes to `formData.incidentType`
-  - priority still writes to `formData.priority`
-  - region still writes to `formData.region`
-  - etc.
-- Continue using built-in validation/state logic, but let the admin-defined field content drive what users see.
+2. Keep labels, placeholder text, and options driven by the field record
+- Continue using the admin-configured field content already supported by the current implementation:
+  - `label` / `label_so`
+  - `placeholder` / `placeholder_so`
+  - `helpText` / `helpText_so`
+  - `field.options`
+- Use the current fallback region options only when no saved options exist.
+- Ensure search matches what the user sees, using localized option labels.
 
-3. Make select-type system fields truly customizable
-- Replace the hardcoded option arrays in `SystemFieldRenderer` with `field.options` whenever they exist for configurable system selects:
-  - Incident Type
-  - Priority
-  - Federal State/Region
-  - Region
-- Keep safe fallback defaults only when a system field has no stored options, so existing forms do not break.
-- Render localized option labels from stored option data (`label` / `label_so`) instead of always using translation keys or fixed text.
+3. Scope the searchable behavior to this field only
+- Apply the searchable combobox behavior to the selected `region` system field only.
+- Leave other system dropdowns such as Incident Type, Priority, and Federal State/Region unchanged unless explicitly requested later.
+- Preserve current required-state styling, validation messages, and spacing.
 
-4. Respect customized placeholders and helper copy for system fields
-- Ensure the public form uses `placeholder`, `placeholder_so`, and help text from the builder for supported system inputs/selects.
-- Remove current hardcoded placeholder overrides where they block admin changes.
-- Preserve special-purpose instructional text only where it is functional rather than editorial, such as GPS/browser capability messaging and upload constraints.
+4. Preserve submission and validation behavior
+- Keep `Report.tsx` and the existing submission payload logic unchanged unless a tiny compatibility adjustment is needed.
+- The field must still:
+  - render only when active
+  - honor required validation
+  - submit the same stored option `value`
+  - remain compatible with existing incident save logic
 
-5. Keep system-only mechanics protected
-- Do not make system fields behave like arbitrary custom fields internally.
-- Continue preventing changes that would break submission mapping, including:
-  - system field key rewiring
-  - replacing special renderers for GPS, files, anonymous toggle, and contact fields
-- The customization should affect presentation/configuration, not the underlying data model or insert logic.
-
-6. Keep validation and submission compatible
-- Leave `src/pages/Report.tsx` submission and validation mappings intact so incidents still save into the existing incident columns exactly as before.
-- Verify that required/hidden system fields continue to influence:
-  - step rendering
-  - validation
-  - submission payloads
-- No database schema changes and no migration required.
+5. Keep accessibility and mobile behavior solid
+- Use a button/combobox trigger with clear selected-state text.
+- Support keyboard filtering and selection through the existing command menu primitives.
+- Keep the popover width aligned to the field width and usable on mobile.
 
 Technical details
-- Files to update:
-  - `src/pages/admin/IncidentFormBuilder.tsx`
+- Primary file to update:
   - `src/components/report/SystemFieldRenderer.tsx`
-  - possibly `src/pages/Report.tsx` only if small compatibility adjustments are needed for visibility/validation behavior
-- Keep:
-  - `is_system_field`
-  - `system_field_key`
-  - existing `formData` property mappings
-  - current incident insert structure in `Report.tsx`
-- Change:
-  - remove UI-content hardcoding that overrides admin-configured system fields
-  - use `field` database values as the source of truth for system field presentation
+- Shared primitives already available:
+  - `src/components/ui/command.tsx`
+  - `src/components/ui/popover.tsx`
+- Likely implementation shape:
+  - derive `regionFieldOptions = resolveOptions(regionOptions)`
+  - derive selected label from the stored option value
+  - render a `Popover` trigger instead of `SelectTrigger`
+  - filter via `CommandInput`
+  - set `formData.region` from selected `CommandItem`
+- No database migration
+- No schema changes
+- No change to stored incident column mapping
 
 Expected result
-- Admins can customize built-in/system fields from the Incident Form Builder.
-- Changes to system-field labels, placeholders, help text, required/visible state, and supported dropdown options show up on the public report form.
-- System fields still save into the correct incident columns and keep all existing workflow behavior.
+- On the public report form, the Region field opens a searchable dropdown so users can quickly find a region by typing.
+- The field still uses admin-managed labels/placeholders/options.
+- Existing saved values, validation, and submission behavior continue to work exactly as before.
