@@ -208,7 +208,9 @@ export default function PollingStations() {
     mutationFn: async (stations: {
       name: string;
       address: string;
+      federal_state: string | null;
       region: string | null;
+      city: string | null;
       hours: string | null;
       phone: string | null;
       capacity: string | null;

@@ -24,6 +24,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 interface ParsedStation {
   name: string;
   address: string;
+  federal_state: string | null;
   region: string | null;
   city: string | null;
   hours: string | null;
@@ -44,8 +45,9 @@ interface CSVImportDialogProps {
 }
 
 const REQUIRED_COLUMNS = ["name", "address"];
-const OPTIONAL_COLUMNS = ["region", "city", "hours", "phone", "capacity", "latitude", "longitude", "is_active"];
+const OPTIONAL_COLUMNS = ["federal_state", "region", "city", "hours", "phone", "capacity", "latitude", "longitude", "is_active"];
 const VALID_CAPACITIES = ["Low", "Medium", "High"];
+const VALID_FEDERAL_STATES = ["banadir", "puntland", "jubaland", "south_west", "galmudug", "hirshabelle", "somaliland"];
 const VALID_REGIONS = ["Mogadishu", "Hargeisa", "Kismayo", "Bosaso", "Baidoa", "Garowe", "Beledweyne"];
 
 export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: CSVImportDialogProps) {
@@ -70,8 +72,9 @@ export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: C
 
   const downloadTemplate = () => {
     const headers = [...REQUIRED_COLUMNS, ...OPTIONAL_COLUMNS].join(",");
-    const exampleRow = "Central Community Center,123 Main St District 1,Banadir,Mogadishu,6:00 AM - 8:00 PM,+252 123 456 789,Medium,2.0469,45.3182,true";
-    const csvContent = `${headers}\n${exampleRow}`;
+    const exampleRow1 = "Central Community Center,123 Main St District 1,banadir,Banadir,Mogadishu,6:00 AM - 8:00 PM,+252 123 456 789,Medium,2.0469,45.3182,true";
+    const exampleRow2 = "Garowe Town Hall,Main Road,puntland,Nugaal,Garowe,7:00 AM - 7:00 PM,+252 987 654 321,High,8.4054,48.4843,true";
+    const csvContent = `${headers}\n${exampleRow1}\n${exampleRow2}`;
     
     const blob = new Blob([csvContent], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
@@ -114,6 +117,8 @@ export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: C
 
       const name = getValue("name");
       const address = getValue("address");
+      const federalStateRaw = getValue("federal_state");
+      const federal_state = federalStateRaw ? federalStateRaw.toLowerCase() : null;
       const region = getValue("region") || null;
       const city = getValue("city") || null;
       const hours = getValue("hours") || null;
@@ -130,6 +135,13 @@ export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: C
       // Validate capacity
       if (capacity && !VALID_CAPACITIES.includes(capacity)) {
         errors.push(`Invalid capacity: ${capacity}. Must be Low, Medium, or High`);
+      }
+
+      // Validate federal_state
+      if (federal_state && !VALID_FEDERAL_STATES.includes(federal_state)) {
+        errors.push(
+          `Invalid federal_state: ${federalStateRaw}. Must be one of: ${VALID_FEDERAL_STATES.join(", ")}`
+        );
       }
 
       // Validate region (warn only)
@@ -165,6 +177,7 @@ export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: C
       parsed.push({
         name,
         address,
+        federal_state,
         region,
         city,
         hours,
@@ -333,6 +346,7 @@ export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: C
                       <TableHead>Name</TableHead>
                       <TableHead>Address</TableHead>
                       <TableHead>Region</TableHead>
+                      <TableHead>Federal State</TableHead>
                       <TableHead>Capacity</TableHead>
                       <TableHead>Errors</TableHead>
                     </TableRow>
@@ -352,6 +366,7 @@ export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: C
                           {station.address || "—"}
                         </TableCell>
                         <TableCell>{station.region || "—"}</TableCell>
+                        <TableCell>{station.federal_state || "—"}</TableCell>
                         <TableCell>{station.capacity || "—"}</TableCell>
                         <TableCell className="text-destructive text-xs max-w-[200px]">
                           {station.errors.join("; ")}
