@@ -138,6 +138,19 @@ const SYSTEM_FIELD_DEFAULT_OPTIONS: Partial<Record<string, FormFieldOption[]>> =
   ],
 };
 
+const SYSTEM_FIELD_ASSIGNMENTS = [
+  { value: "custom", label: "Custom field" },
+  { value: "incident_type", label: "Incident Type" },
+  { value: "priority", label: "Priority" },
+  { value: "region", label: "Region" },
+] as const;
+
+const SYSTEM_FIELD_LABELS: Partial<Record<string, { label: string; label_so: string }>> = {
+  incident_type: { label: "Incident Type", label_so: "Nooca dhacdada" },
+  priority: { label: "Priority", label_so: "Mudnaanta" },
+  region: { label: "Region", label_so: "Gobolka" },
+};
+
 const fieldSupportsOptions = (field: IncidentFormField) =>
   ["select", "radio", "checkbox"].includes(field.field_type) ||
   !!(field.system_field_key && OPTION_EDITABLE_SYSTEM_KEYS.has(field.system_field_key));
@@ -148,6 +161,29 @@ const getEditableOptions = (field: IncidentFormField) => {
     return SYSTEM_FIELD_DEFAULT_OPTIONS[field.system_field_key] ?? [];
   }
   return [];
+};
+
+const getPatchFromSystemAssignment = (
+  nextSystemKey: string,
+  field: IncidentFormField,
+): Partial<IncidentFormField> => {
+  if (nextSystemKey === "custom") {
+    return {
+      is_system_field: false,
+      system_field_key: null,
+    };
+  }
+
+  const localizedLabel = SYSTEM_FIELD_LABELS[nextSystemKey];
+
+  return {
+    is_system_field: true,
+    system_field_key: nextSystemKey,
+    field_type: "select",
+    label: localizedLabel?.label ?? field.label,
+    label_so: localizedLabel?.label_so ?? field.label_so,
+    options: SYSTEM_FIELD_DEFAULT_OPTIONS[nextSystemKey] ?? field.options,
+  };
 };
 
 const inferInlineFieldType = (field: IncidentFormField): BuilderFieldType => {
