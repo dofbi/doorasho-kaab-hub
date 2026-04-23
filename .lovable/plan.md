@@ -1,19 +1,24 @@
 
-Remove the 2-second auto-redirect from the Ambassador Application success popup so the user only navigates when they click the "Go to Ambassadors" button.
+Make the dropdown trigger text bold across the polling station finder on the Voter Guide page.
 
-## Change to `src/components/ambassadors/AmbassadorApplicationForm.tsx`
+## Context
 
-- In `handleSubmit`, remove the `setTimeout(() => navigate("/ambassadors"), 2000)` call (and its cleanup if any).
-- Keep showing the success popup with the "Go to Ambassadors" button as the only way to leave the page.
-- Remove the "Redirecting…" line + spinner from the success modal since there's no longer an auto-redirect.
-- Leave form reset, success state, and toast behavior unchanged.
+The user is on `/voter-guide`. The visible dropdowns there are the polling station finder filters (Federal State, Region, District) rendered by `src/components/sections/PollingStationFinderSection.tsx`. The selected text shown inside each `SelectTrigger` should appear in bold.
+
+## Change
+
+**`src/components/sections/PollingStationFinderSection.tsx`**
+
+- Add `font-bold` (or `font-semibold` if `bold` looks too heavy) to each `SelectTrigger` used for the Federal State, Region, and District filters so the chosen value displays in bold.
+- Apply the same class to the placeholder/value text so both the empty and selected states appear bold consistently.
+- Leave the dropdown menu items (`SelectItem`) at their default weight unless you also want those bold — confirm below.
 
 ## Validation
 
-- Submit the form: success popup appears and stays open indefinitely.
-- No automatic navigation occurs after 2 seconds.
-- Clicking "Go to Ambassadors" navigates to `/ambassadors` immediately.
+- Visit `/voter-guide`, scroll to "Find Your Polling Station".
+- Each filter dropdown's trigger label (placeholder and selected value) renders in bold.
+- Layout, height, and spacing of the dropdowns are unchanged.
 
 ## Files involved
 
-- `src/components/ambassadors/AmbassadorApplicationForm.tsx`
+- `src/components/sections/PollingStationFinderSection.tsx`
