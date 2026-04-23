@@ -331,16 +331,16 @@ export default function VoterGuide() {
               <div className="relative z-20 mb-4 flex flex-wrap gap-2 font-normal">
                 {topFederalStates.length > 0 && (
                   <Select value={matchValue(topFederalStates)} onValueChange={(v) => handleSelect(v, "federal_state")}>
-                    <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs">
+                    <SelectTrigger className="h-9 w-auto min-w-[160px] text-sm font-medium text-foreground">
                       <SelectValue placeholder={t("voterGuide.finder.federalStates") || "Federal State/Region"} />
                     </SelectTrigger>
                     <SelectContent className="z-[1000]">
-                      <SelectItem value="__clear__" className="focus:bg-secondary focus:text-secondary-foreground">
+                      <SelectItem value="__clear__" className="text-sm text-foreground focus:bg-secondary focus:text-secondary-foreground">
                         {t("voterGuide.finder.allFederalStates") || "All federal states/regions"}
                       </SelectItem>
                       {topFederalStates.map((federalState) => (
-                        <SelectItem key={federalState.name} value={federalState.name} className="focus:bg-secondary focus:text-secondary-foreground">
-                          {federalState.name} <span className="text-muted-foreground">({federalState.count})</span>
+                        <SelectItem key={federalState.name} value={federalState.name} className="text-sm text-foreground focus:bg-secondary focus:text-secondary-foreground">
+                          {federalState.name} <span className="ml-1 text-xs text-muted-foreground">({federalState.count})</span>
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -348,16 +348,16 @@ export default function VoterGuide() {
                 )}
                 {topRegions.length > 0 && (
                   <Select value={matchValue(topRegions)} onValueChange={(v) => handleSelect(v, "region")}>
-                    <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs">
+                    <SelectTrigger className="h-9 w-auto min-w-[160px] text-sm font-medium text-foreground">
                       <SelectValue placeholder={t("voterGuide.finder.regions") || "Regions"} />
                     </SelectTrigger>
                     <SelectContent className="z-[1000]">
-                      <SelectItem value="__clear__" className="focus:bg-secondary focus:text-secondary-foreground">
+                      <SelectItem value="__clear__" className="text-sm text-foreground focus:bg-secondary focus:text-secondary-foreground">
                         {t("voterGuide.finder.allRegions") || "All regions"}
                       </SelectItem>
                       {topRegions.map((r) => (
-                        <SelectItem key={r.name} value={r.name} className="focus:bg-secondary focus:text-secondary-foreground">
-                          {r.name} <span className="text-muted-foreground">({r.count})</span>
+                        <SelectItem key={r.name} value={r.name} className="text-sm text-foreground focus:bg-secondary focus:text-secondary-foreground">
+                          {r.name} <span className="ml-1 text-xs text-muted-foreground">({r.count})</span>
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -365,16 +365,16 @@ export default function VoterGuide() {
                 )}
                 {topCities.length > 0 && (
                   <Select value={matchValue(topCities)} onValueChange={(v) => handleSelect(v, "city")}>
-                    <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs">
+                    <SelectTrigger className="h-9 w-auto min-w-[160px] text-sm font-medium text-foreground">
                       <SelectValue placeholder={t("voterGuide.finder.cities") || "Cities"} />
                     </SelectTrigger>
                     <SelectContent className="z-[1000]">
-                      <SelectItem value="__clear__" className="focus:bg-secondary focus:text-secondary-foreground">
+                      <SelectItem value="__clear__" className="text-sm text-foreground focus:bg-secondary focus:text-secondary-foreground">
                         {t("voterGuide.finder.allCities") || "All cities"}
                       </SelectItem>
                       {topCities.map((c) => (
-                        <SelectItem key={c.name} value={c.name} className="focus:bg-secondary focus:text-secondary-foreground">
-                          {c.name} <span className="text-muted-foreground">({c.count})</span>
+                        <SelectItem key={c.name} value={c.name} className="text-sm text-foreground focus:bg-secondary focus:text-secondary-foreground">
+                          {c.name} <span className="ml-1 text-xs text-muted-foreground">({c.count})</span>
                         </SelectItem>
                       ))}
                     </SelectContent>
