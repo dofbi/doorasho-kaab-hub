@@ -72,8 +72,9 @@ export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: C
 
   const downloadTemplate = () => {
     const headers = [...REQUIRED_COLUMNS, ...OPTIONAL_COLUMNS].join(",");
-    const exampleRow = "Central Community Center,123 Main St District 1,Banadir,Mogadishu,6:00 AM - 8:00 PM,+252 123 456 789,Medium,2.0469,45.3182,true";
-    const csvContent = `${headers}\n${exampleRow}`;
+    const exampleRow1 = "Central Community Center,123 Main St District 1,banadir,Banadir,Mogadishu,6:00 AM - 8:00 PM,+252 123 456 789,Medium,2.0469,45.3182,true";
+    const exampleRow2 = "Garowe Town Hall,Main Road,puntland,Nugaal,Garowe,7:00 AM - 7:00 PM,+252 987 654 321,High,8.4054,48.4843,true";
+    const csvContent = `${headers}\n${exampleRow1}\n${exampleRow2}`;
     
     const blob = new Blob([csvContent], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
