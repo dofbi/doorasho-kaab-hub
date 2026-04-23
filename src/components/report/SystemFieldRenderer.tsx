@@ -7,7 +7,9 @@ import {
   Film, 
   Navigation, 
   MapPinned,
-  Loader2
+  Loader2,
+  Check,
+  ChevronsUpDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +22,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useToast } from "@/hooks/use-toast";
@@ -58,6 +62,7 @@ export function SystemFieldRenderer({
   const [isGettingLocation, setIsGettingLocation] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [isRegionOpen, setIsRegionOpen] = useState(false);
 
   const label = getLocalizedFieldLabel(field, language);
   const placeholder = getLocalizedFieldPlaceholder(field, language);
