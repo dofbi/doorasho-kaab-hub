@@ -86,6 +86,99 @@ const FIELD_TYPES: { value: IncidentFormField["field_type"]; label: string }[] =
   { value: "page_break", label: "Page Break" },
 ];
 
+type BuilderFieldType = "text" | "number" | "date" | "select" | "location";
+
+const INLINE_FIELD_TYPES: { value: BuilderFieldType; label: string }[] = [
+  { value: "text", label: "Text" },
+  { value: "number", label: "Number" },
+  { value: "date", label: "Date" },
+  { value: "select", label: "Select" },
+  { value: "location", label: "Location" },
+];
+
+const LOCATION_SYSTEM_KEYS = new Set([
+  "location",
+  "region",
+  "district",
+  "city",
+  "admin_region",
+  "latitude",
+  "longitude",
+]);
+
+const inferInlineFieldType = (field: IncidentFormField): BuilderFieldType => {
+  if (field.system_field_key && LOCATION_SYSTEM_KEYS.has(field.system_field_key)) {
+    return "location";
+  }
+
+  if (["select", "radio", "checkbox"].includes(field.field_type)) {
+    return "select";
+  }
+
+  if (["date", "time"].includes(field.field_type)) {
+    return "date";
+  }
+
+  if (field.validation?.pattern === "^[0-9]+$") {
+    return "number";
+  }
+
+  return "text";
+};
+
+const getPatchFromInlineFieldType = (
+  nextType: BuilderFieldType,
+  field: IncidentFormField,
+): Partial<IncidentFormField> => {
+  const nextValidation = { ...(field.validation ?? {}) };
+  const nextSettings = { ...(field.settings ?? {}) };
+
+  delete nextValidation.pattern;
+  delete nextValidation.min;
+  delete nextValidation.max;
+
+  switch (nextType) {
+    case "number":
+      return {
+        field_type: "text",
+        validation: { ...nextValidation, pattern: "^[0-9]+$" },
+        settings: nextSettings,
+        options: [],
+      };
+    case "date":
+      return {
+        field_type: "date",
+        validation: nextValidation,
+        settings: nextSettings,
+        options: [],
+      };
+    case "select":
+      return {
+        field_type: "select",
+        validation: nextValidation,
+        settings: nextSettings,
+        options: field.options?.length
+          ? field.options
+          : [{ value: `option_${Date.now()}`, label: "New option", label_so: "Doorasho cusub" }],
+      };
+    case "location":
+      return {
+        field_type: "text",
+        validation: nextValidation,
+        settings: { ...nextSettings, icon: "location" },
+        options: [],
+      };
+    case "text":
+    default:
+      return {
+        field_type: "text",
+        validation: nextValidation,
+        settings: nextSettings,
+        options: [],
+      };
+  }
+};
+
 const FIELD_TYPE_ICONS: Record<IncidentFormField["field_type"], React.ComponentType<{ className?: string }>> = {
   text: Type,
   textarea: AlignLeft,
@@ -349,6 +442,7 @@ function SortableIncidentFieldItem({
   const hasOptions = draft.field_type === "select" || draft.field_type === "radio" || draft.field_type === "checkbox";
   const isPageBreak = draft.field_type === "page_break";
   const Icon = FIELD_TYPE_ICONS[draft.field_type] ?? Type;
+  const inlineFieldType = inferInlineFieldType(draft);
 
   const commit = async (patch: Partial<IncidentFormField>) => {
     const next = { ...draft, ...patch };
@@ -412,7 +506,7 @@ function SortableIncidentFieldItem({
   return (
     <div ref={setNodeRef} style={style}>
       <AccordionItem value={field.id} className="rounded-lg border px-3">
-        <div className="flex items-center gap-2">
+        <div className="flex items-start gap-2 py-3">
           <button
             type="button"
             {...attributes}
@@ -423,18 +517,58 @@ function SortableIncidentFieldItem({
             <GripVertical className="h-4 w-4" />
           </button>
 
-          <AccordionTrigger className="flex-1 py-3 hover:no-underline">
-            <div className="flex flex-1 items-center gap-2 text-left">
+          <div className="flex-1 space-y-3">
+            <div className="grid gap-3 lg:grid-cols-[minmax(0,1.5fr)_220px_auto_auto] lg:items-end">
+              <div className="space-y-1.5">
+                <Label>Label</Label>
+                <Input
+                  value={draft.label}
+                  onChange={(event) => setDraft({ ...draft, label: event.target.value })}
+                  onBlur={() => void commit({ label: draft.label })}
+                  placeholder="Untitled field"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label>Field Type</Label>
+                <Select
+                  value={inlineFieldType}
+                  onValueChange={(value) => void commit(getPatchFromInlineFieldType(value as BuilderFieldType, draft))}
+                  disabled={draft.is_system_field}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-background">
+                    {INLINE_FIELD_TYPES.map((type) => (
+                      <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="flex min-h-10 items-center gap-2 pt-0 lg:pt-6">
+                <Switch checked={draft.is_required} onCheckedChange={(value) => void commit({ is_required: value })} />
+                <Label className="text-sm">Required</Label>
+              </div>
+
+              <div className="flex justify-start lg:justify-end lg:pt-6">
+                <AccordionTrigger className="py-0 hover:no-underline">
+                  <span className="text-sm text-muted-foreground">More</span>
+                </AccordionTrigger>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-left">
               <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-muted-foreground">
                 <Icon className="h-4 w-4" />
               </div>
-              <span className="truncate text-sm font-medium">{draft.label || "Untitled field"}</span>
-              <Badge variant="outline" className="text-xs">{FIELD_TYPES.find((item) => item.value === draft.field_type)?.label}</Badge>
+              <Badge variant="outline" className="text-xs">{INLINE_FIELD_TYPES.find((item) => item.value === inlineFieldType)?.label}</Badge>
               {draft.is_system_field && <Badge variant="secondary" className="text-xs">System</Badge>}
-              {draft.is_required && <Badge className="text-xs">Required</Badge>}
+              {!draft.is_required && <Badge variant="outline" className="text-xs">Optional</Badge>}
               {!draft.is_active && <Badge variant="outline" className="text-xs">Hidden</Badge>}
             </div>
-          </AccordionTrigger>
+          </div>
         </div>
 
         <AccordionContent className="space-y-4 pb-4">
