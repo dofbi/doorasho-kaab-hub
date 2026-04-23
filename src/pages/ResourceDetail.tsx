@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Calendar, Download, ExternalLink, FileText, Globe, Loader2, Maximize2, Minimize2, Share2, X } from "lucide-react";
+import { ArrowLeft, Calendar, Check, Copy, Download, ExternalLink, Facebook, FileText, Globe, Linkedin, Loader2, Mail, Maximize2, MessageCircle, Minimize2, Send, Share2, Twitter, X } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Layout } from "@/components/layout/Layout";
