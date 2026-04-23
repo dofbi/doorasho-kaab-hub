@@ -1,5 +1,5 @@
 import { render } from "@testing-library/react";
-import { describe, expect, it, vi, beforeEach, waitFor } from "vitest";
+import { describe, expect, it, vi, beforeEach } from "vitest";
 import Report from "./Report";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import type { IncidentFormField } from "@/hooks/useIncidentForm";
@@ -79,14 +79,14 @@ describe("Report region searchable dropdown", () => {
     searchInput.setAttribute("value", "Bari");
     searchInput.dispatchEvent(new Event("input", { bubbles: true }));
 
-    await waitFor(() => {
+    await vi.waitFor(() => {
       expect(getByText("Bari")).toBeInTheDocument();
       expect(queryByText("Awdal")).not.toBeInTheDocument();
     });
 
     getByText("Bari").click();
 
-    await waitFor(() => {
+    await vi.waitFor(() => {
       expect(getByRole("combobox")).toHaveTextContent("Bari");
     });
   });
