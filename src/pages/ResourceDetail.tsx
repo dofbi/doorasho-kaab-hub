@@ -408,6 +408,17 @@ export default function ResourceDetail() {
 
           <div className="overflow-y-auto px-5 pb-5">
             <div className="grid grid-cols-3 gap-2 sm:gap-3 py-2">
+              {meta.file_url && (
+                <a
+                  href={meta.file_url}
+                  download
+                  onClick={() => setShareOpen(false)}
+                  className="flex flex-col items-center justify-center gap-2 p-3 rounded-xl border border-border bg-card transition-all hover:bg-primary/10 hover:text-primary"
+                >
+                  <Download className="h-6 w-6" />
+                  <span className="text-xs font-medium">{language === "so" ? "Soo Degso" : "Download"}</span>
+                </a>
+              )}
               {socialLinks.map(({ name, icon: Icon, url, color }) => (
                 <a
                   key={name}
