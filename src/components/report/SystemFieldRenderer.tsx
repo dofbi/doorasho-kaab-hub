@@ -35,7 +35,7 @@ const incidentTypeValues = [
   "other",
 ] as const;
 
-const regionValues = [
+const federalStateRegionValues = [
   "banadir",
   "hirshabelle",
   "galmudug",
@@ -46,7 +46,33 @@ const regionValues = [
   "other",
 ] as const;
 
-// Note: District field is now a text input (Region), array no longer needed
+const regionValues = [
+  "Awdal",
+  "Bakool",
+  "Banaadir",
+  "Bari",
+  "Bay",
+  "Galguduud",
+  "Gedo",
+  "Hiiraan",
+  "Jubbada Dhexe",
+  "Jubbada Hoose",
+  "Mudug",
+  "Nugaal",
+  "Sanaag",
+  "Shabeellaha Dhexe",
+  "Shabeellaha Hoose",
+  "Sool",
+  "Togdheer",
+  "Woqooyi Galbeed",
+  "Saaxil",
+  "Selal",
+  "Haylaan",
+  "Karkaar",
+  "Raascaseyr",
+  "Cayn",
+  "Maroodijeex",
+] as const;
 
 const priorityValues = [
   { value: "low", labelKey: "low" },
@@ -247,6 +273,33 @@ export function SystemFieldRenderer({
         </div>
       );
 
+    case "federal_state_region":
+      return (
+        <div className="space-y-2">
+          <Label className={cn(field.is_required && "after:content-['*'] after:ml-0.5 after:text-destructive")}>
+            {label}
+          </Label>
+          <Select
+            value={(formData.federal_state_region as string) || ""}
+            onValueChange={(value) => setFormData({ ...formData, federal_state_region: value })}
+          >
+            <SelectTrigger className="w-full bg-background">
+              <SelectValue placeholder={t('report.form.selectRegion')} />
+            </SelectTrigger>
+            <SelectContent className="bg-background z-50">
+              {federalStateRegionValues.map((region) => (
+                <SelectItem key={region} value={region}>
+                  {t(`report.regions.${region}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {errors.federal_state_region && (
+            <p className="text-sm text-destructive">{errors.federal_state_region}</p>
+          )}
+        </div>
+      );
+
     case "region":
       return (
         <div className="space-y-2">
@@ -258,12 +311,12 @@ export function SystemFieldRenderer({
             onValueChange={(value) => setFormData({ ...formData, region: value })}
           >
             <SelectTrigger className="w-full bg-background">
-              <SelectValue placeholder={t('report.form.selectRegion')} />
+              <SelectValue placeholder={placeholder || t('report.form.regionPlaceholder')} />
             </SelectTrigger>
             <SelectContent className="bg-background z-50">
               {regionValues.map((region) => (
                 <SelectItem key={region} value={region}>
-                  {t(`report.regions.${region}`)}
+                  {region}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -275,23 +328,7 @@ export function SystemFieldRenderer({
       );
 
     case "district":
-      return (
-        <div className="space-y-2">
-          <Label className={cn(field.is_required && "after:content-['*'] after:ml-0.5 after:text-destructive")}>
-            {label}
-          </Label>
-          <Input
-            type="text"
-            placeholder={placeholder || t('report.form.regionPlaceholder')}
-            value={(formData.district as string) || ""}
-            onChange={(e) => setFormData({ ...formData, district: e.target.value })}
-            maxLength={100}
-          />
-          {errors.district && (
-            <p className="text-sm text-destructive">{errors.district}</p>
-          )}
-        </div>
-      );
+      return null;
 
     case "location":
       return (

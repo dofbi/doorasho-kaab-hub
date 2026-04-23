@@ -46,6 +46,7 @@ export default function Report() {
     incidentType: "",
     priority: "",
     city: "",
+    federal_state_region: "",
     region: "",
     district: "",
     location: "",
@@ -131,6 +132,9 @@ export default function Report() {
           const key = field.system_field_key;
           if (key === "incident_type" && !formData.incidentType) {
             newErrors.incidentType = t('report.validation.incidentTypeRequired');
+          }
+          if (key === "federal_state_region" && !formData.federal_state_region) {
+            newErrors.federal_state_region = t('report.validation.regionRequired');
           }
           if (key === "region" && !formData.region) {
             newErrors.region = t('report.validation.regionRequired');
@@ -225,9 +229,9 @@ export default function Report() {
           description: formData.description as string,
           location: formData.location as string,
           city: (formData.city as string) || null,
-          district: (formData.district as string) || null,
+          district: (formData.region as string) || (formData.district as string) || null,
           priority: (formData.priority as string) || null,
-          region: (formData.region as string) || null,
+          region: (formData.federal_state_region as string) || (formData.region as string) || null,
           incident_date: (formData.date as string) || null,
           incident_time: (formData.time as string) || null,
           reporter_name: formData.anonymous ? null : (formData.contactName as string) || null,
