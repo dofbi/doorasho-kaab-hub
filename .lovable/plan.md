@@ -1,39 +1,51 @@
 
+Goal: make the admin Incident Detail page show the Region value in the main selected/detail field by falling back to the saved form response when the incident table’s `district` column is empty, without breaking existing incident data.
 
-## Goal
-1. Fix the cluttered/overlapping label text on the Status Distribution donut chart.
-2. Make the admin sidebar collapsible on desktop (currently always visible at `lg:` breakpoint).
+1. Add a response-to-display mapping layer in `src/pages/admin/IncidentDetail.tsx`
+- Create a small helper that reads `customResponses` and builds a lookup by:
+  - custom field label
+  - `system_field_key`
+  - normalized label text
+- Add a formatter for response values so select/radio/checkbox values display cleanly instead of raw JSON.
 
-## 1) Chart labels — `src/components/admin/charts/StatusChart.tsx`
+2. Use Region custom response as a fallback for the selected summary field
+- Update the main “Region” display block (the selected field the user highlighted) so it resolves value in this order:
+  1. `incident.district`
+  2. matching form response for the Region field
+  3. `"Not specified"`
+- Keep the current database-backed behavior first, so existing incidents continue to render exactly as before when table data exists.
 
-Problem: outside labels render every slice (even 0%) and overlap near the bottom ("Verified 0% / Assigned 0% / Investigating 0%" stack on top of each other), plus the Legend at bottom duplicates the info.
+3. Keep the custom field section compatible
+- Do not change submitted data or storage.
+- Preserve the Custom Field Responses section, but prevent confusing duplication if the same Region value is already surfaced in the main summary area.
+- Only suppress duplication when the summary field is using that response as its fallback source.
 
-Fix:
-- **Hide labels for zero-value slices**: change the `label` prop to return `null` when `percent === 0` (or `value === 0`).
-- **Move labels inside slices** for non-zero values so they never collide with the legend. Use `label={(props) => percent > 0.05 ? <inside text> : null}` — slices under 5% just rely on the legend.
-- Implementation: replace the inline `label` with a custom render function that returns a `<text>` placed at the slice midpoint (`midAngle`, radius between inner+outer) when `percent >= 0.05`, otherwise returns `null`.
-- Keep the bottom `<Legend />` as the source of truth for tiny/zero slices.
-- Add a small bottom margin to `PieChart` (`margin={{ top: 8, right: 8, bottom: 8, left: 8 }}`) so the donut doesn't crowd the legend.
+4. Keep PDF/export output consistent
+- Update the incident export section in `src/pages/admin/IncidentDetail.tsx` so the exported “Region” line uses the same fallback logic as the on-screen detail card.
+- This keeps admin screen and downloaded report aligned.
 
-Result: clean donut with in-slice "Submitted 77%" / "Resolved 23%" labels, no stacked 0% texts, legend handles the rest.
+5. Match existing UI conventions
+- Preserve the current card layout, labels, and typography.
+- Only improve value resolution; no form-system replacement and no schema change.
+- Continue showing clean title-cased text for Region values like `nugaal` -> `Nugaal`.
 
-## 2) Hide-able desktop sidebar — `src/components/admin/AdminLayout.tsx`
+Technical details
+- Files to update:
+  - `src/pages/admin/IncidentDetail.tsx`
+- Likely implementation shape:
+  - derive `regionFallbackResponse` from `customResponses`
+  - centralize `formatResponseValue(...)`
+  - compute `resolvedRegionValue`
+  - use `resolvedRegionValue` in both:
+    - the main detail card
+    - the export/PDF HTML template
+- Compatibility rules:
+  - no database migration
+  - no changes to `incidents` inserts/updates
+  - no changes to `incident_form_responses` structure
+  - existing incidents with `district` populated keep precedence
 
-Currently `lg:translate-x-0` always shows the sidebar on desktop and `lg:pl-0` main content. Add a desktop collapse toggle:
-
-- Add new state `desktopSidebarOpen` (default `true`, persisted to `localStorage` key `admin-sidebar-open`).
-- Sidebar `<aside>` className: switch the `lg:translate-x-0` to be conditional on `desktopSidebarOpen`. When closed → `lg:-translate-x-full` and `lg:w-0` (or keep w-64 but slide off — simpler: slide off + remove from layout flow). Use `lg:sticky` only when open; when closed it's `fixed` so main content reclaims width.
-- Easiest: keep `aside` as `fixed lg:sticky`. When `desktopSidebarOpen` is false, apply `lg:hidden` (removes from flex flow, main goes full-width).
-- Add a **toggle button** in the desktop header (left side, before the right-aligned actions). Use `Menu` / `PanelLeftClose` icon. Clicking flips `desktopSidebarOpen`. Change desktop `<header>` from `justify-end` to `justify-between` and put the toggle on the left.
-- Persist preference: `useEffect` to read/write `localStorage`.
-- Mark the toggle with `no-print` so it doesn't appear in print exports.
-
-## Not touched
-- Mobile sidebar behavior (already toggleable via hamburger).
-- Other charts, dashboard logic, print/export wiring.
-- Sidebar contents/nav items.
-
-## Files touched
-- `src/components/admin/charts/StatusChart.tsx` (label render only)
-- `src/components/admin/AdminLayout.tsx` (desktop toggle state + button + conditional class)
-
+Expected result
+- The selected “Region” field on the admin Incident Detail page displays the saved Region from the custom/form response when the main incident record does not have it.
+- Existing incident submissions remain intact.
+- The UI no longer forces admins to look in “Custom Field Responses” to find the Region value when it should appear in the main selected field.
