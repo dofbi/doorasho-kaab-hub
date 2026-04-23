@@ -113,6 +113,16 @@ const DEFAULT_FIELD: Partial<IncidentFormField> = {
   system_field_key: null,
 };
 
+const isOrphanHiddenSystemField = (field: IncidentFormField) =>
+  field.is_system_field &&
+  !field.is_active &&
+  !field.system_field_key &&
+  !field.label.trim() &&
+  !field.label_so?.trim() &&
+  !field.placeholder?.trim() &&
+  !field.placeholder_so?.trim() &&
+  (field.options?.length ?? 0) === 0;
+
 export default function IncidentFormBuilder() {
   const { data: fields = [], isLoading } = useIncidentFormFields();
   const createField = useCreateFormField();
@@ -125,6 +135,10 @@ export default function IncidentFormBuilder() {
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
   const saveTimeoutRef = useRef<number | null>(null);
   const normalizedLocationFieldsRef = useRef(false);
+  const visibleOrderedFields = useMemo(
+    () => orderedFields.filter((field) => !isOrphanHiddenSystemField(field)),
+    [orderedFields],
+  );
 
   useEffect(() => {
     setOrderedFields(fields);
@@ -143,6 +157,7 @@ export default function IncidentFormBuilder() {
         field.field_type === "select" &&
         /^regions$/i.test(field.label.trim())
     );
+    const orphanHiddenSystemFields = fields.filter(isOrphanHiddenSystemField);
 
     if (federalStateField) {
       const needsUpdate =
@@ -177,6 +192,10 @@ export default function IncidentFormBuilder() {
     }
 
     legacyGroupedRegionFields.forEach((field) => {
+      updates.push(deleteField.mutateAsync(field.id));
+    });
+
+    orphanHiddenSystemFields.forEach((field) => {
       updates.push(deleteField.mutateAsync(field.id));
     });
 
@@ -334,9 +353,9 @@ export default function IncidentFormBuilder() {
 
           <CardContent className="space-y-4">
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-              <SortableContext items={orderedFields.map((field) => field.id)} strategy={verticalListSortingStrategy}>
+              <SortableContext items={visibleOrderedFields.map((field) => field.id)} strategy={verticalListSortingStrategy}>
                 <Accordion type="multiple" className="space-y-2">
-                  {orderedFields.map((field) => (
+                  {visibleOrderedFields.map((field) => (
                     <SortableIncidentFieldItem
                       key={field.id}
                       field={field}
@@ -349,7 +368,7 @@ export default function IncidentFormBuilder() {
               </SortableContext>
             </DndContext>
 
-            {orderedFields.length === 0 && (
+            {visibleOrderedFields.length === 0 && (
               <p className="rounded-lg border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
                 No fields yet. Use “Add Field” to start editing the current incident form.
               </p>
