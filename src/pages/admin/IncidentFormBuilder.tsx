@@ -696,8 +696,8 @@ function SortableIncidentFieldItem({
         </div>
 
         <AccordionContent className="space-y-4 pb-4">
-          {!draft.is_system_field && (
-            <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {!draft.is_system_field && (
               <div className="space-y-1.5">
                 <Label>Field Type</Label>
                 <Select value={draft.field_type} onValueChange={(value) => void commit({ field_type: value as IncidentFormField["field_type"] })}>
@@ -711,12 +711,26 @@ function SortableIncidentFieldItem({
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1.5">
-                <Label>System Key</Label>
-                <Input value={draft.system_field_key ?? "Custom field"} disabled />
-              </div>
+            )}
+            <div className="space-y-1.5">
+              <Label>System Key</Label>
+              <Select
+                value={draft.system_field_key ?? "custom"}
+                onValueChange={(value) => void commit(getPatchFromSystemAssignment(value, draft))}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-background">
+                  {SYSTEM_FIELD_ASSIGNMENTS.map((assignment) => (
+                    <SelectItem key={assignment.value} value={assignment.value}>
+                      {assignment.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-          )}
+          </div>
 
           <Tabs defaultValue="en">
             <TabsList className="mb-2">
