@@ -1,44 +1,32 @@
 
-Goal: ensure the polling-station search suggestions/dropdowns on `/voter-guide` always render above the map and remain readable/clickable on all screen sizes.
+Improve the readability of the Voter Guide quick-filter text by updating the filter trigger and dropdown option styling at the source level.
 
-1. Raise the search suggestions above the map stacking context
-- Update `src/pages/VoterGuide.tsx` so the search input wrapper creates its own higher stacking context.
-- Increase the suggestions panel z-index beyond the map overlays and make the wrapper `relative` with an explicit higher layer.
-- Keep the current width, positioning, keyboard navigation, and click behavior unchanged.
+1. Adjust the filter trigger text in `src/pages/VoterGuide.tsx`
+- Update the three quick-filter `SelectTrigger` class names for Federal State/Region, Region, and City.
+- Replace the current extra-small presentation with clearer typography such as a larger text size, stronger color, and better weight while preserving the compact layout.
+- Keep the existing spacing, min width, and responsive wrapping behavior.
 
-2. Prevent the map container from visually overtaking nearby UI
-- Adjust the map wrapper in `src/pages/VoterGuide.tsx` so it sits on a lower stacking layer than the search/filter controls.
-- If needed, add a local class or utility to ensure the map section does not compete with the search panel’s stacking order.
-- Preserve the existing map size, rounded corners, border, and lazy-loading behavior.
+2. Improve dropdown item readability using the shared select component
+- Update `src/components/ui/select.tsx` so `SelectItem` has stronger default text contrast and slightly more readable sizing/line-height.
+- Keep focus/hover states accessible and preserve the current keyboard/select behavior.
 
-3. Normalize dropdown layering for the quick-filter selects
-- Review the Federal State/Region, Region, and City `SelectContent` usage in `src/pages/VoterGuide.tsx`.
-- Align their z-index/portal behavior with the search suggestions so all three quick-filter menus also appear above the map.
-- Keep the current compact filter styling and responsive wrap layout intact.
+3. Make count text readable without overpowering labels
+- In `src/pages/VoterGuide.tsx`, refine the count `<span>` styling inside each `SelectItem` so the station counts remain visible but secondary to the main label.
+- Preserve the current label + count structure.
 
-4. Check the reusable polling-station finder section for the same issue
-- Apply the same stacking-context fix in `src/components/sections/PollingStationFinderSection.tsx`, since it uses the same search suggestions pattern and can regress in page-builder usage.
-- Keep its existing props-driven behavior unchanged.
+4. Keep the styling change scoped to the filter UX
+- If a global change in `src/components/ui/select.tsx` would unintentionally affect other selects across the app, apply the readability classes directly to the Voter Guide filter dropdown items instead.
+- Follow existing app design conventions and avoid changing the data, filtering logic, or layout behavior.
 
-5. Fix the current preview runtime breakage affecting `/voter-guide`
-- Resolve the `useLanguage must be used within a LanguageProvider` runtime issue at the app/provider level so the page renders reliably in preview.
-- Verify the fix preserves the existing i18n setup and does not change translation behavior elsewhere.
+5. Validate the final result
+- Confirm the trigger text is readable in both default and selected states.
+- Confirm dropdown options are readable against the popover background.
+- Confirm the Federal State/Region, Region, and City filters remain aligned and compact on mobile and desktop.
 
-6. Validation after implementation
-- Verify on `/voter-guide` that:
-  - typing in the search box shows suggestions fully above the map
-  - quick-filter dropdowns open above the map
-  - suggestion items remain clickable
-  - both list and map modes still work
-  - mobile/tablet wrapping still looks correct
-- Confirm the same behavior in the reusable finder section if it is used on other pages.
-
-Files likely involved
+Files involved
 - `src/pages/VoterGuide.tsx`
-- `src/components/sections/PollingStationFinderSection.tsx`
-- app/provider wiring file(s) causing the `LanguageProvider` runtime issue, likely `src/App.tsx` and/or `src/main.tsx`
+- `src/components/ui/select.tsx`
 
 Expected result
-- The search suggestion dropdown and quick-filter dropdowns will appear in front of the map instead of behind it.
-- Users will be able to read and select suggestions/options normally on desktop and smaller devices.
-- `/voter-guide` will render without the current LanguageProvider runtime crash.
+- The quick-filter buttons and dropdown options on `/voter-guide` will be easier to read.
+- Filter labels will have clearer contrast and more legible sizing without changing the existing filtering behavior.
