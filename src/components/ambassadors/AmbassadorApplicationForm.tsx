@@ -536,9 +536,6 @@ export function AmbassadorApplicationForm() {
       setForm(initial);
       setCurrentPage(0);
       toast.success(t("Application submitted successfully!", "Codsiga si guul leh ayaa loo gudbiyay!"));
-      setTimeout(() => {
-        navigate("/ambassadors");
-      }, 2000);
     } catch (err) {
       console.error(err);
       toast.error(t("Failed to submit application. Please try again.", "Gudbinta way fashilantay. Fadlan isku day mar kale."));
@@ -745,10 +742,6 @@ export function AmbassadorApplicationForm() {
             </div>
             <h3 className="text-2xl font-bold mb-2">{t(formSettings.success_title, formSettings.success_title_so)}</h3>
             <p className="text-muted-foreground mb-5">{t(formSettings.success_message, formSettings.success_message_so)}</p>
-            <p className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              {t("Redirecting…", "Waa lagu wareejinayaa…")}
-            </p>
             <div className="mt-5">
               <Button onClick={() => navigate("/ambassadors")} className="w-full sm:w-auto">
                 {t("Go to Ambassadors", "Aad Safiirrada")}
