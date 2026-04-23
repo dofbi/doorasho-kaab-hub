@@ -105,6 +105,19 @@ export default function Resources() {
     )
   ).sort();
 
+  // Counts per category
+  const categoryCounts: Record<string, number> = {};
+  categoryCounts["All"] = resources?.length ?? 0;
+  categories.forEach(c => {
+    categoryCounts[c.key] = resources?.filter(r => r.category === c.key).length ?? 0;
+  });
+
+  // Counts per source
+  const sourceCounts: Record<string, number> = {};
+  uniqueSources.forEach(s => {
+    sourceCounts[s] = resources?.filter(r => (r.metadata as Record<string, any> | null)?.source === s).length ?? 0;
+  });
+
   const filteredResources = resources?.filter(resource => {
     const categoryMatch = selectedCategory === "All" || resource.category === selectedCategory;
     const meta = resource.metadata as Record<string, any> | null;
@@ -169,6 +182,7 @@ export default function Resources() {
                   )}
                 >
                   {getText(category.label, category.label_so)}
+                  <span className="ml-1 opacity-70">({categoryCounts[category.key] ?? 0})</span>
                 </button>
               ))}
              </div>
@@ -180,12 +194,36 @@ export default function Resources() {
                     <SelectValue placeholder={language === "so" ? "Isha" : "Source"} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="All" className="focus:bg-secondary focus:text-secondary-foreground hover:bg-secondary hover:text-secondary-foreground">{language === "so" ? "Dhammaan Ilaha" : "All Sources"}</SelectItem>
-                    {uniqueSources.map((source) => (
-                      <SelectItem key={source} value={source} className="focus:bg-secondary focus:text-secondary-foreground hover:bg-secondary hover:text-secondary-foreground">
-                        {source}
-                      </SelectItem>
-                    ))}
+                    <SelectItem
+                      value="All"
+                      className={cn(
+                        "focus:bg-secondary focus:text-secondary-foreground hover:bg-secondary hover:text-secondary-foreground",
+                        selectedSource === "All" ? "font-extrabold" : "font-medium"
+                      )}
+                    >
+                      {language === "so" ? "Dhammaan Ilaha" : "All Sources"}
+                      <span className={cn("ml-1", selectedSource === "All" ? "text-muted-foreground/60" : "text-muted-foreground")}>
+                        ({resources?.length ?? 0})
+                      </span>
+                    </SelectItem>
+                    {uniqueSources.map((source) => {
+                      const isSel = selectedSource === source;
+                      return (
+                        <SelectItem
+                          key={source}
+                          value={source}
+                          className={cn(
+                            "focus:bg-secondary focus:text-secondary-foreground hover:bg-secondary hover:text-secondary-foreground",
+                            isSel ? "font-extrabold" : "font-medium"
+                          )}
+                        >
+                          {source}
+                          <span className={cn("ml-1", isSel ? "text-muted-foreground/60" : "text-muted-foreground")}>
+                            ({sourceCounts[source] ?? 0})
+                          </span>
+                        </SelectItem>
+                      );
+                    })}
                   </SelectContent>
                 </Select>
               )}
@@ -195,6 +233,13 @@ export default function Resources() {
 
       {/* Resources Grid */}
       <section className="container-app py-8 lg:py-12">
+        {!isLoading && (
+          <p className="text-sm text-muted-foreground mb-4">
+            {language === "so"
+              ? `Soo bandhig ${filteredResources.length} ka mid ah ${resources?.length ?? 0} agab`
+              : `Showing ${filteredResources.length} of ${resources?.length ?? 0} resources`}
+          </p>
+        )}
         {isLoading ? (
           <div className="flex items-center justify-center py-12">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
