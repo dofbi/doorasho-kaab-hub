@@ -493,11 +493,9 @@ function SortableIncidentFieldItem({
           <Button variant="ghost" size="icon" onClick={() => void commit({ is_active: !draft.is_active })}>
             <Minus className="h-4 w-4" />
           </Button>
-          {!draft.is_system_field && (
-            <Button variant="ghost" size="icon" onClick={onDelete}>
-              <Trash2 className="h-4 w-4 text-destructive" />
-            </Button>
-          )}
+          <Button variant="ghost" size="icon" onClick={onDelete}>
+            <Trash2 className="h-4 w-4 text-destructive" />
+          </Button>
         </div>
       </div>
     );
@@ -740,11 +738,9 @@ function SortableIncidentFieldItem({
               <Button variant="outline" size="sm" onClick={onDuplicate}>
                 <Copy className="mr-1 h-4 w-4" /> Duplicate
               </Button>
-              {!draft.is_system_field && (
-                <Button variant="ghost" size="sm" onClick={onDelete} className="text-destructive hover:text-destructive">
-                  <Trash2 className="mr-1 h-4 w-4" /> Delete Field
-                </Button>
-              )}
+              <Button variant="ghost" size="sm" onClick={onDelete} className="text-destructive hover:text-destructive">
+                <Trash2 className="mr-1 h-4 w-4" /> Delete Field
+              </Button>
             </div>
           </div>
         </AccordionContent>
