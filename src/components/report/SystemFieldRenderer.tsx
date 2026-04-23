@@ -108,7 +108,18 @@ export function SystemFieldRenderer({
   const [locationError, setLocationError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
-  const label = language === "so" && field.label_so ? field.label_so : field.label;
+  const defaultLabel = language === "so" && field.label_so ? field.label_so : field.label;
+  const labelOverrides: Partial<Record<NonNullable<IncidentFormField["system_field_key"]>, string>> = {
+    federal_state_region: "Federal State/Region",
+    region: "Region",
+    district: "District",
+  };
+  const placeholderOverrides: Partial<Record<NonNullable<IncidentFormField["system_field_key"]>, string>> = {
+    federal_state_region: "Select a federal state/region",
+    region: "Select a region",
+    district: "Select a district",
+  };
+  const label = (field.system_field_key && labelOverrides[field.system_field_key]) || defaultLabel;
 
   const handleGetLocation = () => {
     if (!navigator.geolocation) {
@@ -197,7 +208,9 @@ export function SystemFieldRenderer({
     processFiles(droppedFiles);
   };
 
-  const placeholder = language === "so" && field.placeholder_so ? field.placeholder_so : field.placeholder;
+  const placeholder =
+    (field.system_field_key && placeholderOverrides[field.system_field_key]) ||
+    (language === "so" && field.placeholder_so ? field.placeholder_so : field.placeholder);
 
   switch (field.system_field_key) {
     case "incident_type":
@@ -284,7 +297,7 @@ export function SystemFieldRenderer({
             onValueChange={(value) => setFormData({ ...formData, federal_state_region: value })}
           >
             <SelectTrigger className="w-full bg-background">
-              <SelectValue placeholder={t('report.form.selectRegion')} />
+              <SelectValue placeholder={placeholder || t('report.form.selectRegion')} />
             </SelectTrigger>
             <SelectContent className="bg-background z-50">
               {federalStateRegionValues.map((region) => (
