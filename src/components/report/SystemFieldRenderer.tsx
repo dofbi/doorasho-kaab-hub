@@ -333,6 +333,7 @@ export function SystemFieldRenderer({
                 )}
               </Button>
               {locationError && <p className="text-sm text-destructive">{locationError}</p>}
+              {errors.gps_coordinates && <p className="text-sm text-destructive">{errors.gps_coordinates}</p>}
               <p className="text-xs text-muted-foreground">{helpText || t('report.gps.locationHint')}</p>
             </div>
           )}
@@ -485,6 +486,7 @@ export function SystemFieldRenderer({
             maxLength={100}
           />
           {helpText && <p className="text-sm text-muted-foreground">{helpText}</p>}
+          {errors.contactName && <p className="text-sm text-destructive">{errors.contactName}</p>}
         </div>
       );
 
@@ -501,6 +503,7 @@ export function SystemFieldRenderer({
             maxLength={20}
           />
           {helpText && <p className="text-sm text-muted-foreground">{helpText}</p>}
+          {errors.contactPhone && <p className="text-sm text-destructive">{errors.contactPhone}</p>}
         </div>
       );
 
