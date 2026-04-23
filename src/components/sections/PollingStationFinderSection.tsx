@@ -223,7 +223,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
               )}
               {topCities.length > 0 && (
                 <Select value={matchValue(topCities)} onValueChange={(v) => handleSelect(v, "city")}>
-                  <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs">
+                  <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs font-bold [&>span]:font-bold">
                     <SelectValue placeholder={t("voterGuide.finder.cities") || "Cities"} />
                   </SelectTrigger>
                   <SelectContent className="z-[1000]">
