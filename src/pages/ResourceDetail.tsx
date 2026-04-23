@@ -208,7 +208,7 @@ export default function ResourceDetail() {
               </Button>
             </>
           )}
-          <Button variant="outline" onClick={handleShare}>
+          <Button variant="outline" onClick={() => setShareOpen(true)}>
             <Share2 className="h-4 w-4 mr-2" />
             {language === "so" ? "Wadaag" : "Share"}
           </Button>
