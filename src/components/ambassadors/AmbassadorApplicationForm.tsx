@@ -749,6 +749,12 @@ export function AmbassadorApplicationForm() {
               <Loader2 className="h-4 w-4 animate-spin" />
               {t("Redirecting…", "Waa lagu wareejinayaa…")}
             </p>
+            <div className="mt-5">
+              <Button onClick={() => navigate("/ambassadors")} className="w-full sm:w-auto">
+                {t("Go to Ambassadors", "Aad Safiirrada")}
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            </div>
           </motion.div>
         </motion.div>
       ) : (
