@@ -113,22 +113,29 @@ export default function ResourceDetail() {
     : new Date(resource.created_at);
 
   const shareTitle = language === "so" && meta.title_so ? meta.title_so : resource.title;
-  const handleShare = async () => {
-    const url = window.location.href;
-    const shareData = { title: shareTitle, text: resource.excerpt || "", url };
-    if (typeof navigator !== "undefined" && navigator.share) {
-      try {
-        await navigator.share(shareData);
-        return;
-      } catch (err) {
-        if ((err as DOMException)?.name === "AbortError") return;
-      }
-    }
+  const shareUrl = typeof window !== "undefined" ? window.location.href : "";
+  const shareText = resource?.excerpt || "";
+  const encodedUrl = encodeURIComponent(shareUrl);
+  const encodedTitle = encodeURIComponent(shareTitle || "");
+  const encodedText = encodeURIComponent(shareText);
+
+  const socialLinks = [
+    { name: "Facebook", icon: Facebook, url: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`, color: "hover:bg-[#1877F2]/10 hover:text-[#1877F2]" },
+    { name: "Twitter", icon: Twitter, url: `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`, color: "hover:bg-foreground/10 hover:text-foreground" },
+    { name: "WhatsApp", icon: MessageCircle, url: `https://api.whatsapp.com/send?text=${encodedTitle}%20${encodedUrl}`, color: "hover:bg-[#25D366]/10 hover:text-[#25D366]" },
+    { name: "LinkedIn", icon: Linkedin, url: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`, color: "hover:bg-[#0A66C2]/10 hover:text-[#0A66C2]" },
+    { name: "Telegram", icon: Send, url: `https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}`, color: "hover:bg-[#229ED9]/10 hover:text-[#229ED9]" },
+    { name: "Email", icon: Mail, url: `mailto:?subject=${encodedTitle}&body=${encodedText}%20${encodedUrl}`, color: "hover:bg-primary/10 hover:text-primary" },
+  ];
+
+  const handleCopyLink = async () => {
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
       toast.success(language === "so" ? "Link-ka waa la koobiyeeyay" : "Link copied");
+      setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error(language === "so" ? "Wadaagista way fashilantay" : "Unable to share");
+      toast.error(language === "so" ? "Koobiyeenta way fashilantay" : "Unable to copy");
     }
   };
 
