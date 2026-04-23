@@ -182,6 +182,13 @@ export default function IncidentFormBuilder() {
     const updates: Array<Promise<unknown>> = [];
     const federalStateField = fields.find((field) => field.is_system_field && field.system_field_key === "region");
     const regionField = fields.find((field) => field.is_system_field && field.system_field_key === "district");
+    const legacyGroupedRegionFields = fields.filter(
+      (field) =>
+        field.is_system_field &&
+        !field.is_active &&
+        field.field_type === "select" &&
+        /^regions$/i.test(field.label.trim())
+    );
 
     if (federalStateField) {
       const needsUpdate =
@@ -223,13 +230,17 @@ export default function IncidentFormBuilder() {
       }
     }
 
+    legacyGroupedRegionFields.forEach((field) => {
+      updates.push(deleteField.mutateAsync(field.id));
+    });
+
     normalizedLocationFieldsRef.current = true;
 
     if (updates.length > 0) {
       setSaveStatus("saving");
       void Promise.all(updates).then(() => announceSaved());
     }
-  }, [fields, updateField]);
+  }, [deleteField, fields, updateField]);
 
   useEffect(() => {
     return () => {
