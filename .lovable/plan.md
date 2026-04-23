@@ -1,23 +1,23 @@
 
-Make the dropdown trigger text bold across the polling station finder on the Voter Guide page.
+Highlight the currently selected option in the polling station finder dropdowns by giving it a stronger font weight (`font-extrabold`) and a more muted count, so users can quickly see which value is active.
 
-## Context
+## Change to `src/components/sections/PollingStationFinderSection.tsx`
 
-The user is on `/voter-guide`. The visible dropdowns there are the polling station finder filters (Federal State, Region, District) rendered by `src/components/sections/PollingStationFinderSection.tsx`. The selected text shown inside each `SelectTrigger` should appear in bold.
+In the Regions and Cities `Select` dropdowns (lines ~209–238):
 
-## Change
+- Compute `currentValue = matchValue(topRegions)` / `matchValue(topCities)` once per dropdown.
+- For each `SelectItem`, compare its value to `currentValue`:
+  - Selected item: `font-extrabold` on the row, count span uses `text-muted-foreground/60 font-semibold`.
+  - Non-selected items: keep current `font-bold` + `text-muted-foreground font-bold` count.
+- Apply the same treatment to the `__clear__` item ("All regions" / "All cities") so it appears highlighted when no region/city filter is active.
 
-**`src/components/sections/PollingStationFinderSection.tsx`**
-
-- Add `font-bold` (or `font-semibold` if `bold` looks too heavy) to each `SelectTrigger` used for the Federal State, Region, and District filters so the chosen value displays in bold.
-- Apply the same class to the placeholder/value text so both the empty and selected states appear bold consistently.
-- Leave the dropdown menu items (`SelectItem`) at their default weight unless you also want those bold — confirm below.
+No other behavior, layout, or business logic changes.
 
 ## Validation
 
-- Visit `/voter-guide`, scroll to "Find Your Polling Station".
-- Each filter dropdown's trigger label (placeholder and selected value) renders in bold.
-- Layout, height, and spacing of the dropdowns are unchanged.
+- On `/voter-guide`, open the Regions dropdown: the active region row is visibly heavier than the others, and its `(count)` is more muted.
+- Switching the active filter updates which row is highlighted.
+- With no region/city selected, the "All regions" / "All cities" row is the highlighted one.
 
 ## Files involved
 
