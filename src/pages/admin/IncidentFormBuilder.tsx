@@ -294,7 +294,6 @@ export default function IncidentFormBuilder() {
   const reorderFields = useReorderFormFields();
 
   const [orderedFields, setOrderedFields] = useState<IncidentFormField[]>([]);
-  const [fieldDrafts, setFieldDrafts] = useState<Record<string, IncidentFormField>>({});
   const [deleteConfirm, setDeleteConfirm] = useState<IncidentFormField | null>(null);
   const [pendingDeletionIds, setPendingDeletionIds] = useState<string[]>([]);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
@@ -304,16 +303,6 @@ export default function IncidentFormBuilder() {
   useEffect(() => {
     setOrderedFields(fields.filter((field) => !pendingDeletionIds.includes(field.id)));
   }, [fields, pendingDeletionIds]);
-
-  useEffect(() => {
-    setFieldDrafts((current) => {
-      const nextEntries = orderedFields
-        .filter((field) => current[field.id])
-        .map((field) => [field.id, current[field.id]] as const);
-
-      return Object.fromEntries(nextEntries);
-    });
-  }, [orderedFields]);
 
   useEffect(() => {
     return () => {
@@ -459,18 +448,6 @@ export default function IncidentFormBuilder() {
     return "";
   }, [saveStatus]);
 
-  const regionPreview = useMemo(() => {
-    const effectiveFields = orderedFields.map((field) => fieldDrafts[field.id] ?? field);
-    const regionField = effectiveFields.find((field) => field.system_field_key === "region");
-
-    if (!regionField) return null;
-
-    return {
-      field: regionField,
-      options: getEditableOptions(regionField),
-    };
-  }, [fieldDrafts, orderedFields]);
-
   if (isLoading) {
     return (
       <AdminLayout>
@@ -515,40 +492,6 @@ export default function IncidentFormBuilder() {
           </CardHeader>
 
           <CardContent className="space-y-4">
-            <div className="rounded-lg border bg-muted/30 p-4">
-              <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                <div className="space-y-1">
-                  <p className="text-sm font-medium text-foreground">Region field preview</p>
-                  <p className="text-sm text-muted-foreground">
-                    {regionPreview
-                      ? `Mapped to “${regionPreview.field.label || "Untitled field"}” and submitting ${regionPreview.options.length} option${regionPreview.options.length === 1 ? "" : "s"}.`
-                      : "No field is currently mapped to Region."}
-                  </p>
-                </div>
-
-                {regionPreview && (
-                  <div className="flex flex-wrap gap-2">
-                    <Badge variant="secondary" className="text-xs">{regionPreview.field.label || "Untitled field"}</Badge>
-                    <Badge variant="outline" className="text-xs">{regionPreview.field.field_type}</Badge>
-                  </div>
-                )}
-              </div>
-
-              {regionPreview?.options.length ? (
-                <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                  {regionPreview.options.map((option) => (
-                    <div key={`${regionPreview.field.id}-${option.value}`} className="rounded-md border bg-background px-3 py-2">
-                      <p className="text-sm font-medium text-foreground">{option.label || option.value}</p>
-                      <p className="text-xs text-muted-foreground">value: {option.value}</p>
-                      {option.label_so ? <p className="text-xs text-muted-foreground">SO: {option.label_so}</p> : null}
-                    </div>
-                  ))}
-                </div>
-              ) : regionPreview ? (
-                <p className="mt-3 text-xs text-muted-foreground">This Region field has no options yet.</p>
-              ) : null}
-            </div>
-
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
               <SortableContext items={orderedFields.map((field) => field.id)} strategy={verticalListSortingStrategy}>
                 <Accordion type="multiple" className="space-y-2">
@@ -556,12 +499,6 @@ export default function IncidentFormBuilder() {
                     <SortableIncidentFieldItem
                       key={field.id}
                       field={field}
-                      onDraftChange={(draft) =>
-                        setFieldDrafts((current) => ({
-                          ...current,
-                          [field.id]: draft,
-                        }))
-                      }
                       onChange={(patch) => persistField(field.id, patch)}
                       onDuplicate={() => duplicateField(field)}
                       onDelete={() => setDeleteConfirm(field)}
@@ -605,13 +542,11 @@ export default function IncidentFormBuilder() {
 
 function SortableIncidentFieldItem({
   field,
-  onDraftChange,
   onChange,
   onDuplicate,
   onDelete,
 }: {
   field: IncidentFormField;
-  onDraftChange: (draft: IncidentFormField) => void;
   onChange: (patch: Partial<IncidentFormField>) => Promise<void>;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -622,10 +557,6 @@ function SortableIncidentFieldItem({
   useEffect(() => {
     setDraft(field);
   }, [field]);
-
-  useEffect(() => {
-    onDraftChange(draft);
-  }, [draft, onDraftChange]);
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -648,8 +579,7 @@ function SortableIncidentFieldItem({
   const updateOption = async (index: number, patch: Partial<FormFieldOption>) => {
     const options = [...editableOptions];
     options[index] = { ...options[index], ...patch };
-    const next = { ...draft, options };
-    setDraft(next);
+    setDraft({ ...draft, options });
     await onChange({ options });
   };
 
@@ -658,15 +588,13 @@ function SortableIncidentFieldItem({
       ...editableOptions,
       { value: `option_${Date.now()}`, label: "New option", label_so: "Doorasho cusub" },
     ];
-    const next = { ...draft, options };
-    setDraft(next);
+    setDraft({ ...draft, options });
     await onChange({ options });
   };
 
   const removeOption = async (index: number) => {
     const options = editableOptions.filter((_, optionIndex) => optionIndex !== index);
-    const next = { ...draft, options };
-    setDraft(next);
+    setDraft({ ...draft, options });
     await onChange({ options });
   };
 
