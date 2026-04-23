@@ -206,36 +206,58 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
 
           return (
             <div className="relative z-20 mb-4 flex flex-wrap gap-2">
-              {topRegions.length > 0 && (
-                <Select value={matchValue(topRegions)} onValueChange={(v) => handleSelect(v, "region")}>
-                  <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs font-bold [&>span]:font-bold">
-                    <SelectValue placeholder={t("voterGuide.finder.regions") || "Regions"} />
-                  </SelectTrigger>
-                  <SelectContent className="z-[1000]">
-                    <SelectItem value="__clear__" className="font-bold">{t("voterGuide.finder.allRegions") || "All regions"}</SelectItem>
-                    {topRegions.map((r) => (
-                      <SelectItem key={r.name} value={r.name} className="font-bold">
-                        {r.name} <span className="text-muted-foreground font-bold">({r.count})</span>
+              {topRegions.length > 0 && (() => {
+                const currentRegion = matchValue(topRegions);
+                return (
+                  <Select value={currentRegion} onValueChange={(v) => handleSelect(v, "region")}>
+                    <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs font-bold [&>span]:font-bold">
+                      <SelectValue placeholder={t("voterGuide.finder.regions") || "Regions"} />
+                    </SelectTrigger>
+                    <SelectContent className="z-[1000]">
+                      <SelectItem value="__clear__" className={currentRegion === "" ? "font-extrabold" : "font-bold"}>
+                        {t("voterGuide.finder.allRegions") || "All regions"}
                       </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-              {topCities.length > 0 && (
-                <Select value={matchValue(topCities)} onValueChange={(v) => handleSelect(v, "city")}>
-                  <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs font-bold [&>span]:font-bold">
-                    <SelectValue placeholder={t("voterGuide.finder.cities") || "Cities"} />
-                  </SelectTrigger>
-                  <SelectContent className="z-[1000]">
-                    <SelectItem value="__clear__" className="font-bold">{t("voterGuide.finder.allCities") || "All cities"}</SelectItem>
-                    {topCities.map((c) => (
-                      <SelectItem key={c.name} value={c.name} className="font-bold">
-                        {c.name} <span className="text-muted-foreground font-bold">({c.count})</span>
+                      {topRegions.map((r) => {
+                        const isSelected = r.name === currentRegion;
+                        return (
+                          <SelectItem key={r.name} value={r.name} className={isSelected ? "font-extrabold" : "font-bold"}>
+                            {r.name}{" "}
+                            <span className={isSelected ? "text-muted-foreground/60 font-semibold" : "text-muted-foreground font-bold"}>
+                              ({r.count})
+                            </span>
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
+                );
+              })()}
+              {topCities.length > 0 && (() => {
+                const currentCity = matchValue(topCities);
+                return (
+                  <Select value={currentCity} onValueChange={(v) => handleSelect(v, "city")}>
+                    <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs font-bold [&>span]:font-bold">
+                      <SelectValue placeholder={t("voterGuide.finder.cities") || "Cities"} />
+                    </SelectTrigger>
+                    <SelectContent className="z-[1000]">
+                      <SelectItem value="__clear__" className={currentCity === "" ? "font-extrabold" : "font-bold"}>
+                        {t("voterGuide.finder.allCities") || "All cities"}
                       </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
+                      {topCities.map((c) => {
+                        const isSelected = c.name === currentCity;
+                        return (
+                          <SelectItem key={c.name} value={c.name} className={isSelected ? "font-extrabold" : "font-bold"}>
+                            {c.name}{" "}
+                            <span className={isSelected ? "text-muted-foreground/60 font-semibold" : "text-muted-foreground font-bold"}>
+                              ({c.count})
+                            </span>
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
+                );
+              })()}
             </div>
           );
         })()}
