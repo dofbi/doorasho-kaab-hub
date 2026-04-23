@@ -133,6 +133,7 @@ export function AmbassadorApplicationForm() {
   const { language } = useLanguage();
   const isSo = language === "so";
   const t = (en: string, so: string) => (isSo ? so : en);
+  const navigate = useNavigate();
 
   const { data: pageSettings } = useAmbassadorsPageSettings();
   const formSettings = pageSettings?.application_form ?? DEFAULT_FORM;
