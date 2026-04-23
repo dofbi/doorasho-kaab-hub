@@ -123,7 +123,7 @@ export function SystemFieldRenderer({
   const [isGettingLocation, setIsGettingLocation] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [isRegionOpen, setIsRegionOpen] = useState(false);
+  const [openSearchField, setOpenSearchField] = useState<string | null>(null);
 
   const label = language === "so" && field.label_so ? field.label_so : field.label;
   const placeholder = language === "so" && field.placeholder_so ? field.placeholder_so : field.placeholder;
@@ -151,6 +151,87 @@ export function SystemFieldRenderer({
         {fallbackLabel ? fallbackLabel(option) : getOptionLabel(option)}
       </SelectItem>
     ));
+
+  const renderSearchableSelect = ({
+    fieldKey,
+    value,
+    options,
+    fallbackPlaceholder,
+    error,
+  }: {
+    fieldKey: string;
+    value: string;
+    options: FormFieldOption[];
+    fallbackPlaceholder: string;
+    error?: string;
+  }) => {
+    const selectedOption = options.find((option) => option.value === value);
+    const isOpen = openSearchField === fieldKey;
+    const searchPlaceholder = language === "so" ? "Raadi doorashada..." : "Search options...";
+
+    return (
+      <div className="space-y-2">
+        <Label className={cn(field.is_required && "after:content-['*'] after:ml-0.5 after:text-destructive")}>
+          {label}
+        </Label>
+        <Popover open={isOpen} onOpenChange={(nextOpen) => setOpenSearchField(nextOpen ? fieldKey : null)}>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              role="combobox"
+              aria-expanded={isOpen}
+              className={cn(
+                "w-full justify-between bg-background font-normal",
+                !value && "text-muted-foreground",
+              )}
+            >
+              <span className="truncate">
+                {selectedOption ? getOptionLabel(selectedOption) : (placeholder || fallbackPlaceholder)}
+              </span>
+              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+            <Command>
+              <CommandInput placeholder={searchPlaceholder} />
+              <CommandList>
+                <CommandEmpty>
+                  {language === "so" ? "Natiijo lama helin." : "No option found."}
+                </CommandEmpty>
+                <CommandGroup>
+                  {options.map((option) => {
+                    const optionLabel = getOptionLabel(option);
+
+                    return (
+                      <CommandItem
+                        key={option.value}
+                        value={`${option.value} ${optionLabel}`}
+                        onSelect={() => {
+                          setFormData({ ...formData, [fieldKey]: option.value });
+                          setOpenSearchField(null);
+                        }}
+                      >
+                        <Check
+                          className={cn(
+                            "mr-2 h-4 w-4",
+                            option.value === value ? "opacity-100" : "opacity-0",
+                          )}
+                        />
+                        <span>{optionLabel}</span>
+                      </CommandItem>
+                    );
+                  })}
+                </CommandGroup>
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </Popover>
+        {helpText && <p className="text-sm text-muted-foreground">{helpText}</p>}
+        {error && <p className="text-sm text-destructive">{error}</p>}
+      </div>
+    );
+  };
 
   const handleGetLocation = () => {
     if (!navigator.geolocation) {
@@ -342,72 +423,13 @@ export function SystemFieldRenderer({
       );
 
     case "region":
-      return (
-        <div className="space-y-2">
-          <Label className={cn(field.is_required && "after:content-['*'] after:ml-0.5 after:text-destructive")}>
-            {label}
-          </Label>
-          <Popover open={isRegionOpen} onOpenChange={setIsRegionOpen}>
-            <PopoverTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                role="combobox"
-                aria-expanded={isRegionOpen}
-                className={cn(
-                  "w-full justify-between bg-background font-normal",
-                  !(formData.region as string) && "text-muted-foreground",
-                )}
-              >
-                <span className="truncate">
-                  {selectedRegionLabel
-                    ? getOptionLabel(selectedRegionLabel)
-                    : (placeholder || t('report.form.regionPlaceholder'))}
-                </span>
-                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
-              <Command>
-                <CommandInput placeholder={placeholder || t('report.form.regionPlaceholder')} />
-                <CommandList>
-                  <CommandEmpty>
-                    {language === "so" ? "Natiijo lama helin." : "No region found."}
-                  </CommandEmpty>
-                  <CommandGroup>
-                    {regionFieldOptions.map((option) => {
-                      const optionLabel = getOptionLabel(option);
-
-                      return (
-                        <CommandItem
-                          key={option.value}
-                          value={`${option.value} ${optionLabel}`}
-                          onSelect={() => {
-                            setFormData({ ...formData, region: option.value });
-                            setIsRegionOpen(false);
-                          }}
-                        >
-                          <Check
-                            className={cn(
-                              "mr-2 h-4 w-4",
-                              option.value === formData.region ? "opacity-100" : "opacity-0",
-                            )}
-                          />
-                          <span>{optionLabel}</span>
-                        </CommandItem>
-                      );
-                    })}
-                  </CommandGroup>
-                </CommandList>
-              </Command>
-            </PopoverContent>
-          </Popover>
-          {helpText && <p className="text-sm text-muted-foreground">{helpText}</p>}
-          {errors.region && (
-            <p className="text-sm text-destructive">{errors.region}</p>
-          )}
-        </div>
-      );
+      return renderSearchableSelect({
+        fieldKey: "region",
+        value: (formData.region as string) || "",
+        options: regionFieldOptions,
+        fallbackPlaceholder: t('report.form.regionPlaceholder'),
+        error: errors.region,
+      });
 
     case "district":
       return (
