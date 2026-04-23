@@ -101,6 +101,10 @@ const defaultFormData = {
 
 export default function PollingStations() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [federalStateFilter, setFederalStateFilter] = useState<string>("all");
+  const [regionFilter, setRegionFilter] = useState<string>("all");
+  const [cityFilter, setCityFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [editingStation, setEditingStation] = useState<PollingStation | null>(null);
@@ -313,14 +317,56 @@ export default function PollingStations() {
     });
   };
 
+  const federalStateOptions = Array.from(
+    new Set((stations ?? []).map((s) => s.federal_state).filter((v): v is string => !!v))
+  ).sort();
+  const regionOptions = Array.from(
+    new Set((stations ?? []).map((s) => s.region).filter((v): v is string => !!v))
+  ).sort();
+  const cityOptions = Array.from(
+    new Set(
+      (stations ?? [])
+        .filter((s) => regionFilter === "all" || s.region === regionFilter)
+        .map((s) => s.city)
+        .filter((v): v is string => !!v)
+    )
+  ).sort();
+
+  const hasActiveFilters =
+    !!searchQuery ||
+    federalStateFilter !== "all" ||
+    regionFilter !== "all" ||
+    cityFilter !== "all" ||
+    statusFilter !== "all";
+
+  const handleClearFilters = () => {
+    setSearchQuery("");
+    setFederalStateFilter("all");
+    setRegionFilter("all");
+    setCityFilter("all");
+    setStatusFilter("all");
+  };
+
+  const handleRegionFilterChange = (value: string) => {
+    setRegionFilter(value);
+    setCityFilter("all");
+  };
+
   const filteredStations = stations?.filter((station) => {
-    if (!searchQuery) return true;
     const query = searchQuery.toLowerCase();
-    return (
+    const matchesSearch =
+      !searchQuery ||
       station.name.toLowerCase().includes(query) ||
       station.address.toLowerCase().includes(query) ||
-      station.region?.toLowerCase().includes(query)
-    );
+      station.region?.toLowerCase().includes(query);
+    const matchesFederalState =
+      federalStateFilter === "all" || station.federal_state === federalStateFilter;
+    const matchesRegion = regionFilter === "all" || station.region === regionFilter;
+    const matchesCity = cityFilter === "all" || station.city === cityFilter;
+    const matchesStatus =
+      statusFilter === "all" ||
+      (statusFilter === "active" ? !!station.is_active : !station.is_active);
+    return matchesSearch && matchesFederalState && matchesRegion && matchesCity && matchesStatus;
   });
 
   const handleExportCSV = () => {
@@ -390,16 +436,76 @@ export default function PollingStations() {
           </div>
         </div>
 
-        {/* Search */}
+        {/* Search & Filters */}
         <div className="mb-6">
-          <div className="relative max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search stations..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9"
-            />
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-full max-w-sm">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search stations..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+            <Select value={federalStateFilter} onValueChange={setFederalStateFilter}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Federal State" />
+              </SelectTrigger>
+              <SelectContent className="bg-background z-50">
+                <SelectItem value="all">All Federal States</SelectItem>
+                {federalStateOptions.map((key) => (
+                  <SelectItem key={key} value={key}>
+                    {SOMALI_REGION_CONFIG[key]?.label ?? key}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={regionFilter} onValueChange={handleRegionFilterChange}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Region" />
+              </SelectTrigger>
+              <SelectContent className="bg-background z-50">
+                <SelectItem value="all">All Regions</SelectItem>
+                {regionOptions.map((r) => (
+                  <SelectItem key={r} value={r}>
+                    {r}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={cityFilter} onValueChange={setCityFilter}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="City" />
+              </SelectTrigger>
+              <SelectContent className="bg-background z-50">
+                <SelectItem value="all">All Cities</SelectItem>
+                {cityOptions.map((c) => (
+                  <SelectItem key={c} value={c}>
+                    {c}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={statusFilter}
+              onValueChange={(v) => setStatusFilter(v as "all" | "active" | "inactive")}
+            >
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent className="bg-background z-50">
+                <SelectItem value="all">All Statuses</SelectItem>
+                <SelectItem value="active">Active</SelectItem>
+                <SelectItem value="inactive">Inactive</SelectItem>
+              </SelectContent>
+            </Select>
+            {hasActiveFilters && (
+              <Button variant="ghost" size="sm" onClick={handleClearFilters}>
+                <X className="h-4 w-4 mr-1" />
+                Clear
+              </Button>
+            )}
           </div>
         </div>
 
@@ -414,7 +520,7 @@ export default function PollingStations() {
               <MapPin className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
               <p className="text-lg font-medium text-foreground">No polling stations found</p>
               <p className="text-muted-foreground mt-1">
-                {searchQuery ? "Try adjusting your search" : "Add your first polling station"}
+                {hasActiveFilters ? "Try adjusting your search or filters" : "Add your first polling station"}
               </p>
             </div>
           ) : (
