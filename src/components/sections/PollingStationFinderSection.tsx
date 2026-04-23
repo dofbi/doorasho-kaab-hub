@@ -212,10 +212,10 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                     <SelectValue placeholder={t("voterGuide.finder.regions") || "Regions"} />
                   </SelectTrigger>
                   <SelectContent className="z-[1000]">
-                    <SelectItem value="__clear__">{t("voterGuide.finder.allRegions") || "All regions"}</SelectItem>
+                    <SelectItem value="__clear__" className="font-bold">{t("voterGuide.finder.allRegions") || "All regions"}</SelectItem>
                     {topRegions.map((r) => (
-                      <SelectItem key={r.name} value={r.name}>
-                        {r.name} <span className="text-muted-foreground">({r.count})</span>
+                      <SelectItem key={r.name} value={r.name} className="font-bold">
+                        {r.name} <span className="text-muted-foreground font-bold">({r.count})</span>
                       </SelectItem>
                     ))}
                   </SelectContent>
