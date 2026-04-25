@@ -324,6 +324,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                   const suggestions = (pollingStations || []).filter((s) =>
                     s.name.toLowerCase().includes(q) ||
                     s.address.toLowerCase().includes(q) ||
+                    s.federal_state?.toLowerCase().includes(q) ||
                     s.region?.toLowerCase().includes(q) ||
                     s.city?.toLowerCase().includes(q)
                   ).slice(0, 8);
