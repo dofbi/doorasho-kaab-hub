@@ -356,7 +356,7 @@ export default function VoterGuide() {
                         </SelectItem>
                         {topFederalStates.map((federalState) => (
                           <SelectItem key={federalState.name} value={federalState.name} className={cn("text-sm text-foreground focus:bg-secondary focus:text-secondary-foreground", sel?.name === federalState.name ? "font-extrabold" : "font-bold")}>
-                            {federalState.name} <span className="ml-1 text-xs font-bold text-muted-foreground">({federalState.count})</span>
+                            {federalState.name.charAt(0).toUpperCase() + federalState.name.slice(1)} <span className="ml-1 text-xs font-bold text-muted-foreground">({federalState.count})</span>
                           </SelectItem>
                         ))}
                       </SelectContent>
