@@ -18,6 +18,8 @@ interface PollingStationFinderEditorProps {
   onMaxTopItemsChange: (v: number) => void;
   mapHeight: number;
   onMapHeightChange: (v: number) => void;
+  defaultZoom: number;
+  onDefaultZoomChange: (v: number) => void;
 }
 
 export function PollingStationFinderEditor({
@@ -35,6 +37,8 @@ export function PollingStationFinderEditor({
   onMaxTopItemsChange,
   mapHeight,
   onMapHeightChange,
+  defaultZoom,
+  onDefaultZoomChange,
 }: PollingStationFinderEditorProps) {
   return (
     <div className="space-y-6">
@@ -69,6 +73,18 @@ export function PollingStationFinderEditor({
             value={mapHeight}
             onChange={(e) => onMapHeightChange(Math.max(200, Number(e.target.value) || 500))}
           />
+        </div>
+        <div className="space-y-2">
+          <Label>Default Map Zoom (1-18)</Label>
+          <Input
+            type="number"
+            min={1}
+            max={18}
+            step={1}
+            value={defaultZoom}
+            onChange={(e) => onDefaultZoomChange(Math.min(18, Math.max(1, Number(e.target.value) || 10)))}
+          />
+          <p className="text-xs text-muted-foreground">Country: 6, Region: 9, City: 12, Street: 15</p>
         </div>
       </div>
 
