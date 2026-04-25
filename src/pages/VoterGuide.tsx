@@ -88,6 +88,12 @@ export default function VoterGuide() {
   const [showResults, setShowResults] = useState(false);
   const [checkedItems, setCheckedItems] = useState<Set<string>>(new Set());
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
+  const userToggledViewRef = useRef(false);
+  useEffect(() => {
+    if (!userToggledViewRef.current && pageSettings?.default_view) {
+      setViewMode(pageSettings.default_view);
+    }
+  }, [pageSettings?.default_view]);
   const [selectedStation, setSelectedStation] = useState<PollingStation | null>(null);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [isLocating, setIsLocating] = useState(false);
