@@ -140,6 +140,7 @@ export interface VoterGuidePageSettings {
   hero: HeroSettings;
   map_height?: number;
   default_zoom?: number;
+  default_view?: "list" | "map";
 }
 
 export interface UpdatesPageSettings {
