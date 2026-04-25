@@ -409,10 +409,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
         )}
 
         {viewMode === "map" && (
-          <div
-            className="relative z-0 overflow-hidden rounded-lg border border-border h-[55vh] min-h-[300px] max-h-[460px] sm:h-[var(--map-h)] sm:min-h-0 sm:max-h-none"
-            style={{ ["--map-h" as never]: `${mapHeight}px` }}
-          >
+          <div className="relative z-0 overflow-hidden rounded-lg border border-border" style={{ height: `${mapHeight}px` }}>
             <Suspense fallback={
               <div className="h-full flex items-center justify-center bg-muted/50">
                 <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
