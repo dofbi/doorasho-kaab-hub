@@ -62,6 +62,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
   const showDistance = settings.show_distance !== false;
   const maxTopItems = (settings.max_top_items as number) || 5;
   const mapHeight = (settings.map_height as number) || 500;
+  const defaultZoom = (settings.default_zoom as number) || 10;
 
   const [searchLocation, setSearchLocation] = useState("");
   const [showResults, setShowResults] = useState(false);
@@ -390,6 +391,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                 onStationSelect={(s) => setSelectedStation(s as PollingStation)}
                 userLocation={userLocation}
                 focusKey={locationFilter ? `${locationFilter.type}:${locationFilter.value}` : "all"}
+                defaultZoom={defaultZoom}
               />
             </Suspense>
           </div>

@@ -70,6 +70,7 @@ interface PollingStationMapProps {
   onStationSelect?: (station: PollingStation) => void;
   userLocation?: { lat: number; lng: number } | null;
   focusKey?: string | null;
+  defaultZoom?: number;
 }
 
 // Create user location marker icon
@@ -169,6 +170,7 @@ export function PollingStationMap({
   onStationSelect,
   userLocation,
   focusKey,
+  defaultZoom,
 }: PollingStationMapProps) {
   const mapRef = useRef<L.Map | null>(null);
 
@@ -212,11 +214,13 @@ export function PollingStationMap({
     );
   }
 
+  const initialZoom = defaultZoom ?? (mappableStations.length === 1 ? 14 : 10);
+
   return (
     <div className="relative h-full w-full">
       <MapContainer
         center={center}
-        zoom={mappableStations.length === 1 ? 14 : 10}
+        zoom={initialZoom}
         className="h-full w-full rounded-lg"
         ref={mapRef}
         scrollWheelZoom={true}
