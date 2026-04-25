@@ -583,7 +583,10 @@ export default function VoterGuide() {
 
           {/* Map View */}
           {viewMode === "map" && (
-            <div className="relative z-0 h-[500px] overflow-hidden rounded-lg border border-border">
+            <div
+              className="relative z-0 overflow-hidden rounded-lg border border-border"
+              style={{ height: pageSettings?.map_height ?? 500 }}
+            >
               <Suspense fallback={
                 <div className="h-full flex items-center justify-center bg-muted/50">
                   <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />

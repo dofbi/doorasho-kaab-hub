@@ -138,6 +138,7 @@ export interface LearnPageSettings {
 
 export interface VoterGuidePageSettings {
   hero: HeroSettings;
+  map_height?: number;
 }
 
 export interface UpdatesPageSettings {
