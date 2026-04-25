@@ -286,7 +286,7 @@ export default function VoterGuide() {
             </div>
             
             {/* View Toggle */}
-            <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as "list" | "map")}>
+            <Tabs value={viewMode} onValueChange={(v) => { userToggledViewRef.current = true; setViewMode(v as "list" | "map"); }}>
               <TabsList>
                 <TabsTrigger value="list" className="gap-2">
                   <List className="h-4 w-4" />
