@@ -360,23 +360,23 @@ export default function VoterGuide() {
                   const sel = topRegions.find((o) => o.name === matchValue(topRegions));
                   return (
                     <Select value={matchValue(topRegions)} onValueChange={(v) => handleSelect(v, "region")}>
-                      <SelectTrigger className="h-9 w-auto min-w-[160px] text-sm font-medium text-foreground">
+                      <SelectTrigger className="h-9 w-auto min-w-[160px] text-sm font-bold text-foreground [&>span]:font-bold">
                         <SelectValue placeholder={t("voterGuide.finder.regions") || "Regions"}>
                           {sel && (
-                            <span className="inline-flex items-center gap-1.5">
-                              <span>{sel.name}</span>
-                              <span className="rounded-full bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground">{sel.count}</span>
+                            <span className="inline-flex items-center gap-1.5 font-bold">
+                              <span className="font-bold">{sel.name}</span>
+                              <span className="rounded-full bg-secondary px-1.5 py-0.5 text-xs font-bold text-secondary-foreground">{sel.count}</span>
                             </span>
                           )}
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent className="z-[1000]">
-                        <SelectItem value="__clear__" className="text-sm text-foreground focus:bg-secondary focus:text-secondary-foreground">
+                        <SelectItem value="__clear__" className="text-sm font-bold text-foreground focus:bg-secondary focus:text-secondary-foreground">
                           {t("voterGuide.finder.allRegions") || "All regions"}
                         </SelectItem>
                         {topRegions.map((r) => (
-                          <SelectItem key={r.name} value={r.name} className="text-sm text-foreground focus:bg-secondary focus:text-secondary-foreground">
-                            {r.name} <span className="ml-1 text-xs text-muted-foreground">({r.count})</span>
+                          <SelectItem key={r.name} value={r.name} className={cn("text-sm text-foreground focus:bg-secondary focus:text-secondary-foreground", sel?.name === r.name ? "font-extrabold" : "font-bold")}>
+                            {r.name} <span className="ml-1 text-xs font-bold text-muted-foreground">({r.count})</span>
                           </SelectItem>
                         ))}
                       </SelectContent>
