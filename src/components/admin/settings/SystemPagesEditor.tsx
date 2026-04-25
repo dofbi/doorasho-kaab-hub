@@ -735,6 +735,24 @@ function VoterGuidePageEditor() {
       
       <TabsContent value="general" className="space-y-6">
         <HeroEditor hero={pageSettings.hero} onChange={(hero) => setPageSettings({ ...pageSettings, hero })} />
+        <div className="space-y-2 rounded-lg border border-border p-4">
+          <Label htmlFor="vg-map-height">Polling Station Map Height (px)</Label>
+          <Input
+            id="vg-map-height"
+            type="number"
+            min={200}
+            max={1200}
+            step={50}
+            value={pageSettings.map_height ?? 500}
+            onChange={(e) =>
+              setPageSettings({ ...pageSettings, map_height: Number(e.target.value) || 500 })
+            }
+            className="max-w-xs"
+          />
+          <p className="text-sm text-muted-foreground">
+            Controls the map height on the public /voter-guide page. Default: 500px.
+          </p>
+        </div>
         <div className="flex justify-end">
           <Button onClick={handleSave} disabled={updateMutation.isPending}>
             {updateMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
