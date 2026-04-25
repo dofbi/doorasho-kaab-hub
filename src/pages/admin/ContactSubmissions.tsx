@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import {
@@ -49,8 +49,14 @@ export default function ContactSubmissions() {
   const [search, setSearch] = useState("");
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [viewSubmission, setViewSubmission] = useState<any>(null);
+  const [tabletSearchOpen, setTabletSearchOpen] = useState(false);
+  const tabletInputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
+
+  useEffect(() => {
+    if (tabletSearchOpen) tabletInputRef.current?.focus();
+  }, [tabletSearchOpen]);
 
   const { data: submissions, isLoading } = useQuery({
     queryKey: ["contact-submissions"],
@@ -128,7 +134,8 @@ export default function ContactSubmissions() {
           </div>
         </div>
 
-        <div className="relative max-w-sm">
+        {/* Mobile + Desktop: full input */}
+        <div className="relative max-w-sm md:hidden lg:block">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Search submissions..."
@@ -136,6 +143,53 @@ export default function ContactSubmissions() {
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9"
           />
+        </div>
+
+        {/* Tablet only: collapsible icon → input */}
+        <div className="hidden md:block lg:hidden">
+          {tabletSearchOpen ? (
+            <div className="relative max-w-sm">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                ref={tabletInputRef}
+                placeholder="Search submissions..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    setSearch("");
+                    setTabletSearchOpen(false);
+                  }
+                }}
+                onBlur={() => {
+                  if (!search) setTabletSearchOpen(false);
+                }}
+                className="pl-9 pr-9"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch("");
+                    tabletInputRef.current?.focus();
+                  }}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
+                  aria-label="Clear search"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          ) : (
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => setTabletSearchOpen(true)}
+              aria-label="Open search"
+            >
+              <Search className="h-4 w-4" />
+            </Button>
+          )}
         </div>
 
         {isLoading ? (
