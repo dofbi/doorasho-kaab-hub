@@ -598,6 +598,7 @@ export default function VoterGuide() {
                   onStationSelect={handleStationSelect}
                   userLocation={userLocation}
                   focusKey={locationFilter ? `${locationFilter.type}:${locationFilter.value}` : "all"}
+                  defaultZoom={pageSettings?.default_zoom}
                 />
               </Suspense>
             </div>

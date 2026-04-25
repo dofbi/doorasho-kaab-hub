@@ -753,6 +753,27 @@ function VoterGuidePageEditor() {
             Controls the map height on the public /voter-guide page. Default: 500px.
           </p>
         </div>
+        <div className="space-y-2 rounded-lg border border-border p-4">
+          <Label htmlFor="vg-map-zoom">Default Map Zoom Level (1-18)</Label>
+          <Input
+            id="vg-map-zoom"
+            type="number"
+            min={1}
+            max={18}
+            step={1}
+            value={pageSettings.default_zoom ?? 10}
+            onChange={(e) =>
+              setPageSettings({
+                ...pageSettings,
+                default_zoom: Math.min(18, Math.max(1, Number(e.target.value) || 10)),
+              })
+            }
+            className="max-w-xs"
+          />
+          <p className="text-sm text-muted-foreground">
+            Initial zoom for the polling station map. Suggested: Country 6, Region 9, City 12, Street 15. Default: 10.
+          </p>
+        </div>
         <div className="flex justify-end">
           <Button onClick={handleSave} disabled={updateMutation.isPending}>
             {updateMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}

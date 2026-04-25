@@ -472,6 +472,8 @@ export function SystemPageSectionManager({ pageKey }: SystemPageSectionManagerPr
             onMaxTopItemsChange={(v) => update("max_top_items", v)}
             mapHeight={(settings.map_height as number) || 500}
             onMapHeightChange={(v) => update("map_height", v)}
+            defaultZoom={(settings.default_zoom as number) || 10}
+            onDefaultZoomChange={(v) => update("default_zoom", v)}
           />
         );
       case "ambassadors_archive":
