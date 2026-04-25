@@ -774,6 +774,26 @@ function VoterGuidePageEditor() {
             Initial zoom for the polling station map. Suggested: Country 6, Region 9, City 12, Street 15. Default: 10.
           </p>
         </div>
+        <div className="space-y-2 rounded-lg border border-border p-4">
+          <Label htmlFor="vg-default-view">Default View</Label>
+          <select
+            id="vg-default-view"
+            value={pageSettings.default_view ?? "list"}
+            onChange={(e) =>
+              setPageSettings({
+                ...pageSettings,
+                default_view: e.target.value as "list" | "map",
+              })
+            }
+            className="h-10 max-w-xs w-full rounded-md border border-input bg-background px-3 text-sm"
+          >
+            <option value="list">List View</option>
+            <option value="map">Map View</option>
+          </select>
+          <p className="text-sm text-muted-foreground">
+            Controls which view the polling station finder opens in by default. Users can still toggle at runtime.
+          </p>
+        </div>
         <div className="flex justify-end">
           <Button onClick={handleSave} disabled={updateMutation.isPending}>
             {updateMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
