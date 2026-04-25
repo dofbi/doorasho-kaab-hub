@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   MapPin,
   Calendar,
+  Clock,
   Loader2,
   Download,
   CalendarIcon,
@@ -839,6 +840,12 @@ export default function AdminIncidents() {
                                 <Calendar className="h-3.5 w-3.5" />
                                 {format(new Date(incident.created_at), "MMM d, yyyy")}
                               </span>
+                              {incident.incident_time && (
+                                <span className="flex items-center gap-1">
+                                  <Clock className="h-3.5 w-3.5" />
+                                  {incident.incident_time.slice(0, 5)}
+                                </span>
+                              )}
                               <span className="px-2 py-0.5 bg-muted rounded text-xs">
                                 {incidentTypeLabels[incident.incident_type]}
                               </span>
@@ -903,6 +910,12 @@ export default function AdminIncidents() {
                           <Calendar className="h-3 w-3" />
                           {format(new Date(incident.created_at), "MMM d, yyyy")}
                         </span>
+                        {incident.incident_time && (
+                          <span className="flex items-center gap-1">
+                            <Clock className="h-3 w-3" />
+                            {incident.incident_time.slice(0, 5)}
+                          </span>
+                        )}
                       </div>
                       <div className="flex flex-wrap gap-1.5 mt-2">
                         <span className="px-2 py-0.5 bg-muted rounded text-xs">
