@@ -907,7 +907,10 @@ export default function AdminIncidents() {
                       <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
                         <span className="flex items-center gap-1">
                           <MapPin className="h-3 w-3" />
-                          {toTitleCase(incident.location)}
+                          {[incident.region, incident.city, incident.location]
+                            .filter(Boolean)
+                            .map((p) => toTitleCase(p as string))
+                            .join(", ")}
                         </span>
                         <span className="flex items-center gap-1">
                           <Calendar className="h-3 w-3" />
