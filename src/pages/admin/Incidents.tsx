@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, lazy, Suspense } from "react";
+import { useEffect, useState, useMemo, useRef, lazy, Suspense } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   Search,
@@ -120,6 +120,12 @@ export default function AdminIncidents() {
   const [selectedIncidents, setSelectedIncidents] = useState<Set<string>>(new Set());
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [tabletSearchOpen, setTabletSearchOpen] = useState(false);
+  const tabletSearchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (tabletSearchOpen) tabletSearchInputRef.current?.focus();
+  }, [tabletSearchOpen]);
   const { toast } = useToast();
   const { user, userRole, isAdmin, isModerator, isViewer, isSupervision } = useAuth();
   const canDelete = isAdmin; // Only admins can delete incidents
@@ -570,7 +576,8 @@ export default function AdminIncidents() {
         {/* Filters */}
         <div className="card-elevated p-4 mb-6 space-y-4">
           <div className="flex flex-col sm:flex-row gap-4">
-            <div className="flex-1 relative">
+            {/* Mobile + Desktop: full input */}
+            <div className="flex-1 relative md:hidden lg:block">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search by tracking code, title, location..."
@@ -578,6 +585,54 @@ export default function AdminIncidents() {
                 onChange={(e) => handleSearch(e.target.value)}
                 className="pl-10"
               />
+            </div>
+
+            {/* Tablet only: collapsible icon → input */}
+            <div className="hidden md:block lg:hidden">
+              {tabletSearchOpen ? (
+                <div className="relative w-64">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    ref={tabletSearchInputRef}
+                    placeholder="Search..."
+                    value={searchQuery}
+                    onChange={(e) => handleSearch(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") {
+                        handleSearch("");
+                        setTabletSearchOpen(false);
+                      }
+                    }}
+                    onBlur={() => {
+                      if (!searchQuery) setTabletSearchOpen(false);
+                    }}
+                    className="pl-10 pr-9"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        handleSearch("");
+                        tabletSearchInputRef.current?.focus();
+                      }}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
+                      aria-label="Clear search"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => setTabletSearchOpen(true)}
+                  aria-label="Open search"
+                >
+                  <Search className="h-4 w-4" />
+                </Button>
+              )}
             </div>
             <div className="grid grid-cols-2 sm:flex gap-3 sm:flex-wrap">
               <Select value={statusFilter} onValueChange={handleStatusFilter}>
