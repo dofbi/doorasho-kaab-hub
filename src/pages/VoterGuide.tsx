@@ -26,6 +26,7 @@ import { Slider } from "@/components/ui/slider";
 import { Progress } from "@/components/ui/progress";
 import { Layout } from "@/components/layout/Layout";
 import { supabase } from "@/integrations/supabase/client";
+import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useVoterGuidePageSettings } from "@/hooks/useSiteSettings";
 import { useSystemPageSections, SYSTEM_PAGE_SLUGS } from "@/hooks/useSystemPageSections";
@@ -332,24 +333,24 @@ export default function VoterGuide() {
                 {topFederalStates.length > 0 && (() => {
                   const sel = topFederalStates.find((o) => o.name === matchValue(topFederalStates));
                   return (
-                    <Select value={matchValue(topFederalStates)} onValueChange={(v) => handleSelect(v, "federal_state")}>
-                      <SelectTrigger className="h-9 w-auto min-w-[160px] text-sm font-medium text-foreground">
+                     <Select value={matchValue(topFederalStates)} onValueChange={(v) => handleSelect(v, "federal_state")}>
+                      <SelectTrigger className="h-9 w-auto min-w-[160px] text-sm font-bold text-foreground [&>span]:font-bold">
                         <SelectValue placeholder={t("voterGuide.finder.federalStates") || "Federal State/Region"}>
                           {sel && (
-                            <span className="inline-flex items-center gap-1.5">
-                              <span>{sel.name}</span>
-                              <span className="rounded-full bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground">{sel.count}</span>
+                            <span className="inline-flex items-center gap-1.5 font-bold">
+                              <span className="font-bold">{sel.name}</span>
+                              <span className="rounded-full bg-secondary px-1.5 py-0.5 text-xs font-bold text-secondary-foreground">{sel.count}</span>
                             </span>
                           )}
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent className="z-[1000]">
-                        <SelectItem value="__clear__" className="text-sm text-foreground focus:bg-secondary focus:text-secondary-foreground">
+                        <SelectItem value="__clear__" className="text-sm font-bold text-foreground focus:bg-secondary focus:text-secondary-foreground">
                           {t("voterGuide.finder.allFederalStates") || "All federal states/regions"}
                         </SelectItem>
                         {topFederalStates.map((federalState) => (
-                          <SelectItem key={federalState.name} value={federalState.name} className="text-sm text-foreground focus:bg-secondary focus:text-secondary-foreground">
-                            {federalState.name} <span className="ml-1 text-xs text-muted-foreground">({federalState.count})</span>
+                          <SelectItem key={federalState.name} value={federalState.name} className={cn("text-sm text-foreground focus:bg-secondary focus:text-secondary-foreground", sel?.name === federalState.name ? "font-extrabold" : "font-bold")}>
+                            {federalState.name} <span className="ml-1 text-xs font-bold text-muted-foreground">({federalState.count})</span>
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -360,23 +361,23 @@ export default function VoterGuide() {
                   const sel = topRegions.find((o) => o.name === matchValue(topRegions));
                   return (
                     <Select value={matchValue(topRegions)} onValueChange={(v) => handleSelect(v, "region")}>
-                      <SelectTrigger className="h-9 w-auto min-w-[160px] text-sm font-medium text-foreground">
+                      <SelectTrigger className="h-9 w-auto min-w-[160px] text-sm font-bold text-foreground [&>span]:font-bold">
                         <SelectValue placeholder={t("voterGuide.finder.regions") || "Regions"}>
                           {sel && (
-                            <span className="inline-flex items-center gap-1.5">
-                              <span>{sel.name}</span>
-                              <span className="rounded-full bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground">{sel.count}</span>
+                            <span className="inline-flex items-center gap-1.5 font-bold">
+                              <span className="font-bold">{sel.name}</span>
+                              <span className="rounded-full bg-secondary px-1.5 py-0.5 text-xs font-bold text-secondary-foreground">{sel.count}</span>
                             </span>
                           )}
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent className="z-[1000]">
-                        <SelectItem value="__clear__" className="text-sm text-foreground focus:bg-secondary focus:text-secondary-foreground">
+                        <SelectItem value="__clear__" className="text-sm font-bold text-foreground focus:bg-secondary focus:text-secondary-foreground">
                           {t("voterGuide.finder.allRegions") || "All regions"}
                         </SelectItem>
                         {topRegions.map((r) => (
-                          <SelectItem key={r.name} value={r.name} className="text-sm text-foreground focus:bg-secondary focus:text-secondary-foreground">
-                            {r.name} <span className="ml-1 text-xs text-muted-foreground">({r.count})</span>
+                          <SelectItem key={r.name} value={r.name} className={cn("text-sm text-foreground focus:bg-secondary focus:text-secondary-foreground", sel?.name === r.name ? "font-extrabold" : "font-bold")}>
+                            {r.name} <span className="ml-1 text-xs font-bold text-muted-foreground">({r.count})</span>
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -387,23 +388,23 @@ export default function VoterGuide() {
                   const sel = topCities.find((o) => o.name === matchValue(topCities));
                   return (
                     <Select value={matchValue(topCities)} onValueChange={(v) => handleSelect(v, "city")}>
-                      <SelectTrigger className="h-9 w-auto min-w-[160px] text-sm font-medium text-foreground">
+                      <SelectTrigger className="h-9 w-auto min-w-[160px] text-sm font-bold text-foreground [&>span]:font-bold">
                         <SelectValue placeholder={t("voterGuide.finder.cities") || "Cities"}>
                           {sel && (
-                            <span className="inline-flex items-center gap-1.5">
-                              <span>{sel.name}</span>
-                              <span className="rounded-full bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground">{sel.count}</span>
+                            <span className="inline-flex items-center gap-1.5 font-bold">
+                              <span className="font-bold">{sel.name}</span>
+                              <span className="rounded-full bg-secondary px-1.5 py-0.5 text-xs font-bold text-secondary-foreground">{sel.count}</span>
                             </span>
                           )}
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent className="z-[1000]">
-                        <SelectItem value="__clear__" className="text-sm text-foreground focus:bg-secondary focus:text-secondary-foreground">
+                        <SelectItem value="__clear__" className="text-sm font-bold text-foreground focus:bg-secondary focus:text-secondary-foreground">
                           {t("voterGuide.finder.allCities") || "All cities"}
                         </SelectItem>
                         {topCities.map((c) => (
-                          <SelectItem key={c.name} value={c.name} className="text-sm text-foreground focus:bg-secondary focus:text-secondary-foreground">
-                            {c.name} <span className="ml-1 text-xs text-muted-foreground">({c.count})</span>
+                          <SelectItem key={c.name} value={c.name} className={cn("text-sm text-foreground focus:bg-secondary focus:text-secondary-foreground", sel?.name === c.name ? "font-extrabold" : "font-bold")}>
+                            {c.name} <span className="ml-1 text-xs font-bold text-muted-foreground">({c.count})</span>
                           </SelectItem>
                         ))}
                       </SelectContent>
