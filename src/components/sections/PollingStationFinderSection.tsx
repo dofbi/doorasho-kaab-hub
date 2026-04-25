@@ -225,7 +225,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                         const isSelected = f.name === currentFederalState;
                         return (
                           <SelectItem key={f.name} value={f.name} className={isSelected ? "font-extrabold" : "font-bold"}>
-                            {f.name}{" "}
+                            {f.name.charAt(0).toUpperCase() + f.name.slice(1)}{" "}
                             <span className={isSelected ? "text-muted-foreground/60 font-semibold" : "text-muted-foreground font-bold"}>
                               ({f.count})
                             </span>
