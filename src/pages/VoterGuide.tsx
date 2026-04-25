@@ -642,7 +642,7 @@ export default function VoterGuide() {
                           {(station.federal_state || station.region || station.city) && (
                             <span className="flex items-center gap-1 text-info">
                               <MapPin className="h-4 w-4" />
-                              [station.federal_state, station.region, station.city].filter(Boolean).join(", ")
+                              {[station.federal_state, station.region, station.city].filter(Boolean).join(", ")}
                             </span>
                           )}
                           {station.hours && (
