@@ -272,7 +272,15 @@ export function PollingStationMap({
               popupclose: () => onStationDeselect?.(),
             }}
           >
-            <Popup autoPan keepInView autoPanPadding={[20, 20]} maxWidth={280} offset={[0, -28]}>
+            <Popup
+              autoPan
+              keepInView
+              autoPanPaddingTopLeft={[20, 80]}
+              autoPanPaddingBottomRight={[20, 20]}
+              maxWidth={260}
+              minWidth={220}
+              offset={[0, -28]}
+            >
               <div className="min-w-[200px] p-1">
                 <h4 className="font-semibold text-foreground text-base mb-2">
                   {station.name}
