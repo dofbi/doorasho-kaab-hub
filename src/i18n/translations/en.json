@@ -277,7 +277,10 @@
       "cities": "City",
       "allFederalStates": "All federal states/regions",
       "allRegions": "All regions",
-      "allCities": "All cities"
+      "allCities": "All cities",
+      "pollingStationIn": "Polling station in {city}",
+      "allStationsInCity": "All stations in {city}",
+      "clearSelection": "Clear selection"
     },
     "electionDayChecklist": "Election Day Checklist",
     "downloadableDocuments": "Downloadable Documents",
