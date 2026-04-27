@@ -802,7 +802,7 @@ export default function AdminUsers() {
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">All federal states</SelectItem>
-                        {Object.entries(SOMALI_REGION_CONFIG).map(([key, cfg]) => (
+                        {federalStates.map((fs) => (
                           <SelectItem key={key} value={key}>{getRegionLabel(key)}</SelectItem>
                         ))}
                       </SelectContent>
@@ -941,7 +941,7 @@ export default function AdminUsers() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All federal states</SelectItem>
-                    {Object.entries(SOMALI_REGION_CONFIG).map(([key, cfg]) => (
+                    {federalStates.map((fs) => (
                       <SelectItem key={key} value={key}>{getRegionLabel(key)}</SelectItem>
                     ))}
                   </SelectContent>
@@ -1159,7 +1159,7 @@ export default function AdminUsers() {
                 <SelectContent>
                   <SelectItem value="all">All federal states</SelectItem>
                   <SelectItem value="__none__">Unassigned</SelectItem>
-                  {Object.entries(SOMALI_REGION_CONFIG).map(([key, cfg]) => (
+                  {federalStates.map((fs) => (
                     <SelectItem key={key} value={key}>{getRegionLabel(key)}</SelectItem>
                   ))}
                 </SelectContent>
