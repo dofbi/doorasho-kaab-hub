@@ -410,8 +410,12 @@ export default function AdminUsers() {
       : (pollingStations ?? []).filter((s) => s.federal_state === selectedFederalState);
 
   // Unique regions within the chosen federal state (Add dialog)
+  // Merge canonical Somali regions with any extra ones from polling stations
   const regions = Array.from(
-    new Set(addStationsByFedState.map((s) => s.region).filter((r): r is string => !!r))
+    new Set([
+      ...SOMALI_REGIONS_LIST,
+      ...addStationsByFedState.map((s) => s.region).filter((r): r is string => !!r),
+    ])
   ).sort();
 
   const filteredAddStations =
