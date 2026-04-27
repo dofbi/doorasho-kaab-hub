@@ -114,6 +114,7 @@ export default function AdminUsers() {
   const [federalStateFilter, setFederalStateFilter] = useState<string>("all");
   const { toast } = useToast();
   const { session, isAdmin, userRole } = useAuth();
+  const { language } = useLanguage();
   const queryClient = useQueryClient();
 
   const isModerator = userRole === "moderator";
