@@ -33,6 +33,7 @@ export const SOMALI_REGION_CONFIG: Record<string, BadgeConfig> = {
   galmudug: { label: "Galmudug", color: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300" },
   hirshabelle: { label: "Hirshabelle", color: "bg-cyan-100 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300" },
   somaliland: { label: "Somaliland", color: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300" },
+  northeast: { label: "Northeast", label_so: "Woqooyi Bari", color: "bg-lime-100 text-lime-700 dark:bg-lime-950 dark:text-lime-300" },
 };
 
 export const INCIDENT_TYPE_LABELS: Record<IncidentType, string> = {
