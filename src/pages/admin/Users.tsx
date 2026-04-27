@@ -759,6 +759,27 @@ export default function AdminUsers() {
                     />
                   </div>
                   <div className="space-y-2">
+                    <Label htmlFor="federalState">Federal State</Label>
+                    <Select
+                      value={selectedFederalState}
+                      onValueChange={(v) => {
+                        setSelectedFederalState(v);
+                        setSelectedRegion("all");
+                        setPollingStationId("");
+                      }}
+                    >
+                      <SelectTrigger id="federalState">
+                        <SelectValue placeholder="All federal states" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All federal states</SelectItem>
+                        {Object.entries(SOMALI_REGION_CONFIG).map(([key, cfg]) => (
+                          <SelectItem key={key} value={key}>{cfg.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
                     <Label htmlFor="region">Region</Label>
                     <Select
                       value={selectedRegion}
