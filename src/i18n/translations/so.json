@@ -278,7 +278,7 @@
       "allFederalStates": "Dhammaan dowlad goboleedyada/gobollada",
       "allRegions": "Dhammaan gobollada",
       "allCities": "Dhammaan magaalooyinka",
-      "pollingStationIn": "Raadi Goobta Codbixintaada",
+      "pollingStationIn": "Goobaha Codbixinta {city}",
       "allStationsInCity": "Dhammaan goobaha {city}",
       "clearSelection": "Tirtir xulashada"
     },
