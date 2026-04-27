@@ -159,6 +159,13 @@ export default function AdminUsers() {
     return language === "so" && cfg.label_so ? cfg.label_so : cfg.label;
   };
 
+  // Bilingual label for an individual Somali region (gobol).
+  const getSomaliRegionLabel = (value: string) => {
+    const cfg = SOMALI_REGION_LABELS[value.trim().toLowerCase()];
+    if (!cfg) return value;
+    return language === "so" ? cfg.so : cfg.en;
+  };
+
   const isModerator = userRole === "moderator";
   const canAddUsers = isAdmin || isModerator;
 
