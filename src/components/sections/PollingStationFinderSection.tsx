@@ -311,7 +311,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                   >
                     <SelectTrigger className="h-9 w-auto min-w-[200px] text-xs font-bold [&>span]:font-bold">
                       <SelectValue
-                        placeholder={`${t("voterGuide.finder.pollingStation") || "Polling Station"} in ${locationFilter.value}`}
+                        placeholder={(t("voterGuide.finder.pollingStationIn") || "Polling station in {city}").replace("{city}", locationFilter.value)}
                       />
                     </SelectTrigger>
                     <SelectContent className="z-[1000]">
