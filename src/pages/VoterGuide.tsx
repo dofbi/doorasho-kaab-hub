@@ -602,6 +602,7 @@ export default function VoterGuide() {
                   stations={locationFilter ? (filteredStations || []) : (pollingStations || [])} 
                   selectedStation={selectedStation}
                   onStationSelect={handleStationSelect}
+                  onStationDeselect={() => setSelectedStation(null)}
                   userLocation={userLocation}
                   focusKey={locationFilter ? `${locationFilter.type}:${locationFilter.value}` : "all"}
                   defaultZoom={pageSettings?.default_zoom}
