@@ -202,7 +202,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                     }
                   >
                     <item.icon className="h-5 w-5" />
-                    {t(item.labelKey)}
+                    {item.label}
                   </NavLink>
                 ))}
             </nav>
@@ -231,7 +231,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                 onClick={handleSignOut}
               >
                 <LogOut className="h-4 w-4 mr-2" />
-                {t("admin.common.layout.signOut")}
+                Sign Out
               </Button>
             </div>
           </div>
@@ -253,7 +253,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
               variant="ghost"
               size="icon"
               onClick={() => setDesktopSidebarOpen((v) => !v)}
-              aria-label={desktopSidebarOpen ? t("admin.common.layout.hideSidebar") : t("admin.common.layout.showSidebar")}
+              aria-label={desktopSidebarOpen ? "Hide sidebar" : "Show sidebar"}
               className="no-print"
             >
               {desktopSidebarOpen ? <PanelLeftClose className="h-5 w-5" /> : <PanelLeftOpen className="h-5 w-5" />}
@@ -265,9 +265,8 @@ export function AdminLayout({ children }: AdminLayoutProps) {
               onClick={() => window.open('/', '_blank')}
             >
               <ExternalLink className="h-4 w-4 mr-2" />
-              {t("admin.common.layout.viewSite")}
+              View Site
             </Button>
-            <LanguageSwitcher />
             <ThemeToggle />
             <NotificationBell />
             
@@ -299,12 +298,12 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                 <DropdownMenuItem asChild>
                   <NavLink to="/admin/settings" className="cursor-pointer">
                     <Settings className="mr-2 h-4 w-4" />
-                    {t("admin.nav.settings")}
+                    Settings
                   </NavLink>
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer">
                   <LogOut className="h-4 w-4 mr-2" />
-                  {t("admin.common.layout.signOut")}
+                  Sign Out
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
