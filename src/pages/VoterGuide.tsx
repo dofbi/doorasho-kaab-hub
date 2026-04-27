@@ -18,13 +18,6 @@ import { SectionRenderer } from "@/components/sections";
 import { PollingStationFinderSection } from "@/components/sections/PollingStationFinderSection";
 import { HeroSection } from "@/components/shared/HeroSection";
 
-// Lazy load the map component to avoid SSR issues with Leaflet
-const PollingStationMap = lazy(() => 
-  import("@/components/voter-guide/PollingStationMap").then(module => ({
-    default: module.PollingStationMap
-  }))
-);
-
 interface VoterGuideItem {
   id: string;
   title: string;
