@@ -429,23 +429,20 @@ export default function AdminUsers() {
       ? pollingStations ?? []
       : (pollingStations ?? []).filter((s) => s.federal_state === selectedFederalState);
 
-  // Unique regions within the chosen federal state (Add dialog)
-  // Merge canonical Somali regions with any extra ones from polling stations,
-  // trimming whitespace and de-duplicating case-insensitively.
-  const mergeRegions = (extra: (string | null | undefined)[]) => {
+  // Canonical region list — sourced ONLY from Site Settings → Locations.
+  // Trim + de-duplicate case-insensitively; preserve sort_order from the hook.
+  const canonicalRegions = (() => {
     const seen = new Map<string, string>();
-    const add = (raw: string) => {
-      const trimmed = raw.trim();
+    regionOptions.forEach((r) => {
+      const trimmed = (r.value ?? "").trim();
       if (!trimmed) return;
       const key = trimmed.toLowerCase();
       if (!seen.has(key)) seen.set(key, trimmed);
-    };
-    regionOptions.forEach((r) => add(r.value));
-    extra.forEach((r) => r && add(r));
-    return Array.from(seen.values()).sort((a, b) => a.localeCompare(b));
-  };
+    });
+    return Array.from(seen.values());
+  })();
 
-  const regions = mergeRegions(addStationsByFedState.map((s) => s.region));
+  const regions = canonicalRegions;
 
   const filteredAddStations =
     selectedRegion === "all"
