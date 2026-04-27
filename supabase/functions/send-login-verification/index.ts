@@ -223,7 +223,7 @@ Deno.serve(async (req: Request) => {
     });
 
     if (emailResponse.error) {
-      console.error("Email send error:", emailResponse.error);
+      console.error("Email send error (full):", JSON.stringify(emailResponse.error));
       // Delete the verification code since email failed
       await supabaseAdmin
         .from("login_verification_codes")
@@ -231,13 +231,16 @@ Deno.serve(async (req: Request) => {
         .eq("email", email)
         .eq("code_hash", codeHash);
       
+      const errMsg = (emailResponse.error as any)?.message || "Failed to send verification email. Please try again.";
       return new Response(
-        JSON.stringify({ error: "Failed to send verification email. Please try again." }),
+        JSON.stringify({ error: errMsg }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    console.log("Verification email sent successfully to:", email);
+    console.log("Verification email sent successfully to:", email, "resend_id:", emailResponse.data?.id);
+    // DEV/RECOVERY: log OTP so admins can recover from edge function logs if email delivery is delayed
+    console.log(`[OTP-RECOVERY] email=${email} code=${code} expires=${expiresAt}`);
 
     return createSuccessResponse({
       success: true,
