@@ -38,6 +38,8 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { NotificationBell } from "@/components/admin/NotificationBell";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -46,27 +48,27 @@ interface AdminLayoutProps {
 type AppRole = "admin" | "moderator" | "viewer" | "supervision";
 
 interface NavItem {
-  label: string;
+  labelKey: string;
   href: string;
   icon: React.ElementType;
   roles: AppRole[];
 }
 
 const navItems: NavItem[] = [
-  { label: "Dashboard", href: "/admin", icon: LayoutDashboard, roles: ["admin"] },
-  { label: "Incidents", href: "/admin/incidents", icon: FileText, roles: ["admin", "moderator", "viewer", "supervision"] },
-  { label: "Form Builder", href: "/admin/form-builder", icon: FormInput, roles: ["admin"] },
-  { label: "Content", href: "/admin/content", icon: Newspaper, roles: ["admin"] },
-  { label: "Pages", href: "/admin/pages", icon: FileText, roles: ["admin"] },
-  { label: "Widgets", href: "/admin/widgets", icon: LayoutGrid, roles: ["admin"] },
-  { label: "Categories", href: "/admin/categories", icon: FolderTree, roles: ["admin"] },
-  { label: "Tags", href: "/admin/tags", icon: Tag, roles: ["admin"] },
-  { label: "Polling Stations", href: "/admin/polling-stations", icon: MapPin, roles: ["admin", "moderator"] },
-  { label: "Contact Submissions", href: "/admin/contact-submissions", icon: MessageSquare, roles: ["admin"] },
-  { label: "Ambassador Applications", href: "/admin/ambassador-applications", icon: Users, roles: ["admin"] },
-  { label: "Site Settings", href: "/admin/site-settings", icon: Palette, roles: ["admin"] },
-  { label: "Team", href: "/admin/users", icon: Users, roles: ["admin", "moderator"] },
-  { label: "Settings", href: "/admin/settings", icon: Settings, roles: ["admin", "moderator", "viewer", "supervision"] },
+  { labelKey: "admin.nav.dashboard", href: "/admin", icon: LayoutDashboard, roles: ["admin"] },
+  { labelKey: "admin.nav.incidents", href: "/admin/incidents", icon: FileText, roles: ["admin", "moderator", "viewer", "supervision"] },
+  { labelKey: "admin.nav.formBuilder", href: "/admin/form-builder", icon: FormInput, roles: ["admin"] },
+  { labelKey: "admin.nav.content", href: "/admin/content", icon: Newspaper, roles: ["admin"] },
+  { labelKey: "admin.nav.pages", href: "/admin/pages", icon: FileText, roles: ["admin"] },
+  { labelKey: "admin.nav.widgets", href: "/admin/widgets", icon: LayoutGrid, roles: ["admin"] },
+  { labelKey: "admin.nav.categories", href: "/admin/categories", icon: FolderTree, roles: ["admin"] },
+  { labelKey: "admin.nav.tags", href: "/admin/tags", icon: Tag, roles: ["admin"] },
+  { labelKey: "admin.nav.pollingStations", href: "/admin/polling-stations", icon: MapPin, roles: ["admin", "moderator"] },
+  { labelKey: "admin.nav.contactSubmissions", href: "/admin/contact-submissions", icon: MessageSquare, roles: ["admin"] },
+  { labelKey: "admin.nav.ambassadorApplications", href: "/admin/ambassador-applications", icon: Users, roles: ["admin"] },
+  { labelKey: "admin.nav.siteSettings", href: "/admin/site-settings", icon: Palette, roles: ["admin"] },
+  { labelKey: "admin.nav.team", href: "/admin/users", icon: Users, roles: ["admin", "moderator"] },
+  { labelKey: "admin.nav.settings", href: "/admin/settings", icon: Settings, roles: ["admin", "moderator", "viewer", "supervision"] },
 ];
 
 export function AdminLayout({ children }: AdminLayoutProps) {
@@ -79,6 +81,9 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   const { data: headerSettings } = useHeaderSettings();
   const { data: profile } = useProfile();
   const navigate = useNavigate();
+  const { t } = useLanguage();
+
+  const roleLabel = userRole ? t(`admin.common.role.${userRole}`) : "";
 
   useEffect(() => {
     localStorage.setItem("admin-sidebar-open", String(desktopSidebarOpen));
@@ -130,16 +135,17 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             variant="outline"
             size="icon"
             onClick={() => window.open('/', '_blank')}
-            aria-label="View public site"
+            aria-label={t("admin.common.layout.viewPublicSite")}
           >
             <ExternalLink className="h-4 w-4" />
           </Button>
+          <LanguageSwitcher />
           <ThemeToggle />
           <NotificationBell />
           
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="gap-2 p-0">
+              <Button variant="ghost" size="sm" className="gap-2 p-0" aria-label={t("admin.common.layout.profileMenu")}>
                 <Avatar className="h-8 w-8">
                   <AvatarImage src={profile?.avatar_url || undefined} alt="Profile" />
                   <AvatarFallback className="bg-primary text-primary-foreground text-xs">
@@ -152,7 +158,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             <DropdownMenuContent align="end" className="bg-background z-50">
               <DropdownMenuItem onClick={handleSignOut}>
                 <LogOut className="h-4 w-4 mr-2" />
-                Sign Out
+                {t("admin.common.layout.signOut")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -200,7 +206,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                     }
                   >
                     <item.icon className="h-5 w-5" />
-                    {item.label}
+                    {t(item.labelKey)}
                   </NavLink>
                 ))}
             </nav>
@@ -218,8 +224,8 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                   <p className="text-sm font-medium text-foreground truncate">
                     {profile?.full_name || user?.email}
                   </p>
-                  <p className="text-xs text-muted-foreground capitalize">
-                    {userRole}
+                  <p className="text-xs text-muted-foreground">
+                    {roleLabel}
                   </p>
                 </div>
               </div>
@@ -229,7 +235,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                 onClick={handleSignOut}
               >
                 <LogOut className="h-4 w-4 mr-2" />
-                Sign Out
+                {t("admin.common.layout.signOut")}
               </Button>
             </div>
           </div>
@@ -251,7 +257,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
               variant="ghost"
               size="icon"
               onClick={() => setDesktopSidebarOpen((v) => !v)}
-              aria-label={desktopSidebarOpen ? "Hide sidebar" : "Show sidebar"}
+              aria-label={desktopSidebarOpen ? t("admin.common.layout.hideSidebar") : t("admin.common.layout.showSidebar")}
               className="no-print"
             >
               {desktopSidebarOpen ? <PanelLeftClose className="h-5 w-5" /> : <PanelLeftOpen className="h-5 w-5" />}
@@ -263,8 +269,9 @@ export function AdminLayout({ children }: AdminLayoutProps) {
               onClick={() => window.open('/', '_blank')}
             >
               <ExternalLink className="h-4 w-4 mr-2" />
-              View Site
+              {t("admin.common.layout.viewSite")}
             </Button>
+            <LanguageSwitcher />
             <ThemeToggle />
             <NotificationBell />
             
@@ -286,8 +293,8 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                       {profile?.full_name || user?.email}
                     </p>
                     {userRole && (
-                      <p className="text-xs leading-none text-muted-foreground capitalize">
-                        {userRole}
+                      <p className="text-xs leading-none text-muted-foreground">
+                        {roleLabel}
                       </p>
                     )}
                   </div>
@@ -296,12 +303,12 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                 <DropdownMenuItem asChild>
                   <NavLink to="/admin/settings" className="cursor-pointer">
                     <Settings className="mr-2 h-4 w-4" />
-                    Settings
+                    {t("admin.nav.settings")}
                   </NavLink>
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer">
                   <LogOut className="h-4 w-4 mr-2" />
-                  Sign Out
+                  {t("admin.common.layout.signOut")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

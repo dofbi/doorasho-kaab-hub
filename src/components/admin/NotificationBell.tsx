@@ -13,11 +13,13 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useNotifications, useUnreadCount, useMarkAsRead, useMarkAllAsRead, useNotificationsRealtime } from "@/hooks/useNotifications";
 import { formatDistanceToNow } from "date-fns";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export function NotificationBell() {
   // Enable real-time subscription
   useNotificationsRealtime();
-  
+
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const { data: notifications = [] } = useNotifications();
   const { data: unreadCount = 0 } = useUnreadCount();
@@ -55,7 +57,7 @@ export function NotificationBell() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80 bg-background">
         <div className="flex items-center justify-between px-4 py-2 border-b">
-          <h4 className="font-semibold text-sm">Notifications</h4>
+          <h4 className="font-semibold text-sm">{t("admin.common.notifications.title")}</h4>
           {unreadCount > 0 && (
             <Button 
               variant="ghost" 
@@ -63,7 +65,7 @@ export function NotificationBell() {
               className="text-xs h-7"
               onClick={() => markAllAsRead.mutate()}
             >
-              Mark all read
+              {t("admin.common.notifications.markAllRead")}
             </Button>
           )}
         </div>
@@ -71,7 +73,7 @@ export function NotificationBell() {
         <ScrollArea className="max-h-80">
           {unreadNotifications.length === 0 ? (
             <div className="px-4 py-6 text-center text-muted-foreground text-sm">
-              No unread notifications
+              {t("admin.common.notifications.noUnread")}
             </div>
           ) : (
             unreadNotifications.map((notification) => (
@@ -107,7 +109,7 @@ export function NotificationBell() {
           className="justify-center text-sm text-primary focus:bg-secondary focus:text-secondary-foreground"
           onClick={() => navigate("/admin/notifications")}
         >
-          View all notifications
+          {t("admin.common.notifications.viewAll")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
