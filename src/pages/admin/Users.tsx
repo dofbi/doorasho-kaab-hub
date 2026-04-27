@@ -749,16 +749,6 @@ export default function AdminUsers() {
                     </p>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="currentCity">Current City</Label>
-                    <Input
-                      id="currentCity"
-                      type="text"
-                      placeholder="e.g. Mogadishu"
-                      value={currentCity}
-                      onChange={(e) => setCurrentCity(e.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-2">
                     <Label htmlFor="federalState">Federal State</Label>
                     <Select
                       value={selectedFederalState}
@@ -816,6 +806,16 @@ export default function AdminUsers() {
                         ))}
                       </SelectContent>
                     </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="currentCity">Current City</Label>
+                    <Input
+                      id="currentCity"
+                      type="text"
+                      placeholder="e.g. Mogadishu"
+                      value={currentCity}
+                      onChange={(e) => setCurrentCity(e.target.value)}
+                    />
                   </div>
                 </div>
                 <DialogFooter>
