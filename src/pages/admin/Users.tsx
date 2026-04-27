@@ -117,6 +117,12 @@ export default function AdminUsers() {
   const { language } = useLanguage();
   const queryClient = useQueryClient();
 
+  const getRegionLabel = (key: string) => {
+    const cfg = SOMALI_REGION_CONFIG[key];
+    if (!cfg) return key;
+    return language === "so" && cfg.label_so ? cfg.label_so : cfg.label;
+  };
+
   const isModerator = userRole === "moderator";
   const canAddUsers = isAdmin || isModerator;
 
