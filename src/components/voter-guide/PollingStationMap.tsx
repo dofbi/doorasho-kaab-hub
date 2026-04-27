@@ -157,19 +157,9 @@ function MapController({
 
   useEffect(() => {
     if (selectedStation?.latitude && selectedStation?.longitude) {
-      const targetZoom = 15;
-      const lat = selectedStation.latitude;
-      const lng = selectedStation.longitude;
-      const isMobile = typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches;
-      if (isMobile) {
-        // Shift center down so the marker sits in lower half, leaving room for the popup above
-        const point = map.project([lat, lng], targetZoom);
-        const shifted = L.point(point.x, point.y + 140);
-        const newCenter = map.unproject(shifted, targetZoom);
-        map.flyTo(newCenter, targetZoom, { duration: 0.5 });
-      } else {
-        map.flyTo([lat, lng], targetZoom, { duration: 0.5 });
-      }
+      // Just fly to the marker; Popup autoPan with generous top padding will reposition
+      // the map so the popup clears the "stations" badge and map edges.
+      map.flyTo([selectedStation.latitude, selectedStation.longitude], 15, { duration: 0.5 });
       prevSelectedId.current = selectedStation.id;
     } else if (prevSelectedId.current) {
       // Selection cleared (e.g., popup closed) — zoom back to default view
