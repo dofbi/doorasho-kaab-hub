@@ -530,6 +530,7 @@ export default function AdminUsers() {
     setEditCurrentCity(user.profile?.current_city ?? "");
     setEditPollingStationId(user.profile?.polling_station?.id ?? "__none__");
     setEditSelectedRegion(user.profile?.polling_station?.region ?? "all");
+    setEditSelectedFederalState(user.profile?.polling_station?.federal_state ?? "all");
     setEditDialogOpen(true);
   };
 
