@@ -48,18 +48,18 @@ Deno.serve(async (req: Request) => {
   try {
     const { email, password, code, trustDevice, deviceName }: VerifyCodeRequest = await req.json();
 
-    // Validate input
+    // Validate input — return 200 with error so supabase-js client surfaces the message
     if (!email || !password || !code) {
       return new Response(
         JSON.stringify({ error: "Email, password, and verification code are required" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
     if (!isValidEmail(email)) {
       return new Response(
         JSON.stringify({ error: "Invalid email format" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
@@ -67,7 +67,7 @@ Deno.serve(async (req: Request) => {
     if (!/^\d{6}$/.test(code)) {
       return new Response(
         JSON.stringify({ error: "Invalid verification code format" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
@@ -89,7 +89,7 @@ Deno.serve(async (req: Request) => {
     if (totalAttempts >= 15) {
       return new Response(
         JSON.stringify({ error: "Too many failed attempts. Please try again in 15 minutes." }),
-        { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
@@ -107,7 +107,7 @@ Deno.serve(async (req: Request) => {
     if (fetchError || !verificationRecord) {
       return new Response(
         JSON.stringify({ error: "Verification code expired or not found. Please request a new code." }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
@@ -115,7 +115,7 @@ Deno.serve(async (req: Request) => {
     if (verificationRecord.attempts >= 5) {
       return new Response(
         JSON.stringify({ error: "Too many failed attempts for this code. Please request a new code." }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
@@ -134,7 +134,7 @@ Deno.serve(async (req: Request) => {
         JSON.stringify({ 
           error: `Invalid verification code. ${remainingAttempts > 0 ? `${remainingAttempts} attempts remaining.` : "Please request a new code."}` 
         }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
@@ -154,7 +154,7 @@ Deno.serve(async (req: Request) => {
       console.error("Final sign in error:", signInError);
       return new Response(
         JSON.stringify({ error: "Failed to complete login. Please try again." }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 

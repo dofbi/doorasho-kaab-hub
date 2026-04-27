@@ -1,0 +1,1 @@
+DELETE FROM public.login_verification_codes WHERE used = false;

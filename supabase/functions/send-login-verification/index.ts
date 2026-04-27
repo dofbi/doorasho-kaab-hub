@@ -41,18 +41,18 @@ Deno.serve(async (req: Request) => {
   try {
     const { email, password, deviceToken }: LoginVerificationRequest = await req.json();
 
-    // Validate input
+    // Validate input — return 200 with error so supabase-js client surfaces the message
     if (!email || !password) {
       return new Response(
         JSON.stringify({ error: "Email and password are required" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
     if (!isValidEmail(email)) {
       return new Response(
         JSON.stringify({ error: "Invalid email format" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
@@ -72,7 +72,7 @@ Deno.serve(async (req: Request) => {
       console.error("Sign in error:", signInError?.message);
       return new Response(
         JSON.stringify({ error: "Invalid email or password" }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
@@ -94,7 +94,7 @@ Deno.serve(async (req: Request) => {
       await supabaseAdmin.auth.admin.signOut(signInData.session.access_token);
       return new Response(
         JSON.stringify({ error: "Your account has been deactivated. Please contact an administrator." }),
-        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
@@ -152,7 +152,7 @@ Deno.serve(async (req: Request) => {
     if (recentCodes && recentCodes.length > 0) {
       return new Response(
         JSON.stringify({ error: "Please wait 60 seconds before requesting another code" }),
-        { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
@@ -233,7 +233,7 @@ Deno.serve(async (req: Request) => {
       
       return new Response(
         JSON.stringify({ error: "Failed to send verification email. Please try again." }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
