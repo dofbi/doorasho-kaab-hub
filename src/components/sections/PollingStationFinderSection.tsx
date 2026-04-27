@@ -330,6 +330,19 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                   </Select>
                 );
               })()}
+              {locationFilter?.type === "city" && selectedStation && (() => {
+                return (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-9 text-xs font-bold"
+                    onClick={() => setSelectedStation(null)}
+                  >
+                    {t("voterGuide.finder.clearSelection") || "Clear selection"}
+                  </Button>
+                );
+              })()}
             </div>
           );
         })()}
