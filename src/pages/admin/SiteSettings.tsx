@@ -42,6 +42,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { SystemPagesEditor } from "@/components/admin/settings/SystemPagesEditor";
+import { LocationsTab } from "@/components/admin/settings/LocationsTab";
 import {
   useSiteSettings,
   useUpdateSiteSetting,
