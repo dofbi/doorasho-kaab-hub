@@ -170,12 +170,20 @@ function MapController({
 
   useEffect(() => {
     if (selectedStation?.latitude && selectedStation?.longitude) {
-      // Just fly to the marker; Popup autoPan with generous top padding will reposition
-      // the map so the popup clears the "stations" badge and map edges.
-      map.flyTo([selectedStation.latitude, selectedStation.longitude], 15, { duration: 0.5 });
+      const targetZoom = 15;
+      const isMobileView = window.matchMedia("(max-width: 640px)").matches;
+      if (isMobileView) {
+        // Shift the map center UP in projected pixels so the marker appears
+        // in the lower portion of the viewport, just under the fixed overlay card.
+        const point = map.project([selectedStation.latitude, selectedStation.longitude], targetZoom);
+        const shifted = L.point(point.x, point.y - 140);
+        const newCenter = map.unproject(shifted, targetZoom);
+        map.flyTo(newCenter, targetZoom, { duration: 0.5 });
+      } else {
+        map.flyTo([selectedStation.latitude, selectedStation.longitude], targetZoom, { duration: 0.5 });
+      }
       prevSelectedId.current = selectedStation.id;
     } else if (prevSelectedId.current) {
-      // Selection cleared (e.g., popup closed) — zoom back to default view
       prevSelectedId.current = null;
       fitToStations();
     }
