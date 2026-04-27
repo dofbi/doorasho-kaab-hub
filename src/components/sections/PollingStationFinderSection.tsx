@@ -316,7 +316,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                     </SelectTrigger>
                     <SelectContent className="z-[1000]">
                       <SelectItem value="__clear__" className={currentStationId === "" ? "font-extrabold" : "font-bold"}>
-                        {t("voterGuide.finder.allStationsInCity") || `All stations in ${locationFilter.value}`}
+                        {(t("voterGuide.finder.allStationsInCity") || "All stations in {city}").replace("{city}", locationFilter.value)}
                       </SelectItem>
                       {stationsInCity.map((s) => {
                         const isSelected = s.id === currentStationId;
