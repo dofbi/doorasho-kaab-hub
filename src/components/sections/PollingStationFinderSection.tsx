@@ -330,6 +330,19 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                   </Select>
                 );
               })()}
+              {locationFilter?.type === "city" && selectedStation && (() => {
+                return (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-9 text-xs font-bold"
+                    onClick={() => setSelectedStation(null)}
+                  >
+                    {t("voterGuide.finder.clearSelection") || "Clear selection"}
+                  </Button>
+                );
+              })()}
             </div>
           );
         })()}
@@ -451,7 +464,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
         )}
 
         {viewMode === "map" && (
-          <div className="relative z-0 overflow-hidden rounded-lg border border-border" style={{ height: `${mapHeight}px` }}>
+          <div className="relative z-0 overflow-hidden border border-border -mx-6 sm:mx-0 rounded-none sm:rounded-lg lg:-mx-0" style={{ height: `${mapHeight}px` }}>
             <Suspense fallback={
               <div className="h-full flex items-center justify-center bg-muted/50">
                 <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
