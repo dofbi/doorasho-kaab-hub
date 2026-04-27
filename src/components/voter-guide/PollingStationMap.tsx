@@ -68,6 +68,7 @@ interface PollingStationMapProps {
   stations: PollingStation[];
   selectedStation?: PollingStation | null;
   onStationSelect?: (station: PollingStation) => void;
+  onStationDeselect?: () => void;
   userLocation?: { lat: number; lng: number } | null;
   focusKey?: string | null;
   defaultZoom?: number;
