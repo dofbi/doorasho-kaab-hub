@@ -430,7 +430,10 @@ export default function AdminUsers() {
       : (pollingStations ?? []).filter((s) => s.federal_state === editSelectedFederalState);
 
   const editRegions = Array.from(
-    new Set(editStationsByFedState.map((s) => s.region).filter((r): r is string => !!r))
+    new Set([
+      ...SOMALI_REGIONS_LIST,
+      ...editStationsByFedState.map((s) => s.region).filter((r): r is string => !!r),
+    ])
   ).sort();
 
   const filteredEditStations =
