@@ -152,11 +152,6 @@ export function Header() {
                     <ChevronDown className="h-3.5 w-3.5" />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" className="w-48">
-                    {link.href && link.href !== "#" && (
-                      <DropdownMenuItem asChild className="focus:bg-secondary focus:text-secondary-foreground">
-                        <Link to={link.href} className="cursor-pointer hover:bg-secondary hover:text-secondary-foreground">{getNavLabel(link)}</Link>
-                      </DropdownMenuItem>
-                    )}
                     {visibleChildren.map((child) => (
                       <DropdownMenuItem key={child.key} asChild className="focus:bg-secondary focus:text-secondary-foreground">
                         <Link to={child.href} className="cursor-pointer hover:bg-secondary hover:text-secondary-foreground">{getNavLabel(child)}</Link>
