@@ -60,33 +60,40 @@ import type { Database } from "@/integrations/supabase/types";
 import { SOMALI_REGION_CONFIG } from "@/lib/incidentBadges";
 
 // Canonical list of Somali regions (administrative divisions / gobollada)
-const SOMALI_REGIONS_LIST = [
-  "Awdal",
-  "Bakool",
-  "Banaadir",
-  "Bari",
-  "Bay",
-  "Galguduud",
-  "Gedo",
-  "Hiiraan",
-  "Jubbada Dhexe",
-  "Jubbada Hoose",
-  "Mudug",
-  "Nugaal",
-  "Sanaag",
-  "Shabeellaha Dhexe",
-  "Shabeellaha Hoose",
-  "Sool",
-  "Togdheer",
-  "Woqooyi Galbeed",
-  "Saaxil",
-  "Selal",
-  "Haylaan",
-  "Karkaar",
-  "Raascaseyr",
-  "Cayn",
-  "Maroodijeex",
+// Each entry has the canonical Somali name (used as the stored value) plus
+// English and Somali display labels.
+const SOMALI_REGIONS: { value: string; en: string; so: string }[] = [
+  { value: "Awdal", en: "Awdal", so: "Awdal" },
+  { value: "Bakool", en: "Bakool", so: "Bakool" },
+  { value: "Banaadir", en: "Banadir", so: "Banaadir" },
+  { value: "Bari", en: "Bari", so: "Bari" },
+  { value: "Bay", en: "Bay", so: "Bay" },
+  { value: "Galguduud", en: "Galguduud", so: "Galguduud" },
+  { value: "Gedo", en: "Gedo", so: "Gedo" },
+  { value: "Hiiraan", en: "Hiran", so: "Hiiraan" },
+  { value: "Jubbada Dhexe", en: "Middle Juba", so: "Jubbada Dhexe" },
+  { value: "Jubbada Hoose", en: "Lower Juba", so: "Jubbada Hoose" },
+  { value: "Mudug", en: "Mudug", so: "Mudug" },
+  { value: "Nugaal", en: "Nugaal", so: "Nugaal" },
+  { value: "Sanaag", en: "Sanaag", so: "Sanaag" },
+  { value: "Shabeellaha Dhexe", en: "Middle Shabelle", so: "Shabeellaha Dhexe" },
+  { value: "Shabeellaha Hoose", en: "Lower Shabelle", so: "Shabeellaha Hoose" },
+  { value: "Sool", en: "Sool", so: "Sool" },
+  { value: "Togdheer", en: "Togdheer", so: "Togdheer" },
+  { value: "Woqooyi Galbeed", en: "Northwest", so: "Woqooyi Galbeed" },
+  { value: "Saaxil", en: "Sahil", so: "Saaxil" },
+  { value: "Selal", en: "Selal", so: "Selal" },
+  { value: "Haylaan", en: "Haylaan", so: "Haylaan" },
+  { value: "Karkaar", en: "Karkaar", so: "Karkaar" },
+  { value: "Raascaseyr", en: "Ras Aseyr", so: "Raascaseyr" },
+  { value: "Cayn", en: "Ayn", so: "Cayn" },
+  { value: "Maroodijeex", en: "Marodi Jeh", so: "Maroodijeex" },
 ];
+
+const SOMALI_REGIONS_LIST = SOMALI_REGIONS.map((r) => r.value);
+const SOMALI_REGION_LABELS: Record<string, { en: string; so: string }> =
+  Object.fromEntries(SOMALI_REGIONS.map((r) => [r.value.toLowerCase(), { en: r.en, so: r.so }]));
+
 
 type AppRole = Database["public"]["Enums"]["app_role"];
 
@@ -150,6 +157,13 @@ export default function AdminUsers() {
     const cfg = SOMALI_REGION_CONFIG[key];
     if (!cfg) return key;
     return language === "so" && cfg.label_so ? cfg.label_so : cfg.label;
+  };
+
+  // Bilingual label for an individual Somali region (gobol).
+  const getSomaliRegionLabel = (value: string) => {
+    const cfg = SOMALI_REGION_LABELS[value.trim().toLowerCase()];
+    if (!cfg) return value;
+    return language === "so" ? cfg.so : cfg.en;
   };
 
   const isModerator = userRole === "moderator";
@@ -832,7 +846,7 @@ export default function AdminUsers() {
                       <SelectContent>
                         <SelectItem value="all">All regions</SelectItem>
                         {regions.map((r) => (
-                          <SelectItem key={r} value={r}>{r}</SelectItem>
+                          <SelectItem key={r} value={r}>{getSomaliRegionLabel(r)}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -971,7 +985,7 @@ export default function AdminUsers() {
                   <SelectContent>
                     <SelectItem value="all">All regions</SelectItem>
                     {editRegions.map((r) => (
-                      <SelectItem key={r} value={r}>{r}</SelectItem>
+                      <SelectItem key={r} value={r}>{getSomaliRegionLabel(r)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
