@@ -87,52 +87,6 @@ export default function VoterGuide() {
       }));
     });
 
-  // Fetch polling stations
-  const { data: pollingStations, isLoading: loadingStations } = useQuery({
-    queryKey: ["polling-stations-public"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("polling_stations")
-        .select("id, name, address, federal_state, region, city, latitude, longitude, hours, phone, capacity")
-        .eq("is_active", true)
-        .order("name", { ascending: true });
-      if (error) throw error;
-      return data as PollingStation[];
-    },
-  });
-
-  const handleSearch = () => {
-    if (searchLocation.trim()) {
-      setShowResults(true);
-    }
-  };
-
-  const handleUseLocation = () => {
-    if (!navigator.geolocation) {
-      alert("Geolocation is not supported by your browser");
-      return;
-    }
-
-    setIsLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setUserLocation({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        });
-        setSearchLocation("Current Location");
-        setShowResults(true);
-        setIsLocating(false);
-      },
-      (error) => {
-        console.error("Geolocation error:", error);
-        alert("Unable to get your location. Please check your browser permissions.");
-        setIsLocating(false);
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
-  };
-
   const toggleCheckItem = (id: string) => {
     const newChecked = new Set(checkedItems);
     if (newChecked.has(id)) {
@@ -148,55 +102,6 @@ export default function VoterGuide() {
       window.open(url, "_blank");
     }
   };
-
-  const handleStationSelect = (station: PollingStation) => {
-    setSelectedStation(station);
-  };
-
-  // Filter and sort stations based on search and user location
-  const filteredStations = pollingStations
-    ?.filter((station) => {
-      if (!searchLocation || searchLocation === "Current Location") return true;
-      const query = searchLocation.toLowerCase();
-      return (
-        station.name.toLowerCase().includes(query) ||
-        station.address.toLowerCase().includes(query) ||
-        station.federal_state?.toLowerCase().includes(query) ||
-        station.region?.toLowerCase().includes(query) ||
-        station.city?.toLowerCase().includes(query)
-      );
-    })
-    ?.map((station) => {
-      // Calculate distance if user location and station coordinates are available
-      let distance: number | null = null;
-      if (userLocation && station.latitude && station.longitude) {
-        distance = calculateDistance(
-          userLocation.lat,
-          userLocation.lng,
-          station.latitude,
-          station.longitude
-        );
-      }
-      return { ...station, distance };
-    })
-    ?.filter((station) => {
-      // Apply distance filter if user has set a max distance
-      if (maxDistance > 0 && station.distance !== null) {
-        return station.distance <= maxDistance;
-      }
-      return true;
-    })
-    ?.sort((a, b) => {
-      // Sort by distance if both have distances
-      if (a.distance !== null && b.distance !== null) {
-        return a.distance - b.distance;
-      }
-      // Stations with distance come first
-      if (a.distance !== null) return -1;
-      if (b.distance !== null) return 1;
-      // Fall back to alphabetical
-      return a.name.localeCompare(b.name);
-    });
 
   return (
     <Layout>
