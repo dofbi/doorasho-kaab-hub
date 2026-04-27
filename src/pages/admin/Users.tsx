@@ -50,6 +50,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { 
   Loader2, UserPlus, Eye, EyeOff, RefreshCw, Copy, Check, 
   MoreHorizontal, Pencil, Trash2, Key, Mail, UserCheck, UserX 
