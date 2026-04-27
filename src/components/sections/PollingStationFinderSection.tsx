@@ -281,7 +281,8 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                 );
               })()}
               {topRegions.length > 0 && (() => {
-                const currentRegion = matchValue(topRegions);
+                const currentRegion =
+                  topRegions.find((o) => eq(o.name, currentRegionValue))?.name ?? "";
                 return (
                   <Select value={currentRegion} onValueChange={(v) => handleSelect(v, "region")}>
                     <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs font-bold [&>span]:font-bold">
@@ -307,7 +308,8 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                 );
               })()}
               {topCities.length > 0 && (() => {
-                const currentCity = matchValue(topCities);
+                const currentCity =
+                  topCities.find((o) => eq(o.name, currentCityValue))?.name ?? "";
                 return (
                   <Select value={currentCity} onValueChange={(v) => handleSelect(v, "city")}>
                     <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs font-bold [&>span]:font-bold">
