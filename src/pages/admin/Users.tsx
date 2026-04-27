@@ -1218,9 +1218,8 @@ export default function AdminUsers() {
                         {(() => {
                           const fs = user.profile?.polling_station?.federal_state;
                           if (!fs) return <span className="text-muted-foreground">—</span>;
-                          const cfg = SOMALI_REGION_CONFIG[fs];
                           return (
-                            <Badge variant="outline" className={cfg?.color}>
+                            <Badge variant="outline" className={getRegionColor(fs)}>
                               {getRegionLabel(fs)}
                             </Badge>
                           );
