@@ -13,6 +13,27 @@ export interface NavLink {
   children?: NavLink[];
 }
 
+// ====== Location options (Federal States & Regions) ======
+export interface FederalStateOption {
+  key: string;
+  label_en: string;
+  label_so: string;
+  color: string;
+  sort_order: number;
+}
+
+export interface RegionOption {
+  value: string;
+  label_en: string;
+  label_so: string;
+  sort_order: number;
+}
+
+export interface LocationsSettings {
+  federal_states: FederalStateOption[];
+  regions: RegionOption[];
+}
+
 export interface HeaderSettings {
   logo_url: string | null;
   logo_text: string;
@@ -346,7 +367,7 @@ export type SystemPageSettingsValue =
   | AmbassadorsPageSettings
   | AmbassadorsArchivePageSettings;
 
-export interface SiteSetting<T = HeaderSettings | FooterSettings | BrandingSettings | SystemPageSettingsValue> {
+export interface SiteSetting<T = HeaderSettings | FooterSettings | BrandingSettings | SystemPageSettingsValue | LocationsSettings> {
   id: string;
   setting_key: string;
   setting_value: T;
@@ -368,7 +389,7 @@ export function useSiteSettings() {
         settings[setting.setting_key] = {
           id: setting.id,
           setting_key: setting.setting_key,
-          setting_value: setting.setting_value as unknown as HeaderSettings | FooterSettings | BrandingSettings | SystemPageSettingsValue,
+          setting_value: setting.setting_value as unknown as HeaderSettings | FooterSettings | BrandingSettings | SystemPageSettingsValue | LocationsSettings,
           updated_by: setting.updated_by,
           updated_at: setting.updated_at,
         };
@@ -485,7 +506,7 @@ export function useUpdateSiteSetting() {
       value,
     }: {
       settingKey: string;
-      value: HeaderSettings | FooterSettings | BrandingSettings | SystemPageSettingsValue;
+      value: HeaderSettings | FooterSettings | BrandingSettings | SystemPageSettingsValue | LocationsSettings;
     }) => {
       const { data, error } = await supabase
         .from("site_settings")
@@ -502,6 +523,55 @@ export function useUpdateSiteSetting() {
     },
     onError: (error: Error) => {
       toast({ title: "Failed to save settings", description: error.message, variant: "destructive" });
+    },
+  });
+}
+
+// ====== Locations (Federal States & Regions) hooks ======
+export function useLocationsSettings() {
+  const { data, ...rest } = useSiteSettings();
+  return {
+    ...rest,
+    data: data?.locations?.setting_value as LocationsSettings | undefined,
+  };
+}
+
+export function useUpsertLocationsSettings() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (value: LocationsSettings) => {
+      // Try update first; if no row exists, insert.
+      const { data: existing } = await supabase
+        .from("site_settings")
+        .select("id")
+        .eq("setting_key", "locations")
+        .maybeSingle();
+
+      if (existing) {
+        const { data, error } = await supabase
+          .from("site_settings")
+          .update({ setting_value: value as unknown as Json, updated_at: new Date().toISOString() })
+          .eq("setting_key", "locations")
+          .select()
+          .single();
+        if (error) throw error;
+        return data;
+      }
+      const { data, error } = await supabase
+        .from("site_settings")
+        .insert({ setting_key: "locations", setting_value: value as unknown as Json })
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["site-settings"] });
+      toast({ title: "Locations saved" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Failed to save locations", description: error.message, variant: "destructive" });
     },
   });
 }

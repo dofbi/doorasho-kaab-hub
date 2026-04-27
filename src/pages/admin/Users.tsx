@@ -58,41 +58,7 @@ import {
 import { format } from "date-fns";
 import type { Database } from "@/integrations/supabase/types";
 import { SOMALI_REGION_CONFIG } from "@/lib/incidentBadges";
-
-// Canonical list of Somali regions (administrative divisions / gobollada)
-// Each entry has the canonical Somali name (used as the stored value) plus
-// English and Somali display labels.
-const SOMALI_REGIONS: { value: string; en: string; so: string }[] = [
-  { value: "Awdal", en: "Awdal", so: "Awdal" },
-  { value: "Bakool", en: "Bakool", so: "Bakool" },
-  { value: "Banaadir", en: "Banadir", so: "Banaadir" },
-  { value: "Bari", en: "Bari", so: "Bari" },
-  { value: "Bay", en: "Bay", so: "Bay" },
-  { value: "Galguduud", en: "Galguduud", so: "Galguduud" },
-  { value: "Gedo", en: "Gedo", so: "Gedo" },
-  { value: "Hiiraan", en: "Hiran", so: "Hiiraan" },
-  { value: "Jubbada Dhexe", en: "Middle Juba", so: "Jubbada Dhexe" },
-  { value: "Jubbada Hoose", en: "Lower Juba", so: "Jubbada Hoose" },
-  { value: "Mudug", en: "Mudug", so: "Mudug" },
-  { value: "Nugaal", en: "Nugaal", so: "Nugaal" },
-  { value: "Sanaag", en: "Sanaag", so: "Sanaag" },
-  { value: "Shabeellaha Dhexe", en: "Middle Shabelle", so: "Shabeellaha Dhexe" },
-  { value: "Shabeellaha Hoose", en: "Lower Shabelle", so: "Shabeellaha Hoose" },
-  { value: "Sool", en: "Sool", so: "Sool" },
-  { value: "Togdheer", en: "Togdheer", so: "Togdheer" },
-  { value: "Woqooyi Galbeed", en: "Northwest", so: "Woqooyi Galbeed" },
-  { value: "Saaxil", en: "Sahil", so: "Saaxil" },
-  { value: "Selal", en: "Selal", so: "Selal" },
-  { value: "Haylaan", en: "Haylaan", so: "Haylaan" },
-  { value: "Karkaar", en: "Karkaar", so: "Karkaar" },
-  { value: "Raascaseyr", en: "Ras Aseyr", so: "Raascaseyr" },
-  { value: "Cayn", en: "Ayn", so: "Cayn" },
-  { value: "Maroodijeex", en: "Marodi Jeh", so: "Maroodijeex" },
-];
-
-const SOMALI_REGIONS_LIST = SOMALI_REGIONS.map((r) => r.value);
-const SOMALI_REGION_LABELS: Record<string, { en: string; so: string }> =
-  Object.fromEntries(SOMALI_REGIONS.map((r) => [r.value.toLowerCase(), { en: r.en, so: r.so }]));
+import { useLocationOptions } from "@/lib/locationOptions";
 
 
 type AppRole = Database["public"]["Enums"]["app_role"];
@@ -153,17 +119,28 @@ export default function AdminUsers() {
   const { language } = useLanguage();
   const queryClient = useQueryClient();
 
+  const { federalStates, regions: regionOptions } = useLocationOptions();
+
   const getRegionLabel = (key: string) => {
-    const cfg = SOMALI_REGION_CONFIG[key];
-    if (!cfg) return key;
-    return language === "so" && cfg.label_so ? cfg.label_so : cfg.label;
+    const cfg = federalStates.find((s) => s.key === key);
+    if (cfg) return language === "so" ? cfg.label_so || cfg.label_en : cfg.label_en;
+    // Fallback to legacy hardcoded config (shouldn't normally happen)
+    const legacy = SOMALI_REGION_CONFIG[key];
+    if (!legacy) return key;
+    return language === "so" && legacy.label_so ? legacy.label_so : legacy.label;
   };
+
+  const getRegionColor = (key: string) =>
+    federalStates.find((s) => s.key === key)?.color ??
+    SOMALI_REGION_CONFIG[key]?.color ??
+    "bg-muted text-foreground";
 
   // Bilingual label for an individual Somali region (gobol).
   const getSomaliRegionLabel = (value: string) => {
-    const cfg = SOMALI_REGION_LABELS[value.trim().toLowerCase()];
+    const v = value.trim().toLowerCase();
+    const cfg = regionOptions.find((r) => r.value.toLowerCase() === v);
     if (!cfg) return value;
-    return language === "so" ? cfg.so : cfg.en;
+    return language === "so" ? cfg.label_so || cfg.label_en : cfg.label_en;
   };
 
   const isModerator = userRole === "moderator";
@@ -463,7 +440,7 @@ export default function AdminUsers() {
       const key = trimmed.toLowerCase();
       if (!seen.has(key)) seen.set(key, trimmed);
     };
-    SOMALI_REGIONS_LIST.forEach(add);
+    regionOptions.forEach((r) => add(r.value));
     extra.forEach((r) => r && add(r));
     return Array.from(seen.values()).sort((a, b) => a.localeCompare(b));
   };
@@ -825,8 +802,8 @@ export default function AdminUsers() {
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">All federal states</SelectItem>
-                        {Object.entries(SOMALI_REGION_CONFIG).map(([key, cfg]) => (
-                          <SelectItem key={key} value={key}>{getRegionLabel(key)}</SelectItem>
+                        {federalStates.map((fs) => (
+                          <SelectItem key={fs.key} value={fs.key}>{getRegionLabel(fs.key)}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -964,8 +941,8 @@ export default function AdminUsers() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All federal states</SelectItem>
-                    {Object.entries(SOMALI_REGION_CONFIG).map(([key, cfg]) => (
-                      <SelectItem key={key} value={key}>{getRegionLabel(key)}</SelectItem>
+                    {federalStates.map((fs) => (
+                      <SelectItem key={fs.key} value={fs.key}>{getRegionLabel(fs.key)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -1182,8 +1159,8 @@ export default function AdminUsers() {
                 <SelectContent>
                   <SelectItem value="all">All federal states</SelectItem>
                   <SelectItem value="__none__">Unassigned</SelectItem>
-                  {Object.entries(SOMALI_REGION_CONFIG).map(([key, cfg]) => (
-                    <SelectItem key={key} value={key}>{getRegionLabel(key)}</SelectItem>
+                  {federalStates.map((fs) => (
+                    <SelectItem key={fs.key} value={fs.key}>{getRegionLabel(fs.key)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -1241,9 +1218,8 @@ export default function AdminUsers() {
                         {(() => {
                           const fs = user.profile?.polling_station?.federal_state;
                           if (!fs) return <span className="text-muted-foreground">—</span>;
-                          const cfg = SOMALI_REGION_CONFIG[fs];
                           return (
-                            <Badge variant="outline" className={cfg?.color}>
+                            <Badge variant="outline" className={getRegionColor(fs)}>
                               {getRegionLabel(fs)}
                             </Badge>
                           );
