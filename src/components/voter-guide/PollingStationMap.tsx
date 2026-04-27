@@ -132,6 +132,18 @@ const createUserLocationIcon = () => {
   });
 };
 
+// Closes the mobile overlay when the user taps the map background
+function MapClickHandler({ onMapClick }: { onMapClick: () => void }) {
+  const map = useMap();
+  useEffect(() => {
+    map.on("click", onMapClick);
+    return () => {
+      map.off("click", onMapClick);
+    };
+  }, [map, onMapClick]);
+  return null;
+}
+
 // Component to handle map centering when a station is selected or user location changes
 function MapController({ 
   selectedStation, 
