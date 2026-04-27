@@ -288,6 +288,48 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                   </Select>
                 );
               })()}
+              {locationFilter?.type === "city" && (() => {
+                const stationsInCity = (pollingStations || [])
+                  .filter((s) => s.city?.toLowerCase() === locationFilter.value.toLowerCase())
+                  .sort((a, b) => a.name.localeCompare(b.name));
+                if (stationsInCity.length === 0) return null;
+                const currentStationId = selectedStation?.id ?? "";
+                return (
+                  <Select
+                    value={currentStationId}
+                    onValueChange={(v) => {
+                      if (v === "__clear__") {
+                        setSelectedStation(null);
+                      } else {
+                        const station = stationsInCity.find((s) => s.id === v);
+                        if (station) {
+                          setSelectedStation(station);
+                          setShowResults(true);
+                        }
+                      }
+                    }}
+                  >
+                    <SelectTrigger className="h-9 w-auto min-w-[200px] text-xs font-bold [&>span]:font-bold">
+                      <SelectValue
+                        placeholder={`${t("voterGuide.finder.pollingStation") || "Polling Station"} in ${locationFilter.value}`}
+                      />
+                    </SelectTrigger>
+                    <SelectContent className="z-[1000]">
+                      <SelectItem value="__clear__" className={currentStationId === "" ? "font-extrabold" : "font-bold"}>
+                        {t("voterGuide.finder.allStationsInCity") || `All stations in ${locationFilter.value}`}
+                      </SelectItem>
+                      {stationsInCity.map((s) => {
+                        const isSelected = s.id === currentStationId;
+                        return (
+                          <SelectItem key={s.id} value={s.id} className={isSelected ? "font-extrabold" : "font-bold"}>
+                            {s.name}
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
+                );
+              })()}
             </div>
           );
         })()}
