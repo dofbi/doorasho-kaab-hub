@@ -1,10 +1,23 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { MapPin, Clock, Phone, Users, Navigation } from "lucide-react";
+import { MapPin, Clock, Phone, Users, Navigation, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(
+    typeof window !== "undefined" ? window.matchMedia("(max-width: 640px)").matches : false
+  );
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 640px)");
+    const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
+  }, []);
+  return isMobile;
+}
 
 // Fix for default marker icons in Leaflet with Vite
 delete (L.Icon.Default.prototype as unknown as { _getIconUrl?: unknown })._getIconUrl;
@@ -157,12 +170,20 @@ function MapController({
 
   useEffect(() => {
     if (selectedStation?.latitude && selectedStation?.longitude) {
-      // Just fly to the marker; Popup autoPan with generous top padding will reposition
-      // the map so the popup clears the "stations" badge and map edges.
-      map.flyTo([selectedStation.latitude, selectedStation.longitude], 15, { duration: 0.5 });
+      const targetZoom = 15;
+      const isMobileView = window.matchMedia("(max-width: 640px)").matches;
+      if (isMobileView) {
+        // Shift the map center UP in projected pixels so the marker appears
+        // in the lower portion of the viewport, just under the fixed overlay card.
+        const point = map.project([selectedStation.latitude, selectedStation.longitude], targetZoom);
+        const shifted = L.point(point.x, point.y - 140);
+        const newCenter = map.unproject(shifted, targetZoom);
+        map.flyTo(newCenter, targetZoom, { duration: 0.5 });
+      } else {
+        map.flyTo([selectedStation.latitude, selectedStation.longitude], targetZoom, { duration: 0.5 });
+      }
       prevSelectedId.current = selectedStation.id;
     } else if (prevSelectedId.current) {
-      // Selection cleared (e.g., popup closed) — zoom back to default view
       prevSelectedId.current = null;
       fitToStations();
     }
@@ -189,6 +210,7 @@ export function PollingStationMap({
   defaultZoom,
 }: PollingStationMapProps) {
   const mapRef = useRef<L.Map | null>(null);
+  const isMobile = useIsMobile();
 
   // Filter stations with valid coordinates
   const mappableStations = stations.filter(
@@ -269,74 +291,138 @@ export function PollingStationMap({
             icon={createCustomIcon(station.capacity)}
             eventHandlers={{
               click: () => onStationSelect?.(station),
-              popupclose: () => onStationDeselect?.(),
+              popupclose: () => { if (!isMobile) onStationDeselect?.(); },
             }}
           >
-            <Popup
-              autoPan
-              keepInView
-              autoPanPaddingTopLeft={[20, 80]}
-              autoPanPaddingBottomRight={[20, 20]}
-              maxWidth={260}
-              minWidth={220}
-              offset={[0, -28]}
-            >
-              <div className="min-w-[200px] p-1">
-                <h4 className="font-semibold text-foreground text-base mb-2">
-                  {station.name}
-                </h4>
-                <p className="text-sm text-muted-foreground mb-3">
-                  {station.address}
-                </p>
-                
-                <div className="space-y-1.5 text-sm mb-3">
-                  {station.region && (
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <MapPin className="h-3.5 w-3.5" />
-                      <span>{station.region}</span>
-                    </div>
-                  )}
-                  {station.hours && (
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <Clock className="h-3.5 w-3.5" />
-                      <span>{station.hours}</span>
-                    </div>
-                  )}
-                  {station.phone && (
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <Phone className="h-3.5 w-3.5" />
-                      <span>{station.phone}</span>
-                    </div>
-                  )}
-                  {station.capacity && (
-                    <div className="flex items-center gap-2">
-                      <Users className="h-3.5 w-3.5" />
-                      <span className={
-                        station.capacity === "Low" 
-                          ? "text-green-600" 
-                          : station.capacity === "Medium" 
-                          ? "text-yellow-600" 
-                          : "text-red-600"
-                      }>
-                        {station.capacity} Capacity
-                      </span>
-                    </div>
-                  )}
+            {!isMobile && (
+              <Popup
+                autoPan
+                keepInView
+                autoPanPaddingTopLeft={[20, 80]}
+                autoPanPaddingBottomRight={[20, 20]}
+                maxWidth={260}
+                minWidth={220}
+                offset={[0, -28]}
+              >
+                <div className="min-w-[200px] p-1">
+                  <h4 className="font-semibold text-foreground text-base mb-2">
+                    {station.name}
+                  </h4>
+                  <p className="text-sm text-muted-foreground mb-3">
+                    {station.address}
+                  </p>
+
+                  <div className="space-y-1.5 text-sm mb-3">
+                    {station.region && (
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <MapPin className="h-3.5 w-3.5" />
+                        <span>{station.region}</span>
+                      </div>
+                    )}
+                    {station.hours && (
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <Clock className="h-3.5 w-3.5" />
+                        <span>{station.hours}</span>
+                      </div>
+                    )}
+                    {station.phone && (
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <Phone className="h-3.5 w-3.5" />
+                        <span>{station.phone}</span>
+                      </div>
+                    )}
+                    {station.capacity && (
+                      <div className="flex items-center gap-2">
+                        <Users className="h-3.5 w-3.5" />
+                        <span className={
+                          station.capacity === "Low"
+                            ? "text-green-600"
+                            : station.capacity === "Medium"
+                            ? "text-yellow-600"
+                            : "text-red-600"
+                        }>
+                          {station.capacity} Capacity
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <Button
+                    size="sm"
+                    className="w-full"
+                    onClick={() => handleGetDirections(station)}
+                  >
+                    <Navigation className="h-3.5 w-3.5 mr-1.5" />
+                    Get Directions
+                  </Button>
                 </div>
-                
-                <Button 
-                  size="sm" 
-                  className="w-full"
-                  onClick={() => handleGetDirections(station)}
-                >
-                  <Navigation className="h-3.5 w-3.5 mr-1.5" />
-                  Get Directions
-                </Button>
-              </div>
-            </Popup>
+              </Popup>
+            )}
           </Marker>
         ))}
     </MapContainer>
+
+    {/* Mobile fixed overlay card — matches screenshot position */}
+    {isMobile && selectedStation && (
+      <div className="absolute left-1/2 -translate-x-1/2 top-[42%] -translate-y-1/2 z-[1100] w-[calc(100%-48px)] max-w-[340px] bg-card rounded-2xl shadow-2xl border border-border p-4 animate-fade-in">
+        <button
+          type="button"
+          aria-label="Close"
+          onClick={() => onStationDeselect?.()}
+          className="absolute top-2 right-2 p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+        >
+          <X className="h-4 w-4" />
+        </button>
+        <h4 className="font-bold text-foreground text-base pr-6 mb-1">
+          {selectedStation.name}
+        </h4>
+        <p className="text-sm text-muted-foreground mb-3">
+          {selectedStation.address}
+        </p>
+        <div className="space-y-1.5 text-sm mb-3">
+          {selectedStation.region && (
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <MapPin className="h-3.5 w-3.5" />
+              <span>{selectedStation.region}</span>
+            </div>
+          )}
+          {selectedStation.hours && (
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <Clock className="h-3.5 w-3.5" />
+              <span>{selectedStation.hours}</span>
+            </div>
+          )}
+          {selectedStation.phone && (
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <Phone className="h-3.5 w-3.5" />
+              <span>{selectedStation.phone}</span>
+            </div>
+          )}
+          {selectedStation.capacity && (
+            <div className="flex items-center gap-2">
+              <Users className="h-3.5 w-3.5" />
+              <span className={
+                selectedStation.capacity === "Low"
+                  ? "text-green-600"
+                  : selectedStation.capacity === "Medium"
+                  ? "text-yellow-600"
+                  : "text-red-600"
+              }>
+                {selectedStation.capacity} Capacity
+              </span>
+            </div>
+          )}
+        </div>
+        <Button
+          size="sm"
+          className="w-full"
+          onClick={() => handleGetDirections(selectedStation)}
+        >
+          <Navigation className="h-3.5 w-3.5 mr-1.5" />
+          Get Directions
+        </Button>
+      </div>
+    )}
     
     {/* Station Count Badge */}
     <div className="absolute top-4 right-4 z-[1000] bg-card/95 backdrop-blur-sm rounded-lg shadow-lg border border-border px-3 py-2 flex items-center gap-2">
