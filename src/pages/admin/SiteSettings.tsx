@@ -1049,10 +1049,14 @@ export default function SiteSettings() {
         </div>
 
         <Tabs defaultValue="header" className="w-full">
-          <TabsList className="grid w-full grid-cols-4 max-w-lg">
+          <TabsList className="grid w-full grid-cols-5 max-w-2xl">
             <TabsTrigger value="header">Header</TabsTrigger>
             <TabsTrigger value="footer">Footer</TabsTrigger>
             <TabsTrigger value="branding">Branding</TabsTrigger>
+            <TabsTrigger value="locations">
+              <Globe className="h-4 w-4 mr-1" />
+              Locations
+            </TabsTrigger>
             <TabsTrigger value="pages">
               <FileText className="h-4 w-4 mr-1" />
               Pages
@@ -1066,6 +1070,9 @@ export default function SiteSettings() {
           </TabsContent>
           <TabsContent value="branding" className="mt-6">
             <BrandingSettingsTab />
+          </TabsContent>
+          <TabsContent value="locations" className="mt-6">
+            <LocationsTab />
           </TabsContent>
           <TabsContent value="pages" className="mt-6">
             <SystemPagesEditor />
