@@ -119,17 +119,28 @@ export default function AdminUsers() {
   const { language } = useLanguage();
   const queryClient = useQueryClient();
 
+  const { federalStates, regions: regionOptions } = useLocationOptions();
+
   const getRegionLabel = (key: string) => {
-    const cfg = SOMALI_REGION_CONFIG[key];
-    if (!cfg) return key;
-    return language === "so" && cfg.label_so ? cfg.label_so : cfg.label;
+    const cfg = federalStates.find((s) => s.key === key);
+    if (cfg) return language === "so" ? cfg.label_so || cfg.label_en : cfg.label_en;
+    // Fallback to legacy hardcoded config (shouldn't normally happen)
+    const legacy = SOMALI_REGION_CONFIG[key];
+    if (!legacy) return key;
+    return language === "so" && legacy.label_so ? legacy.label_so : legacy.label;
   };
+
+  const getRegionColor = (key: string) =>
+    federalStates.find((s) => s.key === key)?.color ??
+    SOMALI_REGION_CONFIG[key]?.color ??
+    "bg-muted text-foreground";
 
   // Bilingual label for an individual Somali region (gobol).
   const getSomaliRegionLabel = (value: string) => {
-    const cfg = SOMALI_REGION_LABELS[value.trim().toLowerCase()];
+    const v = value.trim().toLowerCase();
+    const cfg = regionOptions.find((r) => r.value.toLowerCase() === v);
     if (!cfg) return value;
-    return language === "so" ? cfg.so : cfg.en;
+    return language === "so" ? cfg.label_so || cfg.label_en : cfg.label_en;
   };
 
   const isModerator = userRole === "moderator";
