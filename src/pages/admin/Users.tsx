@@ -108,6 +108,8 @@ export default function AdminUsers() {
   const [editCurrentCity, setEditCurrentCity] = useState("");
   const [editPollingStationId, setEditPollingStationId] = useState<string>("__none__");
   const [editSelectedRegion, setEditSelectedRegion] = useState<string>("all");
+  const [selectedFederalState, setSelectedFederalState] = useState<string>("all");
+  const [editSelectedFederalState, setEditSelectedFederalState] = useState<string>("all");
   const [federalStateFilter, setFederalStateFilter] = useState<string>("all");
   const { toast } = useToast();
   const { session, isAdmin, userRole } = useAuth();
@@ -390,22 +392,39 @@ export default function AdminUsers() {
     setCurrentCity("");
     setPollingStationId("");
     setSelectedRegion("all");
+    setSelectedFederalState("all");
   };
 
-  // Unique regions from polling stations
+  // Stations filtered by federal state (for the Add dialog)
+  const addStationsByFedState =
+    selectedFederalState === "all"
+      ? pollingStations ?? []
+      : (pollingStations ?? []).filter((s) => s.federal_state === selectedFederalState);
+
+  // Unique regions within the chosen federal state (Add dialog)
   const regions = Array.from(
-    new Set((pollingStations ?? []).map((s) => s.region).filter((r): r is string => !!r))
+    new Set(addStationsByFedState.map((s) => s.region).filter((r): r is string => !!r))
   ).sort();
 
   const filteredAddStations =
     selectedRegion === "all"
+      ? addStationsByFedState
+      : addStationsByFedState.filter((s) => s.region === selectedRegion);
+
+  // Stations filtered by federal state (for the Edit dialog)
+  const editStationsByFedState =
+    editSelectedFederalState === "all"
       ? pollingStations ?? []
-      : (pollingStations ?? []).filter((s) => s.region === selectedRegion);
+      : (pollingStations ?? []).filter((s) => s.federal_state === editSelectedFederalState);
+
+  const editRegions = Array.from(
+    new Set(editStationsByFedState.map((s) => s.region).filter((r): r is string => !!r))
+  ).sort();
 
   const filteredEditStations =
     editSelectedRegion === "all"
-      ? pollingStations ?? []
-      : (pollingStations ?? []).filter((s) => s.region === editSelectedRegion);
+      ? editStationsByFedState
+      : editStationsByFedState.filter((s) => s.region === editSelectedRegion);
 
   const generatePassword = () => {
     const uppercase = "ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -511,6 +530,7 @@ export default function AdminUsers() {
     setEditCurrentCity(user.profile?.current_city ?? "");
     setEditPollingStationId(user.profile?.polling_station?.id ?? "__none__");
     setEditSelectedRegion(user.profile?.polling_station?.region ?? "all");
+    setEditSelectedFederalState(user.profile?.polling_station?.federal_state ?? "all");
     setEditDialogOpen(true);
   };
 
@@ -739,6 +759,27 @@ export default function AdminUsers() {
                     />
                   </div>
                   <div className="space-y-2">
+                    <Label htmlFor="federalState">Federal State</Label>
+                    <Select
+                      value={selectedFederalState}
+                      onValueChange={(v) => {
+                        setSelectedFederalState(v);
+                        setSelectedRegion("all");
+                        setPollingStationId("");
+                      }}
+                    >
+                      <SelectTrigger id="federalState">
+                        <SelectValue placeholder="All federal states" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All federal states</SelectItem>
+                        {Object.entries(SOMALI_REGION_CONFIG).map(([key, cfg]) => (
+                          <SelectItem key={key} value={key}>{cfg.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
                     <Label htmlFor="region">Region</Label>
                     <Select
                       value={selectedRegion}
@@ -856,6 +897,27 @@ export default function AdminUsers() {
                 />
               </div>
               <div className="space-y-2">
+                <Label htmlFor="editFederalState">Federal State</Label>
+                <Select
+                  value={editSelectedFederalState}
+                  onValueChange={(v) => {
+                    setEditSelectedFederalState(v);
+                    setEditSelectedRegion("all");
+                    setEditPollingStationId("__none__");
+                  }}
+                >
+                  <SelectTrigger id="editFederalState">
+                    <SelectValue placeholder="All federal states" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All federal states</SelectItem>
+                    {Object.entries(SOMALI_REGION_CONFIG).map(([key, cfg]) => (
+                      <SelectItem key={key} value={key}>{cfg.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
                 <Label htmlFor="editRegion">Region</Label>
                 <Select
                   value={editSelectedRegion}
@@ -869,7 +931,7 @@ export default function AdminUsers() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All regions</SelectItem>
-                    {regions.map((r) => (
+                    {editRegions.map((r) => (
                       <SelectItem key={r} value={r}>{r}</SelectItem>
                     ))}
                   </SelectContent>
