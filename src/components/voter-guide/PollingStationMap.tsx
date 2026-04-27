@@ -267,6 +267,7 @@ export function PollingStationMap({
             icon={createCustomIcon(station.capacity)}
             eventHandlers={{
               click: () => onStationSelect?.(station),
+              popupclose: () => onStationDeselect?.(),
             }}
           >
             <Popup>
