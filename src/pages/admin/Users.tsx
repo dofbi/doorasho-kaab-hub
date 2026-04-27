@@ -1129,7 +1129,7 @@ export default function AdminUsers() {
                   <SelectItem value="all">All federal states</SelectItem>
                   <SelectItem value="__none__">Unassigned</SelectItem>
                   {Object.entries(SOMALI_REGION_CONFIG).map(([key, cfg]) => (
-                    <SelectItem key={key} value={key}>{cfg.label}</SelectItem>
+                    <SelectItem key={key} value={key}>{getRegionLabel(key)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
