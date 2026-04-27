@@ -50,6 +50,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { 
   Loader2, UserPlus, Eye, EyeOff, RefreshCw, Copy, Check, 
   MoreHorizontal, Pencil, Trash2, Key, Mail, UserCheck, UserX 
@@ -113,7 +114,14 @@ export default function AdminUsers() {
   const [federalStateFilter, setFederalStateFilter] = useState<string>("all");
   const { toast } = useToast();
   const { session, isAdmin, userRole } = useAuth();
+  const { language } = useLanguage();
   const queryClient = useQueryClient();
+
+  const getRegionLabel = (key: string) => {
+    const cfg = SOMALI_REGION_CONFIG[key];
+    if (!cfg) return key;
+    return language === "so" && cfg.label_so ? cfg.label_so : cfg.label;
+  };
 
   const isModerator = userRole === "moderator";
   const canAddUsers = isAdmin || isModerator;
@@ -764,7 +772,7 @@ export default function AdminUsers() {
                       <SelectContent>
                         <SelectItem value="all">All federal states</SelectItem>
                         {Object.entries(SOMALI_REGION_CONFIG).map(([key, cfg]) => (
-                          <SelectItem key={key} value={key}>{cfg.label}</SelectItem>
+                          <SelectItem key={key} value={key}>{getRegionLabel(key)}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -903,7 +911,7 @@ export default function AdminUsers() {
                   <SelectContent>
                     <SelectItem value="all">All federal states</SelectItem>
                     {Object.entries(SOMALI_REGION_CONFIG).map(([key, cfg]) => (
-                      <SelectItem key={key} value={key}>{cfg.label}</SelectItem>
+                      <SelectItem key={key} value={key}>{getRegionLabel(key)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -1121,7 +1129,7 @@ export default function AdminUsers() {
                   <SelectItem value="all">All federal states</SelectItem>
                   <SelectItem value="__none__">Unassigned</SelectItem>
                   {Object.entries(SOMALI_REGION_CONFIG).map(([key, cfg]) => (
-                    <SelectItem key={key} value={key}>{cfg.label}</SelectItem>
+                    <SelectItem key={key} value={key}>{getRegionLabel(key)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -1182,7 +1190,7 @@ export default function AdminUsers() {
                           const cfg = SOMALI_REGION_CONFIG[fs];
                           return (
                             <Badge variant="outline" className={cfg?.color}>
-                              {cfg?.label ?? fs}
+                              {getRegionLabel(fs)}
                             </Badge>
                           );
                         })()}
