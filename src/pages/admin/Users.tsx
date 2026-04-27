@@ -392,22 +392,39 @@ export default function AdminUsers() {
     setCurrentCity("");
     setPollingStationId("");
     setSelectedRegion("all");
+    setSelectedFederalState("all");
   };
 
-  // Unique regions from polling stations
+  // Stations filtered by federal state (for the Add dialog)
+  const addStationsByFedState =
+    selectedFederalState === "all"
+      ? pollingStations ?? []
+      : (pollingStations ?? []).filter((s) => s.federal_state === selectedFederalState);
+
+  // Unique regions within the chosen federal state (Add dialog)
   const regions = Array.from(
-    new Set((pollingStations ?? []).map((s) => s.region).filter((r): r is string => !!r))
+    new Set(addStationsByFedState.map((s) => s.region).filter((r): r is string => !!r))
   ).sort();
 
   const filteredAddStations =
     selectedRegion === "all"
+      ? addStationsByFedState
+      : addStationsByFedState.filter((s) => s.region === selectedRegion);
+
+  // Stations filtered by federal state (for the Edit dialog)
+  const editStationsByFedState =
+    editSelectedFederalState === "all"
       ? pollingStations ?? []
-      : (pollingStations ?? []).filter((s) => s.region === selectedRegion);
+      : (pollingStations ?? []).filter((s) => s.federal_state === editSelectedFederalState);
+
+  const editRegions = Array.from(
+    new Set(editStationsByFedState.map((s) => s.region).filter((r): r is string => !!r))
+  ).sort();
 
   const filteredEditStations =
     editSelectedRegion === "all"
-      ? pollingStations ?? []
-      : (pollingStations ?? []).filter((s) => s.region === editSelectedRegion);
+      ? editStationsByFedState
+      : editStationsByFedState.filter((s) => s.region === editSelectedRegion);
 
   const generatePassword = () => {
     const uppercase = "ABCDEFGHJKLMNPQRSTUVWXYZ";
