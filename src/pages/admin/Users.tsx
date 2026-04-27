@@ -1190,7 +1190,7 @@ export default function AdminUsers() {
                           const cfg = SOMALI_REGION_CONFIG[fs];
                           return (
                             <Badge variant="outline" className={cfg?.color}>
-                              {cfg?.label ?? fs}
+                              {getRegionLabel(fs)}
                             </Badge>
                           );
                         })()}
