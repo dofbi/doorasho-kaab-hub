@@ -379,7 +379,12 @@ export function PollingStationMap({
 
     {/* Mobile fixed overlay card — matches screenshot position */}
     {isMobile && selectedStation && (
-      <div className="absolute left-1/2 -translate-x-1/2 top-[42%] -translate-y-1/2 z-[1100] w-[calc(100%-48px)] max-w-[340px] bg-card rounded-2xl shadow-2xl border border-border p-4 animate-fade-in">
+      <MobileOverlayCard
+        station={selectedStation}
+        onClose={() => onStationDeselect?.()}
+        onDirections={() => handleGetDirections(selectedStation)}
+      />
+    )}
         <button
           type="button"
           aria-label="Close"
