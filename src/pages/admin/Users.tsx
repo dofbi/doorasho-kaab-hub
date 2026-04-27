@@ -455,7 +455,7 @@ export default function AdminUsers() {
       ? pollingStations ?? []
       : (pollingStations ?? []).filter((s) => s.federal_state === editSelectedFederalState);
 
-  const editRegions = mergeRegions(editStationsByFedState.map((s) => s.region));
+  const editRegions = canonicalRegions;
 
   const filteredEditStations =
     editSelectedRegion === "all"
