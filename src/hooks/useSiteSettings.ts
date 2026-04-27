@@ -367,7 +367,7 @@ export type SystemPageSettingsValue =
   | AmbassadorsPageSettings
   | AmbassadorsArchivePageSettings;
 
-export interface SiteSetting<T = HeaderSettings | FooterSettings | BrandingSettings | SystemPageSettingsValue> {
+export interface SiteSetting<T = HeaderSettings | FooterSettings | BrandingSettings | SystemPageSettingsValue | LocationsSettings> {
   id: string;
   setting_key: string;
   setting_value: T;
@@ -389,7 +389,7 @@ export function useSiteSettings() {
         settings[setting.setting_key] = {
           id: setting.id,
           setting_key: setting.setting_key,
-          setting_value: setting.setting_value as unknown as HeaderSettings | FooterSettings | BrandingSettings | SystemPageSettingsValue,
+          setting_value: setting.setting_value as unknown as HeaderSettings | FooterSettings | BrandingSettings | SystemPageSettingsValue | LocationsSettings,
           updated_by: setting.updated_by,
           updated_at: setting.updated_at,
         };
@@ -506,7 +506,7 @@ export function useUpdateSiteSetting() {
       value,
     }: {
       settingKey: string;
-      value: HeaderSettings | FooterSettings | BrandingSettings | SystemPageSettingsValue;
+      value: HeaderSettings | FooterSettings | BrandingSettings | SystemPageSettingsValue | LocationsSettings;
     }) => {
       const { data, error } = await supabase
         .from("site_settings")
