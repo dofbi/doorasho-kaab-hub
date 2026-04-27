@@ -281,6 +281,9 @@ export function PollingStationMap({
         />
         
         <MapController selectedStation={selectedStation} userLocation={userLocation} stations={mappableStations} focusKey={focusKey} />
+        {isMobile && selectedStation && (
+          <MapClickHandler onMapClick={() => onStationDeselect?.()} />
+        )}
         
         {/* User location marker */}
         {userLocation && (
