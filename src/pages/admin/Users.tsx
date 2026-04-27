@@ -897,6 +897,27 @@ export default function AdminUsers() {
                 />
               </div>
               <div className="space-y-2">
+                <Label htmlFor="editFederalState">Federal State</Label>
+                <Select
+                  value={editSelectedFederalState}
+                  onValueChange={(v) => {
+                    setEditSelectedFederalState(v);
+                    setEditSelectedRegion("all");
+                    setEditPollingStationId("__none__");
+                  }}
+                >
+                  <SelectTrigger id="editFederalState">
+                    <SelectValue placeholder="All federal states" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All federal states</SelectItem>
+                    {Object.entries(SOMALI_REGION_CONFIG).map(([key, cfg]) => (
+                      <SelectItem key={key} value={key}>{cfg.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
                 <Label htmlFor="editRegion">Region</Label>
                 <Select
                   value={editSelectedRegion}
@@ -910,7 +931,7 @@ export default function AdminUsers() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All regions</SelectItem>
-                    {regions.map((r) => (
+                    {editRegions.map((r) => (
                       <SelectItem key={r} value={r}>{r}</SelectItem>
                     ))}
                   </SelectContent>
