@@ -1,4 +1,4 @@
-import { useState, Suspense, lazy, useRef } from "react";
+import { useState, Suspense, lazy, useRef, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   MapPin,
