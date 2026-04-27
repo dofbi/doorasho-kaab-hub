@@ -1,36 +1,21 @@
-import { useState, Suspense, lazy, useRef, useEffect } from "react";
+import { useState } from "react";
 import { format } from "date-fns";
-import { useQuery } from "@tanstack/react-query";
-import { 
-  MapPin, 
-  Download, 
-  FileText, 
-  Search,
-  Navigation,
-  Clock,
-  Phone,
-  Users,
+import {
+  Download,
+  FileText,
   CheckCircle2,
-  Loader2,
-  List,
-  Map,
   Settings as SettingsIcon,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Slider } from "@/components/ui/slider";
 import { Progress } from "@/components/ui/progress";
 import { Layout } from "@/components/layout/Layout";
-import { supabase } from "@/integrations/supabase/client";
-import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useVoterGuidePageSettings } from "@/hooks/useSiteSettings";
 import { useSystemPageSections, SYSTEM_PAGE_SLUGS } from "@/hooks/useSystemPageSections";
 import { SectionRenderer } from "@/components/sections";
+import { PollingStationFinderSection } from "@/components/sections/PollingStationFinderSection";
 import { HeroSection } from "@/components/shared/HeroSection";
 
 // Lazy load the map component to avoid SSR issues with Leaflet
