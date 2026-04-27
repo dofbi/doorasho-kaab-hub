@@ -51,7 +51,13 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 export function useLanguage(): LanguageContextType {
   const context = useContext(LanguageContext);
   if (context === null) {
-    throw new Error("useLanguage must be used within a LanguageProvider");
+    // Fallback: provider not mounted yet (e.g. during HMR or in isolated trees).
+    // Return a safe no-op shape using the default language so consumers don't crash.
+    return {
+      language: "so",
+      setLanguage: () => {},
+      t: (key: string) => getTranslation(key, "so"),
+    };
   }
   return context;
 }
