@@ -803,7 +803,7 @@ export default function AdminUsers() {
                       <SelectContent>
                         <SelectItem value="all">All federal states</SelectItem>
                         {federalStates.map((fs) => (
-                          <SelectItem key={key} value={key}>{getRegionLabel(key)}</SelectItem>
+                          <SelectItem key={fs.key} value={fs.key}>{getRegionLabel(fs.key)}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -942,7 +942,7 @@ export default function AdminUsers() {
                   <SelectContent>
                     <SelectItem value="all">All federal states</SelectItem>
                     {federalStates.map((fs) => (
-                      <SelectItem key={key} value={key}>{getRegionLabel(key)}</SelectItem>
+                      <SelectItem key={fs.key} value={fs.key}>{getRegionLabel(fs.key)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -1160,7 +1160,7 @@ export default function AdminUsers() {
                   <SelectItem value="all">All federal states</SelectItem>
                   <SelectItem value="__none__">Unassigned</SelectItem>
                   {federalStates.map((fs) => (
-                    <SelectItem key={key} value={key}>{getRegionLabel(key)}</SelectItem>
+                    <SelectItem key={fs.key} value={fs.key}>{getRegionLabel(fs.key)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
