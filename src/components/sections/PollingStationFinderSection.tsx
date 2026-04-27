@@ -254,7 +254,8 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
           return (
             <div className="relative z-20 mb-4 flex flex-wrap gap-2">
               {topFederalStates.length > 0 && (() => {
-                const currentFederalState = matchValue(topFederalStates);
+                const currentFederalState =
+                  topFederalStates.find((o) => eq(o.name, currentFederalStateValue))?.name ?? "";
                 return (
                   <Select value={currentFederalState} onValueChange={(v) => handleSelect(v, "federal_state")}>
                     <SelectTrigger className="h-9 w-auto min-w-[160px] text-xs font-bold [&>span]:font-bold">
