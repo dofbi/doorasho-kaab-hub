@@ -340,6 +340,8 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                   .sort((a, b) => a.name.localeCompare(b.name));
                 if (stationsInCity.length === 0) return null;
                 const currentStationId = selectedStation?.id ?? "";
+                const cityStationCount = stationsInCity.length;
+                const stationPlaceholder = (t("voterGuide.finder.pollingStationIn") || "Polling station in {city}").replace("{city}", locationFilter.value);
                 return (
                   <Select
                     value={currentStationId}
@@ -357,7 +359,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                   >
                     <SelectTrigger className="h-9 w-auto min-w-[200px] text-xs font-bold [&>span]:font-bold">
                       <SelectValue
-                        placeholder={(t("voterGuide.finder.pollingStationIn") || "Polling station in {city}").replace("{city}", locationFilter.value)}
+                        placeholder={`${stationPlaceholder} (${cityStationCount})`}
                       />
                     </SelectTrigger>
                     <SelectContent className="z-[1000]">
