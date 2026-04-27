@@ -76,6 +76,16 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const [locationFilter, setLocationFilter] = useState<{ type: "federal_state" | "region" | "city"; value: string } | null>(null);
   const suggestionsRef = useRef<HTMLDivElement>(null);
+  const stationRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  useEffect(() => {
+    if (viewMode === "list" && selectedStation && showResults) {
+      const el = stationRefs.current[selectedStation.id];
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+  }, [selectedStation, viewMode, showResults]);
 
   const distanceOptions = [0, 5, 10, 25, 50, 100];
   const getDistanceLabel = (v: number) => (v === 0 ? "All" : `${v}km`);
