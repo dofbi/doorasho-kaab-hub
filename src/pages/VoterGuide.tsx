@@ -25,20 +25,6 @@ const PollingStationMap = lazy(() =>
   }))
 );
 
-interface PollingStation {
-  id: string;
-  name: string;
-  address: string;
-  federal_state: string | null;
-  region: string | null;
-  city: string | null;
-  latitude: number | null;
-  longitude: number | null;
-  hours: string | null;
-  phone: string | null;
-  capacity: string | null;
-}
-
 interface VoterGuideItem {
   id: string;
   title: string;
@@ -51,42 +37,12 @@ interface VoterGuideItem {
   } | null;
 }
 
-// Haversine formula to calculate distance between two points in km
-const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
-  const R = 6371; // Earth's radius in km
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLon = (lon2 - lon1) * Math.PI / 180;
-  const a = 
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-    Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
-};
-
 export default function VoterGuide() {
   const { language, t } = useLanguage();
   const { isAdmin } = useAuth();
   const { data: pageSettings } = useVoterGuidePageSettings();
   const { data: additionalSections = [] } = useSystemPageSections(SYSTEM_PAGE_SLUGS["voter-guide"]);
-  const [searchLocation, setSearchLocation] = useState("");
-  const [showResults, setShowResults] = useState(false);
   const [checkedItems, setCheckedItems] = useState<Set<string>>(new Set());
-  const [viewMode, setViewMode] = useState<"list" | "map">("list");
-  const userToggledViewRef = useRef(false);
-  useEffect(() => {
-    if (!userToggledViewRef.current && pageSettings?.default_view) {
-      setViewMode(pageSettings.default_view);
-    }
-  }, [pageSettings?.default_view]);
-  const [selectedStation, setSelectedStation] = useState<PollingStation | null>(null);
-  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
-  const [isLocating, setIsLocating] = useState(false);
-  const [maxDistance, setMaxDistance] = useState<number>(0);
-  const [showSuggestions, setShowSuggestions] = useState(false);
-  const [highlightedIndex, setHighlightedIndex] = useState(-1);
-  const [locationFilter, setLocationFilter] = useState<{ type: "federal_state" | "region" | "city"; value: string } | null>(null);
-  const suggestionsRef = useRef<HTMLDivElement>(null);
 
   // Get localized text helper
   const getText = (en: string | undefined, so: string | undefined) => {
@@ -94,10 +50,6 @@ export default function VoterGuide() {
   };
 
   const hero = pageSettings?.hero;
-
-  // Distance filter options in km
-  const distanceOptions = [0, 5, 10, 25, 50, 100];
-  const getDistanceLabel = (value: number) => value === 0 ? "All" : `${value}km`;
 
   // Extract documents from page sections (documents added via System Page Section Manager)
   const sectionDocuments = additionalSections
