@@ -181,6 +181,7 @@ export function PollingStationMap({
   stations, 
   selectedStation,
   onStationSelect,
+  onStationDeselect,
   userLocation,
   focusKey,
   defaultZoom,
