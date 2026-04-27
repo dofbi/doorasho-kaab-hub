@@ -556,6 +556,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
               filteredStations?.map((station) => (
                 <div
                   key={station.id}
+                  ref={(el) => { stationRefs.current[station.id] = el; }}
                   className={`border rounded-lg p-4 transition-colors cursor-pointer ${
                     selectedStation?.id === station.id ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"
                   }`}
