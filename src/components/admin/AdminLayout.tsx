@@ -61,7 +61,7 @@ const navItems: NavItem[] = [
   { label: "Widgets", href: "/admin/widgets", icon: LayoutGrid, roles: ["admin"] },
   { label: "Categories", href: "/admin/categories", icon: FolderTree, roles: ["admin"] },
   { label: "Tags", href: "/admin/tags", icon: Tag, roles: ["admin"] },
-  { label: "Polling Stations", href: "/admin/polling-stations", icon: MapPin, roles: ["admin"] },
+  { label: "Polling Stations", href: "/admin/polling-stations", icon: MapPin, roles: ["admin", "moderator"] },
   { label: "Contact Submissions", href: "/admin/contact-submissions", icon: MessageSquare, roles: ["admin"] },
   { label: "Ambassador Applications", href: "/admin/ambassador-applications", icon: Users, roles: ["admin"] },
   { label: "Site Settings", href: "/admin/site-settings", icon: Palette, roles: ["admin"] },
