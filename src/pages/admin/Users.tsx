@@ -888,15 +888,6 @@ export default function AdminUsers() {
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="editCurrentCity">Current City</Label>
-                <Input
-                  id="editCurrentCity"
-                  value={editCurrentCity}
-                  onChange={(e) => setEditCurrentCity(e.target.value)}
-                  placeholder="e.g. Mogadishu"
-                />
-              </div>
-              <div className="space-y-2">
                 <Label htmlFor="editFederalState">Federal State</Label>
                 <Select
                   value={editSelectedFederalState}
@@ -958,6 +949,15 @@ export default function AdminUsers() {
                 <p className="text-xs text-muted-foreground">
                   The user's effective region is derived from their assigned polling station.
                 </p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="editCurrentCity">Current City</Label>
+                <Input
+                  id="editCurrentCity"
+                  value={editCurrentCity}
+                  onChange={(e) => setEditCurrentCity(e.target.value)}
+                  placeholder="e.g. Mogadishu"
+                />
               </div>
             </div>
             <DialogFooter>
