@@ -526,3 +526,52 @@ export function useUpdateSiteSetting() {
     },
   });
 }
+
+// ====== Locations (Federal States & Regions) hooks ======
+export function useLocationsSettings() {
+  const { data, ...rest } = useSiteSettings();
+  return {
+    ...rest,
+    data: data?.locations?.setting_value as LocationsSettings | undefined,
+  };
+}
+
+export function useUpsertLocationsSettings() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (value: LocationsSettings) => {
+      // Try update first; if no row exists, insert.
+      const { data: existing } = await supabase
+        .from("site_settings")
+        .select("id")
+        .eq("setting_key", "locations")
+        .maybeSingle();
+
+      if (existing) {
+        const { data, error } = await supabase
+          .from("site_settings")
+          .update({ setting_value: value as unknown as Json, updated_at: new Date().toISOString() })
+          .eq("setting_key", "locations")
+          .select()
+          .single();
+        if (error) throw error;
+        return data;
+      }
+      const { data, error } = await supabase
+        .from("site_settings")
+        .insert({ setting_key: "locations", setting_value: value as unknown as Json })
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["site-settings"] });
+      toast({ title: "Locations saved" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Failed to save locations", description: error.message, variant: "destructive" });
+    },
+  });
+}
