@@ -59,6 +59,35 @@ import { format } from "date-fns";
 import type { Database } from "@/integrations/supabase/types";
 import { SOMALI_REGION_CONFIG } from "@/lib/incidentBadges";
 
+// Canonical list of Somali regions (administrative divisions / gobollada)
+const SOMALI_REGIONS_LIST = [
+  "Awdal",
+  "Bakool",
+  "Banaadir",
+  "Bari",
+  "Bay",
+  "Galguduud",
+  "Gedo",
+  "Hiiraan",
+  "Jubbada Dhexe",
+  "Jubbada Hoose",
+  "Mudug",
+  "Nugaal",
+  "Sanaag",
+  "Shabeellaha Dhexe",
+  "Shabeellaha Hoose",
+  "Sool",
+  "Togdheer",
+  "Woqooyi Galbeed",
+  "Saaxil",
+  "Selal",
+  "Haylaan",
+  "Karkaar",
+  "Raascaseyr",
+  "Cayn",
+  "Maroodijeex",
+];
+
 type AppRole = Database["public"]["Enums"]["app_role"];
 
 interface PollingStation {
@@ -410,8 +439,12 @@ export default function AdminUsers() {
       : (pollingStations ?? []).filter((s) => s.federal_state === selectedFederalState);
 
   // Unique regions within the chosen federal state (Add dialog)
+  // Merge canonical Somali regions with any extra ones from polling stations
   const regions = Array.from(
-    new Set(addStationsByFedState.map((s) => s.region).filter((r): r is string => !!r))
+    new Set([
+      ...SOMALI_REGIONS_LIST,
+      ...addStationsByFedState.map((s) => s.region).filter((r): r is string => !!r),
+    ])
   ).sort();
 
   const filteredAddStations =
@@ -426,7 +459,10 @@ export default function AdminUsers() {
       : (pollingStations ?? []).filter((s) => s.federal_state === editSelectedFederalState);
 
   const editRegions = Array.from(
-    new Set(editStationsByFedState.map((s) => s.region).filter((r): r is string => !!r))
+    new Set([
+      ...SOMALI_REGIONS_LIST,
+      ...editStationsByFedState.map((s) => s.region).filter((r): r is string => !!r),
+    ])
   ).sort();
 
   const filteredEditStations =
