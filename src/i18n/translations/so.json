@@ -277,7 +277,10 @@
       "cities": "Magaalada",
       "allFederalStates": "Dhammaan dowlad goboleedyada/gobollada",
       "allRegions": "Dhammaan gobollada",
-      "allCities": "Dhammaan magaalooyinka"
+      "allCities": "Dhammaan magaalooyinka",
+      "pollingStationIn": "Raadi Goobta Codbixintaada",
+      "allStationsInCity": "Dhammaan goobaha {city}",
+      "clearSelection": "Tirtir xulashada"
     },
     "electionDayChecklist": "Liiska Hubinta Maalinta Doorashada",
     "downloadableDocuments": "Dukumiintiyada La Soo Dejin Karo",
