@@ -385,64 +385,6 @@ export function PollingStationMap({
         onDirections={() => handleGetDirections(selectedStation)}
       />
     )}
-        <button
-          type="button"
-          aria-label="Close"
-          onClick={() => onStationDeselect?.()}
-          className="absolute top-2 right-2 p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-        >
-          <X className="h-4 w-4" />
-        </button>
-        <h4 className="font-bold text-foreground text-base pr-6 mb-1">
-          {selectedStation.name}
-        </h4>
-        <p className="text-sm text-muted-foreground mb-3">
-          {selectedStation.address}
-        </p>
-        <div className="space-y-1.5 text-sm mb-3">
-          {selectedStation.region && (
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <MapPin className="h-3.5 w-3.5" />
-              <span>{selectedStation.region}</span>
-            </div>
-          )}
-          {selectedStation.hours && (
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <Clock className="h-3.5 w-3.5" />
-              <span>{selectedStation.hours}</span>
-            </div>
-          )}
-          {selectedStation.phone && (
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <Phone className="h-3.5 w-3.5" />
-              <span>{selectedStation.phone}</span>
-            </div>
-          )}
-          {selectedStation.capacity && (
-            <div className="flex items-center gap-2">
-              <Users className="h-3.5 w-3.5" />
-              <span className={
-                selectedStation.capacity === "Low"
-                  ? "text-green-600"
-                  : selectedStation.capacity === "Medium"
-                  ? "text-yellow-600"
-                  : "text-red-600"
-              }>
-                {selectedStation.capacity} Capacity
-              </span>
-            </div>
-          )}
-        </div>
-        <Button
-          size="sm"
-          className="w-full"
-          onClick={() => handleGetDirections(selectedStation)}
-        >
-          <Navigation className="h-3.5 w-3.5 mr-1.5" />
-          Get Directions
-        </Button>
-      </div>
-    )}
     
     {/* Station Count Badge */}
     <div className="absolute top-4 right-4 z-[1000] bg-card/95 backdrop-blur-sm rounded-lg shadow-lg border border-border px-3 py-2 flex items-center gap-2">
