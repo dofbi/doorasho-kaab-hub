@@ -68,6 +68,7 @@ interface PollingStationMapProps {
   stations: PollingStation[];
   selectedStation?: PollingStation | null;
   onStationSelect?: (station: PollingStation) => void;
+  onStationDeselect?: () => void;
   userLocation?: { lat: number; lng: number } | null;
   focusKey?: string | null;
   defaultZoom?: number;
@@ -139,16 +140,10 @@ function MapController({
       hasFlownToUser.current = true;
     }
   }, [userLocation, map]);
-  
-  useEffect(() => {
-    if (selectedStation?.latitude && selectedStation?.longitude) {
-      map.flyTo([selectedStation.latitude, selectedStation.longitude], 15, { duration: 0.5 });
-    }
-  }, [selectedStation, map]);
 
-  // Fit to stations: filtered set when filter active, all stations otherwise
-  useEffect(() => {
-    if (!focusKey) return;
+  const prevSelectedId = useRef<string | null>(null);
+
+  const fitToStations = () => {
     const valid = stations.filter((s) => s.latitude !== null && s.longitude !== null);
     if (valid.length === 0) return;
     if (valid.length === 1) {
@@ -158,6 +153,24 @@ function MapController({
     const bounds = L.latLngBounds(valid.map((s) => [s.latitude!, s.longitude!] as [number, number]));
     const maxZoom = focusKey === "all" ? 11 : 14;
     map.flyToBounds(bounds, { padding: [40, 40], duration: 0.7, maxZoom });
+  };
+
+  useEffect(() => {
+    if (selectedStation?.latitude && selectedStation?.longitude) {
+      map.flyTo([selectedStation.latitude, selectedStation.longitude], 15, { duration: 0.5 });
+      prevSelectedId.current = selectedStation.id;
+    } else if (prevSelectedId.current) {
+      // Selection cleared (e.g., popup closed) — zoom back to default view
+      prevSelectedId.current = null;
+      fitToStations();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedStation, map]);
+
+  // Fit to stations: filtered set when filter active, all stations otherwise
+  useEffect(() => {
+    if (!focusKey) return;
+    fitToStations();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusKey, map]);
   
@@ -168,6 +181,7 @@ export function PollingStationMap({
   stations, 
   selectedStation,
   onStationSelect,
+  onStationDeselect,
   userLocation,
   focusKey,
   defaultZoom,
@@ -253,6 +267,7 @@ export function PollingStationMap({
             icon={createCustomIcon(station.capacity)}
             eventHandlers={{
               click: () => onStationSelect?.(station),
+              popupclose: () => onStationDeselect?.(),
             }}
           >
             <Popup>
