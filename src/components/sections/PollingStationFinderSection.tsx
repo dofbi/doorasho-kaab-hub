@@ -176,9 +176,31 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
         </div>
 
         {showFilters && pollingStations && pollingStations.length > 0 && (() => {
-          const countBy = (key: "federal_state" | "region" | "city") => {
+          const eq = (a: string | null | undefined, b: string | null | undefined) =>
+            (a ?? "").trim().toLowerCase() === (b ?? "").trim().toLowerCase();
+
+          // Derive active scope from current locationFilter
+          const activeFederalState =
+            locationFilter?.type === "federal_state"
+              ? locationFilter.value
+              : null;
+          const activeRegion =
+            locationFilter?.type === "region" ? locationFilter.value : null;
+
+          // Cascading scopes
+          const regionScope = activeFederalState
+            ? pollingStations.filter((s) => eq(s.federal_state, activeFederalState))
+            : pollingStations;
+          const cityScope = activeRegion
+            ? regionScope.filter((s) => eq(s.region, activeRegion))
+            : regionScope;
+
+          const countBy = (
+            list: PollingStation[],
+            key: "federal_state" | "region" | "city",
+          ) => {
             const counts: Record<string, number> = {};
-            pollingStations.forEach((s) => {
+            list.forEach((s) => {
               const v = s[key];
               if (v && v.trim()) counts[v] = (counts[v] || 0) + 1;
             });
@@ -187,23 +209,44 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
               .slice(0, maxTopItems)
               .map(([name, count]) => ({ name, count }));
           };
-          const topFederalStates = countBy("federal_state");
-          const topRegions = countBy("region");
-          const topCities = countBy("city");
+          const topFederalStates = countBy(pollingStations, "federal_state");
+          const topRegions = countBy(regionScope, "region");
+          const topCities = countBy(cityScope, "city");
           if (topFederalStates.length === 0 && topRegions.length === 0 && topCities.length === 0) return null;
 
-          const matchValue = (list: { name: string }[]) =>
-            list.find((o) => o.name.toLowerCase() === searchLocation.toLowerCase())?.name ?? "";
+          // Show the active value of each level, even when the selected
+          // locationFilter belongs to a deeper level (e.g. user picked a city
+          // — we still want the federal state / region pills to reflect the
+          // current scope if known).
+          const currentFederalStateValue =
+            activeFederalState ??
+            (locationFilter
+              ? topFederalStates.find((o) => eq(o.name, searchLocation))?.name ?? ""
+              : "");
+          const currentRegionValue =
+            activeRegion ??
+            (locationFilter?.type === "city"
+              ? topRegions.find((o) => eq(o.name, searchLocation))?.name ?? ""
+              : "");
+          const currentCityValue =
+            locationFilter?.type === "city"
+              ? topCities.find((o) => eq(o.name, locationFilter.value))?.name ?? ""
+              : "";
 
           const handleSelect = (val: string, type: "federal_state" | "region" | "city") => {
             if (val === "__clear__") {
+              // Clearing a level also clears dependent levels & per-station selection.
               setSearchLocation("");
               setShowResults(false);
               setLocationFilter(null);
+              setSelectedStation(null);
             } else {
               setSearchLocation(val);
               setShowResults(true);
               setLocationFilter({ type, value: val });
+              // Changing federal state or region invalidates a previously
+              // chosen station.
+              if (type !== "city") setSelectedStation(null);
             }
             setShowSuggestions(false);
           };
