@@ -440,7 +440,7 @@ export default function AdminUsers() {
       const key = trimmed.toLowerCase();
       if (!seen.has(key)) seen.set(key, trimmed);
     };
-    SOMALI_REGIONS_LIST.forEach(add);
+    regionOptions.forEach((r) => add(r.value));
     extra.forEach((r) => r && add(r));
     return Array.from(seen.values()).sort((a, b) => a.localeCompare(b));
   };
