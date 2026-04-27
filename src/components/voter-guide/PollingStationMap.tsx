@@ -157,7 +157,19 @@ function MapController({
 
   useEffect(() => {
     if (selectedStation?.latitude && selectedStation?.longitude) {
-      map.flyTo([selectedStation.latitude, selectedStation.longitude], 15, { duration: 0.5 });
+      const targetZoom = 15;
+      const lat = selectedStation.latitude;
+      const lng = selectedStation.longitude;
+      const isMobile = typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches;
+      if (isMobile) {
+        // Shift center down so the marker sits in lower half, leaving room for the popup above
+        const point = map.project([lat, lng], targetZoom);
+        const shifted = L.point(point.x, point.y + 140);
+        const newCenter = map.unproject(shifted, targetZoom);
+        map.flyTo(newCenter, targetZoom, { duration: 0.5 });
+      } else {
+        map.flyTo([lat, lng], targetZoom, { duration: 0.5 });
+      }
       prevSelectedId.current = selectedStation.id;
     } else if (prevSelectedId.current) {
       // Selection cleared (e.g., popup closed) — zoom back to default view
@@ -253,7 +265,7 @@ export function PollingStationMap({
             icon={createUserLocationIcon()}
             zIndexOffset={1000}
           >
-            <Popup>
+            <Popup autoPan keepInView autoPanPadding={[20, 20]} maxWidth={280}>
               <div className="text-center p-1">
                 <p className="font-semibold text-foreground">Your Location</p>
               </div>
@@ -270,7 +282,7 @@ export function PollingStationMap({
               popupclose: () => onStationDeselect?.(),
             }}
           >
-            <Popup>
+            <Popup autoPan keepInView autoPanPadding={[20, 20]} maxWidth={280} offset={[0, -28]}>
               <div className="min-w-[200px] p-1">
                 <h4 className="font-semibold text-foreground text-base mb-2">
                   {station.name}
