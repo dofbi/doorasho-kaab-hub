@@ -265,7 +265,7 @@ export function PollingStationMap({
             icon={createUserLocationIcon()}
             zIndexOffset={1000}
           >
-            <Popup>
+            <Popup autoPan keepInView autoPanPadding={[20, 20]} maxWidth={280}>
               <div className="text-center p-1">
                 <p className="font-semibold text-foreground">Your Location</p>
               </div>
