@@ -120,7 +120,6 @@
       "submitting": "Submitting Report...",
       "required": "*",
       "selectPriority": "Select priority level",
-      "selectType": "Select incident type",
       "regionPlaceholder": "e.g. Awdal, Mudug, Lower Juba",
       "cityPlaceholder": "e.g. Mogadishu, Garoowe"
     },
@@ -364,5 +363,92 @@
     "backToCourses": "Back to Courses",
     "close": "Close",
     "courseCompleted": "Course completed"
+  },
+  "admin": {
+    "nav": {
+      "dashboard": "Dashboard",
+      "incidents": "Incidents",
+      "formBuilder": "Form Builder",
+      "content": "Content",
+      "pages": "Pages",
+      "widgets": "Widgets",
+      "categories": "Categories",
+      "tags": "Tags",
+      "pollingStations": "Polling Stations",
+      "contactSubmissions": "Contact Submissions",
+      "ambassadorApplications": "Ambassador Applications",
+      "siteSettings": "Site Settings",
+      "team": "Team",
+      "settings": "Settings"
+    },
+    "common": {
+      "actions": {
+        "save": "Save",
+        "cancel": "Cancel",
+        "delete": "Delete",
+        "edit": "Edit",
+        "add": "Add",
+        "create": "Create",
+        "update": "Update",
+        "search": "Search",
+        "back": "Back",
+        "next": "Next",
+        "previous": "Previous",
+        "confirm": "Confirm",
+        "close": "Close",
+        "submit": "Submit",
+        "reset": "Reset",
+        "apply": "Apply",
+        "remove": "Remove",
+        "view": "View",
+        "export": "Export",
+        "import": "Import",
+        "refresh": "Refresh",
+        "retry": "Retry"
+      },
+      "state": {
+        "loading": "Loading…",
+        "saving": "Saving…",
+        "noResults": "No results found",
+        "empty": "Nothing to show yet.",
+        "yes": "Yes",
+        "no": "No",
+        "all": "All",
+        "none": "None",
+        "unassigned": "Unassigned",
+        "active": "Active",
+        "inactive": "Inactive"
+      },
+      "confirm": {
+        "title": "Are you sure?",
+        "irreversible": "This action cannot be undone."
+      },
+      "layout": {
+        "viewSite": "View Site",
+        "signOut": "Sign Out",
+        "hideSidebar": "Hide sidebar",
+        "showSidebar": "Show sidebar",
+        "viewPublicSite": "View public site",
+        "profileMenu": "Profile menu"
+      },
+      "role": {
+        "admin": "Admin",
+        "moderator": "Moderator",
+        "viewer": "Viewer",
+        "supervision": "Supervision"
+      },
+      "notifications": {
+        "title": "Notifications",
+        "markAllRead": "Mark all read",
+        "noUnread": "No unread notifications",
+        "viewAll": "View all notifications"
+      },
+      "access": {
+        "deniedTitle": "Access Denied",
+        "deniedDescription": "You do not have permission to access the admin dashboard.",
+        "insufficientTitle": "Insufficient Permissions",
+        "insufficientDescription": "You do not have the required role to access this page."
+      }
+    }
   }
 }
