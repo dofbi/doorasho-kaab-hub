@@ -108,6 +108,8 @@ export default function AdminUsers() {
   const [editCurrentCity, setEditCurrentCity] = useState("");
   const [editPollingStationId, setEditPollingStationId] = useState<string>("__none__");
   const [editSelectedRegion, setEditSelectedRegion] = useState<string>("all");
+  const [selectedFederalState, setSelectedFederalState] = useState<string>("all");
+  const [editSelectedFederalState, setEditSelectedFederalState] = useState<string>("all");
   const [federalStateFilter, setFederalStateFilter] = useState<string>("all");
   const { toast } = useToast();
   const { session, isAdmin, userRole } = useAuth();
