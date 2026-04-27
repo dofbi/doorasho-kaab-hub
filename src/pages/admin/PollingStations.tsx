@@ -112,17 +112,22 @@ export default function PollingStations() {
   const [formData, setFormData] = useState(defaultFormData);
   const [isGettingLocation, setIsGettingLocation] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
-  const { user } = useAuth();
+  const { user, userRole } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const isModeratorOnly = userRole === "moderator";
 
   const { data: stations, isLoading } = useQuery({
-    queryKey: ["polling-stations"],
+    queryKey: ["polling-stations", isModeratorOnly ? user?.id : "all"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      let query = supabase
         .from("polling_stations")
         .select("*")
         .order("name", { ascending: true });
+      if (isModeratorOnly && user?.id) {
+        query = query.eq("created_by", user.id);
+      }
+      const { data, error } = await query;
       if (error) throw error;
       return data as PollingStation[];
     },

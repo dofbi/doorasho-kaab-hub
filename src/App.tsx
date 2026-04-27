@@ -163,7 +163,7 @@ const App = () => {
             <Route
               path="/admin/polling-stations"
               element={
-                <ProtectedRoute allowedRoles={["admin"]}>
+                <ProtectedRoute allowedRoles={["admin", "moderator"]}>
                   <AdminPollingStations />
                 </ProtectedRoute>
               }
