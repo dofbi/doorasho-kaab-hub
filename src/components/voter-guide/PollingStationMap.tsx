@@ -202,6 +202,7 @@ export function PollingStationMap({
   defaultZoom,
 }: PollingStationMapProps) {
   const mapRef = useRef<L.Map | null>(null);
+  const isMobile = useIsMobile();
 
   // Filter stations with valid coordinates
   const mappableStations = stations.filter(
