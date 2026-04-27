@@ -59,6 +59,35 @@ import { format } from "date-fns";
 import type { Database } from "@/integrations/supabase/types";
 import { SOMALI_REGION_CONFIG } from "@/lib/incidentBadges";
 
+// Canonical list of Somali regions (administrative divisions / gobollada)
+const SOMALI_REGIONS_LIST = [
+  "Awdal",
+  "Bakool",
+  "Banaadir",
+  "Bari",
+  "Bay",
+  "Galguduud",
+  "Gedo",
+  "Hiiraan",
+  "Jubbada Dhexe",
+  "Jubbada Hoose",
+  "Mudug",
+  "Nugaal",
+  "Sanaag",
+  "Shabeellaha Dhexe",
+  "Shabeellaha Hoose",
+  "Sool",
+  "Togdheer",
+  "Woqooyi Galbeed",
+  "Saaxil",
+  "Selal",
+  "Haylaan",
+  "Karkaar",
+  "Raascaseyr",
+  "Cayn",
+  "Maroodijeex",
+];
+
 type AppRole = Database["public"]["Enums"]["app_role"];
 
 interface PollingStation {
