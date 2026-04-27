@@ -13,6 +13,27 @@ export interface NavLink {
   children?: NavLink[];
 }
 
+// ====== Location options (Federal States & Regions) ======
+export interface FederalStateOption {
+  key: string;
+  label_en: string;
+  label_so: string;
+  color: string;
+  sort_order: number;
+}
+
+export interface RegionOption {
+  value: string;
+  label_en: string;
+  label_so: string;
+  sort_order: number;
+}
+
+export interface LocationsSettings {
+  federal_states: FederalStateOption[];
+  regions: RegionOption[];
+}
+
 export interface HeaderSettings {
   logo_url: string | null;
   logo_text: string;
