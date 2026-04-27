@@ -1,39 +1,27 @@
-# Fix Mobile Popup Position on Polling Station Map
+Plan to make the polling-station popup appear in a fixed, screenshot-matching position on mobile:
 
-## Problem
-On mobile, when a station marker is tapped, Leaflet opens the popup above the marker. Because the popup is tall (~300–350px) and the marker often sits near the top of the visible map area, the popup is clipped or pushed above the viewport. Additionally, the map flyTo zooms to the marker location, leaving little room above it for the popup.
+1. Replace the mobile Leaflet popup behavior with a fixed overlay
+   - Keep normal Leaflet marker clicks.
+   - On mobile only, hide/avoid the default Leaflet station popup and render a custom card overlay inside the map container.
+   - Position the card at the same visual spot as the screenshot: centered horizontally, around the upper-middle of the map, above the selected marker area.
 
-## Solution
-Two coordinated changes inside `src/components/voter-guide/PollingStationMap.tsx`:
+2. Match the screenshot styling
+   - White rounded card with shadow.
+   - Close button at top-right.
+   - Station title, address, region, hours, capacity, and “Get Directions” button.
+   - Responsive width like `calc(100% - 96px)` with a safe max width so it fits 390px mobile screens.
 
-### 1. Configure Popup auto-pan with generous padding
-Pass options to each `<Popup>` so Leaflet always pans the map to keep the popup fully visible:
-- `autoPan={true}`
-- `autoPanPadding={[20, 20]}`
-- `keepInView={true}`
-- `maxWidth={280}` (slightly tighter on mobile to avoid horizontal clipping)
+3. Keep desktop behavior unchanged
+   - Desktop/tablet can continue using the Leaflet popup anchored to the marker.
+   - Mobile will use the fixed overlay so it no longer jumps, clips, or appears too high.
 
-### 2. Offset the flyTo target on mobile so the marker sits in the lower half
-In `MapController`, when a `selectedStation` becomes active, instead of `map.flyTo([lat, lng], 15)`, project the latlng to a pixel point, shift it downward by ~120px (so the popup that opens above has room), then unproject and fly to that adjusted center. This is only applied on viewports below `sm` (≤640px) using `window.matchMedia("(max-width: 640px)")`.
+4. Adjust marker recentering for mobile
+   - When a station is selected on mobile, center or slightly lower the marker beneath the fixed overlay so the popup/card and selected pin look like the provided screenshot.
+   - Avoid Leaflet auto-pan fighting the fixed overlay.
 
-```ts
-const isMobile = window.matchMedia("(max-width: 640px)").matches;
-const targetZoom = 15;
-if (isMobile) {
-  const point = map.project([lat, lng], targetZoom);
-  const shifted = L.point(point.x, point.y + 140); // push marker down in view
-  const newCenter = map.unproject(shifted, targetZoom);
-  map.flyTo(newCenter, targetZoom, { duration: 0.5 });
-} else {
-  map.flyTo([lat, lng], targetZoom, { duration: 0.5 });
-}
-```
-
-### 3. Slight popup style tweak
-Add a small top offset via Popup `offset={[0, -28]}` so the popup tip sits just above the marker icon, plus rely on `autoPan` to handle the rest.
-
-## Files Changed
-- `src/components/voter-guide/PollingStationMap.tsx` — popup props + mobile-aware flyTo offset
-
-## Result
-Tapping any marker on mobile pans the map so the marker drops into the lower portion of the map, and the popup opens fully visible above it without clipping at the top edge.
+Technical details:
+- Update `src/components/voter-guide/PollingStationMap.tsx`.
+- Add a small mobile detection state using `window.matchMedia("(max-width: 640px)")`.
+- Render `<Popup>` only for non-mobile station markers, and render a custom absolutely positioned mobile overlay when `selectedStation` exists.
+- Ensure `onStationDeselect` closes the fixed overlay from the close button.
+- Preserve the existing station count badge and legend.
