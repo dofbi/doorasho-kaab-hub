@@ -5,6 +5,7 @@ export type IncidentType = Database["public"]["Enums"]["incident_type"];
 
 export interface BadgeConfig {
   label: string;
+  label_so?: string;
   color: string;
 }
 
