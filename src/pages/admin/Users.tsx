@@ -985,7 +985,7 @@ export default function AdminUsers() {
                   <SelectContent>
                     <SelectItem value="all">All regions</SelectItem>
                     {editRegions.map((r) => (
-                      <SelectItem key={r} value={r}>{r}</SelectItem>
+                      <SelectItem key={r} value={r}>{getSomaliRegionLabel(r)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
