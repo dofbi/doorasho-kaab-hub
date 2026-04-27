@@ -135,16 +135,17 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             variant="outline"
             size="icon"
             onClick={() => window.open('/', '_blank')}
-            aria-label="View public site"
+            aria-label={t("admin.common.layout.viewPublicSite")}
           >
             <ExternalLink className="h-4 w-4" />
           </Button>
+          <LanguageSwitcher />
           <ThemeToggle />
           <NotificationBell />
           
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="gap-2 p-0">
+              <Button variant="ghost" size="sm" className="gap-2 p-0" aria-label={t("admin.common.layout.profileMenu")}>
                 <Avatar className="h-8 w-8">
                   <AvatarImage src={profile?.avatar_url || undefined} alt="Profile" />
                   <AvatarFallback className="bg-primary text-primary-foreground text-xs">
@@ -157,7 +158,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             <DropdownMenuContent align="end" className="bg-background z-50">
               <DropdownMenuItem onClick={handleSignOut}>
                 <LogOut className="h-4 w-4 mr-2" />
-                Sign Out
+                {t("admin.common.layout.signOut")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -205,7 +206,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                     }
                   >
                     <item.icon className="h-5 w-5" />
-                    {item.label}
+                    {t(item.labelKey)}
                   </NavLink>
                 ))}
             </nav>
@@ -223,8 +224,8 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                   <p className="text-sm font-medium text-foreground truncate">
                     {profile?.full_name || user?.email}
                   </p>
-                  <p className="text-xs text-muted-foreground capitalize">
-                    {userRole}
+                  <p className="text-xs text-muted-foreground">
+                    {roleLabel}
                   </p>
                 </div>
               </div>
@@ -234,7 +235,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                 onClick={handleSignOut}
               >
                 <LogOut className="h-4 w-4 mr-2" />
-                Sign Out
+                {t("admin.common.layout.signOut")}
               </Button>
             </div>
           </div>
@@ -256,7 +257,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
               variant="ghost"
               size="icon"
               onClick={() => setDesktopSidebarOpen((v) => !v)}
-              aria-label={desktopSidebarOpen ? "Hide sidebar" : "Show sidebar"}
+              aria-label={desktopSidebarOpen ? t("admin.common.layout.hideSidebar") : t("admin.common.layout.showSidebar")}
               className="no-print"
             >
               {desktopSidebarOpen ? <PanelLeftClose className="h-5 w-5" /> : <PanelLeftOpen className="h-5 w-5" />}
@@ -268,8 +269,9 @@ export function AdminLayout({ children }: AdminLayoutProps) {
               onClick={() => window.open('/', '_blank')}
             >
               <ExternalLink className="h-4 w-4 mr-2" />
-              View Site
+              {t("admin.common.layout.viewSite")}
             </Button>
+            <LanguageSwitcher />
             <ThemeToggle />
             <NotificationBell />
             
@@ -291,8 +293,8 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                       {profile?.full_name || user?.email}
                     </p>
                     {userRole && (
-                      <p className="text-xs leading-none text-muted-foreground capitalize">
-                        {userRole}
+                      <p className="text-xs leading-none text-muted-foreground">
+                        {roleLabel}
                       </p>
                     )}
                   </div>
@@ -301,12 +303,12 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                 <DropdownMenuItem asChild>
                   <NavLink to="/admin/settings" className="cursor-pointer">
                     <Settings className="mr-2 h-4 w-4" />
-                    Settings
+                    {t("admin.nav.settings")}
                   </NavLink>
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer">
                   <LogOut className="h-4 w-4 mr-2" />
-                  Sign Out
+                  {t("admin.common.layout.signOut")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
