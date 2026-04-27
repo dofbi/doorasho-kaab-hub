@@ -132,17 +132,16 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             variant="outline"
             size="icon"
             onClick={() => window.open('/', '_blank')}
-            aria-label={t("admin.common.layout.viewPublicSite")}
+            aria-label="View public site"
           >
             <ExternalLink className="h-4 w-4" />
           </Button>
-          <LanguageSwitcher />
           <ThemeToggle />
           <NotificationBell />
           
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="gap-2 p-0" aria-label={t("admin.common.layout.profileMenu")}>
+              <Button variant="ghost" size="sm" className="gap-2 p-0" aria-label="Profile menu">
                 <Avatar className="h-8 w-8">
                   <AvatarImage src={profile?.avatar_url || undefined} alt="Profile" />
                   <AvatarFallback className="bg-primary text-primary-foreground text-xs">
@@ -155,7 +154,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             <DropdownMenuContent align="end" className="bg-background z-50">
               <DropdownMenuItem onClick={handleSignOut}>
                 <LogOut className="h-4 w-4 mr-2" />
-                {t("admin.common.layout.signOut")}
+                Sign Out
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
