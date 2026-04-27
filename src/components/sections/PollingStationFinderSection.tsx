@@ -419,6 +419,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                 stations={(locationFilter ? (filteredStations || []) : (pollingStations || [])) as never}
                 selectedStation={selectedStation as never}
                 onStationSelect={(s) => setSelectedStation(s as PollingStation)}
+                onStationDeselect={() => setSelectedStation(null)}
                 userLocation={userLocation}
                 focusKey={locationFilter ? `${locationFilter.type}:${locationFilter.value}` : "all"}
                 defaultZoom={defaultZoom}
