@@ -463,14 +463,15 @@
 /* Polling station marker hover tooltip — background matches marker color */
 .leaflet-tooltip.ps-marker-tooltip {
   background: var(--tooltip-bg, #3b82f6);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  color: var(--tooltip-fg, #ffffff);
+  border: 1px solid rgba(0, 0, 0, 0.15);
   border-radius: 6px;
   padding: 4px 10px;
   font-size: 12px;
   font-weight: 600;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
   white-space: nowrap;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.15);
 }
 .leaflet-tooltip.ps-marker-tooltip::before {
   border-top-color: var(--tooltip-bg, #3b82f6) !important;
