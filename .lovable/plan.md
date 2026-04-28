@@ -1,26 +1,23 @@
-## Add Result Count Below Filters (Polling Stations Admin)
+## Plan: Conditional Stats Cards on Polling Station Finder
 
-Add a small muted-text line beneath the filter bar on the admin Polling Stations page, matching the reference screenshot ("Showing 27 of 27 resources").
+### Goal
+Show the Registered / Voted / Turnout stats cards **only when a filter is active** (Federal State, Region, City, search text, or GPS location). Hide the stats entirely when no filter is selected.
 
-### Change
+### Current Behavior
+Stats cards always render — when no filter is active they display totals for **all** polling stations.
 
-**File:** `src/pages/admin/PollingStations.tsx`
+### Desired Behavior
+- No filter selected → stats cards are hidden.
+- Any filter active → stats cards show totals for the filtered subset.
 
-Insert a count line directly below the filter row (after line 515, before the table at line 517):
+### Technical Change
+**File:** `src/components/sections/PollingStationFinderSection.tsx`
 
-```tsx
-<p className="text-sm text-muted-foreground mt-3">
-  Showing {filteredStations?.length ?? 0} of {stations?.length ?? 0} polling stations
-</p>
-```
+Update the IIFE that renders the stats cards (lines ~193–228). Change the scope logic:
 
-### Behavior
+- If `locationFilter || searchLocation || userLocation` is truthy → compute stats from `filteredStations`.
+- Otherwise → return `null` so the cards do not render.
 
-- Total (`stations.length`) reflects all polling stations in the database.
-- Visible count (`filteredStations.length`) reflects results after applying search + Federal State + Region + City + Status filters.
-- The line updates live as filters change, mirroring the Resources page pattern shown in the screenshot.
-- Hidden during loading state is not necessary — it will simply show `0 of 0` briefly; if preferred, we can wrap it in `{!isLoading && ...}`.
+Remove the existing fallback that computed stats over `pollingStations` when no filter was active.
 
-### Out of scope
-
-No changes to filter logic, table, or styling beyond this single line.
+### No DB / API changes required.
