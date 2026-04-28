@@ -590,7 +590,7 @@ export function PollingStationMap({
             ) : (
               <>
                 <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-green-500 border border-white shadow-sm" />
+                  <span className="w-3 h-3 rounded-full border border-white shadow-sm bg-blue-500" />
                   <span className="text-foreground">{t("voterGuide.finder.low")}</span>
                 </div>
                 <div className="flex items-center gap-2">
