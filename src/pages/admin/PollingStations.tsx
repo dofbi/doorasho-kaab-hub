@@ -413,6 +413,7 @@ export default function PollingStations() {
           `"${(station.hours || "").replace(/"/g, '""')}"`,
           `"${(station.phone || "").replace(/"/g, '""')}"`,
           station.capacity || "",
+          station.voters_count != null ? String(station.voters_count) : "0",
           station.latitude?.toString() || "",
           station.longitude?.toString() || "",
           station.is_active ? "true" : "false",
