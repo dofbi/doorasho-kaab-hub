@@ -5,6 +5,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { MapPin, Clock, Phone, Users, Navigation, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 function useIsMobile() {
   const [isMobile, setIsMobile] = useState(
@@ -242,6 +243,7 @@ function MobileOverlayCard({
   onDirections: () => void;
 }) {
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const { t } = useLanguage();
 
   // Prevent map gestures (drag/zoom/scroll) when interacting inside the card
   useEffect(() => {
@@ -304,13 +306,13 @@ function MobileOverlayCard({
         {!!station.registered && station.registered > 0 && (
           <div className="flex items-center gap-2 text-muted-foreground">
             <span aria-hidden>👥</span>
-            <span>Registered: {station.registered.toLocaleString()}</span>
+            <span>{t("voterGuide.finder.registered")}: {station.registered.toLocaleString()}</span>
           </div>
         )}
         {!!station.voted && station.voted > 0 && (
           <div className="flex items-center gap-2 text-muted-foreground">
             <span aria-hidden>🗳</span>
-            <span>Voted: {station.voted.toLocaleString()}</span>
+            <span>{t("voterGuide.finder.voted")}: {station.voted.toLocaleString()}</span>
           </div>
         )}
         {(() => {
@@ -323,7 +325,7 @@ function MobileOverlayCard({
               <span className={
                 turnout < 40 ? "text-red-600" : turnout <= 70 ? "text-yellow-600" : "text-green-600"
               }>
-                Turnout: {turnout}%
+                {t("voterGuide.finder.turnout")}: {turnout}%
               </span>
             </div>
           ) : null;
@@ -349,6 +351,7 @@ export function PollingStationMap({
 }: PollingStationMapProps) {
   const mapRef = useRef<L.Map | null>(null);
   const isMobile = useIsMobile();
+  const { t } = useLanguage();
 
   // Filter stations with valid coordinates
   const mappableStations = stations.filter(
@@ -489,13 +492,13 @@ export function PollingStationMap({
                     {!!station.registered && station.registered > 0 && (
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <span aria-hidden>👥</span>
-                        <span>Registered: {station.registered.toLocaleString()}</span>
+                        <span>{t("voterGuide.finder.registered")}: {station.registered.toLocaleString()}</span>
                       </div>
                     )}
                     {!!station.voted && station.voted > 0 && (
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <span aria-hidden>🗳</span>
-                        <span>Voted: {station.voted.toLocaleString()}</span>
+                        <span>{t("voterGuide.finder.voted")}: {station.voted.toLocaleString()}</span>
                       </div>
                     )}
                     {(() => {
@@ -508,7 +511,7 @@ export function PollingStationMap({
                           <span className={
                             turnout < 40 ? "text-red-600" : turnout <= 70 ? "text-yellow-600" : "text-green-600"
                           }>
-                            Turnout: {turnout}%
+                            {t("voterGuide.finder.turnout")}: {turnout}%
                           </span>
                         </div>
                       ) : null;
