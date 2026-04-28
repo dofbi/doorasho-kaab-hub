@@ -249,13 +249,24 @@ export default function LiveDashboard() {
             </p>
           </div>
 
-          <div className="flex flex-col items-start sm:items-end gap-1">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-green-500/10 text-green-600 text-xs font-semibold">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-500 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500" />
-              </span>
-              LIVE
+          <div className="flex flex-col items-start sm:items-end gap-2">
+            <div className="flex items-center gap-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-green-500/10 text-green-600 text-xs font-semibold">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-500 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500" />
+                </span>
+                LIVE
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={handleExportCSV}
+                disabled={!stations || stations.length === 0}
+              >
+                <Download className="h-4 w-4 mr-1.5" />
+                Export CSV
+              </Button>
             </div>
             <span className="text-xs text-muted-foreground">
               Last updated {relativeTime(lastUpdated)}
