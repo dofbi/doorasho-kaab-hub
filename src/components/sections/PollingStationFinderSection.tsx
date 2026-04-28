@@ -348,14 +348,14 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
             <div className="mb-4 rounded-lg border border-border bg-card p-4">
               <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
                 <div className="text-sm font-semibold text-foreground">
-                  Turnout breakdown — <span className="text-muted-foreground font-normal">{titleScope}</span>
+                  {t("voterGuide.finder.turnoutBreakdown")} — <span className="text-muted-foreground font-normal">{titleScope}</span>
                 </div>
                 <div className="flex items-center gap-3 text-xs text-muted-foreground">
                   <span className="flex items-center gap-1.5">
                     <span className="inline-block w-2.5 h-2.5 rounded-sm bg-primary" /> {t("voterGuide.finder.voted")}
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <span className="inline-block w-2.5 h-2.5 rounded-sm bg-muted border border-border" /> Remaining
+                    <span className="inline-block w-2.5 h-2.5 rounded-sm bg-muted border border-border" /> {t("voterGuide.finder.remaining")}
                   </span>
                 </div>
               </div>
