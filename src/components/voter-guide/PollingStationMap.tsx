@@ -550,7 +550,10 @@ export function PollingStationMap({
                   const el = e.target.getElement();
                   if (el) {
                     const color = getMarkerColor(station, colorBy);
-                    const { bg, fg } = ensureContrast(color, 4.5);
+                    const forceWhiteOn = new Set(["#3b82f6", "#ef4444"]);
+                    const { bg, fg } = forceWhiteOn.has(color.toLowerCase())
+                      ? { bg: color, fg: "#ffffff" }
+                      : ensureContrast(color, 4.5);
                     el.style.setProperty("--tooltip-bg", bg);
                     el.style.setProperty("--tooltip-fg", fg);
                     el.setAttribute("role", "tooltip");
