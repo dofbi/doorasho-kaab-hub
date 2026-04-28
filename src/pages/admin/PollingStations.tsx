@@ -400,21 +400,6 @@ export default function PollingStations() {
     }
   }, [isModeratorOnly, moderatorFederalState, federalStateFilter]);
 
-  // Auto-select region/city in the form when only one option is available for moderators
-  useEffect(() => {
-    if (!isFormOpen || !isModeratorOnly) return;
-    if (scopedRegionOptions.length === 1 && formData.region !== scopedRegionOptions[0]) {
-      setFormData((prev) => ({ ...prev, region: scopedRegionOptions[0], city: "" }));
-    }
-  }, [isFormOpen, isModeratorOnly, scopedRegionOptions, formData.region]);
-
-  useEffect(() => {
-    if (!isFormOpen || !isModeratorOnly) return;
-    if (scopedCityOptions.length === 1 && formData.city !== scopedCityOptions[0]) {
-      setFormData((prev) => ({ ...prev, city: scopedCityOptions[0] }));
-    }
-  }, [isFormOpen, isModeratorOnly, scopedCityOptions, formData.city]);
-
   // Region/city values that exist within the moderator's federal state (for form dropdowns)
   const scopedRegionOptions = useMemo(() => {
     if (!isModeratorOnly || !moderatorFederalState) return [] as string[];
@@ -443,6 +428,21 @@ export default function PollingStations() {
       )
     ).sort();
   }, [stations, isModeratorOnly, moderatorFederalState, formData.region]);
+
+  // Auto-select region/city in the form when only one option is available for moderators
+  useEffect(() => {
+    if (!isFormOpen || !isModeratorOnly) return;
+    if (scopedRegionOptions.length === 1 && formData.region !== scopedRegionOptions[0]) {
+      setFormData((prev) => ({ ...prev, region: scopedRegionOptions[0], city: "" }));
+    }
+  }, [isFormOpen, isModeratorOnly, scopedRegionOptions, formData.region]);
+
+  useEffect(() => {
+    if (!isFormOpen || !isModeratorOnly) return;
+    if (scopedCityOptions.length === 1 && formData.city !== scopedCityOptions[0]) {
+      setFormData((prev) => ({ ...prev, city: scopedCityOptions[0] }));
+    }
+  }, [isFormOpen, isModeratorOnly, scopedCityOptions, formData.city]);
 
   const hasActiveFilters =
     !!searchQuery ||
