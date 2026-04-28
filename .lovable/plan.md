@@ -1,29 +1,25 @@
-## Update "Clear Selection" Button to Reset All Filters
-
-### Problem
-The "Clear selection" button in the polling station finder only clears the selected station (`setSelectedStation(null)`), leaving the location filter, search text, and results visible.
+## Show Total Registered in Turnout Breakdown Chart
 
 ### Change
-Update the `onClick` handler of the "Clear selection" button (lines 633–645) to also reset:
-- `searchLocation` → `""`
-- `showResults` → `false`
-- `locationFilter` → `null`
-- `selectedStation` → `null`
+Add a "Registered: {count}" line to each row's right-side label in the turnout breakdown chart, beneath the existing Voted % and Remaining % lines.
 
 ### Technical Detail
-File: `src/components/sections/PollingStationFinderSection.tsx`
+File: `src/components/sections/PollingStationFinderSection.tsx` (lines 395–402)
 
-```text
-Current onClick:
-  onClick={() => setSelectedStation(null)}
+Add a third line in the right-side label block:
 
-New onClick:
-  onClick={() => {
-    setSearchLocation("");
-    setShowResults(false);
-    setLocationFilter(null);
-    setSelectedStation(null);
-  }}
+```tsx
+<div className="text-xs tabular-nums text-right leading-tight">
+  <div className="font-semibold text-foreground">
+    {r.turnoutPct}% — {r.Voted.toLocaleString()}
+  </div>
+  <div className="text-muted-foreground">
+    {Math.max(100 - r.turnoutPct, 0)}% — {r.Remaining.toLocaleString()}
+  </div>
+  <div className="text-[10px] text-muted-foreground/80">
+    Registered: {r.registered.toLocaleString()}
+  </div>
+</div>
 ```
 
-This is a single-button handler change with no UI layout or data-flow modifications.
+`r.registered` is already available on each Row via `buildRow`.

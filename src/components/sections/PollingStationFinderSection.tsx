@@ -399,6 +399,9 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                       <div className="text-muted-foreground">
                         {Math.max(100 - r.turnoutPct, 0)}% — {r.Remaining.toLocaleString()}
                       </div>
+                      <div className="text-[10px] text-muted-foreground/80">
+                        Registered: {r.registered.toLocaleString()}
+                      </div>
                     </div>
                   </div>
                 ))}
