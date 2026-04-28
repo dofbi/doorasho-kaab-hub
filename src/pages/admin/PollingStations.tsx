@@ -432,15 +432,17 @@ export default function PollingStations() {
   const hasActiveFilters =
     !!searchQuery ||
     (federalStateFilter !== "all" && !isModeratorOnly) ||
-    regionFilter !== "all" ||
-    cityFilter !== "all" ||
+    (regionFilter !== "all" && !isModeratorOnly) ||
+    (cityFilter !== "all" && !isModeratorOnly) ||
     statusFilter !== "all";
 
   const handleClearFilters = () => {
     setSearchQuery("");
-    if (!isModeratorOnly) setFederalStateFilter("all");
-    setRegionFilter("all");
-    setCityFilter("all");
+    if (!isModeratorOnly) {
+      setFederalStateFilter("all");
+      setRegionFilter("all");
+      setCityFilter("all");
+    }
     setStatusFilter("all");
   };
 
