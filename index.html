@@ -36,7 +36,10 @@
     <!-- Theme Color -->
     <meta name="theme-color" content="#1e3a5f" />
 
-    <!-- Preconnect + DNS prefetch to Supabase Storage so the hero image connection is warm before discovery -->
+    <!-- Preconnect to Supabase. Two hints: one without crossorigin for REST/fetch (no credentials),
+         one with crossorigin for image/font preloads. Both are needed because the browser keys the
+         connection by CORS mode; a single hint won't be reused for the other request type. -->
+    <link rel="preconnect" href="https://xclymrsgvnenmdndratd.supabase.co">
     <link rel="preconnect" href="https://xclymrsgvnenmdndratd.supabase.co" crossorigin>
     <link rel="dns-prefetch" href="https://xclymrsgvnenmdndratd.supabase.co">
 
