@@ -890,9 +890,6 @@ export default function PollingStations() {
                             {c}
                           </SelectItem>
                         ))}
-                        {formData.city && !scopedCityOptions.includes(formData.city) && (
-                          <SelectItem value={formData.city}>{formData.city}</SelectItem>
-                        )}
                       </SelectContent>
                     </Select>
                   ) : (
