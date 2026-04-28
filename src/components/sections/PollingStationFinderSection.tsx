@@ -226,7 +226,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                     <div className="rounded-xl border border-border bg-card p-4 flex items-center gap-3 cursor-help">
                       <div className="text-2xl" aria-hidden>🗳</div>
                       <div>
-                        <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">Votes</div>
+                        <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">{t("voterGuide.finder.voted")}</div>
                         <div className="text-2xl font-bold text-foreground">{totalVoted.toLocaleString()}</div>
                       </div>
                     </div>
