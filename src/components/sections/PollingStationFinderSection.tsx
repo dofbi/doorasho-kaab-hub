@@ -94,8 +94,11 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
   const distanceOptions = [0, 5, 10, 25, 50, 100];
   const getDistanceLabel = (v: number) => (v === 0 ? "All" : `${v}km`);
 
+  const queryClient = useQueryClient();
+  const POLLING_QUERY_KEY = ["polling-stations-public"] as const;
+
   const { data: pollingStations, isLoading: loadingStations } = useQuery({
-    queryKey: ["polling-stations-public"],
+    queryKey: POLLING_QUERY_KEY,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("polling_stations")
@@ -106,6 +109,65 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
       return data as PollingStation[];
     },
   });
+
+  // Realtime subscription: keep the public station list in sync with moderator edits
+  useEffect(() => {
+    const channel = supabase
+      .channel("polling-stations-realtime-public")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "polling_stations" },
+        (payload) => {
+          queryClient.setQueryData<PollingStation[]>(POLLING_QUERY_KEY, (prev = []) => {
+            const prevList = prev ?? [];
+            if (payload.eventType === "DELETE") {
+              const oldId = (payload.old as { id?: string } | null)?.id;
+              if (!oldId) return prevList;
+              return prevList.filter((s) => s.id !== oldId);
+            }
+            const next = payload.new as Record<string, unknown> & {
+              id: string;
+              is_active?: boolean | null;
+            };
+            if (!next?.id) return prevList;
+            const filtered = prevList.filter((s) => s.id !== next.id);
+            if (next.is_active === false) return filtered;
+            // Project the row into the same shape we select() above
+            const projected: PollingStation = {
+              id: next.id as string,
+              name: (next.name as string) ?? "",
+              address: (next.address as string) ?? "",
+              federal_state: (next.federal_state as string | null) ?? null,
+              region: (next.region as string | null) ?? null,
+              city: (next.city as string | null) ?? null,
+              latitude: (next.latitude as number | null) ?? null,
+              longitude: (next.longitude as number | null) ?? null,
+              hours: (next.hours as string | null) ?? null,
+              phone: (next.phone as string | null) ?? null,
+              capacity: (next.capacity as string | null) ?? null,
+              registered: (next.registered as number | null) ?? null,
+              voted: (next.voted as number | null) ?? null,
+            };
+            return [...filtered, projected].sort((a, b) => a.name.localeCompare(b.name));
+          });
+
+          // Keep the open popup/overlay card in sync if its station was updated
+          if (payload.eventType === "UPDATE") {
+            const next = payload.new as { id?: string } | null;
+            if (next?.id) {
+              setSelectedStation((curr) =>
+                curr && curr.id === next.id ? { ...curr, ...(payload.new as Partial<PollingStation>) } : curr
+              );
+            }
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [queryClient]);
 
   const handleSearch = () => {
     if (searchLocation.trim()) setShowResults(true);
