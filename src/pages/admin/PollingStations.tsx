@@ -375,12 +375,22 @@ export default function PollingStations() {
   });
 
   const handleExportCSV = () => {
-    if (!stations?.length) return;
+    const exportData = (filteredStations && filteredStations.length > 0)
+      ? filteredStations
+      : (stations ?? []);
+    if (!exportData.length) {
+      toast({
+        title: "Nothing to export",
+        description: "No polling stations match the current filters.",
+        variant: "destructive",
+      });
+      return;
+    }
 
     const headers = ["name", "address", "federal_state", "region", "city", "hours", "phone", "capacity", "latitude", "longitude", "is_active"];
     const csvRows = [
       headers.join(","),
-      ...stations.map((station) => {
+      ...exportData.map((station) => {
         const values = [
           `"${(station.name || "").replace(/"/g, '""')}"`,
           `"${(station.address || "").replace(/"/g, '""')}"`,
@@ -409,7 +419,9 @@ export default function PollingStations() {
 
     toast({
       title: "Export complete",
-      description: `${stations.length} polling stations exported to CSV.`,
+      description: hasActiveFilters
+        ? `${exportData.length} filtered polling stations exported to CSV.`
+        : `${exportData.length} polling stations exported to CSV.`,
     });
   };
 
@@ -428,7 +440,9 @@ export default function PollingStations() {
           <div className="flex items-center gap-2">
             <Button variant="outline" onClick={handleExportCSV} disabled={!stations?.length}>
               <Download className="h-4 w-4 mr-2" />
-              Export CSV
+              {hasActiveFilters
+                ? `Export Filtered (${filteredStations?.length ?? 0})`
+                : `Export All (${stations?.length ?? 0})`}
             </Button>
             <Button variant="outline" onClick={() => setIsImportOpen(true)}>
               <Upload className="h-4 w-4 mr-2" />
