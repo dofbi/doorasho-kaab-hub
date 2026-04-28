@@ -459,3 +459,19 @@
     color: black !important;
   }
 }
+
+/* Polling station marker hover tooltip */
+.leaflet-tooltip.ps-marker-tooltip {
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  border: 1px solid hsl(var(--border));
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  white-space: nowrap;
+}
+.leaflet-tooltip.ps-marker-tooltip::before {
+  display: none;
+}
