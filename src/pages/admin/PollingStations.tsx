@@ -895,6 +895,7 @@ export default function PollingStations() {
                       onValueChange={(value) =>
                         setFormData({ ...formData, city: value === "__none__" ? "" : value })
                       }
+                      disabled={scopedCityOptions.length <= 1}
                     >
                       <SelectTrigger id="city">
                         <SelectValue placeholder="Select city" />
