@@ -1130,6 +1130,7 @@ export type Database = {
           phone: string | null
           region: string | null
           updated_at: string | null
+          voters_count: number
         }
         Insert: {
           address: string
@@ -1147,6 +1148,7 @@ export type Database = {
           phone?: string | null
           region?: string | null
           updated_at?: string | null
+          voters_count?: number
         }
         Update: {
           address?: string
@@ -1164,6 +1166,7 @@ export type Database = {
           phone?: string | null
           region?: string | null
           updated_at?: string | null
+          voters_count?: number
         }
         Relationships: []
       }
