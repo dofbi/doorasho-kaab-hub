@@ -429,6 +429,21 @@ export default function PollingStations() {
     ).sort();
   }, [stations, isModeratorOnly, moderatorFederalState, formData.region]);
 
+  // Auto-select region/city in the form when only one option is available for moderators
+  useEffect(() => {
+    if (!isFormOpen || !isModeratorOnly) return;
+    if (scopedRegionOptions.length === 1 && formData.region !== scopedRegionOptions[0]) {
+      setFormData((prev) => ({ ...prev, region: scopedRegionOptions[0], city: "" }));
+    }
+  }, [isFormOpen, isModeratorOnly, scopedRegionOptions, formData.region]);
+
+  useEffect(() => {
+    if (!isFormOpen || !isModeratorOnly) return;
+    if (scopedCityOptions.length === 1 && formData.city !== scopedCityOptions[0]) {
+      setFormData((prev) => ({ ...prev, city: scopedCityOptions[0] }));
+    }
+  }, [isFormOpen, isModeratorOnly, scopedCityOptions, formData.city]);
+
   const hasActiveFilters =
     !!searchQuery ||
     (federalStateFilter !== "all" && !isModeratorOnly) ||
@@ -848,6 +863,7 @@ export default function PollingStations() {
                       onValueChange={(value) =>
                         setFormData({ ...formData, region: value === "__none__" ? "" : value, city: "" })
                       }
+                      disabled={scopedRegionOptions.length <= 1}
                     >
                       <SelectTrigger id="region">
                         <SelectValue placeholder="Select region" />
@@ -859,9 +875,6 @@ export default function PollingStations() {
                             {r}
                           </SelectItem>
                         ))}
-                        {formData.region && !scopedRegionOptions.includes(formData.region) && (
-                          <SelectItem value={formData.region}>{formData.region}</SelectItem>
-                        )}
                       </SelectContent>
                     </Select>
                   ) : (
@@ -882,6 +895,7 @@ export default function PollingStations() {
                       onValueChange={(value) =>
                         setFormData({ ...formData, city: value === "__none__" ? "" : value })
                       }
+                      disabled={scopedCityOptions.length <= 1}
                     >
                       <SelectTrigger id="city">
                         <SelectValue placeholder="Select city" />
@@ -893,9 +907,6 @@ export default function PollingStations() {
                             {c}
                           </SelectItem>
                         ))}
-                        {formData.city && !scopedCityOptions.includes(formData.city) && (
-                          <SelectItem value={formData.city}>{formData.city}</SelectItem>
-                        )}
                       </SelectContent>
                     </Select>
                   ) : (
