@@ -865,27 +865,35 @@ export default function PollingStations() {
                 <div className="grid gap-2">
                   <Label htmlFor="region">Region</Label>
                   {isModeratorOnly ? (
-                    <Select
-                      value={formData.region || "__none__"}
-                      onValueChange={(value) =>
-                        setFormData({ ...formData, region: value === "__none__" ? "" : value, city: "" })
-                      }
-                    >
-                      <SelectTrigger id="region">
-                        <SelectValue placeholder="Select region" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-background z-50">
-                        <SelectItem value="__none__">Unspecified</SelectItem>
-                        {scopedRegionOptions.map((r) => (
-                          <SelectItem key={r} value={r}>
-                            {r}
-                          </SelectItem>
-                        ))}
-                        {formData.region && !scopedRegionOptions.includes(formData.region) && (
-                          <SelectItem value={formData.region}>{formData.region}</SelectItem>
-                        )}
-                      </SelectContent>
-                    </Select>
+                    <>
+                      <Select
+                        value={formData.region || "__none__"}
+                        onValueChange={(value) =>
+                          setFormData({ ...formData, region: value === "__none__" ? "" : value, city: "" })
+                        }
+                        disabled={scopedRegionOptions.length === 1}
+                      >
+                        <SelectTrigger id="region">
+                          <SelectValue placeholder="Select region" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-background z-50">
+                          <SelectItem value="__none__">Unspecified</SelectItem>
+                          {scopedRegionOptions.map((r) => (
+                            <SelectItem key={r} value={r}>
+                              {r}
+                            </SelectItem>
+                          ))}
+                          {formData.region && !scopedRegionOptions.includes(formData.region) && (
+                            <SelectItem value={formData.region}>{formData.region}</SelectItem>
+                          )}
+                        </SelectContent>
+                      </Select>
+                      {scopedRegionOptions.length === 1 && (
+                        <p className="text-xs text-muted-foreground">
+                          Locked to your assigned region.
+                        </p>
+                      )}
+                    </>
                   ) : (
                     <Input
                       id="region"
