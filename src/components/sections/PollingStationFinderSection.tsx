@@ -364,7 +364,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                 {rows.map((r) => (
                   <div
                     key={r.key}
-                    className="grid grid-cols-[110px_1fr_auto] items-center gap-3"
+                    className="grid grid-cols-[minmax(70px,20%)_1fr_auto] sm:grid-cols-[110px_1fr_auto] items-center gap-2 sm:gap-3"
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-foreground truncate">{r.tier}</div>
@@ -372,44 +372,46 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                         <div className="text-[10px] text-muted-foreground truncate">{r.sublabel}</div>
                       )}
                     </div>
-                    <ResponsiveContainer width="100%" height={28}>
-                      <BarChart
-                        data={[{ name: r.tier, Voted: r.Voted, Remaining: r.Remaining }]}
-                        layout="vertical"
-                        margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
-                        barCategoryGap={0}
-                      >
-                        <XAxis type="number" hide domain={[0, maxRegistered]} />
-                        <YAxis type="category" dataKey="name" hide />
-                        <RechartsTooltip
-                          cursor={{ fill: "hsl(var(--muted) / 0.3)" }}
-                          wrapperStyle={{ zIndex: 50, outline: "none" }}
-                          allowEscapeViewBox={{ x: true, y: true }}
-                          contentStyle={{
-                            backgroundColor: "hsl(var(--background))",
-                            border: "1px solid hsl(var(--border))",
-                            borderRadius: "8px",
-                            fontSize: "12px",
-                            boxShadow: "0 4px 12px hsl(var(--foreground) / 0.1)",
-                          }}
-                          formatter={(value: number, name: string) => {
-                            const pct = r.registered > 0 ? Math.round((value / r.registered) * 100) : 0;
-                            return [`${value.toLocaleString()} (${pct}%)`, name];
-                          }}
-                          labelFormatter={() => `${r.tier}${r.sublabel ? ` — ${r.sublabel}` : ""}`}
-                        />
-                        <Bar dataKey="Voted" stackId="a" fill="hsl(var(--primary))" radius={[4, 0, 0, 4]} />
-                        <Bar dataKey="Remaining" stackId="a" fill="hsl(var(--muted))" radius={[0, 4, 4, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                    <div className="text-xs tabular-nums text-right leading-tight">
+                    <div className="min-w-0 w-full h-7 sm:h-8">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart
+                          data={[{ name: r.tier, Voted: r.Voted, Remaining: r.Remaining }]}
+                          layout="vertical"
+                          margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
+                          barCategoryGap={0}
+                        >
+                          <XAxis type="number" hide domain={[0, maxRegistered]} />
+                          <YAxis type="category" dataKey="name" hide />
+                          <RechartsTooltip
+                            cursor={{ fill: "hsl(var(--muted) / 0.3)" }}
+                            wrapperStyle={{ zIndex: 50, outline: "none" }}
+                            allowEscapeViewBox={{ x: true, y: true }}
+                            contentStyle={{
+                              backgroundColor: "hsl(var(--background))",
+                              border: "1px solid hsl(var(--border))",
+                              borderRadius: "8px",
+                              fontSize: "12px",
+                              boxShadow: "0 4px 12px hsl(var(--foreground) / 0.1)",
+                            }}
+                            formatter={(value: number, name: string) => {
+                              const pct = r.registered > 0 ? Math.round((value / r.registered) * 100) : 0;
+                              return [`${value.toLocaleString()} (${pct}%)`, name];
+                            }}
+                            labelFormatter={() => `${r.tier}${r.sublabel ? ` — ${r.sublabel}` : ""}`}
+                          />
+                          <Bar dataKey="Voted" stackId="a" fill="hsl(var(--primary))" radius={[4, 0, 0, 4]} />
+                          <Bar dataKey="Remaining" stackId="a" fill="hsl(var(--muted))" radius={[0, 4, 4, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                    <div className="text-xs tabular-nums text-right leading-tight min-w-0">
                       <div className="font-semibold text-foreground">
                         {r.turnoutPct}% — {r.Voted.toLocaleString()}
                       </div>
-                      <div className="text-muted-foreground">
+                      <div className="text-muted-foreground hidden sm:block">
                         {Math.max(100 - r.turnoutPct, 0)}% — {r.Remaining.toLocaleString()}
                       </div>
-                      <div className="text-[10px] text-muted-foreground/80">
+                      <div className="text-[10px] text-muted-foreground/80 hidden sm:block">
                         Registered: {r.registered.toLocaleString()}
                       </div>
                     </div>
