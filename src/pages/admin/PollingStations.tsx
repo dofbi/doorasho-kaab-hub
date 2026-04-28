@@ -799,17 +799,20 @@ export default function PollingStations() {
                   onValueChange={(value) =>
                     setFormData({ ...formData, federal_state: value === FEDERAL_STATE_NONE ? "" : value })
                   }
+                  disabled={isModeratorOnly}
                 >
                   <SelectTrigger id="federal_state">
                     <SelectValue placeholder="Select federal state" />
                   </SelectTrigger>
                   <SelectContent className="bg-background z-50">
-                    <SelectItem value={FEDERAL_STATE_NONE}>Unspecified</SelectItem>
-                    {Object.entries(SOMALI_REGION_CONFIG).map(([key, config]) => (
-                      <SelectItem key={key} value={key}>
-                        {config.label}
-                      </SelectItem>
-                    ))}
+                    {!isModeratorOnly && <SelectItem value={FEDERAL_STATE_NONE}>Unspecified</SelectItem>}
+                    {Object.entries(SOMALI_REGION_CONFIG)
+                      .filter(([key]) => !isModeratorOnly || key === moderatorFederalState)
+                      .map(([key, config]) => (
+                        <SelectItem key={key} value={key}>
+                          {config.label}
+                        </SelectItem>
+                      ))}
                     {formData.federal_state && !SOMALI_REGION_CONFIG[formData.federal_state] && (
                       <SelectItem value={formData.federal_state} disabled>
                         Legacy: {formData.federal_state}
@@ -817,27 +820,80 @@ export default function PollingStations() {
                     )}
                   </SelectContent>
                 </Select>
+                {isModeratorOnly && (
+                  <p className="text-xs text-muted-foreground">
+                    Locked to your assigned federal state.
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="grid gap-2">
                   <Label htmlFor="region">Region</Label>
-                  <Input
-                    id="region"
-                    value={formData.region}
-                    onChange={(e) => setFormData({ ...formData, region: e.target.value })}
-                    placeholder="e.g. Banadir, Puntland"
-                  />
+                  {isModeratorOnly ? (
+                    <Select
+                      value={formData.region || "__none__"}
+                      onValueChange={(value) =>
+                        setFormData({ ...formData, region: value === "__none__" ? "" : value, city: "" })
+                      }
+                    >
+                      <SelectTrigger id="region">
+                        <SelectValue placeholder="Select region" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-background z-50">
+                        <SelectItem value="__none__">Unspecified</SelectItem>
+                        {scopedRegionOptions.map((r) => (
+                          <SelectItem key={r} value={r}>
+                            {r}
+                          </SelectItem>
+                        ))}
+                        {formData.region && !scopedRegionOptions.includes(formData.region) && (
+                          <SelectItem value={formData.region}>{formData.region}</SelectItem>
+                        )}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <Input
+                      id="region"
+                      value={formData.region}
+                      onChange={(e) => setFormData({ ...formData, region: e.target.value })}
+                      placeholder="e.g. Banadir, Puntland"
+                    />
+                  )}
                 </div>
 
                 <div className="grid gap-2">
                   <Label htmlFor="city">City</Label>
-                  <Input
-                    id="city"
-                    value={formData.city}
-                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                    placeholder="e.g. Mogadishu, Garowe"
-                  />
+                  {isModeratorOnly ? (
+                    <Select
+                      value={formData.city || "__none__"}
+                      onValueChange={(value) =>
+                        setFormData({ ...formData, city: value === "__none__" ? "" : value })
+                      }
+                    >
+                      <SelectTrigger id="city">
+                        <SelectValue placeholder="Select city" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-background z-50">
+                        <SelectItem value="__none__">Unspecified</SelectItem>
+                        {scopedCityOptions.map((c) => (
+                          <SelectItem key={c} value={c}>
+                            {c}
+                          </SelectItem>
+                        ))}
+                        {formData.city && !scopedCityOptions.includes(formData.city) && (
+                          <SelectItem value={formData.city}>{formData.city}</SelectItem>
+                        )}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <Input
+                      id="city"
+                      value={formData.city}
+                      onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                      placeholder="e.g. Mogadishu, Garowe"
+                    />
+                  )}
                 </div>
               </div>
 
