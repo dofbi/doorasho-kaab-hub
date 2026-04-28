@@ -5,8 +5,6 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { MapPin, Clock, Phone, Users, Navigation, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { turnoutMarkerColor, calcTurnout } from "@/lib/turnoutColor";
 
 function useIsMobile() {
   const [isMobile, setIsMobile] = useState(
@@ -30,13 +28,9 @@ L.Icon.Default.mergeOptions({
 });
 
 
-// Custom marker icon — colored by live turnout when available, otherwise by capacity
-const createCustomIcon = (
-  registered: number | null | undefined,
-  voted: number | null | undefined,
-  capacity: string | null
-) => {
-  const color = turnoutMarkerColor(registered, voted, capacity);
+// Custom marker icon
+const createCustomIcon = (capacity: string | null) => {
+  const color = capacity === "Low" ? "#22c55e" : capacity === "Medium" ? "#eab308" : "#ef4444";
   return L.divIcon({
     className: "custom-marker",
     html: `
@@ -291,51 +285,30 @@ function MobileOverlayCard({
           </div>
         )}
         {!!station.registered && station.registered > 0 && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium cursor-help">
-                <span aria-hidden>👥</span>
-                <span>Registered: {station.registered.toLocaleString()}</span>
-              </div>
-            </TooltipTrigger>
-            <TooltipContent className="z-[1000] max-w-[220px]">
-              <p className="text-xs">Total registered voters at this polling station.</p>
-            </TooltipContent>
-          </Tooltip>
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <span aria-hidden>👥</span>
+            <span>Registered: {station.registered.toLocaleString()}</span>
+          </div>
         )}
         {!!station.voted && station.voted > 0 && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-green-500/10 text-green-600 text-xs font-medium cursor-help">
-                <span aria-hidden>🗳</span>
-                <span>Voted: {station.voted.toLocaleString()}</span>
-              </div>
-            </TooltipTrigger>
-            <TooltipContent className="z-[1000] max-w-[220px]">
-              <p className="text-xs">Total votes cast at this polling station.</p>
-            </TooltipContent>
-          </Tooltip>
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <span aria-hidden>🗳</span>
+            <span>Voted: {station.voted.toLocaleString()}</span>
+          </div>
         )}
         {(() => {
           const turnout = station.registered && station.registered > 0 && station.voted && station.voted > 0
             ? Math.round((station.voted / station.registered) * 100)
             : 0;
           return turnout > 0 ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-yellow-500/10 text-yellow-600 text-xs font-medium cursor-help">
-                  <span aria-hidden>📊</span>
-                  <span>Turnout: {turnout}%</span>
-                </div>
-              </TooltipTrigger>
-              <TooltipContent className="z-[1000] max-w-[260px]">
-                <p className="text-xs font-semibold mb-1">How turnout is calculated</p>
-                <p className="text-xs">Turnout = (Voted ÷ Registered) × 100</p>
-                <p className="text-xs mt-1 text-muted-foreground">
-                  {station.voted?.toLocaleString()} ÷ {station.registered?.toLocaleString()} × 100 = {turnout}%
-                </p>
-              </TooltipContent>
-            </Tooltip>
+            <div className="flex items-center gap-2 text-sm">
+              <span aria-hidden>📊</span>
+              <span className={
+                turnout < 40 ? "text-red-600" : turnout <= 70 ? "text-yellow-600" : "text-green-600"
+              }>
+                Turnout: {turnout}%
+              </span>
+            </div>
           ) : null;
         })()}
       </div>
@@ -436,9 +409,9 @@ export function PollingStationMap({
         )}
         {mappableStations.map((station) => (
           <Marker
-            key={`${station.id}-${station.registered ?? 0}-${station.voted ?? 0}-${station.capacity ?? ""}`}
+            key={station.id}
             position={[station.latitude!, station.longitude!]}
-            icon={createCustomIcon(station.registered, station.voted, station.capacity)}
+            icon={createCustomIcon(station.capacity)}
             eventHandlers={{
               click: () => onStationSelect?.(station),
               popupclose: () => { if (!isMobile) onStationDeselect?.(); },
@@ -496,51 +469,30 @@ export function PollingStationMap({
                       </div>
                     )}
                     {!!station.registered && station.registered > 0 && (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium cursor-help">
-                            <span aria-hidden>👥</span>
-                            <span>Registered: {station.registered.toLocaleString()}</span>
-                          </div>
-                        </TooltipTrigger>
-                        <TooltipContent className="z-[1000] max-w-[220px]">
-                          <p className="text-xs">Total registered voters at this polling station.</p>
-                        </TooltipContent>
-                      </Tooltip>
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <span aria-hidden>👥</span>
+                        <span>Registered: {station.registered.toLocaleString()}</span>
+                      </div>
                     )}
                     {!!station.voted && station.voted > 0 && (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-green-500/10 text-green-600 text-xs font-medium cursor-help">
-                            <span aria-hidden>🗳</span>
-                            <span>Voted: {station.voted.toLocaleString()}</span>
-                          </div>
-                        </TooltipTrigger>
-                        <TooltipContent className="z-[1000] max-w-[220px]">
-                          <p className="text-xs">Total votes cast at this polling station.</p>
-                        </TooltipContent>
-                      </Tooltip>
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <span aria-hidden>🗳</span>
+                        <span>Voted: {station.voted.toLocaleString()}</span>
+                      </div>
                     )}
                     {(() => {
                       const turnout = station.registered && station.registered > 0 && station.voted && station.voted > 0
                         ? Math.round((station.voted / station.registered) * 100)
                         : 0;
                       return turnout > 0 ? (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-yellow-500/10 text-yellow-600 text-xs font-medium cursor-help">
-                              <span aria-hidden>📊</span>
-                              <span>Turnout: {turnout}%</span>
-                            </div>
-                          </TooltipTrigger>
-                          <TooltipContent className="z-[1000] max-w-[260px]">
-                            <p className="text-xs font-semibold mb-1">How turnout is calculated</p>
-                            <p className="text-xs">Turnout = (Voted ÷ Registered) × 100</p>
-                            <p className="text-xs mt-1 text-muted-foreground">
-                              {station.voted?.toLocaleString()} ÷ {station.registered?.toLocaleString()} × 100 = {turnout}%
-                            </p>
-                          </TooltipContent>
-                        </Tooltip>
+                        <div className="flex items-center gap-2 text-sm">
+                          <span aria-hidden>📊</span>
+                          <span className={
+                            turnout < 40 ? "text-red-600" : turnout <= 70 ? "text-yellow-600" : "text-green-600"
+                          }>
+                            Turnout: {turnout}%
+                          </span>
+                        </div>
                       ) : null;
                     })()}
                   </div>
@@ -590,51 +542,23 @@ export function PollingStationMap({
           </div>
         )}
         
-        {(() => {
-          const anyTurnout = mappableStations.some(
-            (s) => calcTurnout(s.registered, s.voted) !== null
-          );
-          if (anyTurnout) {
-            return (
-              <div>
-                <p className="text-muted-foreground text-xs mb-1">Voter Turnout</p>
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="w-3 h-3 rounded-full bg-green-500 border border-white shadow-sm" />
-                    <span className="text-foreground">High (&gt;70%)</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="w-3 h-3 rounded-full bg-yellow-500 border border-white shadow-sm" />
-                    <span className="text-foreground">Medium (40–70%)</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="w-3 h-3 rounded-full bg-red-500 border border-white shadow-sm" />
-                    <span className="text-foreground">Low (&lt;40%)</span>
-                  </div>
-                </div>
-              </div>
-            );
-          }
-          return (
-            <div>
-              <p className="text-muted-foreground text-xs mb-1">Station Capacity</p>
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-green-500 border border-white shadow-sm" />
-                  <span className="text-foreground">Low</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-yellow-500 border border-white shadow-sm" />
-                  <span className="text-foreground">Medium</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-red-500 border border-white shadow-sm" />
-                  <span className="text-foreground">High</span>
-                </div>
-              </div>
+        <div>
+          <p className="text-muted-foreground text-xs mb-1">Station Capacity</p>
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-full bg-green-500 border border-white shadow-sm" />
+              <span className="text-foreground">Low</span>
             </div>
-          );
-        })()}
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-full bg-yellow-500 border border-white shadow-sm" />
+              <span className="text-foreground">Medium</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-full bg-red-500 border border-white shadow-sm" />
+              <span className="text-foreground">High</span>
+            </div>
+          </div>
+        </div>
         
       </div>
     </div>

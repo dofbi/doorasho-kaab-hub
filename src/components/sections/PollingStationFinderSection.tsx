@@ -1,5 +1,5 @@
 import { useState, Suspense, lazy, useRef, useEffect } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
   MapPin,
   Search,
@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
@@ -94,11 +93,8 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
   const distanceOptions = [0, 5, 10, 25, 50, 100];
   const getDistanceLabel = (v: number) => (v === 0 ? "All" : `${v}km`);
 
-  const queryClient = useQueryClient();
-  const POLLING_QUERY_KEY = ["polling-stations-public"] as const;
-
   const { data: pollingStations, isLoading: loadingStations } = useQuery({
-    queryKey: POLLING_QUERY_KEY,
+    queryKey: ["polling-stations-public"],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("polling_stations")
@@ -109,65 +105,6 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
       return data as PollingStation[];
     },
   });
-
-  // Realtime subscription: keep the public station list in sync with moderator edits
-  useEffect(() => {
-    const channel = supabase
-      .channel("polling-stations-realtime-public")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "polling_stations" },
-        (payload) => {
-          queryClient.setQueryData<PollingStation[]>(POLLING_QUERY_KEY, (prev = []) => {
-            const prevList = prev ?? [];
-            if (payload.eventType === "DELETE") {
-              const oldId = (payload.old as { id?: string } | null)?.id;
-              if (!oldId) return prevList;
-              return prevList.filter((s) => s.id !== oldId);
-            }
-            const next = payload.new as Record<string, unknown> & {
-              id: string;
-              is_active?: boolean | null;
-            };
-            if (!next?.id) return prevList;
-            const filtered = prevList.filter((s) => s.id !== next.id);
-            if (next.is_active === false) return filtered;
-            // Project the row into the same shape we select() above
-            const projected: PollingStation = {
-              id: next.id as string,
-              name: (next.name as string) ?? "",
-              address: (next.address as string) ?? "",
-              federal_state: (next.federal_state as string | null) ?? null,
-              region: (next.region as string | null) ?? null,
-              city: (next.city as string | null) ?? null,
-              latitude: (next.latitude as number | null) ?? null,
-              longitude: (next.longitude as number | null) ?? null,
-              hours: (next.hours as string | null) ?? null,
-              phone: (next.phone as string | null) ?? null,
-              capacity: (next.capacity as string | null) ?? null,
-              registered: (next.registered as number | null) ?? null,
-              voted: (next.voted as number | null) ?? null,
-            };
-            return [...filtered, projected].sort((a, b) => a.name.localeCompare(b.name));
-          });
-
-          // Keep the open popup/overlay card in sync if its station was updated
-          if (payload.eventType === "UPDATE") {
-            const next = payload.new as { id?: string } | null;
-            if (next?.id) {
-              setSelectedStation((curr) =>
-                curr && curr.id === next.id ? { ...curr, ...(payload.new as Partial<PollingStation>) } : curr
-              );
-            }
-          }
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [queryClient]);
 
   const handleSearch = () => {
     if (searchLocation.trim()) setShowResults(true);
@@ -671,51 +608,30 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                           </span>
                         )}
                         {!!station.registered && station.registered > 0 && (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium cursor-help">
-                                <span aria-hidden>👥</span>
-                                Registered: {station.registered.toLocaleString()}
-                              </div>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p className="text-xs">Total registered voters at this polling station.</p>
-                            </TooltipContent>
-                          </Tooltip>
+                          <span className="flex items-center gap-1 text-muted-foreground">
+                            <span aria-hidden>👥</span>
+                            Registered: {station.registered.toLocaleString()}
+                          </span>
                         )}
                         {!!station.voted && station.voted > 0 && (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-green-500/10 text-green-600 text-xs font-medium cursor-help">
-                                <span aria-hidden>🗳</span>
-                                Voted: {station.voted.toLocaleString()}
-                              </div>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p className="text-xs">Total votes cast at this polling station.</p>
-                            </TooltipContent>
-                          </Tooltip>
+                          <span className="flex items-center gap-1 text-muted-foreground">
+                            <span aria-hidden>🗳</span>
+                            Voted: {station.voted.toLocaleString()}
+                          </span>
                         )}
                         {(() => {
                           const turnout = station.registered && station.registered > 0 && station.voted && station.voted > 0
                             ? Math.round((station.voted / station.registered) * 100)
                             : 0;
                           return turnout > 0 ? (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-yellow-500/10 text-yellow-600 text-xs font-medium cursor-help">
-                                  <span aria-hidden>📊</span>
-                                  Turnout: {turnout}%
-                                </div>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p className="text-xs font-semibold mb-1">How turnout is calculated</p>
-                                <p className="text-xs">Turnout = (Voted ÷ Registered) × 100</p>
-                                <p className="text-xs mt-1 text-muted-foreground">
-                                  {station.voted?.toLocaleString()} ÷ {station.registered?.toLocaleString()} × 100 = {turnout}%
-                                </p>
-                              </TooltipContent>
-                            </Tooltip>
+                            <span className="flex items-center gap-1 text-sm">
+                              <span aria-hidden>📊</span>
+                              <span className={
+                                turnout < 40 ? "text-red-600" : turnout <= 70 ? "text-yellow-600" : "text-green-600"
+                              }>
+                                Turnout: {turnout}%
+                              </span>
+                            </span>
                           ) : null;
                         })()}
                       </div>

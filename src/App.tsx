@@ -28,7 +28,6 @@ const AmbassadorApplication = lazy(() => import("./pages/AmbassadorApplication")
 const AmbassadorsArchive = lazy(() => import("./pages/AmbassadorsArchive"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const DynamicPage = lazy(() => import("./pages/DynamicPage"));
-const LiveDashboard = lazy(() => import("./pages/LiveDashboard"));
 
 // Admin routes - lazy-loaded (heavy, not needed for public visitors)
 const AdminLogin = lazy(() => import("./pages/admin/Login"));
@@ -82,7 +81,6 @@ const App = () => {
             <Route path="/ambassadors" element={<Ambassadors />} />
             <Route path="/ambassador-application" element={<AmbassadorApplication />} />
             <Route path="/ambassadors/archive" element={<AmbassadorsArchive />} />
-            <Route path="/live-dashboard" element={<LiveDashboard />} />
             
             {/* Admin Routes */}
             <Route path="/admin/login" element={<AdminLogin />} />
