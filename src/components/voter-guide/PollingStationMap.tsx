@@ -454,9 +454,6 @@ export function PollingStationMap({
                   </p>
 
                   <div className="space-y-1.5 text-sm mb-3">
-                    {locationFilter?.type === "city" && selectedStation && (() => {
-                      // ... keep existing code
-                    })()}
                     {station.region && (
                       <div className="flex items-center gap-2 text-secondary">
                         <MapPin className="lucide lucide-map-pin h-3.5 w-3.5 text-destructive" />
