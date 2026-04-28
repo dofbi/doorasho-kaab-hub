@@ -35,6 +35,7 @@ interface PollingStation {
   hours: string | null;
   phone: string | null;
   capacity: string | null;
+  voters_count?: number | null;
 }
 
 const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
