@@ -46,6 +46,59 @@ const getMarkerColor = (
   return station.capacity === "Low" ? "#3b82f6" : station.capacity === "Medium" ? "#eab308" : "#ef4444";
 };
 
+// ===== WCAG contrast helpers =====
+const hexToRgb = (hex: string): [number, number, number] => {
+  const h = hex.replace("#", "");
+  return [
+    parseInt(h.substring(0, 2), 16),
+    parseInt(h.substring(2, 4), 16),
+    parseInt(h.substring(4, 6), 16),
+  ];
+};
+const rgbToHex = (r: number, g: number, b: number): string =>
+  "#" + [r, g, b]
+    .map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0"))
+    .join("");
+const relLuminance = ([r, g, b]: [number, number, number]): number => {
+  const lin = (c: number) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+};
+const contrastRatio = (
+  a: [number, number, number],
+  b: [number, number, number]
+): number => {
+  const l1 = relLuminance(a);
+  const l2 = relLuminance(b);
+  const [hi, lo] = l1 > l2 ? [l1, l2] : [l2, l1];
+  return (hi + 0.05) / (lo + 0.05);
+};
+// Pick fg/bg pair meeting WCAG AA (>=4.5:1). If neither black nor white
+// passes against the original bg, progressively darken bg until white text
+// reaches the target ratio.
+const ensureContrast = (
+  bgHex: string,
+  minRatio = 4.5
+): { bg: string; fg: string } => {
+  const black: [number, number, number] = [15, 23, 42];
+  const white: [number, number, number] = [255, 255, 255];
+  let rgb = hexToRgb(bgHex);
+  const cBlack = contrastRatio(rgb, black);
+  const cWhite = contrastRatio(rgb, white);
+  if (cBlack >= cWhite && cBlack >= minRatio) return { bg: bgHex, fg: "#0f172a" };
+  if (cWhite >= minRatio) return { bg: bgHex, fg: "#ffffff" };
+  for (let i = 0; i < 20; i++) {
+    rgb = [rgb[0] * 0.85, rgb[1] * 0.85, rgb[2] * 0.85] as [number, number, number];
+    if (contrastRatio(rgb, white) >= minRatio) {
+      return { bg: rgbToHex(rgb[0], rgb[1], rgb[2]), fg: "#ffffff" };
+    }
+  }
+  return { bg: "#0f172a", fg: "#ffffff" };
+};
+
+
 // Custom marker icon
 const createCustomIcon = (color: string, ariaLabel = "Polling station") => {
   const safeLabel = ariaLabel.replace(/"/g, "&quot;");
@@ -497,14 +550,8 @@ export function PollingStationMap({
                   const el = e.target.getElement();
                   if (el) {
                     const color = getMarkerColor(station, colorBy);
-                    // Compute readable text color via YIQ luminance
-                    const hex = color.replace("#", "");
-                    const r = parseInt(hex.substring(0, 2), 16);
-                    const g = parseInt(hex.substring(2, 4), 16);
-                    const b = parseInt(hex.substring(4, 6), 16);
-                    const yiq = (r * 299 + g * 587 + b * 114) / 1000;
-                    const fg = yiq >= 160 ? "#0f172a" : "#ffffff";
-                    el.style.setProperty("--tooltip-bg", color);
+                    const { bg, fg } = ensureContrast(color, 4.5);
+                    el.style.setProperty("--tooltip-bg", bg);
                     el.style.setProperty("--tooltip-fg", fg);
                     el.setAttribute("role", "tooltip");
                     el.id = tooltipId;
