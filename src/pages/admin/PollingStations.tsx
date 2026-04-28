@@ -83,6 +83,7 @@ interface PollingStation {
   voted: number | null;
   is_active: boolean | null;
   created_at: string;
+  created_by: string | null;
 }
 
 const capacityOptions = ["Low", "Medium", "High"];
@@ -123,16 +124,12 @@ export default function PollingStations() {
   const isModeratorOnly = userRole === "moderator";
 
   const { data: stations, isLoading } = useQuery({
-    queryKey: ["polling-stations", isModeratorOnly ? user?.id : "all"],
+    queryKey: ["polling-stations"],
     queryFn: async () => {
-      let query = supabase
+      const { data, error } = await supabase
         .from("polling_stations")
         .select("*")
         .order("name", { ascending: true });
-      if (isModeratorOnly && user?.id) {
-        query = query.eq("created_by", user.id);
-      }
-      const { data, error } = await query;
       if (error) throw error;
       return data as PollingStation[];
     },
@@ -649,46 +646,50 @@ export default function PollingStations() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="bg-background z-50">
-                          <DropdownMenuItem onClick={() => handleOpenEdit(station)}>
-                            <Edit className="h-4 w-4 mr-2" />
-                            Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() =>
-                              toggleActiveMutation.mutate({
-                                id: station.id,
-                                isActive: station.is_active ?? false,
-                              })
-                            }
-                          >
-                            {station.is_active ? (
-                              <>
-                                <X className="h-4 w-4 mr-2" />
-                                Deactivate
-                              </>
-                            ) : (
-                              <>
-                                <Check className="h-4 w-4 mr-2" />
-                                Activate
-                              </>
-                            )}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => setDeleteStation(station)}
-                            className="text-destructive focus:text-destructive"
-                          >
-                            <Trash2 className="h-4 w-4 mr-2" />
-                            Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                      {(!isModeratorOnly || station.created_by === user?.id) ? (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="bg-background z-50">
+                            <DropdownMenuItem onClick={() => handleOpenEdit(station)}>
+                              <Edit className="h-4 w-4 mr-2" />
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() =>
+                                toggleActiveMutation.mutate({
+                                  id: station.id,
+                                  isActive: station.is_active ?? false,
+                                })
+                              }
+                            >
+                              {station.is_active ? (
+                                <>
+                                  <X className="h-4 w-4 mr-2" />
+                                  Deactivate
+                                </>
+                              ) : (
+                                <>
+                                  <Check className="h-4 w-4 mr-2" />
+                                  Activate
+                                </>
+                              )}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => setDeleteStation(station)}
+                              className="text-destructive focus:text-destructive"
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">View only</span>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}
