@@ -378,16 +378,52 @@ export default function PollingStations() {
     )
   ).sort();
 
+  // For moderators, lock federal-state filter to their assigned state
+  useEffect(() => {
+    if (isModeratorOnly && moderatorFederalState && federalStateFilter !== moderatorFederalState) {
+      setFederalStateFilter(moderatorFederalState);
+    }
+  }, [isModeratorOnly, moderatorFederalState, federalStateFilter]);
+
+  // Region/city values that exist within the moderator's federal state (for form dropdowns)
+  const scopedRegionOptions = useMemo(() => {
+    if (!isModeratorOnly || !moderatorFederalState) return [] as string[];
+    return Array.from(
+      new Set(
+        (stations ?? [])
+          .filter((s) => s.federal_state === moderatorFederalState)
+          .map((s) => s.region)
+          .filter((v): v is string => !!v)
+      )
+    ).sort();
+  }, [stations, isModeratorOnly, moderatorFederalState]);
+
+  const scopedCityOptions = useMemo(() => {
+    if (!isModeratorOnly || !moderatorFederalState) return [] as string[];
+    return Array.from(
+      new Set(
+        (stations ?? [])
+          .filter(
+            (s) =>
+              s.federal_state === moderatorFederalState &&
+              (!formData.region || s.region === formData.region)
+          )
+          .map((s) => s.city)
+          .filter((v): v is string => !!v)
+      )
+    ).sort();
+  }, [stations, isModeratorOnly, moderatorFederalState, formData.region]);
+
   const hasActiveFilters =
     !!searchQuery ||
-    federalStateFilter !== "all" ||
+    (federalStateFilter !== "all" && !isModeratorOnly) ||
     regionFilter !== "all" ||
     cityFilter !== "all" ||
     statusFilter !== "all";
 
   const handleClearFilters = () => {
     setSearchQuery("");
-    setFederalStateFilter("all");
+    if (!isModeratorOnly) setFederalStateFilter("all");
     setRegionFilter("all");
     setCityFilter("all");
     setStatusFilter("all");
