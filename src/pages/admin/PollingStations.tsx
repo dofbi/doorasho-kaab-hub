@@ -123,6 +123,23 @@ export default function PollingStations() {
   const queryClient = useQueryClient();
   const isModeratorOnly = userRole === "moderator";
 
+  // Fetch the moderator's assigned federal state (derived from their polling station profile)
+  const { data: moderatorFederalState } = useQuery({
+    queryKey: ["my-federal-state", user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_user_region", { _user_id: user!.id });
+      if (error) throw error;
+      return (data as string | null) ?? null;
+    },
+    enabled: !!user?.id && isModeratorOnly,
+  });
+
+  // Force the federal state filter to the moderator's state once known
+  if (isModeratorOnly && moderatorFederalState && federalStateFilter !== moderatorFederalState) {
+    // Use a setState in effect-like pattern; safe inline because value comparison guards re-render loop
+    setTimeout(() => setFederalStateFilter(moderatorFederalState), 0);
+  }
+
   const { data: stations, isLoading } = useQuery({
     queryKey: ["polling-stations"],
     queryFn: async () => {
