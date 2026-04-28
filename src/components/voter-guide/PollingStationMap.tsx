@@ -299,7 +299,7 @@ function MobileOverlayCard({
                 ? "text-yellow-600"
                 : "text-red-600"
             }>
-              {station.capacity} Capacity
+              {station.capacity} {t("voterGuide.finder.capacityShort")}
             </span>
           </div>
         )}
@@ -485,7 +485,7 @@ export function PollingStationMap({
                             ? "text-yellow-600"
                             : "text-red-600"
                         }>
-                          {station.capacity} Capacity
+                          {station.capacity} {t("voterGuide.finder.capacityShort")}
                         </span>
                       </div>
                     )}
@@ -546,60 +546,60 @@ export function PollingStationMap({
     <div className="absolute top-4 right-4 z-[1000] bg-card/95 backdrop-blur-sm rounded-lg shadow-lg border border-border px-3 py-2 flex items-center gap-2">
       <MapPin className="h-4 w-4 text-primary" />
       <span className="text-sm font-semibold text-foreground">{mappableStations.length}</span>
-      <span className="text-sm text-muted-foreground">stations</span>
+      <span className="text-sm text-muted-foreground">{t("voterGuide.finder.stations")}</span>
     </div>
 
     {/* Map Legend */}
     <div className="absolute bottom-4 left-4 z-[1000] bg-card/95 backdrop-blur-sm rounded-lg shadow-lg border border-border p-3 text-sm">
-      <h4 className="font-semibold text-foreground mb-2 text-xs uppercase tracking-wide">Legend</h4>
+      <h4 className="font-semibold text-foreground mb-2 text-xs uppercase tracking-wide">{t("voterGuide.finder.legend")}</h4>
       
       <div className="space-y-2">
         {userLocation && (
           <div className="pb-2 border-b border-border">
             <div className="flex items-center gap-2">
               <span className="w-3 h-3 rounded-full bg-blue-500 border-2 border-white shadow-sm" />
-              <span className="text-foreground">Your Location</span>
+              <span className="text-foreground">{t("voterGuide.finder.yourLocation")}</span>
             </div>
           </div>
         )}
         
         <div>
           <p className="text-muted-foreground text-xs mb-1">
-            {colorBy === "turnout" ? "Turnout" : "Station Capacity"}
+            {colorBy === "turnout" ? t("voterGuide.finder.turnout") : t("voterGuide.finder.stationCapacity")}
           </p>
           <div className="space-y-1">
             {colorBy === "turnout" ? (
               <>
                 <div className="flex items-center gap-2">
                   <span className="w-3 h-3 rounded-full bg-green-500 border border-white shadow-sm" />
-                  <span className="text-foreground">High (&gt;70%)</span>
+                  <span className="text-foreground">{t("voterGuide.finder.high")} (&gt;70%)</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="w-3 h-3 rounded-full bg-yellow-500 border border-white shadow-sm" />
-                  <span className="text-foreground">Medium (40–70%)</span>
+                  <span className="text-foreground">{t("voterGuide.finder.medium")} (40–70%)</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="w-3 h-3 rounded-full bg-red-500 border border-white shadow-sm" />
-                  <span className="text-foreground">Low (&lt;40%)</span>
+                  <span className="text-foreground">{t("voterGuide.finder.low")} (&lt;40%)</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="w-3 h-3 rounded-full bg-slate-400 border border-white shadow-sm" />
-                  <span className="text-foreground">No data</span>
+                  <span className="text-foreground">{t("voterGuide.finder.noData")}</span>
                 </div>
               </>
             ) : (
               <>
                 <div className="flex items-center gap-2">
                   <span className="w-3 h-3 rounded-full bg-green-500 border border-white shadow-sm" />
-                  <span className="text-foreground">Low</span>
+                  <span className="text-foreground">{t("voterGuide.finder.low")}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="w-3 h-3 rounded-full bg-yellow-500 border border-white shadow-sm" />
-                  <span className="text-foreground">Medium</span>
+                  <span className="text-foreground">{t("voterGuide.finder.medium")}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="w-3 h-3 rounded-full bg-red-500 border border-white shadow-sm" />
-                  <span className="text-foreground">High</span>
+                  <span className="text-foreground">{t("voterGuide.finder.high")}</span>
                 </div>
               </>
             )}
