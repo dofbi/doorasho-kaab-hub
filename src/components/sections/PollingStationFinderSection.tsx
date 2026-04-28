@@ -357,7 +357,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                 {rows.map((r) => (
                   <div
                     key={r.key}
-                    className="grid grid-cols-[110px_1fr_48px] items-center gap-3"
+                    className="grid grid-cols-[110px_1fr_auto] items-center gap-3"
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-foreground truncate">{r.tier}</div>
