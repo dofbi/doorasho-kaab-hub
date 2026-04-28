@@ -219,7 +219,7 @@ export function LessonEditor({ courseId }: LessonEditorProps) {
 
       const { error: uploadError } = await supabase.storage
         .from("course-media")
-        .upload(filePath, file);
+        .upload(filePath, file, { cacheControl: '31536000' });
 
       if (uploadError) throw uploadError;
 

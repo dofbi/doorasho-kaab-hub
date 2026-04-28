@@ -40,7 +40,7 @@ export function MultiImageDropzone({ onUploaded, folder = "gallery" }: Props) {
         const path = `${folder}/${crypto.randomUUID()}.${ext}`;
         const { error } = await supabase.storage
           .from("content-files")
-          .upload(path, file);
+          .upload(path, file, { cacheControl: '31536000' });
         if (error) throw error;
         const { data } = supabase.storage.from("content-files").getPublicUrl(path);
         urls.push(data.publicUrl);

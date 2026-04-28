@@ -206,7 +206,7 @@ export default function Report() {
           const fileExt = file.name.split('.').pop();
           const fileName = `${code}/${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
           
-          const { error: uploadError } = await supabase.storage.from('evidence').upload(fileName, file);
+          const { error: uploadError } = await supabase.storage.from('evidence').upload(fileName, file, { cacheControl: '31536000' });
           
           if (uploadError) {
             console.error('File upload error:', uploadError);

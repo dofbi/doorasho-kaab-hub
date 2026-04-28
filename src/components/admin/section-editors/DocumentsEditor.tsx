@@ -118,7 +118,7 @@ export function DocumentsEditor({
 
       const { error: uploadError } = await supabase.storage
         .from('content-files')
-        .upload(filePath, file);
+        .upload(filePath, file, { cacheControl: '31536000' });
 
       clearInterval(progressInterval);
 
