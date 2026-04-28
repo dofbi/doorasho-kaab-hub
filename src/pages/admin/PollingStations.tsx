@@ -419,7 +419,9 @@ export default function PollingStations() {
 
     toast({
       title: "Export complete",
-      description: `${stations.length} polling stations exported to CSV.`,
+      description: hasActiveFilters
+        ? `${exportData.length} filtered polling stations exported to CSV.`
+        : `${exportData.length} polling stations exported to CSV.`,
     });
   };
 
