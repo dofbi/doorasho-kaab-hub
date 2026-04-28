@@ -520,19 +520,27 @@ export default function PollingStations() {
                 className="pl-9"
               />
             </div>
-            <Select value={federalStateFilter} onValueChange={setFederalStateFilter}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Federal State" />
-              </SelectTrigger>
-              <SelectContent className="bg-background z-50">
-                <SelectItem value="all">All Federal States</SelectItem>
-                {federalStateOptions.map((key) => (
-                  <SelectItem key={key} value={key}>
-                    {SOMALI_REGION_CONFIG[key]?.label ?? key}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {isModeratorOnly ? (
+              moderatorFederalState ? (
+                <Badge variant="secondary" className="h-9 px-3 flex items-center">
+                  Federal State: {SOMALI_REGION_CONFIG[moderatorFederalState]?.label ?? moderatorFederalState}
+                </Badge>
+              ) : null
+            ) : (
+              <Select value={federalStateFilter} onValueChange={setFederalStateFilter}>
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="Federal State" />
+                </SelectTrigger>
+                <SelectContent className="bg-background z-50">
+                  <SelectItem value="all">All Federal States</SelectItem>
+                  {federalStateOptions.map((key) => (
+                    <SelectItem key={key} value={key}>
+                      {SOMALI_REGION_CONFIG[key]?.label ?? key}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
             <Select value={regionFilter} onValueChange={handleRegionFilterChange}>
               <SelectTrigger className="w-[180px]">
                 <SelectValue placeholder="Region" />
