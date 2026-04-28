@@ -376,11 +376,14 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                         <YAxis type="category" dataKey="name" hide />
                         <RechartsTooltip
                           cursor={{ fill: "hsl(var(--muted) / 0.3)" }}
+                          wrapperStyle={{ zIndex: 50, outline: "none" }}
+                          allowEscapeViewBox={{ x: true, y: true }}
                           contentStyle={{
                             backgroundColor: "hsl(var(--background))",
                             border: "1px solid hsl(var(--border))",
                             borderRadius: "8px",
                             fontSize: "12px",
+                            boxShadow: "0 4px 12px hsl(var(--foreground) / 0.1)",
                           }}
                           formatter={(value: number, name: string) => {
                             const pct = r.registered > 0 ? Math.round((value / r.registered) * 100) : 0;
