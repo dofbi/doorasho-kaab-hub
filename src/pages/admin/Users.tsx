@@ -170,8 +170,6 @@ export default function AdminUsers() {
     }
   }, [isModeratorOnly, moderatorFederalState]);
 
-  // Reset region selections when they fall outside the currently scoped options
-  // (e.g. after the federal state is locked to the moderator's own state).
 
   // Fetch polling stations for dropdown
   const { data: pollingStations } = useQuery({
