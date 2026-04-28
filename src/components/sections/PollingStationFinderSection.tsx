@@ -190,24 +190,21 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
           </Tabs>
         </div>
 
-        {/* Stats Cards: Registered / Voted / Turnout — only when a filter is active */}
+        {/* Stats Cards: Registered / Voted / Turnout — only when a specific station is selected */}
         {(() => {
-          if (!locationFilter) return null;
-          const scope = filteredStations || [];
-          const totalRegistered = scope.reduce((sum, s) => sum + (s.registered ?? 0), 0);
-          const totalVoted = scope.reduce((sum, s) => sum + (s.voted ?? 0), 0);
+          if (!selectedStation) return null;
+          const totalRegistered = selectedStation.registered ?? 0;
+          const totalVoted = selectedStation.voted ?? 0;
           const turnout = totalRegistered > 0 ? Math.round((totalVoted / totalRegistered) * 100) : 0;
           if (totalRegistered === 0 && totalVoted === 0) return null;
           const turnoutColor =
             turnout < 40 ? "text-red-600" : turnout <= 70 ? "text-yellow-600" : "text-green-600";
-          const scopeLabel = locationFilter.value;
-          const stationCount = scope.length;
-          const stationLabel = `${stationCount} ${stationCount === 1 ? "station" : "stations"}`;
-          const registeredTip = `Total registered voters across ${stationLabel} in ${scopeLabel}.`;
-          const votesTip = `Total votes cast so far across ${stationLabel} in ${scopeLabel}.`;
+          const scopeLabel = selectedStation.name;
+          const registeredTip = `Registered voters at ${scopeLabel}.`;
+          const votesTip = `Votes cast so far at ${scopeLabel}.`;
           const turnoutTip = totalRegistered > 0
-            ? `${totalVoted.toLocaleString()} of ${totalRegistered.toLocaleString()} registered voters have voted across ${stationLabel} in ${scopeLabel}.`
-            : `No registered voters recorded for ${stationLabel} in ${scopeLabel}.`;
+            ? `${totalVoted.toLocaleString()} of ${totalRegistered.toLocaleString()} registered voters have voted at ${scopeLabel}.`
+            : `No registered voters recorded for ${scopeLabel}.`;
           return (
             <TooltipProvider delayDuration={150}>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
