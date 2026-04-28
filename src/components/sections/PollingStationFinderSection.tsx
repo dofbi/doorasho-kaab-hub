@@ -352,7 +352,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                 </div>
                 <div className="flex items-center gap-3 text-xs text-muted-foreground">
                   <span className="flex items-center gap-1.5">
-                    <span className="inline-block w-2.5 h-2.5 rounded-sm bg-primary" /> Voted
+                    <span className="inline-block w-2.5 h-2.5 rounded-sm bg-primary" /> {t("voterGuide.finder.voted")}
                   </span>
                   <span className="flex items-center gap-1.5">
                     <span className="inline-block w-2.5 h-2.5 rounded-sm bg-muted border border-border" /> Remaining
