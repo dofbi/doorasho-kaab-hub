@@ -117,12 +117,12 @@ const createUserLocationIcon = () => {
   return L.divIcon({
     className: "user-location-marker",
     html: `
-      <div style="
+      <div role="img" aria-label="Your current location" style="
         position: relative;
         width: 24px;
         height: 24px;
       ">
-        <div style="
+        <div aria-hidden="true" style="
           position: absolute;
           top: 0;
           left: 0;
@@ -133,7 +133,7 @@ const createUserLocationIcon = () => {
           border: 3px solid white;
           box-shadow: 0 2px 8px rgba(59, 130, 246, 0.5);
         "></div>
-        <div style="
+        <div aria-hidden="true" style="
           position: absolute;
           top: -8px;
           left: -8px;
