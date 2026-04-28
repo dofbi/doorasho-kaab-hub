@@ -605,6 +605,12 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                             </span>
                           </span>
                         )}
+                        {!!station.voters_count && station.voters_count > 0 && (
+                          <span className="flex items-center gap-1 text-muted-foreground">
+                            <span aria-hidden>🗳</span>
+                            {station.voters_count.toLocaleString()} voters
+                          </span>
+                        )}
                       </div>
                     </div>
                     {station.latitude && station.longitude && (
