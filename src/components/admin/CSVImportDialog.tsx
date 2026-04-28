@@ -129,7 +129,6 @@ export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: C
       const latStr = getValue("latitude");
       const lngStr = getValue("longitude");
       const isActiveStr = getValue("is_active");
-      const votersCountStr = getValue("voters_count");
       const registeredStr = getValue("registered");
       const votedStr = getValue("voted");
 
