@@ -266,7 +266,7 @@ function MobileOverlayCard({
       >
         <X className="h-4 w-4" />
       </button>
-      <h4 className="font-semibold text-base mb-2 text-muted pr-6">{station.name}</h4>
+      <h4 className="font-semibold text-base mb-2 text-slate-950 pr-6">{station.name}</h4>
       <p className="text-sm mb-3 text-secondary font-medium">{station.address}</p>
       <div className="space-y-1.5 text-sm mb-3">
         {station.region && (
@@ -446,7 +446,7 @@ export function PollingStationMap({
                 offset={[0, -28]}
               >
                 <div className="min-w-[200px] p-1">
-                  <h4 className="font-semibold text-base mb-2 text-muted">
+                  <h4 className="font-semibold text-base mb-2 text-slate-950">
                     {station.name}
                   </h4>
                   <p className="text-sm mb-3 text-secondary font-medium">
