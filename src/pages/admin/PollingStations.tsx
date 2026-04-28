@@ -900,27 +900,35 @@ export default function PollingStations() {
                 <div className="grid gap-2">
                   <Label htmlFor="city">City</Label>
                   {isModeratorOnly ? (
-                    <Select
-                      value={formData.city || "__none__"}
-                      onValueChange={(value) =>
-                        setFormData({ ...formData, city: value === "__none__" ? "" : value })
-                      }
-                    >
-                      <SelectTrigger id="city">
-                        <SelectValue placeholder="Select city" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-background z-50">
-                        <SelectItem value="__none__">Unspecified</SelectItem>
-                        {scopedCityOptions.map((c) => (
-                          <SelectItem key={c} value={c}>
-                            {c}
-                          </SelectItem>
-                        ))}
-                        {formData.city && !scopedCityOptions.includes(formData.city) && (
-                          <SelectItem value={formData.city}>{formData.city}</SelectItem>
-                        )}
-                      </SelectContent>
-                    </Select>
+                    <>
+                      <Select
+                        value={formData.city || "__none__"}
+                        onValueChange={(value) =>
+                          setFormData({ ...formData, city: value === "__none__" ? "" : value })
+                        }
+                        disabled={scopedCityOptions.length === 1}
+                      >
+                        <SelectTrigger id="city">
+                          <SelectValue placeholder="Select city" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-background z-50">
+                          <SelectItem value="__none__">Unspecified</SelectItem>
+                          {scopedCityOptions.map((c) => (
+                            <SelectItem key={c} value={c}>
+                              {c}
+                            </SelectItem>
+                          ))}
+                          {formData.city && !scopedCityOptions.includes(formData.city) && (
+                            <SelectItem value={formData.city}>{formData.city}</SelectItem>
+                          )}
+                        </SelectContent>
+                      </Select>
+                      {scopedCityOptions.length === 1 && (
+                        <p className="text-xs text-muted-foreground">
+                          Locked to your only available city.
+                        </p>
+                      )}
+                    </>
                   ) : (
                     <Input
                       id="city"
