@@ -235,7 +235,7 @@ export function Header() {
         </div>
 
         {/* Mobile / Tablet Actions */}
-        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5 xl:hidden">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5 lg:hidden">
           {showSearch && (
             <Button
               variant="ghost"
