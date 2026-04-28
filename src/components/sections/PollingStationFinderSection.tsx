@@ -250,6 +250,89 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
           );
         })()}
 
+        {/* Turnout breakdown chart — reflects current filtered results */}
+        {(() => {
+          const stations = filteredStations ?? [];
+          if (stations.length === 0) return null;
+          const agg = stations.reduce(
+            (a, s) => ({
+              registered: a.registered + (s.registered ?? 0),
+              voted: a.voted + (s.voted ?? 0),
+            }),
+            { registered: 0, voted: 0 }
+          );
+          if (agg.registered === 0 && agg.voted === 0) return null;
+          const voted = Math.min(agg.voted, agg.registered);
+          const remaining = Math.max(agg.registered - voted, 0);
+          const turnoutPct = agg.registered > 0 ? Math.round((voted / agg.registered) * 100) : 0;
+
+          const scopeLabel = selectedStation
+            ? selectedStation.name
+            : locationFilter?.value
+            ? locationFilter.value
+            : searchLocation
+            ? searchLocation
+            : "All stations";
+
+          const chartData = [
+            { name: "Turnout", Voted: voted, Remaining: remaining },
+          ];
+
+          return (
+            <div className="mb-4 rounded-lg border border-border bg-card p-4">
+              <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
+                <div className="text-sm font-semibold text-foreground">
+                  Turnout breakdown — <span className="text-muted-foreground font-normal">{scopeLabel}</span>
+                </div>
+                <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                  <span className="flex items-center gap-1.5">
+                    <span className="inline-block w-2.5 h-2.5 rounded-sm bg-primary" /> Voted
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="inline-block w-2.5 h-2.5 rounded-sm bg-muted border border-border" /> Remaining
+                  </span>
+                </div>
+              </div>
+              <ResponsiveContainer width="100%" height={60}>
+                <BarChart
+                  data={chartData}
+                  layout="vertical"
+                  margin={{ top: 4, right: 8, bottom: 4, left: 8 }}
+                  barCategoryGap={0}
+                >
+                  <XAxis type="number" hide domain={[0, agg.registered]} />
+                  <YAxis type="category" dataKey="name" hide />
+                  <RechartsTooltip
+                    cursor={{ fill: "hsl(var(--muted) / 0.3)" }}
+                    contentStyle={{
+                      backgroundColor: "hsl(var(--background))",
+                      border: "1px solid hsl(var(--border))",
+                      borderRadius: "8px",
+                      fontSize: "12px",
+                    }}
+                    formatter={(value: number, name: string) => {
+                      const pct = agg.registered > 0 ? Math.round((value / agg.registered) * 100) : 0;
+                      return [`${value.toLocaleString()} (${pct}%)`, name];
+                    }}
+                    labelFormatter={() => scopeLabel}
+                  />
+                  <Bar dataKey="Voted" stackId="a" fill="hsl(var(--primary))" radius={[6, 0, 0, 6]} />
+                  <Bar dataKey="Remaining" stackId="a" fill="hsl(var(--muted))" radius={[0, 6, 6, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+              <div className="mt-2 text-xs text-muted-foreground flex flex-wrap gap-x-3 gap-y-1">
+                <span><span className="font-semibold text-foreground">{voted.toLocaleString()}</span> voted</span>
+                <span>·</span>
+                <span><span className="font-semibold text-foreground">{remaining.toLocaleString()}</span> remaining</span>
+                <span>·</span>
+                <span><span className="font-semibold text-foreground">{turnoutPct}%</span> turnout</span>
+                <span>·</span>
+                <span><span className="font-semibold text-foreground">{stations.length}</span> {stations.length === 1 ? "station" : "stations"}</span>
+              </div>
+            </div>
+          );
+        })()}
+
         {/* Color-by toggle (visible in map view) */}
         {viewMode === "map" && (
           <div className="flex items-center justify-end gap-2 mb-3">
