@@ -469,7 +469,7 @@ export default function AdminUsers() {
     return Array.from(seen.values());
   })();
 
-  const regions = canonicalRegions;
+  
 
   // Scope region options to the (possibly locked) federal state, mirroring polling-station scope.
   const addRegionOptions = useMemo(() => {
