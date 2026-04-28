@@ -512,6 +512,11 @@ export default function PollingStations() {
               </Button>
             )}
           </div>
+          {!isLoading && (
+            <p className="text-sm text-muted-foreground mt-3">
+              Showing {filteredStations?.length ?? 0} of {stations?.length ?? 0} polling stations
+            </p>
+          )}
         </div>
 
         {/* Table */}
