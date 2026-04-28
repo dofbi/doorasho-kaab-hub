@@ -130,6 +130,9 @@ export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: C
       const latStr = getValue("latitude");
       const lngStr = getValue("longitude");
       const isActiveStr = getValue("is_active");
+      const votersCountStr = getValue("voters_count");
+      const registeredStr = getValue("registered");
+      const votedStr = getValue("voted");
 
       // Validate required fields
       if (!name) errors.push("Name is required");
@@ -174,6 +177,15 @@ export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: C
         }
       }
 
+      // Parse numeric fields
+      const voters_count = votersCountStr ? parseInt(votersCountStr, 10) || null : null;
+      const registered = registeredStr ? parseInt(registeredStr, 10) || null : null;
+      const voted = votedStr ? parseInt(votedStr, 10) || null : null;
+
+      if (voted != null && registered != null && voted > registered) {
+        errors.push("Voted cannot exceed Registered");
+      }
+
       // Parse is_active
       const is_active = isActiveStr.toLowerCase() !== "false" && isActiveStr !== "0";
 
@@ -186,6 +198,9 @@ export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: C
         hours,
         phone,
         capacity: VALID_CAPACITIES.includes(capacity || "") ? capacity : "Medium",
+        voters_count,
+        registered,
+        voted,
         latitude,
         longitude,
         is_active,
