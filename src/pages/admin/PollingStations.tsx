@@ -95,6 +95,7 @@ const defaultFormData = {
   hours: "6:00 AM - 8:00 PM",
   phone: "",
   capacity: "Medium",
+  voters_count: "",
   latitude: "",
   longitude: "",
   is_active: true,
