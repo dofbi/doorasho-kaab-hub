@@ -286,26 +286,51 @@ function MobileOverlayCard({
           </div>
         )}
         {!!station.registered && station.registered > 0 && (
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium">
-            <span aria-hidden>👥</span>
-            <span>Registered: {station.registered.toLocaleString()}</span>
-          </div>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium cursor-help">
+                <span aria-hidden>👥</span>
+                <span>Registered: {station.registered.toLocaleString()}</span>
+              </div>
+            </TooltipTrigger>
+            <TooltipContent className="z-[1000] max-w-[220px]">
+              <p className="text-xs">Total registered voters at this polling station.</p>
+            </TooltipContent>
+          </Tooltip>
         )}
         {!!station.voted && station.voted > 0 && (
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-green-500/10 text-green-600 text-xs font-medium">
-            <span aria-hidden>🗳</span>
-            <span>Voted: {station.voted.toLocaleString()}</span>
-          </div>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-green-500/10 text-green-600 text-xs font-medium cursor-help">
+                <span aria-hidden>🗳</span>
+                <span>Voted: {station.voted.toLocaleString()}</span>
+              </div>
+            </TooltipTrigger>
+            <TooltipContent className="z-[1000] max-w-[220px]">
+              <p className="text-xs">Total votes cast at this polling station.</p>
+            </TooltipContent>
+          </Tooltip>
         )}
         {(() => {
           const turnout = station.registered && station.registered > 0 && station.voted && station.voted > 0
             ? Math.round((station.voted / station.registered) * 100)
             : 0;
           return turnout > 0 ? (
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-yellow-500/10 text-yellow-600 text-xs font-medium">
-              <span aria-hidden>📊</span>
-              <span>Turnout: {turnout}%</span>
-            </div>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-yellow-500/10 text-yellow-600 text-xs font-medium cursor-help">
+                  <span aria-hidden>📊</span>
+                  <span>Turnout: {turnout}%</span>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent className="z-[1000] max-w-[260px]">
+                <p className="text-xs font-semibold mb-1">How turnout is calculated</p>
+                <p className="text-xs">Turnout = (Voted ÷ Registered) × 100</p>
+                <p className="text-xs mt-1 text-muted-foreground">
+                  {station.voted?.toLocaleString()} ÷ {station.registered?.toLocaleString()} × 100 = {turnout}%
+                </p>
+              </TooltipContent>
+            </Tooltip>
           ) : null;
         })()}
       </div>
