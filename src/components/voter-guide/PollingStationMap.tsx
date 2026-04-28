@@ -75,6 +75,7 @@ interface PollingStation {
   hours: string | null;
   phone: string | null;
   capacity: string | null;
+  voters_count?: number | null;
 }
 
 interface PollingStationMapProps {
@@ -281,6 +282,12 @@ function MobileOverlayCard({
             </span>
           </div>
         )}
+        {!!station.voters_count && station.voters_count > 0 && (
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <span aria-hidden>🗳</span>
+            <span>{station.voters_count.toLocaleString()} voters</span>
+          </div>
+        )}
       </div>
       <Button size="sm" className="w-full" onClick={onDirections}>
         <Navigation className="h-3.5 w-3.5 mr-1.5" />
@@ -436,6 +443,12 @@ export function PollingStationMap({
                         }>
                           {station.capacity} Capacity
                         </span>
+                      </div>
+                    )}
+                    {!!station.voters_count && station.voters_count > 0 && (
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <span aria-hidden>🗳</span>
+                        <span>{station.voters_count.toLocaleString()} voters</span>
                       </div>
                     )}
                   </div>

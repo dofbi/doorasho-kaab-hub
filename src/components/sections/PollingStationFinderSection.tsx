@@ -35,6 +35,7 @@ interface PollingStation {
   hours: string | null;
   phone: string | null;
   capacity: string | null;
+  voters_count?: number | null;
 }
 
 const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
@@ -95,7 +96,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
     queryFn: async () => {
       const { data, error } = await supabase
         .from("polling_stations")
-        .select("id, name, address, federal_state, region, city, latitude, longitude, hours, phone, capacity")
+        .select("id, name, address, federal_state, region, city, latitude, longitude, hours, phone, capacity, voters_count")
         .eq("is_active", true)
         .order("name", { ascending: true });
       if (error) throw error;
@@ -602,6 +603,12 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                             }>
                               {station.capacity} {t("voterGuide.finder.capacity")}
                             </span>
+                          </span>
+                        )}
+                        {!!station.voters_count && station.voters_count > 0 && (
+                          <span className="flex items-center gap-1 text-muted-foreground">
+                            <span aria-hidden>🗳</span>
+                            {station.voters_count.toLocaleString()} voters
                           </span>
                         )}
                       </div>

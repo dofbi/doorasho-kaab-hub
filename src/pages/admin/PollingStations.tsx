@@ -78,6 +78,7 @@ interface PollingStation {
   hours: string | null;
   phone: string | null;
   capacity: string | null;
+  voters_count: number | null;
   is_active: boolean | null;
   created_at: string;
 }
@@ -94,6 +95,7 @@ const defaultFormData = {
   hours: "6:00 AM - 8:00 PM",
   phone: "",
   capacity: "Medium",
+  voters_count: "",
   latitude: "",
   longitude: "",
   is_active: true,
@@ -144,6 +146,7 @@ export default function PollingStations() {
         hours: data.hours || null,
         phone: data.phone || null,
         capacity: data.capacity || null,
+        voters_count: data.voters_count === "" ? 0 : Math.max(0, parseInt(data.voters_count, 10) || 0),
         latitude: data.latitude ? parseFloat(data.latitude) : null,
         longitude: data.longitude ? parseFloat(data.longitude) : null,
         is_active: data.is_active,
@@ -223,6 +226,7 @@ export default function PollingStations() {
       hours: string | null;
       phone: string | null;
       capacity: string | null;
+      voters_count?: number | null;
       latitude: number | null;
       longitude: number | null;
       is_active: boolean;
@@ -269,6 +273,7 @@ export default function PollingStations() {
       hours: station.hours || "6:00 AM - 8:00 PM",
       phone: station.phone || "",
       capacity: station.capacity || "Medium",
+      voters_count: station.voters_count != null ? String(station.voters_count) : "",
       latitude: station.latitude?.toString() || "",
       longitude: station.longitude?.toString() || "",
       is_active: station.is_active ?? true,
@@ -316,6 +321,14 @@ export default function PollingStations() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (formData.voters_count !== "" && parseInt(formData.voters_count, 10) < 0) {
+      toast({
+        title: "Invalid number",
+        description: "Number of voters cannot be negative.",
+        variant: "destructive",
+      });
+      return;
+    }
     saveMutation.mutate({
       ...formData,
       id: editingStation?.id,
@@ -387,7 +400,7 @@ export default function PollingStations() {
       return;
     }
 
-    const headers = ["name", "address", "federal_state", "region", "city", "hours", "phone", "capacity", "latitude", "longitude", "is_active"];
+    const headers = ["name", "address", "federal_state", "region", "city", "hours", "phone", "capacity", "voters_count", "latitude", "longitude", "is_active"];
     const csvRows = [
       headers.join(","),
       ...exportData.map((station) => {
@@ -400,6 +413,7 @@ export default function PollingStations() {
           `"${(station.hours || "").replace(/"/g, '""')}"`,
           `"${(station.phone || "").replace(/"/g, '""')}"`,
           station.capacity || "",
+          station.voters_count != null ? String(station.voters_count) : "0",
           station.latitude?.toString() || "",
           station.longitude?.toString() || "",
           station.is_active ? "true" : "false",
@@ -842,6 +856,18 @@ export default function PollingStations() {
                     placeholder="6:00 AM - 8:00 PM"
                   />
                 </div>
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="voters_count">Number of Voters</Label>
+                <Input
+                  id="voters_count"
+                  type="number"
+                  min={0}
+                  value={formData.voters_count}
+                  onChange={(e) => setFormData({ ...formData, voters_count: e.target.value })}
+                  placeholder="e.g. 120"
+                />
               </div>
 
               <div className="grid gap-2">
