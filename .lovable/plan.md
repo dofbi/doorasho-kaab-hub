@@ -1,25 +1,32 @@
-## Show Total Registered in Turnout Breakdown Chart
+## Allow Moderators to View Polling Stations in Their Assigned Federal State
+
+### Current Behavior
+Moderators can only `SELECT` polling stations they personally `created_by`. As a result the admin Polling Stations page only shows stations they created — not all stations in their assigned federal state.
+
+The existing `get_user_region(user_id)` function returns the moderator's `federal_state` derived from `profiles.polling_station_id → polling_stations.federal_state`. This is already used by `incidents` RLS for the same scoping pattern.
 
 ### Change
-Add a "Registered: {count}" line to each row's right-side label in the turnout breakdown chart, beneath the existing Voted % and Remaining % lines.
+Add a new SELECT RLS policy on `public.polling_stations` so moderators can view every station whose `federal_state` matches their assigned region.
 
-### Technical Detail
-File: `src/components/sections/PollingStationFinderSection.tsx` (lines 395–402)
+### Migration
 
-Add a third line in the right-side label block:
-
-```tsx
-<div className="text-xs tabular-nums text-right leading-tight">
-  <div className="font-semibold text-foreground">
-    {r.turnoutPct}% — {r.Voted.toLocaleString()}
-  </div>
-  <div className="text-muted-foreground">
-    {Math.max(100 - r.turnoutPct, 0)}% — {r.Remaining.toLocaleString()}
-  </div>
-  <div className="text-[10px] text-muted-foreground/80">
-    Registered: {r.registered.toLocaleString()}
-  </div>
-</div>
+```sql
+CREATE POLICY "Moderators can view stations in their federal state"
+  ON public.polling_stations
+  FOR SELECT
+  USING (
+    public.is_moderator(auth.uid())
+    AND public.get_user_region(auth.uid()) IS NOT NULL
+    AND federal_state = public.get_user_region(auth.uid())
+  );
 ```
 
-`r.registered` is already available on each Row via `buildRow`.
+This is additive (RLS policies are OR-combined). Existing policies remain:
+- Admins view all
+- Public views active stations (`is_active = true`)
+- Moderators view their own created stations
+
+### Scope Notes
+- Read-only expansion. INSERT/UPDATE/DELETE permissions for moderators stay limited to `created_by = auth.uid()` — they can see, but not edit, peer stations in their state.
+- No frontend changes needed; `src/pages/admin/PollingStations.tsx` already does a plain `select * from polling_stations` and will now return the broader set automatically for moderators.
+- Public site (`/voter-guide`) is unaffected — it relies on the existing "Anyone can view active polling stations" policy.
