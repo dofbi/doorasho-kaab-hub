@@ -97,7 +97,6 @@ const defaultFormData = {
   hours: "6:00 AM - 8:00 PM",
   phone: "",
   capacity: "Medium",
-  voters_count: "",
   registered: "",
   voted: "",
   latitude: "",
@@ -150,7 +149,6 @@ export default function PollingStations() {
         hours: data.hours || null,
         phone: data.phone || null,
         capacity: data.capacity || null,
-        voters_count: data.voters_count === "" ? 0 : Math.max(0, parseInt(data.voters_count, 10) || 0),
         registered: data.registered === "" ? 0 : Math.max(0, parseInt(data.registered, 10) || 0),
         voted: data.voted === "" ? 0 : Math.max(0, parseInt(data.voted, 10) || 0),
         latitude: data.latitude ? parseFloat(data.latitude) : null,
@@ -232,7 +230,6 @@ export default function PollingStations() {
       hours: string | null;
       phone: string | null;
       capacity: string | null;
-      voters_count?: number | null;
       registered?: number | null;
       voted?: number | null;
       latitude: number | null;
@@ -281,7 +278,6 @@ export default function PollingStations() {
       hours: station.hours || "6:00 AM - 8:00 PM",
       phone: station.phone || "",
       capacity: station.capacity || "Medium",
-      voters_count: station.voters_count != null ? String(station.voters_count) : "",
       registered: station.registered != null ? String(station.registered) : "",
       voted: station.voted != null ? String(station.voted) : "",
       latitude: station.latitude?.toString() || "",
@@ -331,10 +327,9 @@ export default function PollingStations() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const votersCount = formData.voters_count === "" ? 0 : parseInt(formData.voters_count, 10) || 0;
     const registered = formData.registered === "" ? 0 : parseInt(formData.registered, 10) || 0;
     const voted = formData.voted === "" ? 0 : parseInt(formData.voted, 10) || 0;
-    if (votersCount < 0 || registered < 0 || voted < 0) {
+    if (registered < 0 || voted < 0) {
       toast({
         title: "Invalid number",
         description: "Voter counts cannot be negative.",
@@ -421,7 +416,7 @@ export default function PollingStations() {
       return;
     }
 
-    const headers = ["name", "address", "federal_state", "region", "city", "hours", "phone", "capacity", "voters_count", "registered", "voted", "latitude", "longitude", "is_active"];
+    const headers = ["name", "address", "federal_state", "region", "city", "hours", "phone", "capacity", "registered", "voted", "latitude", "longitude", "is_active"];
     const csvRows = [
       headers.join(","),
       ...exportData.map((station) => {
@@ -434,7 +429,6 @@ export default function PollingStations() {
           `"${(station.hours || "").replace(/"/g, '""')}"`,
           `"${(station.phone || "").replace(/"/g, '""')}"`,
           station.capacity || "",
-          station.voters_count != null ? String(station.voters_count) : "0",
           station.registered != null ? String(station.registered) : "0",
           station.voted != null ? String(station.voted) : "0",
           station.latitude?.toString() || "",
@@ -904,18 +898,6 @@ export default function PollingStations() {
                     placeholder="e.g. 320"
                   />
                 </div>
-              </div>
-
-              <div className="grid gap-2">
-                <Label htmlFor="voters_count">Number of Voters</Label>
-                <Input
-                  id="voters_count"
-                  type="number"
-                  min={0}
-                  value={formData.voters_count}
-                  onChange={(e) => setFormData({ ...formData, voters_count: e.target.value })}
-                  placeholder="e.g. 120"
-                />
               </div>
 
               <div className="grid gap-2">
