@@ -6,6 +6,7 @@ import "leaflet/dist/leaflet.css";
 import { MapPin, Clock, Phone, Users, Navigation, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { turnoutMarkerColor, calcTurnout } from "@/lib/turnoutColor";
 
 function useIsMobile() {
   const [isMobile, setIsMobile] = useState(
@@ -29,9 +30,13 @@ L.Icon.Default.mergeOptions({
 });
 
 
-// Custom marker icon
-const createCustomIcon = (capacity: string | null) => {
-  const color = capacity === "Low" ? "#22c55e" : capacity === "Medium" ? "#eab308" : "#ef4444";
+// Custom marker icon — colored by live turnout when available, otherwise by capacity
+const createCustomIcon = (
+  registered: number | null | undefined,
+  voted: number | null | undefined,
+  capacity: string | null
+) => {
+  const color = turnoutMarkerColor(registered, voted, capacity);
   return L.divIcon({
     className: "custom-marker",
     html: `
@@ -431,9 +436,9 @@ export function PollingStationMap({
         )}
         {mappableStations.map((station) => (
           <Marker
-            key={station.id}
+            key={`${station.id}-${station.registered ?? 0}-${station.voted ?? 0}-${station.capacity ?? ""}`}
             position={[station.latitude!, station.longitude!]}
-            icon={createCustomIcon(station.capacity)}
+            icon={createCustomIcon(station.registered, station.voted, station.capacity)}
             eventHandlers={{
               click: () => onStationSelect?.(station),
               popupclose: () => { if (!isMobile) onStationDeselect?.(); },
@@ -585,23 +590,51 @@ export function PollingStationMap({
           </div>
         )}
         
-        <div>
-          <p className="text-muted-foreground text-xs mb-1">Station Capacity</p>
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-green-500 border border-white shadow-sm" />
-              <span className="text-foreground">Low</span>
+        {(() => {
+          const anyTurnout = mappableStations.some(
+            (s) => calcTurnout(s.registered, s.voted) !== null
+          );
+          if (anyTurnout) {
+            return (
+              <div>
+                <p className="text-muted-foreground text-xs mb-1">Voter Turnout</p>
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="w-3 h-3 rounded-full bg-green-500 border border-white shadow-sm" />
+                    <span className="text-foreground">High (&gt;70%)</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-3 h-3 rounded-full bg-yellow-500 border border-white shadow-sm" />
+                    <span className="text-foreground">Medium (40–70%)</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-3 h-3 rounded-full bg-red-500 border border-white shadow-sm" />
+                    <span className="text-foreground">Low (&lt;40%)</span>
+                  </div>
+                </div>
+              </div>
+            );
+          }
+          return (
+            <div>
+              <p className="text-muted-foreground text-xs mb-1">Station Capacity</p>
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="w-3 h-3 rounded-full bg-green-500 border border-white shadow-sm" />
+                  <span className="text-foreground">Low</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-3 h-3 rounded-full bg-yellow-500 border border-white shadow-sm" />
+                  <span className="text-foreground">Medium</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-3 h-3 rounded-full bg-red-500 border border-white shadow-sm" />
+                  <span className="text-foreground">High</span>
+                </div>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-yellow-500 border border-white shadow-sm" />
-              <span className="text-foreground">Medium</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-red-500 border border-white shadow-sm" />
-              <span className="text-foreground">High</span>
-            </div>
-          </div>
-        </div>
+          );
+        })()}
         
       </div>
     </div>
