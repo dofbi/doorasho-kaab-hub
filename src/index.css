@@ -475,3 +475,10 @@
 .leaflet-tooltip.ps-marker-tooltip::before {
   border-top-color: var(--tooltip-bg, #3b82f6) !important;
 }
+
+/* Keyboard focus indicator for polling station markers */
+.custom-marker [role="button"]:focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 3px;
+  border-radius: 4px;
+}
