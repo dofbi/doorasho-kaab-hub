@@ -365,15 +365,23 @@ export default function PollingStations() {
     });
   };
 
+  // Base list — for moderators, restrict to their federal state so derived filter
+  // options (Region, City) only show values from inside their state.
+  const scopedStations = (stations ?? []).filter((s) =>
+    isModeratorOnly && moderatorFederalState
+      ? s.federal_state === moderatorFederalState
+      : true
+  );
+
   const federalStateOptions = Array.from(
-    new Set((stations ?? []).map((s) => s.federal_state).filter((v): v is string => !!v))
+    new Set(scopedStations.map((s) => s.federal_state).filter((v): v is string => !!v))
   ).sort();
   const regionOptions = Array.from(
-    new Set((stations ?? []).map((s) => s.region).filter((v): v is string => !!v))
+    new Set(scopedStations.map((s) => s.region).filter((v): v is string => !!v))
   ).sort();
   const cityOptions = Array.from(
     new Set(
-      (stations ?? [])
+      scopedStations
         .filter((s) => regionFilter === "all" || s.region === regionFilter)
         .map((s) => s.city)
         .filter((v): v is string => !!v)
