@@ -289,7 +289,7 @@ function MobileOverlayCard({
         )}
         {station.capacity && (
           <div className="flex items-center gap-2">
-            <Users className="h-3.5 w-3.5" />
+            <Users className="lucide lucide-users h-3.5 w-3.5 text-destructive" />
             <span className={
               station.capacity === "Low"
                 ? "text-green-600"
@@ -474,7 +474,7 @@ export function PollingStationMap({
                     )}
                     {station.capacity && (
                       <div className="flex items-center gap-2">
-                        <Users className="h-3.5 w-3.5" />
+                        <Users className="lucide lucide-users h-3.5 w-3.5 text-destructive" />
                         <span className={
                           station.capacity === "Low"
                             ? "text-green-600"
