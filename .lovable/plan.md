@@ -1,23 +1,19 @@
-## Plan: Conditional Stats Cards on Polling Station Finder
+## Plan: Restrict Stats Cards to Polling Location Filter Only
 
 ### Goal
-Show the Registered / Voted / Turnout stats cards **only when a filter is active** (Federal State, Region, City, search text, or GPS location). Hide the stats entirely when no filter is selected.
+Show the Registered / Voted / Turnout cards **only when a polling station location filter** (Federal State, Region, or City dropdown) is selected. Hide them for plain text search or GPS use.
 
-### Current Behavior
-Stats cards always render — when no filter is active they display totals for **all** polling stations.
+### Change
+**File:** `src/components/sections/PollingStationFinderSection.tsx` (~line 194)
 
-### Desired Behavior
-- No filter selected → stats cards are hidden.
-- Any filter active → stats cards show totals for the filtered subset.
+Replace:
+```ts
+const hasFilter = Boolean(locationFilter || searchLocation || userLocation);
+if (!hasFilter) return null;
+```
+With:
+```ts
+if (!locationFilter) return null;
+```
 
-### Technical Change
-**File:** `src/components/sections/PollingStationFinderSection.tsx`
-
-Update the IIFE that renders the stats cards (lines ~193–228). Change the scope logic:
-
-- If `locationFilter || searchLocation || userLocation` is truthy → compute stats from `filteredStations`.
-- Otherwise → return `null` so the cards do not render.
-
-Remove the existing fallback that computed stats over `pollingStations` when no filter was active.
-
-### No DB / API changes required.
+`locationFilter` is only set when the user picks a value from the Federal State / Region / City dropdowns, so the stats cards will appear only in that case.

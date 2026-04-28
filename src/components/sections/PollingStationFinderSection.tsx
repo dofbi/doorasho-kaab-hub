@@ -191,8 +191,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
 
         {/* Stats Cards: Registered / Voted / Turnout — only when a filter is active */}
         {(() => {
-          const hasFilter = Boolean(locationFilter || searchLocation || userLocation);
-          if (!hasFilter) return null;
+          if (!locationFilter) return null;
           const scope = filteredStations || [];
           const totalRegistered = scope.reduce((sum, s) => sum + (s.registered ?? 0), 0);
           const totalVoted = scope.reduce((sum, s) => sum + (s.voted ?? 0), 0);
