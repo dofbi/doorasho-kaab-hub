@@ -75,6 +75,7 @@ interface PollingStation {
   hours: string | null;
   phone: string | null;
   capacity: string | null;
+  voters_count?: number | null;
 }
 
 interface PollingStationMapProps {
