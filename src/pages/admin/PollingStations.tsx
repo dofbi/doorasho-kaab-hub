@@ -321,6 +321,14 @@ export default function PollingStations() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (formData.voters_count !== "" && parseInt(formData.voters_count, 10) < 0) {
+      toast({
+        title: "Invalid number",
+        description: "Number of voters cannot be negative.",
+        variant: "destructive",
+      });
+      return;
+    }
     saveMutation.mutate({
       ...formData,
       id: editingStation?.id,
