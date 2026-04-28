@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, Tooltip, useMap } from "react-leaflet";
 
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -28,6 +28,8 @@ L.Icon.Default.mergeOptions({
   shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
 });
 
+const capitalizeFirst = (s: string): string =>
+  !s ? s : s.charAt(0).toUpperCase() + s.slice(1);
 
 // Compute marker color based on selected mode
 const getMarkerColor = (
@@ -438,6 +440,15 @@ export function PollingStationMap({
               popupclose: () => { if (!isMobile) onStationDeselect?.(); },
             }}
           >
+            <Tooltip
+              direction="top"
+              offset={[0, -32]}
+              opacity={1}
+              permanent
+              className={`station-name-tooltip capacity-${(station.capacity || "").toLowerCase()}`}
+            >
+              {capitalizeFirst(station.name)}
+            </Tooltip>
             {!isMobile && (
               <Popup
                 autoPan
