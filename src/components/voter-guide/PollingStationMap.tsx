@@ -438,7 +438,21 @@ export function PollingStationMap({
               popupclose: () => { if (!isMobile) onStationDeselect?.(); },
             }}
           >
-            <Tooltip direction="top" offset={[0, -28]} opacity={1} className="ps-marker-tooltip">
+            <Tooltip
+              direction="top"
+              offset={[0, -28]}
+              opacity={1}
+              className="ps-marker-tooltip"
+              eventHandlers={{
+                add: (e: { target: { getElement: () => HTMLElement | null } }) => {
+                  const el = e.target.getElement();
+                  if (el) {
+                    const color = getMarkerColor(station, colorBy);
+                    el.style.setProperty("--tooltip-bg", color);
+                  }
+                },
+              }}
+            >
               {station.name ? station.name.charAt(0).toUpperCase() + station.name.slice(1) : ""}
             </Tooltip>
             {!isMobile && (
