@@ -1,50 +1,72 @@
-## Scope Polling Stations to Moderator's Federal State
+## Allow Moderators Full CRUD on Polling Stations in Their Federal State
 
 ### Goal
-For moderator users, the Polling Stations admin page should:
-- Show only stations matching their assigned federal state (already enforced by RLS — no changes needed there).
-- Filter the **Federal State / Region / City** dropdowns so they only list values from within the moderator's state — hiding all other federal states, regions and cities.
-- Pre-fill and lock the Federal State field in the Create/Edit form so moderators can't create stations outside their state.
+Moderators should be able to **add, edit, update, and delete any polling station** within their assigned federal state — not only ones they personally created. Other federal states remain hidden and untouchable.
 
-Admins, supervision and viewers see the page unchanged.
+### Database changes (migration)
 
-### Changes — `src/pages/admin/PollingStations.tsx`
+Add three new RLS policies on `polling_stations` that grant moderators write access to any row whose `federal_state` matches their assigned state (via `get_user_region(auth.uid())`):
 
-1. **Fetch the moderator's federal state** via the existing `get_user_region` RPC:
-   ```ts
-   const { data: moderatorFederalState } = useQuery({
-     queryKey: ["my-federal-state", user?.id],
-     queryFn: async () => {
-       const { data, error } = await supabase.rpc("get_user_region", { _user_id: user!.id });
-       if (error) throw error;
-       return data as string | null;
-     },
-     enabled: !!user?.id && isModeratorOnly,
-   });
-   ```
+```sql
+-- INSERT: moderators can create stations in their federal state
+CREATE POLICY "Moderators can insert stations in their federal state"
+ON public.polling_stations
+FOR INSERT TO public
+WITH CHECK (
+  is_moderator(auth.uid())
+  AND get_user_region(auth.uid()) IS NOT NULL
+  AND federal_state = get_user_region(auth.uid())
+  AND created_by = auth.uid()
+);
 
-2. **Filter dropdown options** — when `isModeratorOnly` and `moderatorFederalState` is set:
-   - `federalStateOptions`: replace the dropdown with a static read-only label showing the moderator's state (no Select needed since there's only one valid value).
-   - `regionOptions`: derive only from stations whose `federal_state === moderatorFederalState`.
-   - `cityOptions`: derive only from stations matching both the moderator's federal state AND the active `regionFilter`.
+-- UPDATE: moderators can edit any station in their federal state
+CREATE POLICY "Moderators can update stations in their federal state"
+ON public.polling_stations
+FOR UPDATE TO public
+USING (
+  is_moderator(auth.uid())
+  AND get_user_region(auth.uid()) IS NOT NULL
+  AND federal_state = get_user_region(auth.uid())
+)
+WITH CHECK (
+  is_moderator(auth.uid())
+  AND get_user_region(auth.uid()) IS NOT NULL
+  AND federal_state = get_user_region(auth.uid())
+);
 
-3. **Force-apply the federal state filter** for moderators:
-   - Initialize `federalStateFilter` to `moderatorFederalState` once it loads.
-   - Hide the Federal State `<Select>` for moderators; show a small badge instead (e.g. "Federal State: Banaadir").
+-- DELETE: moderators can delete any station in their federal state
+CREATE POLICY "Moderators can delete stations in their federal state"
+ON public.polling_stations
+FOR DELETE TO public
+USING (
+  is_moderator(auth.uid())
+  AND get_user_region(auth.uid()) IS NOT NULL
+  AND federal_state = get_user_region(auth.uid())
+);
+```
 
-4. **Lock the form's Federal State field** for moderators:
-   - In `handleOpenCreate`, pre-fill `formData.federal_state = moderatorFederalState`.
-   - In `handleOpenEdit`, if the row's federal_state matches the moderator's, allow edit; the field stays disabled.
-   - Render the Federal State `<Select>` (or `<Input>`) as `disabled` for moderators with the value set to their state.
-   - Constrain the form's Region and City inputs so suggestions/options come only from the moderator's state.
+The existing "Moderators can insert/update/delete their own polling stations" policies stay (they're additive — `OR` semantics — and continue to cover edge cases like stations created before a federal_state was set).
 
-5. **Constrain CSV import** — in `bulkImportMutation`, for moderators override every row's `federal_state` with `moderatorFederalState` before insert, so they can't bulk-create stations outside their state (RLS would reject anyway, but this gives a clean UX).
+### Frontend change — `src/pages/admin/PollingStations.tsx`
+
+Remove the row-level "View only" gate so moderators see the full action menu (Edit / Activate-Deactivate / Delete) on every station now visible to them — RLS already enforces the boundary:
+
+```tsx
+// Before
+{(!isModeratorOnly || station.created_by === user?.id) ? (
+  <DropdownMenu>...</DropdownMenu>
+) : (
+  <span className="text-xs text-muted-foreground">View only</span>
+)}
+
+// After
+<DropdownMenu>...</DropdownMenu>
+```
 
 ### Files touched
-- `src/pages/admin/PollingStations.tsx` (UI scoping + form lock + import override)
-
-No DB migration needed — RLS already enforces the read/write boundary.
+- New SQL migration with the 3 RLS policies above
+- `src/pages/admin/PollingStations.tsx` — drop the View-only fallback in the row action cell
 
 ### Out of scope
-- Admins, supervision, viewers — no behavior change.
-- The public `PollingStationFinderSection` — unaffected.
+- No change to admin/supervision/viewer behavior
+- The Federal State lock in the form (already in place) prevents moderators from accidentally moving a station out of their state during edit
