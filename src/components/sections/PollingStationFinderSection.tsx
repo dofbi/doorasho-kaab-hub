@@ -412,7 +412,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                         {Math.max(100 - r.turnoutPct, 0)}% — {r.Remaining.toLocaleString()}
                       </div>
                       <div className="text-[10px] text-muted-foreground/80 hidden sm:block">
-                        Registered: {r.registered.toLocaleString()}
+                        {t("voterGuide.finder.registered")}: {r.registered.toLocaleString()}
                       </div>
                     </div>
                   </div>
@@ -422,7 +422,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
               {!selectedStation && (
                 <div className="mt-3 text-xs text-muted-foreground">
                   <span className="font-semibold text-foreground">{stations.length}</span>{" "}
-                  {stations.length === 1 ? "station" : "stations"} in scope
+                  {stations.length === 1 ? t("voterGuide.finder.stationInScope") : t("voterGuide.finder.stationsInScope")}
                 </div>
               )}
             </div>
@@ -432,11 +432,11 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
         {/* Color-by toggle (visible in map view) */}
         {viewMode === "map" && (
           <div className="flex items-center justify-end gap-2 mb-3">
-            <span className="text-xs text-muted-foreground font-medium">Color markers by:</span>
+            <span className="text-xs text-muted-foreground font-medium">{t("voterGuide.finder.colorMarkersBy")}</span>
             <Tabs value={colorBy} onValueChange={(v) => setColorBy(v as "capacity" | "turnout")}>
               <TabsList className="h-8">
-                <TabsTrigger value="capacity" className="text-xs h-6 px-3">Capacity</TabsTrigger>
-                <TabsTrigger value="turnout" className="text-xs h-6 px-3">Turnout</TabsTrigger>
+                <TabsTrigger value="capacity" className="text-xs h-6 px-3">{t("voterGuide.finder.capacityShort")}</TabsTrigger>
+                <TabsTrigger value="turnout" className="text-xs h-6 px-3">{t("voterGuide.finder.turnout")}</TabsTrigger>
               </TabsList>
             </Tabs>
           </div>
