@@ -881,6 +881,31 @@ export default function PollingStations() {
                 </div>
               </div>
 
+              <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="registered">Registered</Label>
+                  <Input
+                    id="registered"
+                    type="number"
+                    min={0}
+                    value={formData.registered}
+                    onChange={(e) => setFormData({ ...formData, registered: e.target.value })}
+                    placeholder="e.g. 500"
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="voted">Voted</Label>
+                  <Input
+                    id="voted"
+                    type="number"
+                    min={0}
+                    value={formData.voted}
+                    onChange={(e) => setFormData({ ...formData, voted: e.target.value })}
+                    placeholder="e.g. 320"
+                  />
+                </div>
+              </div>
+
               <div className="grid gap-2">
                 <Label htmlFor="voters_count">Number of Voters</Label>
                 <Input
