@@ -30,6 +30,9 @@ interface ParsedStation {
   hours: string | null;
   phone: string | null;
   capacity: string | null;
+  voters_count: number | null;
+  registered: number | null;
+  voted: number | null;
   latitude: number | null;
   longitude: number | null;
   is_active: boolean;
@@ -45,7 +48,7 @@ interface CSVImportDialogProps {
 }
 
 const REQUIRED_COLUMNS = ["name", "address"];
-const OPTIONAL_COLUMNS = ["federal_state", "region", "city", "hours", "phone", "capacity", "latitude", "longitude", "is_active"];
+const OPTIONAL_COLUMNS = ["federal_state", "region", "city", "hours", "phone", "capacity", "voters_count", "registered", "voted", "latitude", "longitude", "is_active"];
 const VALID_CAPACITIES = ["Low", "Medium", "High"];
 const VALID_FEDERAL_STATES = ["banadir", "puntland", "jubaland", "south_west", "galmudug", "hirshabelle", "somaliland"];
 const VALID_REGIONS = ["Mogadishu", "Hargeisa", "Kismayo", "Bosaso", "Baidoa", "Garowe", "Beledweyne"];
@@ -72,8 +75,8 @@ export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: C
 
   const downloadTemplate = () => {
     const headers = [...REQUIRED_COLUMNS, ...OPTIONAL_COLUMNS].join(",");
-    const exampleRow1 = "Central Community Center,123 Main St District 1,banadir,Banadir,Mogadishu,6:00 AM - 8:00 PM,+252 123 456 789,Medium,2.0469,45.3182,true";
-    const exampleRow2 = "Garowe Town Hall,Main Road,puntland,Nugaal,Garowe,7:00 AM - 7:00 PM,+252 987 654 321,High,8.4054,48.4843,true";
+    const exampleRow1 = "Central Community Center,123 Main St District 1,banadir,Banadir,Mogadishu,6:00 AM - 8:00 PM,+252 123 456 789,Medium,120,500,320,2.0469,45.3182,true";
+    const exampleRow2 = "Garowe Town Hall,Main Road,puntland,Nugaal,Garowe,7:00 AM - 7:00 PM,+252 987 654 321,High,,450,280,8.4054,48.4843,true";
     const csvContent = `${headers}\n${exampleRow1}\n${exampleRow2}`;
     
     const blob = new Blob([csvContent], { type: "text/csv" });
@@ -127,6 +130,9 @@ export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: C
       const latStr = getValue("latitude");
       const lngStr = getValue("longitude");
       const isActiveStr = getValue("is_active");
+      const votersCountStr = getValue("voters_count");
+      const registeredStr = getValue("registered");
+      const votedStr = getValue("voted");
 
       // Validate required fields
       if (!name) errors.push("Name is required");
@@ -171,6 +177,15 @@ export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: C
         }
       }
 
+      // Parse numeric fields
+      const voters_count = votersCountStr ? parseInt(votersCountStr, 10) || null : null;
+      const registered = registeredStr ? parseInt(registeredStr, 10) || null : null;
+      const voted = votedStr ? parseInt(votedStr, 10) || null : null;
+
+      if (voted != null && registered != null && voted > registered) {
+        errors.push("Voted cannot exceed Registered");
+      }
+
       // Parse is_active
       const is_active = isActiveStr.toLowerCase() !== "false" && isActiveStr !== "0";
 
@@ -183,6 +198,9 @@ export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: C
         hours,
         phone,
         capacity: VALID_CAPACITIES.includes(capacity || "") ? capacity : "Medium",
+        voters_count,
+        registered,
+        voted,
         latitude,
         longitude,
         is_active,

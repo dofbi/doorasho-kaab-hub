@@ -36,6 +36,8 @@ interface PollingStation {
   phone: string | null;
   capacity: string | null;
   voters_count?: number | null;
+  registered?: number | null;
+  voted?: number | null;
 }
 
 const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
@@ -96,7 +98,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
     queryFn: async () => {
       const { data, error } = await supabase
         .from("polling_stations")
-        .select("id, name, address, federal_state, region, city, latitude, longitude, hours, phone, capacity, voters_count")
+        .select("id, name, address, federal_state, region, city, latitude, longitude, hours, phone, capacity, voters_count, registered, voted")
         .eq("is_active", true)
         .order("name", { ascending: true });
       if (error) throw error;
@@ -611,6 +613,33 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                             {station.voters_count.toLocaleString()} voters
                           </span>
                         )}
+                        {!!station.registered && station.registered > 0 && (
+                          <span className="flex items-center gap-1 text-muted-foreground">
+                            <span aria-hidden>👥</span>
+                            Registered: {station.registered.toLocaleString()}
+                          </span>
+                        )}
+                        {!!station.voted && station.voted > 0 && (
+                          <span className="flex items-center gap-1 text-muted-foreground">
+                            <span aria-hidden>🗳</span>
+                            Voted: {station.voted.toLocaleString()}
+                          </span>
+                        )}
+                        {(() => {
+                          const turnout = station.registered && station.registered > 0 && station.voted && station.voted > 0
+                            ? Math.round((station.voted / station.registered) * 100)
+                            : 0;
+                          return turnout > 0 ? (
+                            <span className="flex items-center gap-1 text-sm">
+                              <span aria-hidden>📊</span>
+                              <span className={
+                                turnout < 40 ? "text-red-600" : turnout <= 70 ? "text-yellow-600" : "text-green-600"
+                              }>
+                                Turnout: {turnout}%
+                              </span>
+                            </span>
+                          ) : null;
+                        })()}
                       </div>
                     </div>
                     {station.latitude && station.longitude && (
