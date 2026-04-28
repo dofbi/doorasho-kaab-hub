@@ -41,6 +41,11 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
   }
 
   if (allowedRoles && !allowedRoles.includes(userRole)) {
+    // Redirect users who don't have access to this specific page
+    // to a page their role can use, instead of showing a dead-end screen.
+    if (location.pathname === "/admin") {
+      return <Navigate to="/admin/incidents" replace />;
+    }
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="text-center p-8">
