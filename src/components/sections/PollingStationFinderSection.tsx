@@ -302,23 +302,30 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
             const rg = selectedStation.region;
             const ct = selectedStation.city;
 
-            const fsRow = fs
-              ? buildRow("fs", "Federal State", fs, all.filter((s) => s.federal_state === fs))
-              : null;
-            const rgRow = rg && fs
-              ? buildRow("rg", "Region", rg, all.filter((s) => s.federal_state === fs && s.region === rg))
-              : null;
-            const ctRow = ct && rg && fs
-              ? buildRow(
-                  "ct",
-                  "City",
-                  ct,
-                  all.filter((s) => s.federal_state === fs && s.region === rg && s.city === ct)
-                )
-              : null;
+            // Pick the most specific available scope: city > region > federal_state
+            let row: Row | null = null;
+            if (ct && rg && fs) {
+              row = buildRow(
+                "ct",
+                ct,
+                undefined,
+                all.filter((s) => s.federal_state === fs && s.region === rg && s.city === ct)
+              );
+              titleScope = ct;
+            } else if (rg && fs) {
+              row = buildRow(
+                "rg",
+                rg,
+                undefined,
+                all.filter((s) => s.federal_state === fs && s.region === rg)
+              );
+              titleScope = rg;
+            } else if (fs) {
+              row = buildRow("fs", fs, undefined, all.filter((s) => s.federal_state === fs));
+              titleScope = fs;
+            }
 
-            rows = [fsRow, rgRow, ctRow].filter((r): r is Row => r !== null);
-            titleScope = selectedStation.name;
+            rows = row ? [row] : [];
           } else {
             // Hide the chart entirely when no station is selected and no filter/search is active
             if (!locationFilter && !searchLocation) return null;
