@@ -432,14 +432,59 @@ export function PollingStationMap({
             </Popup>
           </Marker>
         )}
-        {mappableStations.map((station) => (
+        {mappableStations.map((station) => {
+          const displayName = station.name
+            ? station.name.charAt(0).toUpperCase() + station.name.slice(1)
+            : "Polling station";
+          let statusText = "";
+          if (colorBy === "turnout") {
+            const reg = station.registered ?? 0;
+            const voted = station.voted ?? 0;
+            if (reg > 0) {
+              statusText = `, turnout ${Math.round((voted / reg) * 100)} percent`;
+            } else {
+              statusText = ", turnout data unavailable";
+            }
+          } else if (station.capacity) {
+            statusText = `, ${station.capacity} capacity`;
+          }
+          const ariaLabel = `Polling station: ${displayName}${statusText}. Press Enter to view details.`;
+          const tooltipId = `ps-tooltip-${station.id}`;
+          return (
           <Marker
             key={station.id}
             position={[station.latitude!, station.longitude!]}
-            icon={createCustomIcon(getMarkerColor(station, colorBy))}
+            icon={createCustomIcon(getMarkerColor(station, colorBy), ariaLabel)}
             eventHandlers={{
               click: () => onStationSelect?.(station),
               popupclose: () => { if (!isMobile) onStationDeselect?.(); },
+              add: (e: L.LeafletEvent) => {
+                const marker = e.target as L.Marker;
+                const el = marker.getElement() as HTMLElement | null;
+                if (!el) return;
+                const focusable = el.querySelector<HTMLElement>('[role="button"]') ?? el;
+                const onKey = (ev: KeyboardEvent) => {
+                  if (ev.key === "Enter" || ev.key === " ") {
+                    ev.preventDefault();
+                    onStationSelect?.(station);
+                    marker.openPopup();
+                  }
+                };
+                const onFocus = () => marker.openTooltip();
+                const onBlur = () => marker.closeTooltip();
+                focusable.addEventListener("keydown", onKey);
+                focusable.addEventListener("focus", onFocus);
+                focusable.addEventListener("blur", onBlur);
+                (marker as L.Marker & { _a11yCleanup?: () => void })._a11yCleanup = () => {
+                  focusable.removeEventListener("keydown", onKey);
+                  focusable.removeEventListener("focus", onFocus);
+                  focusable.removeEventListener("blur", onBlur);
+                };
+              },
+              remove: (e: L.LeafletEvent) => {
+                const marker = e.target as L.Marker & { _a11yCleanup?: () => void };
+                marker._a11yCleanup?.();
+              },
             }}
           >
             <Tooltip
@@ -448,16 +493,26 @@ export function PollingStationMap({
               opacity={1}
               className="ps-marker-tooltip"
               eventHandlers={{
-                add: (e: { target: { getElement: () => HTMLElement | null } }) => {
+                add: (e: { target: { getElement: () => HTMLElement | null; _source?: L.Marker } }) => {
                   const el = e.target.getElement();
                   if (el) {
                     const color = getMarkerColor(station, colorBy);
                     el.style.setProperty("--tooltip-bg", color);
+                    el.setAttribute("role", "tooltip");
+                    el.id = tooltipId;
                   }
+                  const markerEl = e.target._source?.getElement() as HTMLElement | null;
+                  const focusable = markerEl?.querySelector<HTMLElement>('[role="button"]');
+                  focusable?.setAttribute("aria-describedby", tooltipId);
+                },
+                remove: (e: { target: { _source?: L.Marker } }) => {
+                  const markerEl = e.target._source?.getElement() as HTMLElement | null;
+                  const focusable = markerEl?.querySelector<HTMLElement>('[role="button"]');
+                  focusable?.removeAttribute("aria-describedby");
                 },
               }}
             >
-              {station.name ? station.name.charAt(0).toUpperCase() + station.name.slice(1) : ""}
+              {displayName}
             </Tooltip>
             {!isMobile && (
               <Popup
