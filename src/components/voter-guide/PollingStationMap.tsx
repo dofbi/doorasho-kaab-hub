@@ -343,33 +343,7 @@ function MobileOverlayCard({
             </span>
           </div>
         )}
-        {!!station.registered && station.registered > 0 && (
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <span aria-hidden>👥</span>
-            <span>Registered: {station.registered.toLocaleString()}</span>
-          </div>
-        )}
-        {!!station.voted && station.voted > 0 && (
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <span aria-hidden>🗳</span>
-            <span>Voted: {station.voted.toLocaleString()}</span>
-          </div>
-        )}
-        {(() => {
-          const turnout = station.registered && station.registered > 0 && station.voted && station.voted > 0
-            ? Math.round((station.voted / station.registered) * 100)
-            : 0;
-          return turnout > 0 ? (
-            <div className="flex items-center gap-2 text-sm">
-              <span aria-hidden>📊</span>
-              <span className={
-                turnout < 40 ? "text-red-600" : turnout <= 70 ? "text-yellow-600" : "text-green-600"
-              }>
-                Turnout: {turnout}%
-              </span>
-            </div>
-          ) : null;
-        })()}
+        <MetricChips registered={station.registered} voted={station.voted} />
       </div>
       <Button size="sm" className="w-full" onClick={onDirections}>
         <Navigation className="h-3.5 w-3.5 mr-1.5" />
