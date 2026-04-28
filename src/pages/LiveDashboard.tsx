@@ -180,6 +180,56 @@ export default function LiveDashboard() {
       .slice(0, 10);
   }, [stations]);
 
+  const handleExportCSV = () => {
+    const list = stations ?? [];
+    const headers = [
+      "Name",
+      "Address",
+      "Region",
+      "Federal State",
+      "City",
+      "Latitude",
+      "Longitude",
+      "Registered",
+      "Voted",
+      "Turnout (%)",
+      "Last Update",
+    ];
+    const escape = (val: unknown) => {
+      const s = val === null || val === undefined ? "" : String(val);
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const lastUpdateIso = new Date(lastUpdated).toISOString();
+    const rows = list.map((s) => {
+      const turnout = calcTurnout(s.registered, s.voted);
+      return [
+        s.name,
+        s.address,
+        s.region ?? "",
+        s.federal_state ?? "",
+        s.city ?? "",
+        s.latitude ?? "",
+        s.longitude ?? "",
+        s.registered ?? 0,
+        s.voted ?? 0,
+        turnout ?? "",
+        lastUpdateIso,
+      ]
+        .map(escape)
+        .join(",");
+    });
+    const csv = [headers.join(","), ...rows].join("\n");
+    const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `live-stations-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <Layout>
       <section className="container-app py-8 lg:py-12">
