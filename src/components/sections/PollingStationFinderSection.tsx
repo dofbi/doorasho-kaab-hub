@@ -199,30 +199,55 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
           if (totalRegistered === 0 && totalVoted === 0) return null;
           const turnoutColor =
             turnout < 40 ? "text-red-600" : turnout <= 70 ? "text-yellow-600" : "text-green-600";
+          const scopeLabel = locationFilter.value;
+          const stationCount = scope.length;
+          const stationLabel = `${stationCount} ${stationCount === 1 ? "station" : "stations"}`;
+          const registeredTip = `Total registered voters across ${stationLabel} in ${scopeLabel}.`;
+          const votesTip = `Total votes cast so far across ${stationLabel} in ${scopeLabel}.`;
+          const turnoutTip = totalRegistered > 0
+            ? `${totalVoted.toLocaleString()} of ${totalRegistered.toLocaleString()} registered voters have voted across ${stationLabel} in ${scopeLabel}.`
+            : `No registered voters recorded for ${stationLabel} in ${scopeLabel}.`;
           return (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
-              <div className="rounded-xl border border-border bg-card p-4 flex items-center gap-3">
-                <div className="text-2xl" aria-hidden>👥</div>
-                <div>
-                  <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">Registered</div>
-                  <div className="text-2xl font-bold text-foreground">{totalRegistered.toLocaleString()}</div>
-                </div>
+            <TooltipProvider delayDuration={150}>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="rounded-xl border border-border bg-card p-4 flex items-center gap-3 cursor-help">
+                      <div className="text-2xl" aria-hidden>👥</div>
+                      <div>
+                        <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">Registered</div>
+                        <div className="text-2xl font-bold text-foreground">{totalRegistered.toLocaleString()}</div>
+                      </div>
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>{registeredTip}</TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="rounded-xl border border-border bg-card p-4 flex items-center gap-3 cursor-help">
+                      <div className="text-2xl" aria-hidden>🗳</div>
+                      <div>
+                        <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">Votes</div>
+                        <div className="text-2xl font-bold text-foreground">{totalVoted.toLocaleString()}</div>
+                      </div>
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>{votesTip}</TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="rounded-xl border border-border bg-card p-4 flex items-center gap-3 cursor-help">
+                      <div className="text-2xl" aria-hidden>📊</div>
+                      <div>
+                        <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">Turnout</div>
+                        <div className={`text-2xl font-bold ${turnoutColor}`}>{turnout}%</div>
+                      </div>
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>{turnoutTip}</TooltipContent>
+                </Tooltip>
               </div>
-              <div className="rounded-xl border border-border bg-card p-4 flex items-center gap-3">
-                <div className="text-2xl" aria-hidden>🗳</div>
-                <div>
-                  <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">Votes</div>
-                  <div className="text-2xl font-bold text-foreground">{totalVoted.toLocaleString()}</div>
-                </div>
-              </div>
-              <div className="rounded-xl border border-border bg-card p-4 flex items-center gap-3">
-                <div className="text-2xl" aria-hidden>📊</div>
-                <div>
-                  <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">Turnout</div>
-                  <div className={`text-2xl font-bold ${turnoutColor}`}>{turnout}%</div>
-                </div>
-              </div>
-            </div>
+            </TooltipProvider>
           );
         })()}
 
