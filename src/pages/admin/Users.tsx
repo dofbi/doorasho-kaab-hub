@@ -1040,11 +1040,16 @@ export default function AdminUsers() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All regions</SelectItem>
-                    {editRegions.map((r) => (
+                    {editRegionOptions.map((r) => (
                       <SelectItem key={r} value={r}>{getSomaliRegionLabel(r)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+                {isModeratorOnly && moderatorFederalState && (
+                  <p className="text-xs text-muted-foreground">
+                    Showing regions in your assigned federal state.
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="editCurrentCity">Current City</Label>
