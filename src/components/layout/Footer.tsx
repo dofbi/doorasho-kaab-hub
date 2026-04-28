@@ -71,7 +71,7 @@ export function Footer() {
   return (
     <footer className="bg-primary text-primary-foreground dark:bg-[#1D6E76] dark:text-[#F7F7F7]">
       <div className="container-app py-12 lg:py-16">
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:min-h-[280px]">
           {/* Brand */}
           <div className="space-y-4">
             <Link to="/" className="flex items-center gap-2">
@@ -142,7 +142,7 @@ export function Footer() {
           </div>
 
           {/* Quick Links */}
-          <div>
+          <div className="min-h-[200px]">
             <h3 className="text-sm font-semibold uppercase tracking-wider mb-4">{quickLinksTitle}</h3>
             <ul className="space-y-3">
               {quickLinks.map((link) => (
@@ -159,7 +159,7 @@ export function Footer() {
           </div>
 
           {/* Resources Links */}
-          <div>
+          <div className="min-h-[200px]">
             <h3 className="text-sm font-semibold uppercase tracking-wider mb-4">{resourcesTitle}</h3>
             <ul className="space-y-3">
               {resourceLinks.map((link) => (
