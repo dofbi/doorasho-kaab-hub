@@ -98,7 +98,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
     queryFn: async () => {
       const { data, error } = await supabase
         .from("polling_stations")
-        .select("id, name, address, federal_state, region, city, latitude, longitude, hours, phone, capacity, voters_count, registered, voted")
+        .select("id, name, address, federal_state, region, city, latitude, longitude, hours, phone, capacity, registered, voted")
         .eq("is_active", true)
         .order("name", { ascending: true });
       if (error) throw error;
@@ -605,12 +605,6 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                             }>
                               {station.capacity} {t("voterGuide.finder.capacity")}
                             </span>
-                          </span>
-                        )}
-                        {!!station.voters_count && station.voters_count > 0 && (
-                          <span className="flex items-center gap-1 text-muted-foreground">
-                            <span aria-hidden>🗳</span>
-                            {station.voters_count.toLocaleString()} voters
                           </span>
                         )}
                         {!!station.registered && station.registered > 0 && (

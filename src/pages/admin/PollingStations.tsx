@@ -230,7 +230,6 @@ export default function PollingStations() {
       hours: string | null;
       phone: string | null;
       capacity: string | null;
-      voters_count?: number | null;
       registered?: number | null;
       voted?: number | null;
       latitude: number | null;

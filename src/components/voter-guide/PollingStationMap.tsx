@@ -284,12 +284,6 @@ function MobileOverlayCard({
             </span>
           </div>
         )}
-        {!!station.voters_count && station.voters_count > 0 && (
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <span aria-hidden>🗳</span>
-            <span>{station.voters_count.toLocaleString()} voters</span>
-          </div>
-        )}
         {!!station.registered && station.registered > 0 && (
           <div className="flex items-center gap-2 text-muted-foreground">
             <span aria-hidden>👥</span>
@@ -472,12 +466,6 @@ export function PollingStationMap({
                         }>
                           {station.capacity} Capacity
                         </span>
-                      </div>
-                    )}
-                    {!!station.voters_count && station.voters_count > 0 && (
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <span aria-hidden>🗳</span>
-                        <span>{station.voters_count.toLocaleString()} voters</span>
                       </div>
                     )}
                     {!!station.registered && station.registered > 0 && (
