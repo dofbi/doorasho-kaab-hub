@@ -19,4 +19,20 @@ export default defineConfig(({ mode }) => ({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  build: {
+    // Use terser for slightly tighter minification than esbuild's default.
+    // Drops console/debugger calls and all legal comments to maximize byte savings
+    // (Lighthouse "Minify JavaScript" audit).
+    minify: "terser",
+    terserOptions: {
+      compress: {
+        drop_console: true,
+        drop_debugger: true,
+        passes: 2,
+      },
+      format: {
+        comments: false,
+      },
+    },
+  },
 }));
