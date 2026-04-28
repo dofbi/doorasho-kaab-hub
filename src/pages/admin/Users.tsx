@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminLayout } from "@/components/admin/AdminLayout";
@@ -144,7 +144,31 @@ export default function AdminUsers() {
   };
 
   const isModerator = userRole === "moderator";
+  const isModeratorOnly = isModerator && !isAdmin;
   const canAddUsers = isAdmin || isModerator;
+
+  // Fetch the moderator's assigned federal state (derived from their polling station profile)
+  const { data: moderatorFederalState } = useQuery({
+    queryKey: ["my-federal-state", session?.user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_user_region", { _user_id: session!.user.id });
+      if (error) throw error;
+      return (data as string | null) ?? null;
+    },
+    enabled: !!session?.user?.id && isModeratorOnly,
+  });
+
+  // Lock the Add dialog's federal state to the moderator's own state when known
+  useEffect(() => {
+    if (isModeratorOnly && moderatorFederalState) {
+      setSelectedFederalState((prev) =>
+        prev === moderatorFederalState ? prev : moderatorFederalState
+      );
+      setEditSelectedFederalState((prev) =>
+        prev === moderatorFederalState ? prev : moderatorFederalState
+      );
+    }
+  }, [isModeratorOnly, moderatorFederalState]);
 
   // Fetch polling stations for dropdown
   const { data: pollingStations } = useQuery({
@@ -420,7 +444,9 @@ export default function AdminUsers() {
     setCurrentCity("");
     setPollingStationId("");
     setSelectedRegion("all");
-    setSelectedFederalState("all");
+    setSelectedFederalState(
+      isModeratorOnly && moderatorFederalState ? moderatorFederalState : "all"
+    );
   };
 
   // Stations filtered by federal state (for the Add dialog)

@@ -1,72 +1,55 @@
-## Allow Moderators Full CRUD on Polling Stations in Their Federal State
+## Goal
 
-### Goal
-Moderators should be able to **add, edit, update, and delete any polling station** within their assigned federal state — not only ones they personally created. Other federal states remain hidden and untouchable.
+Confirm + finalize moderator user creation: moderators can create **viewers only**, and the **Federal State** in the Add User dialog is **locked to the moderator's own federal state** (same behavior as the Add Polling Station form). The Region and Polling Station selectors then only show options from within that state.
 
-### Database changes (migration)
+## What's already in place (no changes needed)
 
-Add three new RLS policies on `polling_stations` that grant moderators write access to any row whose `federal_state` matches their assigned state (via `get_user_region(auth.uid())`):
+- Edge function `create-admin-user` already enforces:
+  - Moderators can create users.
+  - Moderators can create **only viewers** (returns 403 otherwise).
+- `Users.tsx` already exposes the Add Team Member button to moderators (`canAddUsers = isAdmin || isModerator`) and limits the role dropdown to `["viewer"]` for moderators.
 
-```sql
--- INSERT: moderators can create stations in their federal state
-CREATE POLICY "Moderators can insert stations in their federal state"
-ON public.polling_stations
-FOR INSERT TO public
-WITH CHECK (
-  is_moderator(auth.uid())
-  AND get_user_region(auth.uid()) IS NOT NULL
-  AND federal_state = get_user_region(auth.uid())
-  AND created_by = auth.uid()
-);
+## What's missing / the bug
 
--- UPDATE: moderators can edit any station in their federal state
-CREATE POLICY "Moderators can update stations in their federal state"
-ON public.polling_stations
-FOR UPDATE TO public
-USING (
-  is_moderator(auth.uid())
-  AND get_user_region(auth.uid()) IS NOT NULL
-  AND federal_state = get_user_region(auth.uid())
-)
-WITH CHECK (
-  is_moderator(auth.uid())
-  AND get_user_region(auth.uid()) IS NOT NULL
-  AND federal_state = get_user_region(auth.uid())
-);
+In the Add User dialog, the **Federal State** dropdown currently shows all federal states for moderators, so a moderator can pick any state. It should be locked — same pattern as Add Polling Station.
 
--- DELETE: moderators can delete any station in their federal state
-CREATE POLICY "Moderators can delete stations in their federal state"
-ON public.polling_stations
-FOR DELETE TO public
-USING (
-  is_moderator(auth.uid())
-  AND get_user_region(auth.uid()) IS NOT NULL
-  AND federal_state = get_user_region(auth.uid())
-);
-```
+## Changes
 
-The existing "Moderators can insert/update/delete their own polling stations" policies stay (they're additive — `OR` semantics — and continue to cover edge cases like stations created before a federal_state was set).
+### `src/pages/admin/Users.tsx`
 
-### Frontend change — `src/pages/admin/PollingStations.tsx`
+1. **Fetch the moderator's federal state** (only for moderators), using the existing `get_user_region` RPC — mirroring `PollingStations.tsx`:
+   ```ts
+   const isModeratorOnly = isModerator && !isAdmin;
+   const { data: moderatorFederalState } = useQuery({
+     queryKey: ["my-federal-state", session?.user?.id],
+     queryFn: async () => {
+       const { data, error } = await supabase.rpc("get_user_region", { _user_id: session!.user.id });
+       if (error) throw error;
+       return (data as string | null) ?? null;
+     },
+     enabled: !!session?.user?.id && isModeratorOnly,
+   });
+   ```
 
-Remove the row-level "View only" gate so moderators see the full action menu (Edit / Activate-Deactivate / Delete) on every station now visible to them — RLS already enforces the boundary:
+2. **Auto-set + lock the Add dialog's Federal State** when the dialog opens for a moderator:
+   - When `addDialogOpen` becomes true and the moderator's state is known, set `selectedFederalState = moderatorFederalState` (and reset region/polling station).
+   - In `resetForm()`, default `selectedFederalState` to `moderatorFederalState ?? "all"` so it stays locked across opens.
 
-```tsx
-// Before
-{(!isModeratorOnly || station.created_by === user?.id) ? (
-  <DropdownMenu>...</DropdownMenu>
-) : (
-  <span className="text-xs text-muted-foreground">View only</span>
-)}
+3. **Disable the Federal State `<Select>`** in the Add dialog when `isModeratorOnly && moderatorFederalState`. Add a small helper text below it: *"Locked to your assigned federal state."*
 
-// After
-<DropdownMenu>...</DropdownMenu>
-```
+4. **Hide the "All federal states" option** for moderators — only show their own state in the dropdown so the lock is visually consistent.
 
-### Files touched
-- New SQL migration with the 3 RLS policies above
-- `src/pages/admin/PollingStations.tsx` — drop the View-only fallback in the row action cell
+5. **Edit dialog** (same treatment, optional but matching): if a moderator opens Edit, lock `editSelectedFederalState` to their own state too. Region/Polling Station already filter from there.
 
-### Out of scope
-- No change to admin/supervision/viewer behavior
-- The Federal State lock in the form (already in place) prevents moderators from accidentally moving a station out of their state during edit
+No database / RLS changes are required for this step (the previous plan around extending RLS for managing other team members was declined and is not part of this scope).
+
+## Technical notes
+
+- The existing derived lists (`addStationsByFedState`, `filteredAddStations`) will automatically narrow Region and Polling Station to the moderator's state once `selectedFederalState` is locked — no extra filtering logic needed.
+- `create-admin-user` already validates `role === "viewer"` server-side, so the UI lock is defense-in-depth, not the only gate.
+- Use `useEffect` (not inline `setTimeout`) when syncing `selectedFederalState` to `moderatorFederalState` to keep state updates idiomatic.
+
+## Out of scope
+
+- Letting moderators view/edit/delete other team members.
+- Any new RLS policies on `profiles` or `user_roles`.
