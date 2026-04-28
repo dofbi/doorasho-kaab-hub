@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState, Suspense, lazy } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Users, Vote, TrendingUp, MapPin, Loader2, Download } from "lucide-react";
+import { Activity, Users, Vote, TrendingUp, MapPin, Loader2 } from "lucide-react";
 import { Layout } from "@/components/layout/Layout";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { AnimatedCounter } from "@/components/admin/dashboard/AnimatedCounter";
 import { supabase } from "@/integrations/supabase/client";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
@@ -180,56 +179,6 @@ export default function LiveDashboard() {
       .slice(0, 10);
   }, [stations]);
 
-  const handleExportCSV = () => {
-    const list = stations ?? [];
-    const headers = [
-      "Name",
-      "Address",
-      "Region",
-      "Federal State",
-      "City",
-      "Latitude",
-      "Longitude",
-      "Registered",
-      "Voted",
-      "Turnout (%)",
-      "Last Update",
-    ];
-    const escape = (val: unknown) => {
-      const s = val === null || val === undefined ? "" : String(val);
-      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-    };
-    const lastUpdateIso = new Date(lastUpdated).toISOString();
-    const rows = list.map((s) => {
-      const turnout = calcTurnout(s.registered, s.voted);
-      return [
-        s.name,
-        s.address,
-        s.region ?? "",
-        s.federal_state ?? "",
-        s.city ?? "",
-        s.latitude ?? "",
-        s.longitude ?? "",
-        s.registered ?? 0,
-        s.voted ?? 0,
-        turnout ?? "",
-        lastUpdateIso,
-      ]
-        .map(escape)
-        .join(",");
-    });
-    const csv = [headers.join(","), ...rows].join("\n");
-    const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `live-stations-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  };
-
   return (
     <Layout>
       <section className="container-app py-8 lg:py-12">
@@ -249,24 +198,13 @@ export default function LiveDashboard() {
             </p>
           </div>
 
-          <div className="flex flex-col items-start sm:items-end gap-2">
-            <div className="flex items-center gap-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-green-500/10 text-green-600 text-xs font-semibold">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-500 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500" />
-                </span>
-                LIVE
-              </div>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={handleExportCSV}
-                disabled={!stations || stations.length === 0}
-              >
-                <Download className="h-4 w-4 mr-1.5" />
-                Export CSV
-              </Button>
+          <div className="flex flex-col items-start sm:items-end gap-1">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-green-500/10 text-green-600 text-xs font-semibold">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-500 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500" />
+              </span>
+              LIVE
             </div>
             <span className="text-xs text-muted-foreground">
               Last updated {relativeTime(lastUpdated)}
