@@ -275,7 +275,10 @@ export default function PollingStations() {
 
   const handleOpenCreate = () => {
     setEditingStation(null);
-    setFormData(defaultFormData);
+    setFormData({
+      ...defaultFormData,
+      federal_state: isModeratorOnly && moderatorFederalState ? moderatorFederalState : "",
+    });
     setIsFormOpen(true);
   };
 
