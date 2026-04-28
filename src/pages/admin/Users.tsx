@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminLayout } from "@/components/admin/AdminLayout";
@@ -169,6 +169,7 @@ export default function AdminUsers() {
       );
     }
   }, [isModeratorOnly, moderatorFederalState]);
+
 
   // Fetch polling stations for dropdown
   const { data: pollingStations } = useQuery({
@@ -455,20 +456,20 @@ export default function AdminUsers() {
       ? pollingStations ?? []
       : (pollingStations ?? []).filter((s) => s.federal_state === selectedFederalState);
 
-  // Canonical region list — sourced ONLY from Site Settings → Locations.
-  // Trim + de-duplicate case-insensitively; preserve sort_order from the hook.
-  const canonicalRegions = (() => {
-    const seen = new Map<string, string>();
-    regionOptions.forEach((r) => {
-      const trimmed = (r.value ?? "").trim();
-      if (!trimmed) return;
-      const key = trimmed.toLowerCase();
-      if (!seen.has(key)) seen.set(key, trimmed);
-    });
-    return Array.from(seen.values());
-  })();
 
-  const regions = canonicalRegions;
+
+
+  // Scope region options to the (possibly locked) federal state, mirroring polling-station scope.
+  const addRegionOptions = useMemo(() => {
+    const set = new Set<string>();
+    addStationsByFedState.forEach((s) => {
+      if (s.region) set.add(s.region);
+    });
+    return Array.from(set).sort((a, b) =>
+      getSomaliRegionLabel(a).localeCompare(getSomaliRegionLabel(b)),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addStationsByFedState]);
 
   const filteredAddStations =
     selectedRegion === "all"
@@ -481,7 +482,34 @@ export default function AdminUsers() {
       ? pollingStations ?? []
       : (pollingStations ?? []).filter((s) => s.federal_state === editSelectedFederalState);
 
-  const editRegions = canonicalRegions;
+  
+
+  const editRegionOptions = useMemo(() => {
+    const set = new Set<string>();
+    editStationsByFedState.forEach((s) => {
+      if (s.region) set.add(s.region);
+    });
+    return Array.from(set).sort((a, b) =>
+      getSomaliRegionLabel(a).localeCompare(getSomaliRegionLabel(b)),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editStationsByFedState]);
+
+  // Reset region selections when they fall out of the scoped options
+  // (e.g. after the federal state is locked to the moderator's own state).
+  useEffect(() => {
+    if (selectedRegion !== "all" && !addRegionOptions.includes(selectedRegion)) {
+      setSelectedRegion("all");
+      setPollingStationId("");
+    }
+  }, [addRegionOptions, selectedRegion]);
+
+  useEffect(() => {
+    if (editSelectedRegion !== "all" && !editRegionOptions.includes(editSelectedRegion)) {
+      setEditSelectedRegion("all");
+      setEditPollingStationId("__none__");
+    }
+  }, [editRegionOptions, editSelectedRegion]);
 
   const filteredEditStations =
     editSelectedRegion === "all"
@@ -859,11 +887,16 @@ export default function AdminUsers() {
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">All regions</SelectItem>
-                        {regions.map((r) => (
+                        {addRegionOptions.map((r) => (
                           <SelectItem key={r} value={r}>{getSomaliRegionLabel(r)}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
+                    {isModeratorOnly && moderatorFederalState && (
+                      <p className="text-xs text-muted-foreground">
+                        Showing regions in your assigned federal state.
+                      </p>
+                    )}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="currentCity">Current City</Label>
@@ -1012,11 +1045,16 @@ export default function AdminUsers() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All regions</SelectItem>
-                    {editRegions.map((r) => (
+                    {editRegionOptions.map((r) => (
                       <SelectItem key={r} value={r}>{getSomaliRegionLabel(r)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+                {isModeratorOnly && moderatorFederalState && (
+                  <p className="text-xs text-muted-foreground">
+                    Showing regions in your assigned federal state.
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="editCurrentCity">Current City</Label>
