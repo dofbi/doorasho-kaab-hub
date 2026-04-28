@@ -325,7 +325,7 @@ function MobileOverlayCard({
               <span className={
                 turnout < 40 ? "text-red-600" : turnout <= 70 ? "text-yellow-600" : "text-green-600"
               }>
-                Turnout: {turnout}%
+                {t("voterGuide.finder.turnout")}: {turnout}%
               </span>
             </div>
           ) : null;
@@ -492,13 +492,13 @@ export function PollingStationMap({
                     {!!station.registered && station.registered > 0 && (
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <span aria-hidden>👥</span>
-                        <span>Registered: {station.registered.toLocaleString()}</span>
+                        <span>{t("voterGuide.finder.registered")}: {station.registered.toLocaleString()}</span>
                       </div>
                     )}
                     {!!station.voted && station.voted > 0 && (
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <span aria-hidden>🗳</span>
-                        <span>Voted: {station.voted.toLocaleString()}</span>
+                        <span>{t("voterGuide.finder.voted")}: {station.voted.toLocaleString()}</span>
                       </div>
                     )}
                     {(() => {
@@ -511,7 +511,7 @@ export function PollingStationMap({
                           <span className={
                             turnout < 40 ? "text-red-600" : turnout <= 70 ? "text-yellow-600" : "text-green-600"
                           }>
-                            Turnout: {turnout}%
+                            {t("voterGuide.finder.turnout")}: {turnout}%
                           </span>
                         </div>
                       ) : null;
