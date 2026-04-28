@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, Suspense, lazy } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Users, Vote, TrendingUp, MapPin, Loader2 } from "lucide-react";
+import { Activity, Users, Vote, TrendingUp, MapPin, Loader2, Download } from "lucide-react";
 import { Layout } from "@/components/layout/Layout";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { AnimatedCounter } from "@/components/admin/dashboard/AnimatedCounter";
 import { supabase } from "@/integrations/supabase/client";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
