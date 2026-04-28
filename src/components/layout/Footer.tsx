@@ -142,7 +142,7 @@ export function Footer() {
           </div>
 
           {/* Quick Links */}
-          <div>
+          <div className="min-h-[200px]">
             <h3 className="text-sm font-semibold uppercase tracking-wider mb-4">{quickLinksTitle}</h3>
             <ul className="space-y-3">
               {quickLinks.map((link) => (
@@ -159,7 +159,7 @@ export function Footer() {
           </div>
 
           {/* Resources Links */}
-          <div>
+          <div className="min-h-[200px]">
             <h3 className="text-sm font-semibold uppercase tracking-wider mb-4">{resourcesTitle}</h3>
             <ul className="space-y-3">
               {resourceLinks.map((link) => (
