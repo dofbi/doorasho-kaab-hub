@@ -637,7 +637,14 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                     variant="outline"
                     size="sm"
                     className="h-9 text-xs font-bold"
-                    onClick={() => setSelectedStation(null)}
+                    onClick={() => {
+                      setSearchLocation("");
+                      setShowResults(false);
+                      setLocationFilter(null);
+                      setSelectedStation(null);
+                      setUserLocation(null);
+                      setMaxDistance(0);
+                    }}
                   >
                     {t("voterGuide.finder.clearSelection") || "Clear selection"}
                   </Button>
