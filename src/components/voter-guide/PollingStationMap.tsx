@@ -164,6 +164,48 @@ function MapClickHandler({ onMapClick }: { onMapClick: () => void }) {
   return null;
 }
 
+// Conditional metric chips: 👥 Registered, 🗳 Votes, 📊 Turnout %
+function MetricChips({
+  registered,
+  voted,
+}: {
+  registered?: number | null;
+  voted?: number | null;
+}) {
+  const reg = registered ?? 0;
+  const vts = voted ?? 0;
+  const turnout = reg > 0 && vts > 0 ? Math.round((vts / reg) * 100) : 0;
+  if (reg <= 0 && vts <= 0 && turnout <= 0) return null;
+  const turnoutClasses =
+    turnout < 40
+      ? "bg-red-100 text-red-700 border-red-200"
+      : turnout <= 70
+      ? "bg-yellow-100 text-yellow-700 border-yellow-200"
+      : "bg-green-100 text-green-700 border-green-200";
+  return (
+    <div className="flex flex-wrap gap-1.5 pt-1">
+      {reg > 0 && (
+        <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700">
+          <span aria-hidden>👥</span>
+          {reg.toLocaleString()}
+        </span>
+      )}
+      {vts > 0 && (
+        <span className="inline-flex items-center gap-1 rounded-full border border-purple-200 bg-purple-50 px-2 py-0.5 text-xs font-semibold text-purple-700">
+          <span aria-hidden>🗳</span>
+          {vts.toLocaleString()}
+        </span>
+      )}
+      {turnout > 0 && (
+        <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${turnoutClasses}`}>
+          <span aria-hidden>📊</span>
+          {turnout}%
+        </span>
+      )}
+    </div>
+  );
+}
+
 // Component to handle map centering when a station is selected or user location changes
 function MapController({ 
   selectedStation, 
