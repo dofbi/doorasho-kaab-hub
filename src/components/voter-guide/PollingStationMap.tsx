@@ -43,7 +43,7 @@ const getMarkerColor = (
     if (turnout <= 70) return "#eab308";
     return "#22c55e";
   }
-  return station.capacity === "Low" ? "#22c55e" : station.capacity === "Medium" ? "#eab308" : "#ef4444";
+  return station.capacity === "Low" ? "#3b82f6" : station.capacity === "Medium" ? "#eab308" : "#ef4444";
 };
 
 // Custom marker icon
@@ -294,7 +294,7 @@ function MobileOverlayCard({
             <Users className="lucide lucide-users h-3.5 w-3.5 text-destructive" />
             <span className={
               station.capacity === "Low"
-                ? "text-green-600"
+                ? "text-blue-600"
                 : station.capacity === "Medium"
                 ? "text-yellow-600"
                 : "text-red-600"
@@ -480,7 +480,7 @@ export function PollingStationMap({
                         <Users className="lucide lucide-users h-3.5 w-3.5 text-destructive" />
                         <span className={
                           station.capacity === "Low"
-                            ? "text-green-600"
+                            ? "text-blue-600"
                             : station.capacity === "Medium"
                             ? "text-yellow-600"
                             : "text-red-600"
