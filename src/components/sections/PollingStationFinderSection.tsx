@@ -240,6 +240,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
           </div>
         )}
 
+        {showFilters && pollingStations && pollingStations.length > 0 && (() => {
           const eq = (a: string | null | undefined, b: string | null | undefined) =>
             (a ?? "").trim().toLowerCase() === (b ?? "").trim().toLowerCase();
 
