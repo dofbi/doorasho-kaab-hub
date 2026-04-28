@@ -130,7 +130,7 @@ export function Header() {
         </div>
 
         {/* Desktop Navigation */}
-        <div className="hidden min-w-0 flex-1 items-center justify-center xl:flex xl:gap-0.5 2xl:gap-1">
+        <div className="hidden min-h-[40px] min-w-0 flex-1 items-center justify-center xl:flex xl:gap-0.5 2xl:gap-1">
           {navLinks.map((link) => {
             const visibleChildren = (link.children || []).filter((c) => c.visible);
             const hasChildren = visibleChildren.length > 0;
