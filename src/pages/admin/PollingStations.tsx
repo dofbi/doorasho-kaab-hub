@@ -400,7 +400,7 @@ export default function PollingStations() {
       return;
     }
 
-    const headers = ["name", "address", "federal_state", "region", "city", "hours", "phone", "capacity", "latitude", "longitude", "is_active"];
+    const headers = ["name", "address", "federal_state", "region", "city", "hours", "phone", "capacity", "voters_count", "latitude", "longitude", "is_active"];
     const csvRows = [
       headers.join(","),
       ...exportData.map((station) => {
