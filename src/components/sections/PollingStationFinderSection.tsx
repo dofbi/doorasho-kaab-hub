@@ -71,6 +71,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
   const [searchLocation, setSearchLocation] = useState("");
   const [showResults, setShowResults] = useState(false);
   const [viewMode, setViewMode] = useState<"list" | "map">(defaultView);
+  const [colorBy, setColorBy] = useState<"capacity" | "turnout">("capacity");
   const [selectedStation, setSelectedStation] = useState<PollingStation | null>(null);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [isLocating, setIsLocating] = useState(false);
