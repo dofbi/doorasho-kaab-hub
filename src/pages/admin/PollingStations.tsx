@@ -429,18 +429,36 @@ export default function PollingStations() {
     ).sort();
   }, [stations, isModeratorOnly, moderatorFederalState, formData.region]);
 
+  // Auto-fill region in the form when there's only one option for the moderator
+  useEffect(() => {
+    if (!isFormOpen || !isModeratorOnly) return;
+    if (scopedRegionOptions.length === 1 && formData.region !== scopedRegionOptions[0]) {
+      setFormData((prev) => ({ ...prev, region: scopedRegionOptions[0], city: "" }));
+    }
+  }, [isFormOpen, isModeratorOnly, scopedRegionOptions, formData.region]);
+
+  // Auto-fill city in the form when there's only one option for the moderator
+  useEffect(() => {
+    if (!isFormOpen || !isModeratorOnly) return;
+    if (scopedCityOptions.length === 1 && formData.city !== scopedCityOptions[0]) {
+      setFormData((prev) => ({ ...prev, city: scopedCityOptions[0] }));
+    }
+  }, [isFormOpen, isModeratorOnly, scopedCityOptions, formData.city]);
+
   const hasActiveFilters =
     !!searchQuery ||
     (federalStateFilter !== "all" && !isModeratorOnly) ||
-    regionFilter !== "all" ||
-    cityFilter !== "all" ||
+    (regionFilter !== "all" && !isModeratorOnly) ||
+    (cityFilter !== "all" && !isModeratorOnly) ||
     statusFilter !== "all";
 
   const handleClearFilters = () => {
     setSearchQuery("");
-    if (!isModeratorOnly) setFederalStateFilter("all");
-    setRegionFilter("all");
-    setCityFilter("all");
+    if (!isModeratorOnly) {
+      setFederalStateFilter("all");
+      setRegionFilter("all");
+      setCityFilter("all");
+    }
     setStatusFilter("all");
   };
 
@@ -576,32 +594,36 @@ export default function PollingStations() {
                 </SelectContent>
               </Select>
             )}
-            <Select value={regionFilter} onValueChange={handleRegionFilterChange}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Region" />
-              </SelectTrigger>
-              <SelectContent className="bg-background z-50">
-                <SelectItem value="all">All Regions</SelectItem>
-                {regionOptions.map((r) => (
-                  <SelectItem key={r} value={r}>
-                    {r}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={cityFilter} onValueChange={setCityFilter}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="City" />
-              </SelectTrigger>
-              <SelectContent className="bg-background z-50">
-                <SelectItem value="all">All Cities</SelectItem>
-                {cityOptions.map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {c}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {!isModeratorOnly && (
+              <Select value={regionFilter} onValueChange={handleRegionFilterChange}>
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="Region" />
+                </SelectTrigger>
+                <SelectContent className="bg-background z-50">
+                  <SelectItem value="all">All Regions</SelectItem>
+                  {regionOptions.map((r) => (
+                    <SelectItem key={r} value={r}>
+                      {r}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            {!isModeratorOnly && (
+              <Select value={cityFilter} onValueChange={setCityFilter}>
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="City" />
+                </SelectTrigger>
+                <SelectContent className="bg-background z-50">
+                  <SelectItem value="all">All Cities</SelectItem>
+                  {cityOptions.map((c) => (
+                    <SelectItem key={c} value={c}>
+                      {c}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
             <Select
               value={statusFilter}
               onValueChange={(v) => setStatusFilter(v as "all" | "active" | "inactive")}
@@ -843,27 +865,35 @@ export default function PollingStations() {
                 <div className="grid gap-2">
                   <Label htmlFor="region">Region</Label>
                   {isModeratorOnly ? (
-                    <Select
-                      value={formData.region || "__none__"}
-                      onValueChange={(value) =>
-                        setFormData({ ...formData, region: value === "__none__" ? "" : value, city: "" })
-                      }
-                    >
-                      <SelectTrigger id="region">
-                        <SelectValue placeholder="Select region" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-background z-50">
-                        <SelectItem value="__none__">Unspecified</SelectItem>
-                        {scopedRegionOptions.map((r) => (
-                          <SelectItem key={r} value={r}>
-                            {r}
-                          </SelectItem>
-                        ))}
-                        {formData.region && !scopedRegionOptions.includes(formData.region) && (
-                          <SelectItem value={formData.region}>{formData.region}</SelectItem>
-                        )}
-                      </SelectContent>
-                    </Select>
+                    <>
+                      <Select
+                        value={formData.region || "__none__"}
+                        onValueChange={(value) =>
+                          setFormData({ ...formData, region: value === "__none__" ? "" : value, city: "" })
+                        }
+                        disabled={scopedRegionOptions.length === 1}
+                      >
+                        <SelectTrigger id="region">
+                          <SelectValue placeholder="Select region" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-background z-50">
+                          <SelectItem value="__none__">Unspecified</SelectItem>
+                          {scopedRegionOptions.map((r) => (
+                            <SelectItem key={r} value={r}>
+                              {r}
+                            </SelectItem>
+                          ))}
+                          {formData.region && !scopedRegionOptions.includes(formData.region) && (
+                            <SelectItem value={formData.region}>{formData.region}</SelectItem>
+                          )}
+                        </SelectContent>
+                      </Select>
+                      {scopedRegionOptions.length === 1 && (
+                        <p className="text-xs text-muted-foreground">
+                          Locked to your assigned region.
+                        </p>
+                      )}
+                    </>
                   ) : (
                     <Input
                       id="region"
@@ -877,27 +907,35 @@ export default function PollingStations() {
                 <div className="grid gap-2">
                   <Label htmlFor="city">City</Label>
                   {isModeratorOnly ? (
-                    <Select
-                      value={formData.city || "__none__"}
-                      onValueChange={(value) =>
-                        setFormData({ ...formData, city: value === "__none__" ? "" : value })
-                      }
-                    >
-                      <SelectTrigger id="city">
-                        <SelectValue placeholder="Select city" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-background z-50">
-                        <SelectItem value="__none__">Unspecified</SelectItem>
-                        {scopedCityOptions.map((c) => (
-                          <SelectItem key={c} value={c}>
-                            {c}
-                          </SelectItem>
-                        ))}
-                        {formData.city && !scopedCityOptions.includes(formData.city) && (
-                          <SelectItem value={formData.city}>{formData.city}</SelectItem>
-                        )}
-                      </SelectContent>
-                    </Select>
+                    <>
+                      <Select
+                        value={formData.city || "__none__"}
+                        onValueChange={(value) =>
+                          setFormData({ ...formData, city: value === "__none__" ? "" : value })
+                        }
+                        disabled={scopedCityOptions.length === 1}
+                      >
+                        <SelectTrigger id="city">
+                          <SelectValue placeholder="Select city" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-background z-50">
+                          <SelectItem value="__none__">Unspecified</SelectItem>
+                          {scopedCityOptions.map((c) => (
+                            <SelectItem key={c} value={c}>
+                              {c}
+                            </SelectItem>
+                          ))}
+                          {formData.city && !scopedCityOptions.includes(formData.city) && (
+                            <SelectItem value={formData.city}>{formData.city}</SelectItem>
+                          )}
+                        </SelectContent>
+                      </Select>
+                      {scopedCityOptions.length === 1 && (
+                        <p className="text-xs text-muted-foreground">
+                          Locked to your assigned city.
+                        </p>
+                      )}
+                    </>
                   ) : (
                     <Input
                       id="city"

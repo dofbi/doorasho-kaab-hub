@@ -1,44 +1,25 @@
-## Scope Polling Stations page to a moderator's assigned federal state
+## Auto-select & lock single Region/City for moderators, hide the toolbar Region/City filters
 
-### Current behavior
-- The list query already returns only stations the moderator can see (RLS scopes to their `federal_state` + their own creations).
-- However, the filter dropdowns and the create/edit form do not reflect this scoping:
-  - The **Federal State** filter shows "All Federal States" plus whatever values appear in the data — confusing for moderators (they have only one).
-  - The **Region** and **City** filters are derived from `stations`, so they already happen to be scoped to whatever RLS returned — no change needed there.
-  - In the **Add / Edit Station form**, a moderator can pick any federal state from the full `SOMALI_REGION_CONFIG` list, and any region/city via free-text inputs — they could accidentally create a station outside their state, which would then disappear from their list (RLS).
+Two refinements to the moderator experience on `src/pages/admin/PollingStations.tsx`:
 
-### Goal
-For users with role `moderator`:
-1. Hide the Federal State filter dropdown on the toolbar (only one value applies).
-2. In the create/edit form, lock the **Federal State** field to their assigned federal state (read-only display, value pre-filled).
-3. Constrain the **Region** dropdown choices in both the filter and the form to regions that belong to the moderator's federal state.
-4. Constrain the **City** input/dropdown similarly so they can only pick cities within their assigned federal state / chosen region (using existing data + `useLocationOptions`).
+### 1. Hide the Region and City filter dropdowns in the toolbar
+RLS already scopes results to the moderator's federal state, and (per the previous change) the Federal State filter is hidden. For consistency, also hide the **Region** and **City** filters on the toolbar for moderators — they should not see other regions/cities at all in the filter UI.
 
-Admins and supervisors keep the current full-access behavior.
+Implementation:
+- Wrap the existing Region `<Select>` and City `<Select>` blocks in `{!isModeratorOnly && (...)}` (same pattern used for the Federal State filter).
+- Update `hasActiveFilters` and `handleClearFilters` so `regionFilter` and `cityFilter` are ignored / not reset for moderators (they stay `"all"` since the dropdowns aren't shown).
 
-### Implementation outline
+### 2. Auto-select & lock Region / City in the create/edit form when only one option exists
+In the form (moderator path), `scopedRegionOptions` and `scopedCityOptions` are already derived from the RLS-scoped stations. When the list contains exactly one value, pre-fill it and disable the dropdown so the moderator cannot change it.
 
-File: `src/pages/admin/PollingStations.tsx`
+Implementation:
+- **Region**: in `handleOpenCreate` (and when opening the edit dialog if the field is empty), if `isModeratorOnly && scopedRegionOptions.length === 1`, set `formData.region` to that single value.
+- Add a `useEffect` that watches `[isFormOpen, isModeratorOnly, scopedRegionOptions]` and, when the dialog is open and the region list has exactly one entry, auto-populates `formData.region` (only if it's currently empty or doesn't match).
+- In the form JSX, when `isModeratorOnly && scopedRegionOptions.length === 1`, render the Region `<Select>` with `disabled` and a small helper hint ("Locked to your assigned region.").
+- **City**: same pattern — a `useEffect` watching `[isFormOpen, isModeratorOnly, scopedCityOptions, formData.region]` that auto-fills `formData.city` when `scopedCityOptions.length === 1`. Disable the City `<Select>` in that case.
+- Because `scopedCityOptions` already filters by `formData.region`, this naturally re-evaluates whenever the moderator changes (or auto-gets) a region.
 
-1. **Get the moderator's federal state**
-   - Add a query that fetches the current user's region via the same mechanism used elsewhere (`get_user_region` is server-side; on the client we read it from the moderator's profile/assignment). Inspect existing hooks (`useProfile`, `AuthContext`) — there is likely already a `userRegion` available; if not, add a small `useQuery` calling a server function or selecting from `profiles`/`user_roles` metadata.
-   - Expose it as `moderatorFederalState: string | null`.
+### File touched
+- `src/pages/admin/PollingStations.tsx` (toolbar JSX, two new effects, two `disabled` flags + helper text in the form).
 
-2. **Filter toolbar (lines ~498–510)**
-   - When `isModeratorOnly && moderatorFederalState`, do not render the Federal State `<Select>`. Force `federalStateFilter` state to that value on mount so the existing filter logic stays consistent.
-
-3. **Region & City filter options (lines ~351–364)**
-   - Already naturally scoped because `stations` is RLS-filtered. No change required, but verify with the moderator's data.
-
-4. **Create/Edit form (around lines 740–785)**
-   - Federal State `<Select>`: when `isModeratorOnly`, render it disabled and pre-set `formData.federal_state` to `moderatorFederalState` (in `defaultFormData` initializer and `handleOpenCreate`).
-   - Region/City inputs: replace the free-text inputs for moderators with `<Select>` populated from `useLocationOptions().regions` filtered to those whose federal state matches the moderator's. (If the regions option list does not currently carry a `federal_state` mapping, derive the allowed regions from the existing `stations` list as a fallback.)
-   - On submit, double-check `formData.federal_state === moderatorFederalState` for moderators; otherwise show a toast and abort (defense in depth — RLS will also block).
-
-5. **CSV import** (`bulkImportMutation`, lines 220–259)
-   - For moderators, override `federal_state` on every imported row to `moderatorFederalState` (or reject rows with a different state) so they cannot bulk-insert stations outside their scope.
-
-### Notes / out-of-scope
-- No DB migration needed — RLS already enforces scoping; this is a UX/safety layer.
-- Admin and supervision behavior is unchanged.
-- The existing "View only" badge for peer-created stations within the same federal state is kept.
+No DB or RLS changes. Admin/supervision behavior is unchanged.
