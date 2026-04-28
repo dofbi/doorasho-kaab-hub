@@ -494,7 +494,7 @@ export default function AdminUsers() {
       ? pollingStations ?? []
       : (pollingStations ?? []).filter((s) => s.federal_state === editSelectedFederalState);
 
-  const editRegions = canonicalRegions;
+  
 
   const editRegionOptions = useMemo(() => {
     const set = new Set<string>();
