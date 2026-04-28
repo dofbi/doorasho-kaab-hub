@@ -202,7 +202,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
             turnout < 40 ? "text-red-600" : turnout <= 70 ? "text-yellow-600" : "text-green-600";
           const scopeLabel = selectedStation.name;
           const registeredTip = `Registered voters at ${scopeLabel}.`;
-          const votesTip = `Votes cast so far at ${scopeLabel}.`;
+          const votesTip = `Voted so far at ${scopeLabel}.`;
           const turnoutTip = totalRegistered > 0
             ? `${totalVoted.toLocaleString()} of ${totalRegistered.toLocaleString()} registered voters have voted at ${scopeLabel}.`
             : `No registered voters recorded for ${scopeLabel}.`;
