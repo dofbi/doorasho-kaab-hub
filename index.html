@@ -36,13 +36,15 @@
     <!-- Theme Color -->
     <meta name="theme-color" content="#1e3a5f" />
 
-    <!-- Preconnect to Supabase Storage so the hero image connection is warm before discovery -->
+    <!-- Preconnect + DNS prefetch to Supabase Storage so the hero image connection is warm before discovery -->
     <link rel="preconnect" href="https://xclymrsgvnenmdndratd.supabase.co" crossorigin>
+    <link rel="dns-prefetch" href="https://xclymrsgvnenmdndratd.supabase.co">
 
     <!-- Early hero preload: on the homepage only, fetch the home_page setting in parallel with
          the JS bundle and inject a high-priority preload for the hero background image.
-         Improves LCP by removing the ~2s "resource load delay" caused by waiting for React
-         to mount before discovering the hero URL. -->
+         For repeat visits, a cached hero URL in localStorage lets us issue the preload
+         immediately (saves the ~250-700 ms REST round-trip), then refresh the cache in
+         the background so future visits stay current. Improves LCP "Resource Load Delay". -->
     <script>
       (function () {
         try {
@@ -50,26 +52,42 @@
           if (p !== '/' && p !== '/index.html') return;
           var SUPA = 'https://xclymrsgvnenmdndratd.supabase.co';
           var ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhjbHltcnNndm5lbm1kbmRyYXRkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTcxNjkxNjQsImV4cCI6MjA3Mjc0NTE2NH0.qC_kxhIWB_d8ovOvLhPeOJjpufJxUXa7Mb9z_d6Yelo';
+          var CACHE_KEY = '__dk_hero_url_v1';
+          function transformAndPreload(rawUrl) {
+            if (!rawUrl || typeof rawUrl !== 'string') return null;
+            var url = rawUrl;
+            if (url.indexOf('/storage/v1/object/public/') !== -1) {
+              url = url.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/');
+              url += (url.indexOf('?') !== -1 ? '&' : '?') + 'width=1920&quality=75&format=webp';
+            }
+            if (window.__heroPreloadedUrl === url) return url;
+            var l = document.createElement('link');
+            l.rel = 'preload';
+            l.as = 'image';
+            l.href = url;
+            l.fetchPriority = 'high';
+            l.setAttribute('fetchpriority', 'high');
+            document.head.appendChild(l);
+            window.__heroPreloadedUrl = url;
+            return url;
+          }
+          // 1) Fast path: preload from cache (zero network wait).
+          try {
+            var cached = localStorage.getItem(CACHE_KEY);
+            if (cached) transformAndPreload(cached);
+          } catch (e) {}
+          // 2) Refresh path: fetch latest setting and update cache for future visits.
           fetch(SUPA + '/rest/v1/site_settings?select=setting_value&setting_key=eq.home_page', {
             headers: { apikey: ANON, Authorization: 'Bearer ' + ANON }
           })
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (rows) {
               if (!rows || !rows[0]) return;
-              var url = rows[0].setting_value && rows[0].setting_value.hero && rows[0].setting_value.hero.background_image;
-              if (!url || typeof url !== 'string') return;
-              if (url.indexOf('/storage/v1/object/public/') !== -1) {
-                url = url.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/');
-                url += (url.indexOf('?') !== -1 ? '&' : '?') + 'width=1920&quality=75&format=webp';
-              }
-              var l = document.createElement('link');
-              l.rel = 'preload';
-              l.as = 'image';
-              l.href = url;
-              l.fetchPriority = 'high';
-              l.setAttribute('fetchpriority', 'high');
-              document.head.appendChild(l);
-              window.__heroPreloadedUrl = url;
+              var raw = rows[0].setting_value && rows[0].setting_value.hero && rows[0].setting_value.hero.background_image;
+              if (!raw) return;
+              try { localStorage.setItem(CACHE_KEY, raw); } catch (e) {}
+              // If cache miss (first visit), inject preload now.
+              if (!window.__heroPreloadedUrl) transformAndPreload(raw);
             })
             .catch(function () {});
         } catch (e) {}
