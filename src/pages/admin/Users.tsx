@@ -495,6 +495,17 @@ export default function AdminUsers() {
 
   const editRegions = canonicalRegions;
 
+  const editRegionOptions = useMemo(() => {
+    const set = new Set<string>();
+    editStationsByFedState.forEach((s) => {
+      if (s.region) set.add(s.region);
+    });
+    return Array.from(set).sort((a, b) =>
+      getSomaliRegionLabel(a).localeCompare(getSomaliRegionLabel(b)),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editStationsByFedState]);
+
   const filteredEditStations =
     editSelectedRegion === "all"
       ? editStationsByFedState
