@@ -440,7 +440,9 @@ export default function PollingStations() {
           <div className="flex items-center gap-2">
             <Button variant="outline" onClick={handleExportCSV} disabled={!stations?.length}>
               <Download className="h-4 w-4 mr-2" />
-              Export CSV
+              {hasActiveFilters
+                ? `Export Filtered (${filteredStations?.length ?? 0})`
+                : `Export All (${stations?.length ?? 0})`}
             </Button>
             <Button variant="outline" onClick={() => setIsImportOpen(true)}>
               <Upload className="h-4 w-4 mr-2" />
