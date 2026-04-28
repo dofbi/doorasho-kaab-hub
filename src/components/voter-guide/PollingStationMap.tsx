@@ -266,29 +266,29 @@ function MobileOverlayCard({
       >
         <X className="h-4 w-4" />
       </button>
-      <h4 className="font-semibold text-base mb-2 text-secondary pr-6">{station.name}</h4>
-      <p className="text-sm mb-3 text-secondary">{station.address}</p>
+      <h4 className="font-semibold text-base mb-2 text-primary pr-6">{station.name}</h4>
+      <p className="text-sm mb-3 text-secondary font-medium">{station.address}</p>
       <div className="space-y-1.5 text-sm mb-3">
         {station.region && (
-          <div className="flex items-center gap-2 text-secondary">
+          <div className="flex items-center gap-2 text-secondary font-medium">
             <MapPin className="lucide lucide-map-pin h-3.5 w-3.5 text-destructive" />
             <span>{station.region}</span>
           </div>
         )}
         {station.hours && (
-          <div className="flex items-center gap-2 text-secondary">
+          <div className="flex items-center gap-2 text-secondary font-medium">
             <Clock className="lucide lucide-clock h-3.5 w-3.5 text-destructive" />
             <span>{station.hours}</span>
           </div>
         )}
         {station.phone && (
-          <div className="flex items-center gap-2 text-muted-foreground">
+          <div className="flex items-center gap-2 text-muted-foreground font-medium">
             <Phone className="h-3.5 w-3.5" />
             <span>{station.phone}</span>
           </div>
         )}
         {station.capacity && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 font-medium">
             <Users className="lucide lucide-users h-3.5 w-3.5 text-destructive" />
             <span className={
               station.capacity === "Low"
@@ -446,34 +446,34 @@ export function PollingStationMap({
                 offset={[0, -28]}
               >
                 <div className="min-w-[200px] p-1">
-                  <h4 className="font-semibold text-base mb-2 text-secondary">
+                  <h4 className="font-semibold text-base mb-2 text-primary">
                     {station.name}
                   </h4>
-                  <p className="text-sm mb-3 text-secondary">
+                  <p className="text-sm mb-3 text-secondary font-medium">
                     {station.address}
                   </p>
 
                   <div className="space-y-1.5 text-sm mb-3">
                     {station.region && (
-                      <div className="flex items-center gap-2 text-secondary">
+                      <div className="flex items-center gap-2 text-secondary font-medium">
                         <MapPin className="lucide lucide-map-pin h-3.5 w-3.5 text-destructive" />
                         <span>{station.region}</span>
                       </div>
                     )}
                     {station.hours && (
-                      <div className="flex items-center gap-2 text-secondary">
+                      <div className="flex items-center gap-2 text-secondary font-medium">
                         <Clock className="lucide lucide-clock h-3.5 w-3.5 text-destructive" />
                         <span>{station.hours}</span>
                       </div>
                     )}
                     {station.phone && (
-                      <div className="flex items-center gap-2 text-muted-foreground">
+                      <div className="flex items-center gap-2 text-muted-foreground font-medium">
                         <Phone className="h-3.5 w-3.5" />
                         <span>{station.phone}</span>
                       </div>
                     )}
                     {station.capacity && (
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 font-medium">
                         <Users className="lucide lucide-users h-3.5 w-3.5 text-destructive" />
                         <span className={
                           station.capacity === "Low"
