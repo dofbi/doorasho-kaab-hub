@@ -819,17 +819,31 @@ export default function AdminUsers() {
                         setSelectedRegion("all");
                         setPollingStationId("");
                       }}
+                      disabled={isModeratorOnly && !!moderatorFederalState}
                     >
                       <SelectTrigger id="federalState">
                         <SelectValue placeholder="All federal states" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="all">All federal states</SelectItem>
-                        {federalStates.map((fs) => (
-                          <SelectItem key={fs.key} value={fs.key}>{getRegionLabel(fs.key)}</SelectItem>
-                        ))}
+                        {!(isModeratorOnly && moderatorFederalState) && (
+                          <SelectItem value="all">All federal states</SelectItem>
+                        )}
+                        {federalStates
+                          .filter((fs) =>
+                            isModeratorOnly && moderatorFederalState
+                              ? fs.key === moderatorFederalState
+                              : true
+                          )
+                          .map((fs) => (
+                            <SelectItem key={fs.key} value={fs.key}>{getRegionLabel(fs.key)}</SelectItem>
+                          ))}
                       </SelectContent>
                     </Select>
+                    {isModeratorOnly && moderatorFederalState && (
+                      <p className="text-xs text-muted-foreground">
+                        Locked to your assigned federal state.
+                      </p>
+                    )}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="region">Region</Label>
