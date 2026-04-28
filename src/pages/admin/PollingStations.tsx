@@ -278,6 +278,8 @@ export default function PollingStations() {
       phone: station.phone || "",
       capacity: station.capacity || "Medium",
       voters_count: station.voters_count != null ? String(station.voters_count) : "",
+      registered: station.registered != null ? String(station.registered) : "",
+      voted: station.voted != null ? String(station.voted) : "",
       latitude: station.latitude?.toString() || "",
       longitude: station.longitude?.toString() || "",
       is_active: station.is_active ?? true,
