@@ -1,62 +1,34 @@
-# Add breakdown chart under stats cards
+# Per-scope turnout breakdown chart
 
-Add a compact chart below the Registered / Votes / Turnout cards in the Polling Station Finder. The chart reflects the **current filtered results** (after applying location filter / search), not just the selected station — so it remains useful at every filter scope.
+Restructure the Turnout breakdown chart in `src/components/sections/PollingStationFinderSection.tsx` so its rows depend on whether a station is selected.
 
-## Scope
+## Behavior
 
-File: `src/components/sections/PollingStationFinderSection.tsx`
+**When a station is selected**, show three stacked bars representing the totals of the administrative scopes the station belongs to:
 
-Insert the chart **between the stats cards block (ends line 250)** and the **map color-by toggle (line 252)**. Visible whenever `filteredStations` has at least one station with reporting data (registered or voted > 0).
+1. **Federal State** total — all stations whose `federal_state` matches the selected station's
+2. **Region** total — all stations matching the selected station's `federal_state` + `region`
+3. **City** total — all stations matching `federal_state` + `region` + `city`
 
-## Chart design
+Each bar shows Voted vs Remaining (registered − voted), aggregated across that scope. Each row labeled with the scope tier ("Federal State", "Region", "City") and a sub-label with the actual name (e.g. "Banadir"). A turnout % is shown to the right of each bar.
 
-A single small **horizontal stacked bar chart** titled "Turnout breakdown — {scope label}" showing two series across the filtered set:
+Bars share a common X-axis domain (`max registered` across the three rows) so widths are visually comparable — the City bar is naturally shortest, Federal State longest.
 
-- **Voted** (filled in primary color)
-- **Remaining registered** (registered − voted, muted color)
+**When no station is selected**, keep the current single aggregated bar reflecting `filteredStations` (the active filter scope or "All stations").
 
-Plus a compact summary line under the bar:
-`{totalVoted} voted · {remaining} remaining · {turnoutPct}% turnout · {stationCount} stations`
+## Layout
 
-Why a stacked bar (not pie / multi-bar):
-- Fits under three cards with minimal vertical space (~80px tall)
-- Communicates turnout proportion at a glance for the filtered scope
-- Works for both single-station selection and aggregate filter views
+Each row: `[scope label / sub-label] [bar] [turnout %]` in a 3-column grid. Compact (~28px per bar, total ~140px when 3 rows visible).
 
-### Scope label logic
+## Edge cases
 
-- If `selectedStation` → station name
-- Else if `locationFilter` → `locationFilter.value`
-- Else if `searchLocation` → search term
-- Else → "All stations"
+- Skip any scope row whose aggregate has zero registered AND zero voted.
+- If the selected station has missing `region` or `city`, gracefully omit that row.
+- Title remains "Turnout breakdown — {station name | filter value | All stations}".
+- Footer station-count line only renders in non-selected mode (it isn't meaningful per scope row).
 
-### Data source
+## Files
 
-Aggregate from `filteredStations`:
-```ts
-const agg = filteredStations.reduce(
-  (a, s) => ({
-    registered: a.registered + (s.registered ?? 0),
-    voted: a.voted + (s.voted ?? 0),
-  }),
-  { registered: 0, voted: 0 }
-);
-const remaining = Math.max(agg.registered - agg.voted, 0);
-const turnoutPct = agg.registered > 0 ? Math.round((agg.voted / agg.registered) * 100) : 0;
-```
+- `src/components/sections/PollingStationFinderSection.tsx` — replace the existing chart IIFE block (lines 253–334).
 
-Render `null` if `agg.registered === 0 && agg.voted === 0`.
-
-## Implementation
-
-- Use `recharts` (already used elsewhere, e.g. `TrendChart.tsx`) with `BarChart` + `layout="vertical"` + two stacked `Bar` series, height ~70.
-- Colors: `hsl(var(--primary))` for Voted, `hsl(var(--muted))` for Remaining.
-- Wrap in a `Card`-style container matching the stats cards (border, rounded, padded), full width below the 3-card grid.
-- Tooltip shows raw counts and percentages.
-- No new dependencies.
-
-## Out of scope
-
-- No per-region or per-station drilldown (kept compact)
-- No additional chart types (trend over time isn't available — no historical data on stations)
-- No changes to the stats cards themselves (still selected-station only)
+No new dependencies, no other files touched.

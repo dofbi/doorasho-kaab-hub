@@ -250,39 +250,96 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
           );
         })()}
 
-        {/* Turnout breakdown chart — reflects current filtered results */}
+        {/* Turnout breakdown chart — per-scope when a station is selected, otherwise filtered totals */}
         {(() => {
+          const all = pollingStations ?? [];
           const stations = filteredStations ?? [];
-          if (stations.length === 0) return null;
-          const agg = stations.reduce(
-            (a, s) => ({
-              registered: a.registered + (s.registered ?? 0),
-              voted: a.voted + (s.voted ?? 0),
-            }),
-            { registered: 0, voted: 0 }
-          );
-          if (agg.registered === 0 && agg.voted === 0) return null;
-          const voted = Math.min(agg.voted, agg.registered);
-          const remaining = Math.max(agg.registered - voted, 0);
-          const turnoutPct = agg.registered > 0 ? Math.round((voted / agg.registered) * 100) : 0;
 
-          const scopeLabel = selectedStation
-            ? selectedStation.name
-            : locationFilter?.value
-            ? locationFilter.value
-            : searchLocation
-            ? searchLocation
-            : "All stations";
+          const aggregate = (list: PollingStation[]) =>
+            list.reduce(
+              (a, s) => ({
+                registered: a.registered + (s.registered ?? 0),
+                voted: a.voted + (s.voted ?? 0),
+              }),
+              { registered: 0, voted: 0 }
+            );
 
-          const chartData = [
-            { name: "Turnout", Voted: voted, Remaining: remaining },
-          ];
+          type Row = {
+            key: string;
+            tier: string;
+            sublabel?: string;
+            Voted: number;
+            Remaining: number;
+            registered: number;
+            turnoutPct: number;
+          };
+          let rows: Row[] = [];
+          let titleScope = "";
+
+          const buildRow = (
+            key: string,
+            tier: string,
+            sublabel: string | undefined,
+            list: PollingStation[]
+          ): Row | null => {
+            if (list.length === 0) return null;
+            const a = aggregate(list);
+            if (a.registered === 0 && a.voted === 0) return null;
+            const v = Math.min(a.voted, a.registered);
+            return {
+              key,
+              tier,
+              sublabel,
+              Voted: v,
+              Remaining: Math.max(a.registered - v, 0),
+              registered: a.registered,
+              turnoutPct: a.registered > 0 ? Math.round((v / a.registered) * 100) : 0,
+            };
+          };
+
+          if (selectedStation) {
+            const fs = selectedStation.federal_state;
+            const rg = selectedStation.region;
+            const ct = selectedStation.city;
+
+            const fsRow = fs
+              ? buildRow("fs", "Federal State", fs, all.filter((s) => s.federal_state === fs))
+              : null;
+            const rgRow = rg && fs
+              ? buildRow("rg", "Region", rg, all.filter((s) => s.federal_state === fs && s.region === rg))
+              : null;
+            const ctRow = ct && rg && fs
+              ? buildRow(
+                  "ct",
+                  "City",
+                  ct,
+                  all.filter((s) => s.federal_state === fs && s.region === rg && s.city === ct)
+                )
+              : null;
+
+            rows = [fsRow, rgRow, ctRow].filter((r): r is Row => r !== null);
+            titleScope = selectedStation.name;
+          } else {
+            if (stations.length === 0) return null;
+            const scopeLabel = locationFilter?.value
+              ? locationFilter.value
+              : searchLocation
+              ? searchLocation
+              : "All stations";
+            const row = buildRow("scope", scopeLabel, undefined, stations);
+            if (!row) return null;
+            rows = [row];
+            titleScope = scopeLabel;
+          }
+
+          if (rows.length === 0) return null;
+          const maxRegistered = Math.max(...rows.map((r) => r.registered), 1);
 
           return (
             <div className="mb-4 rounded-lg border border-border bg-card p-4">
-              <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
+              <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
                 <div className="text-sm font-semibold text-foreground">
-                  Turnout breakdown — <span className="text-muted-foreground font-normal">{scopeLabel}</span>
+                  Turnout breakdown — <span className="text-muted-foreground font-normal">{titleScope}</span>
                 </div>
                 <div className="flex items-center gap-3 text-xs text-muted-foreground">
                   <span className="flex items-center gap-1.5">
@@ -293,42 +350,59 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                   </span>
                 </div>
               </div>
-              <ResponsiveContainer width="100%" height={60}>
-                <BarChart
-                  data={chartData}
-                  layout="vertical"
-                  margin={{ top: 4, right: 8, bottom: 4, left: 8 }}
-                  barCategoryGap={0}
-                >
-                  <XAxis type="number" hide domain={[0, agg.registered]} />
-                  <YAxis type="category" dataKey="name" hide />
-                  <RechartsTooltip
-                    cursor={{ fill: "hsl(var(--muted) / 0.3)" }}
-                    contentStyle={{
-                      backgroundColor: "hsl(var(--background))",
-                      border: "1px solid hsl(var(--border))",
-                      borderRadius: "8px",
-                      fontSize: "12px",
-                    }}
-                    formatter={(value: number, name: string) => {
-                      const pct = agg.registered > 0 ? Math.round((value / agg.registered) * 100) : 0;
-                      return [`${value.toLocaleString()} (${pct}%)`, name];
-                    }}
-                    labelFormatter={() => scopeLabel}
-                  />
-                  <Bar dataKey="Voted" stackId="a" fill="hsl(var(--primary))" radius={[6, 0, 0, 6]} />
-                  <Bar dataKey="Remaining" stackId="a" fill="hsl(var(--muted))" radius={[0, 6, 6, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-              <div className="mt-2 text-xs text-muted-foreground flex flex-wrap gap-x-3 gap-y-1">
-                <span><span className="font-semibold text-foreground">{voted.toLocaleString()}</span> voted</span>
-                <span>·</span>
-                <span><span className="font-semibold text-foreground">{remaining.toLocaleString()}</span> remaining</span>
-                <span>·</span>
-                <span><span className="font-semibold text-foreground">{turnoutPct}%</span> turnout</span>
-                <span>·</span>
-                <span><span className="font-semibold text-foreground">{stations.length}</span> {stations.length === 1 ? "station" : "stations"}</span>
+
+              <div className="space-y-2">
+                {rows.map((r) => (
+                  <div
+                    key={r.key}
+                    className="grid grid-cols-[110px_1fr_48px] items-center gap-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-foreground truncate">{r.tier}</div>
+                      {r.sublabel && (
+                        <div className="text-[10px] text-muted-foreground truncate">{r.sublabel}</div>
+                      )}
+                    </div>
+                    <ResponsiveContainer width="100%" height={28}>
+                      <BarChart
+                        data={[{ name: r.tier, Voted: r.Voted, Remaining: r.Remaining }]}
+                        layout="vertical"
+                        margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
+                        barCategoryGap={0}
+                      >
+                        <XAxis type="number" hide domain={[0, maxRegistered]} />
+                        <YAxis type="category" dataKey="name" hide />
+                        <RechartsTooltip
+                          cursor={{ fill: "hsl(var(--muted) / 0.3)" }}
+                          contentStyle={{
+                            backgroundColor: "hsl(var(--background))",
+                            border: "1px solid hsl(var(--border))",
+                            borderRadius: "8px",
+                            fontSize: "12px",
+                          }}
+                          formatter={(value: number, name: string) => {
+                            const pct = r.registered > 0 ? Math.round((value / r.registered) * 100) : 0;
+                            return [`${value.toLocaleString()} (${pct}%)`, name];
+                          }}
+                          labelFormatter={() => `${r.tier}${r.sublabel ? ` — ${r.sublabel}` : ""}`}
+                        />
+                        <Bar dataKey="Voted" stackId="a" fill="hsl(var(--primary))" radius={[4, 0, 0, 4]} />
+                        <Bar dataKey="Remaining" stackId="a" fill="hsl(var(--muted))" radius={[0, 4, 4, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                    <div className="text-xs font-semibold text-foreground tabular-nums text-right">
+                      {r.turnoutPct}%
+                    </div>
+                  </div>
+                ))}
               </div>
+
+              {!selectedStation && (
+                <div className="mt-3 text-xs text-muted-foreground">
+                  <span className="font-semibold text-foreground">{stations.length}</span>{" "}
+                  {stations.length === 1 ? "station" : "stations"} in scope
+                </div>
+              )}
             </div>
           );
         })()}
