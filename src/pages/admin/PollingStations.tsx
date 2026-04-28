@@ -859,6 +859,18 @@ export default function PollingStations() {
               </div>
 
               <div className="grid gap-2">
+                <Label htmlFor="voters_count">Number of Voters</Label>
+                <Input
+                  id="voters_count"
+                  type="number"
+                  min={0}
+                  value={formData.voters_count}
+                  onChange={(e) => setFormData({ ...formData, voters_count: e.target.value })}
+                  placeholder="e.g. 120"
+                />
+              </div>
+
+              <div className="grid gap-2">
                 <Label htmlFor="phone">Phone</Label>
                 <Input
                   id="phone"
