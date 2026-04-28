@@ -272,6 +272,7 @@ export default function PollingStations() {
       hours: station.hours || "6:00 AM - 8:00 PM",
       phone: station.phone || "",
       capacity: station.capacity || "Medium",
+      voters_count: station.voters_count != null ? String(station.voters_count) : "",
       latitude: station.latitude?.toString() || "",
       longitude: station.longitude?.toString() || "",
       is_active: station.is_active ?? true,
