@@ -30,7 +30,6 @@ interface ParsedStation {
   hours: string | null;
   phone: string | null;
   capacity: string | null;
-  voters_count: number | null;
   registered: number | null;
   voted: number | null;
   latitude: number | null;
@@ -48,7 +47,7 @@ interface CSVImportDialogProps {
 }
 
 const REQUIRED_COLUMNS = ["name", "address"];
-const OPTIONAL_COLUMNS = ["federal_state", "region", "city", "hours", "phone", "capacity", "voters_count", "registered", "voted", "latitude", "longitude", "is_active"];
+const OPTIONAL_COLUMNS = ["federal_state", "region", "city", "hours", "phone", "capacity", "registered", "voted", "latitude", "longitude", "is_active"];
 const VALID_CAPACITIES = ["Low", "Medium", "High"];
 const VALID_FEDERAL_STATES = ["banadir", "puntland", "jubaland", "south_west", "galmudug", "hirshabelle", "somaliland"];
 const VALID_REGIONS = ["Mogadishu", "Hargeisa", "Kismayo", "Bosaso", "Baidoa", "Garowe", "Beledweyne"];
@@ -178,7 +177,6 @@ export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: C
       }
 
       // Parse numeric fields
-      const voters_count = votersCountStr ? parseInt(votersCountStr, 10) || null : null;
       const registered = registeredStr ? parseInt(registeredStr, 10) || null : null;
       const voted = votedStr ? parseInt(votedStr, 10) || null : null;
 
@@ -198,7 +196,6 @@ export function CSVImportDialog({ open, onOpenChange, onImport, isImporting }: C
         hours,
         phone,
         capacity: VALID_CAPACITIES.includes(capacity || "") ? capacity : "Medium",
-        voters_count,
         registered,
         voted,
         latitude,

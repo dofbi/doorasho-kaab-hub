@@ -417,7 +417,7 @@ export default function PollingStations() {
       return;
     }
 
-    const headers = ["name", "address", "federal_state", "region", "city", "hours", "phone", "capacity", "voters_count", "registered", "voted", "latitude", "longitude", "is_active"];
+    const headers = ["name", "address", "federal_state", "region", "city", "hours", "phone", "capacity", "registered", "voted", "latitude", "longitude", "is_active"];
     const csvRows = [
       headers.join(","),
       ...exportData.map((station) => {
@@ -430,7 +430,6 @@ export default function PollingStations() {
           `"${(station.hours || "").replace(/"/g, '""')}"`,
           `"${(station.phone || "").replace(/"/g, '""')}"`,
           station.capacity || "",
-          station.voters_count != null ? String(station.voters_count) : "0",
           station.registered != null ? String(station.registered) : "0",
           station.voted != null ? String(station.voted) : "0",
           station.latitude?.toString() || "",
