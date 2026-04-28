@@ -151,6 +151,8 @@ export default function PollingStations() {
         phone: data.phone || null,
         capacity: data.capacity || null,
         voters_count: data.voters_count === "" ? 0 : Math.max(0, parseInt(data.voters_count, 10) || 0),
+        registered: data.registered === "" ? 0 : Math.max(0, parseInt(data.registered, 10) || 0),
+        voted: data.voted === "" ? 0 : Math.max(0, parseInt(data.voted, 10) || 0),
         latitude: data.latitude ? parseFloat(data.latitude) : null,
         longitude: data.longitude ? parseFloat(data.longitude) : null,
         is_active: data.is_active,
