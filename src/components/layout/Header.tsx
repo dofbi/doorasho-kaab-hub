@@ -130,7 +130,7 @@ export function Header() {
         </div>
 
         {/* Desktop Navigation */}
-        <div className="hidden min-w-0 flex-1 items-center justify-center xl:flex xl:gap-0.5 2xl:gap-1">
+        <div className="hidden min-w-0 flex-1 items-center justify-center lg:flex lg:gap-0 xl:gap-0.5 2xl:gap-1">
           {navLinks.map((link) => {
             const visibleChildren = (link.children || []).filter((c) => c.visible);
             const hasChildren = visibleChildren.length > 0;
@@ -138,7 +138,7 @@ export function Header() {
               location.pathname === link.href ||
               visibleChildren.some((c) => location.pathname === c.href);
             const triggerClass = cn(
-              "inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-2 text-[0.925rem] font-medium transition-colors xl:px-3",
+              "inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2 py-2 text-[0.8125rem] font-medium transition-colors lg:px-2 xl:px-2.5 xl:text-[0.875rem] 2xl:px-3 2xl:text-[0.925rem]",
               isActive
                 ? "bg-primary/10 text-primary"
                 : "text-muted-foreground hover:text-foreground hover:bg-muted"
@@ -171,7 +171,7 @@ export function Header() {
         </div>
 
         {/* Desktop Actions */}
-        <div className="hidden shrink-0 xl:flex xl:items-center xl:gap-2">
+        <div className="hidden shrink-0 lg:flex lg:items-center lg:gap-1 xl:gap-2">
           {showSearch && (
             <Button
               variant="ghost"
