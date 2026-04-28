@@ -606,7 +606,8 @@ export function PollingStationMap({
               </Popup>
             )}
           </Marker>
-        ))}
+          );
+        })}
     </MapContainer>
 
     {/* Mobile fixed overlay card — matches screenshot position */}
