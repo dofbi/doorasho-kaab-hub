@@ -779,6 +779,7 @@ export default function PollingStations() {
                   onValueChange={(value) =>
                     setFormData({ ...formData, federal_state: value === FEDERAL_STATE_NONE ? "" : value })
                   }
+                  disabled={isModeratorOnly && !!moderatorFederalState}
                 >
                   <SelectTrigger id="federal_state">
                     <SelectValue placeholder="Select federal state" />
