@@ -123,6 +123,21 @@ export default function PollingStations() {
   const queryClient = useQueryClient();
   const isModeratorOnly = userRole === "moderator";
 
+  // Fetch the moderator's assigned federal state (via their assigned polling station)
+  const { data: moderatorFederalState } = useQuery({
+    queryKey: ["my-federal-state", user?.id],
+    enabled: !!user?.id && isModeratorOnly,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("polling_station:polling_stations(federal_state)")
+        .eq("id", user!.id)
+        .maybeSingle();
+      if (error) throw error;
+      return (data?.polling_station as { federal_state: string | null } | null)?.federal_state ?? null;
+    },
+  });
+
   const { data: stations, isLoading } = useQuery({
     queryKey: ["polling-stations"],
     queryFn: async () => {
