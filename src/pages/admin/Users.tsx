@@ -507,6 +507,22 @@ export default function AdminUsers() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editStationsByFedState]);
 
+  // Reset region selections when they fall out of the scoped options
+  // (e.g. after the federal state is locked to the moderator's own state).
+  useEffect(() => {
+    if (selectedRegion !== "all" && !addRegionOptions.includes(selectedRegion)) {
+      setSelectedRegion("all");
+      setPollingStationId("");
+    }
+  }, [addRegionOptions, selectedRegion]);
+
+  useEffect(() => {
+    if (editSelectedRegion !== "all" && !editRegionOptions.includes(editSelectedRegion)) {
+      setEditSelectedRegion("all");
+      setEditPollingStationId("__none__");
+    }
+  }, [editRegionOptions, editSelectedRegion]);
+
   const filteredEditStations =
     editSelectedRegion === "all"
       ? editStationsByFedState
