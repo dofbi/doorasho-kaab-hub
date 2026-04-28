@@ -591,6 +591,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                 userLocation={userLocation}
                 focusKey={locationFilter ? `${locationFilter.type}:${locationFilter.value}` : "all"}
                 defaultZoom={defaultZoom}
+                colorBy={colorBy}
               />
             </Suspense>
           </div>
