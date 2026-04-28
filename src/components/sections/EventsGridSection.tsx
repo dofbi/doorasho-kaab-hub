@@ -65,9 +65,10 @@ function EventCard({
         <div className="relative aspect-[16/10] overflow-hidden bg-muted">
           {event.image ? (
             <img
-              src={event.image}
+              src={optimizeSupabaseImage(event.image, 600)}
               alt={getField(event, "title")}
               loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
             />
           ) : (

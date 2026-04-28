@@ -117,8 +117,10 @@ export function RecentNewsSection({ title, content, settings }: RecentNewsSectio
                     {showImages && article.featured_image && (
                       <div className={`overflow-hidden ${layout === 'list' ? 'w-32 h-24 flex-shrink-0' : isFeatured ? 'h-64 lg:h-80' : 'h-48'}`}>
                         <img
-                          src={article.featured_image}
+                          src={optimizeSupabaseImage(article.featured_image, layout === 'list' ? 200 : isFeatured ? 1200 : 600)}
                           alt={article.title}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
                         />
                       </div>
