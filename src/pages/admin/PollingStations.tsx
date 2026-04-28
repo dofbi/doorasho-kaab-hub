@@ -360,8 +360,18 @@ export default function PollingStations() {
       });
       return;
     }
+    if (isModeratorOnly && moderatorFederalState && formData.federal_state !== moderatorFederalState) {
+      toast({
+        title: "Not allowed",
+        description: "You can only manage stations in your assigned federal state.",
+        variant: "destructive",
+      });
+      return;
+    }
     saveMutation.mutate({
       ...formData,
+      federal_state:
+        isModeratorOnly && moderatorFederalState ? moderatorFederalState : formData.federal_state,
       id: editingStation?.id,
     });
   };
