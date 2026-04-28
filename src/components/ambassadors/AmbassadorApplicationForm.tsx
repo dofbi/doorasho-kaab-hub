@@ -351,7 +351,7 @@ export function AmbassadorApplicationForm() {
       const path = `ambassadors/${crypto.randomUUID()}.${ext}`;
       const { error: upErr } = await supabase.storage
         .from("content-files")
-        .upload(path, file, { contentType: file.type });
+        .upload(path, file, { contentType: file.type, cacheControl: '31536000' });
       if (upErr) throw upErr;
       const { data } = supabase.storage.from("content-files").getPublicUrl(path);
       update(key, data.publicUrl);

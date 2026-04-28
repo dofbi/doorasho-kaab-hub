@@ -36,7 +36,7 @@ export function ImageUploadButton({ onUploaded, folder = "sections", label = "Up
 
       const { error: uploadError } = await supabase.storage
         .from("content-files")
-        .upload(path, file);
+        .upload(path, file, { cacheControl: '31536000' });
       if (uploadError) throw uploadError;
 
       const { data } = supabase.storage.from("content-files").getPublicUrl(path);

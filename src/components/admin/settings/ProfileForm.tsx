@@ -108,7 +108,7 @@ export function ProfileForm({ userId, userEmail }: ProfileFormProps) {
     try {
       const { error: uploadError } = await supabase.storage
         .from("avatars")
-        .upload(filePath, file, { upsert: true });
+        .upload(filePath, file, { upsert: true, cacheControl: '31536000' });
 
       if (uploadError) throw uploadError;
 

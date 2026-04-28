@@ -90,7 +90,7 @@ function BackgroundImageUploader({
 
       const { error: uploadError } = await supabase.storage
         .from("content-files")
-        .upload(filePath, file, { upsert: true });
+        .upload(filePath, file, { upsert: true, cacheControl: '31536000' });
 
       if (uploadError) throw uploadError;
 

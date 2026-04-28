@@ -143,7 +143,7 @@ export function RichTextEditor({ content, onChange, onBlur, placeholder = "Start
 
         const { error: uploadError } = await supabase.storage
           .from("content-files")
-          .upload(filePath, file);
+          .upload(filePath, file, { cacheControl: '31536000' });
 
         if (uploadError) throw uploadError;
 
