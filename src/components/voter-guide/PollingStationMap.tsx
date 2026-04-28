@@ -164,48 +164,6 @@ function MapClickHandler({ onMapClick }: { onMapClick: () => void }) {
   return null;
 }
 
-// Conditional metric chips: 👥 Registered, 🗳 Votes, 📊 Turnout %
-function MetricChips({
-  registered,
-  voted,
-}: {
-  registered?: number | null;
-  voted?: number | null;
-}) {
-  const reg = registered ?? 0;
-  const vts = voted ?? 0;
-  const turnout = reg > 0 && vts > 0 ? Math.round((vts / reg) * 100) : 0;
-  if (reg <= 0 && vts <= 0 && turnout <= 0) return null;
-  const turnoutClasses =
-    turnout < 40
-      ? "bg-red-100 text-red-700 border-red-200"
-      : turnout <= 70
-      ? "bg-yellow-100 text-yellow-700 border-yellow-200"
-      : "bg-green-100 text-green-700 border-green-200";
-  return (
-    <div className="flex flex-wrap gap-1.5 pt-1">
-      {reg > 0 && (
-        <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700">
-          <span aria-hidden>👥</span>
-          {reg.toLocaleString()}
-        </span>
-      )}
-      {vts > 0 && (
-        <span className="inline-flex items-center gap-1 rounded-full border border-purple-200 bg-purple-50 px-2 py-0.5 text-xs font-semibold text-purple-700">
-          <span aria-hidden>🗳</span>
-          {vts.toLocaleString()}
-        </span>
-      )}
-      {turnout > 0 && (
-        <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${turnoutClasses}`}>
-          <span aria-hidden>📊</span>
-          {turnout}%
-        </span>
-      )}
-    </div>
-  );
-}
-
 // Component to handle map centering when a station is selected or user location changes
 function MapController({ 
   selectedStation, 
@@ -343,7 +301,33 @@ function MobileOverlayCard({
             </span>
           </div>
         )}
-        <MetricChips registered={station.registered} voted={station.voted} />
+        {!!station.registered && station.registered > 0 && (
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <span aria-hidden>👥</span>
+            <span>Registered: {station.registered.toLocaleString()}</span>
+          </div>
+        )}
+        {!!station.voted && station.voted > 0 && (
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <span aria-hidden>🗳</span>
+            <span>Voted: {station.voted.toLocaleString()}</span>
+          </div>
+        )}
+        {(() => {
+          const turnout = station.registered && station.registered > 0 && station.voted && station.voted > 0
+            ? Math.round((station.voted / station.registered) * 100)
+            : 0;
+          return turnout > 0 ? (
+            <div className="flex items-center gap-2 text-sm">
+              <span aria-hidden>📊</span>
+              <span className={
+                turnout < 40 ? "text-red-600" : turnout <= 70 ? "text-yellow-600" : "text-green-600"
+              }>
+                Turnout: {turnout}%
+              </span>
+            </div>
+          ) : null;
+        })()}
       </div>
       <Button size="sm" className="w-full" onClick={onDirections}>
         <Navigation className="h-3.5 w-3.5 mr-1.5" />
@@ -502,7 +486,33 @@ export function PollingStationMap({
                         </span>
                       </div>
                     )}
-                    <MetricChips registered={station.registered} voted={station.voted} />
+                    {!!station.registered && station.registered > 0 && (
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <span aria-hidden>👥</span>
+                        <span>Registered: {station.registered.toLocaleString()}</span>
+                      </div>
+                    )}
+                    {!!station.voted && station.voted > 0 && (
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <span aria-hidden>🗳</span>
+                        <span>Voted: {station.voted.toLocaleString()}</span>
+                      </div>
+                    )}
+                    {(() => {
+                      const turnout = station.registered && station.registered > 0 && station.voted && station.voted > 0
+                        ? Math.round((station.voted / station.registered) * 100)
+                        : 0;
+                      return turnout > 0 ? (
+                        <div className="flex items-center gap-2 text-sm">
+                          <span aria-hidden>📊</span>
+                          <span className={
+                            turnout < 40 ? "text-red-600" : turnout <= 70 ? "text-yellow-600" : "text-green-600"
+                          }>
+                            Turnout: {turnout}%
+                          </span>
+                        </div>
+                      ) : null;
+                    })()}
                   </div>
 
                   <Button
