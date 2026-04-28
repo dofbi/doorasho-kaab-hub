@@ -459,32 +459,3 @@
     color: black !important;
   }
 }
-
-/* Polling station map: name tooltip with capacity-based styling */
-.leaflet-tooltip.station-name-tooltip {
-  font-weight: 600;
-  font-size: 11px;
-  padding: 2px 6px;
-  border: 1px solid;
-  border-radius: 6px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-  white-space: nowrap;
-}
-.leaflet-tooltip.station-name-tooltip::before {
-  display: none;
-}
-.leaflet-tooltip.station-name-tooltip.capacity-low {
-  background-color: #eff6ff;
-  color: #1d4ed8;
-  border-color: #3b82f6;
-}
-.leaflet-tooltip.station-name-tooltip.capacity-medium {
-  background-color: #fffbeb;
-  color: #b45309;
-  border-color: #eab308;
-}
-.leaflet-tooltip.station-name-tooltip.capacity-high {
-  background-color: #fef2f2;
-  color: #b91c1c;
-  border-color: #ef4444;
-}
