@@ -470,6 +470,18 @@ export default function AdminUsers() {
 
   const regions = canonicalRegions;
 
+  // Scope region options to the (possibly locked) federal state, mirroring polling-station scope.
+  const addRegionOptions = useMemo(() => {
+    const set = new Set<string>();
+    addStationsByFedState.forEach((s) => {
+      if (s.region) set.add(s.region);
+    });
+    return Array.from(set).sort((a, b) =>
+      getSomaliRegionLabel(a).localeCompare(getSomaliRegionLabel(b)),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addStationsByFedState]);
+
   const filteredAddStations =
     selectedRegion === "all"
       ? addStationsByFedState
