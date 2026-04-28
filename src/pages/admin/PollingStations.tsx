@@ -78,6 +78,7 @@ interface PollingStation {
   hours: string | null;
   phone: string | null;
   capacity: string | null;
+  voters_count: number | null;
   is_active: boolean | null;
   created_at: string;
 }
