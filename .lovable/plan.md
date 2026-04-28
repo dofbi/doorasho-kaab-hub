@@ -1,55 +1,63 @@
 ## Goal
 
-Confirm + finalize moderator user creation: moderators can create **viewers only**, and the **Federal State** in the Add User dialog is **locked to the moderator's own federal state** (same behavior as the Add Polling Station form). The Region and Polling Station selectors then only show options from within that state.
+Mirror the Polling Stations form's scoping behavior in the Add/Edit User dialogs: when a moderator opens the dialog, the **Region** dropdown should only show regions that belong to **their assigned federal state** (and the polling station list narrows accordingly). Federal State is already locked from the previous step — this completes the same treatment for Region.
 
-## What's already in place (no changes needed)
+## Current behavior
 
-- Edge function `create-admin-user` already enforces:
-  - Moderators can create users.
-  - Moderators can create **only viewers** (returns 403 otherwise).
-- `Users.tsx` already exposes the Add Team Member button to moderators (`canAddUsers = isAdmin || isModerator`) and limits the role dropdown to `["viewer"]` for moderators.
+- Federal State select is already auto-set + disabled for moderators ✅
+- Region select still shows the full canonical region list (`canonicalRegions` built from all polling stations the moderator can see)
+- Polling-station selector already narrows correctly once a region is picked, but the moderator can still pick a region from outside their state if any cross-state stations leaked in.
 
-## What's missing / the bug
+## Changes — `src/pages/admin/Users.tsx`
 
-In the Add User dialog, the **Federal State** dropdown currently shows all federal states for moderators, so a moderator can pick any state. It should be locked — same pattern as Add Polling Station.
+### 1. Scope the region option list to the locked federal state (Add dialog)
 
-## Changes
+Replace the current `canonicalRegions` list used in the Add dialog with a list derived from `addStationsByFedState` (the polling stations already filtered by the chosen / locked federal state):
 
-### `src/pages/admin/Users.tsx`
+```ts
+const addRegionOptions = useMemo(() => {
+  const set = new Set<string>();
+  addStationsByFedState.forEach((s) => {
+    if (s.region) set.add(s.region);
+  });
+  return Array.from(set).sort((a, b) =>
+    getSomaliRegionLabel(a).localeCompare(getSomaliRegionLabel(b)),
+  );
+}, [addStationsByFedState]);
+```
 
-1. **Fetch the moderator's federal state** (only for moderators), using the existing `get_user_region` RPC — mirroring `PollingStations.tsx`:
-   ```ts
-   const isModeratorOnly = isModerator && !isAdmin;
-   const { data: moderatorFederalState } = useQuery({
-     queryKey: ["my-federal-state", session?.user?.id],
-     queryFn: async () => {
-       const { data, error } = await supabase.rpc("get_user_region", { _user_id: session!.user.id });
-       if (error) throw error;
-       return (data as string | null) ?? null;
-     },
-     enabled: !!session?.user?.id && isModeratorOnly,
-   });
-   ```
+Use `addRegionOptions` instead of `regions` in the Add dialog's Region `<SelectItem>` map (around lines 862-864).
 
-2. **Auto-set + lock the Add dialog's Federal State** when the dialog opens for a moderator:
-   - When `addDialogOpen` becomes true and the moderator's state is known, set `selectedFederalState = moderatorFederalState` (and reset region/polling station).
-   - In `resetForm()`, default `selectedFederalState` to `moderatorFederalState ?? "all"` so it stays locked across opens.
+### 2. Same treatment for Edit dialog
 
-3. **Disable the Federal State `<Select>`** in the Add dialog when `isModeratorOnly && moderatorFederalState`. Add a small helper text below it: *"Locked to your assigned federal state."*
+Add `editRegionOptions` derived from `editStationsByFedState`, and use it in the Edit dialog's Region select (around lines 1015-1016).
 
-4. **Hide the "All federal states" option** for moderators — only show their own state in the dropdown so the lock is visually consistent.
+### 3. Auto-reset Region when it falls out of scope
 
-5. **Edit dialog** (same treatment, optional but matching): if a moderator opens Edit, lock `editSelectedFederalState` to their own state too. Region/Polling Station already filter from there.
+In the existing `useEffect` that locks `selectedFederalState` to `moderatorFederalState`, also reset `selectedRegion` to `"all"` if the currently selected region is not in `addRegionOptions`. Same for the Edit dialog with `editSelectedRegion`.
 
-No database / RLS changes are required for this step (the previous plan around extending RLS for managing other team members was declined and is not part of this scope).
+```ts
+useEffect(() => {
+  if (selectedRegion !== "all" && !addRegionOptions.includes(selectedRegion)) {
+    setSelectedRegion("all");
+    setPollingStationId("");
+  }
+}, [addRegionOptions, selectedRegion]);
+```
 
-## Technical notes
+### 4. Helper text
 
-- The existing derived lists (`addStationsByFedState`, `filteredAddStations`) will automatically narrow Region and Polling Station to the moderator's state once `selectedFederalState` is locked — no extra filtering logic needed.
-- `create-admin-user` already validates `role === "viewer"` server-side, so the UI lock is defense-in-depth, not the only gate.
-- Use `useEffect` (not inline `setTimeout`) when syncing `selectedFederalState` to `moderatorFederalState` to keep state updates idiomatic.
+Add a small muted note below the Region select for moderators, matching the Federal State one:
+> "Showing regions in your assigned federal state."
+
+Only render when `isModeratorOnly && moderatorFederalState`.
 
 ## Out of scope
 
-- Letting moderators view/edit/delete other team members.
-- Any new RLS policies on `profiles` or `user_roles`.
+- No DB / RLS changes.
+- No change to free-text Region in the Polling Stations form (that one stays as a plain input).
+- No change to the role-selection or federal-state locking added in the previous step.
+
+## Files to edit
+
+- `src/pages/admin/Users.tsx`
