@@ -456,20 +456,8 @@ export default function AdminUsers() {
       ? pollingStations ?? []
       : (pollingStations ?? []).filter((s) => s.federal_state === selectedFederalState);
 
-  // Canonical region list — sourced ONLY from Site Settings → Locations.
-  // Trim + de-duplicate case-insensitively; preserve sort_order from the hook.
-  const canonicalRegions = (() => {
-    const seen = new Map<string, string>();
-    regionOptions.forEach((r) => {
-      const trimmed = (r.value ?? "").trim();
-      if (!trimmed) return;
-      const key = trimmed.toLowerCase();
-      if (!seen.has(key)) seen.set(key, trimmed);
-    });
-    return Array.from(seen.values());
-  })();
 
-  
+
 
   // Scope region options to the (possibly locked) federal state, mirroring polling-station scope.
   const addRegionOptions = useMemo(() => {
