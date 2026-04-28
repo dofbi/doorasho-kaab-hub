@@ -1,18 +1,16 @@
 ## Goal
-
-Make "Low" capacity polling station markers display in blue (instead of green) on the map, and update the legend swatch and popup text color to match.
+When the user hovers a polling station marker on the map, display the station's name as a small tooltip above the marker. Click behavior (opening the full popup) stays unchanged.
 
 ## Changes
+File: `src/components/voter-guide/PollingStationMap.tsx`
 
-**File: `src/components/voter-guide/PollingStationMap.tsx`**
+1. Add `Tooltip` to the `react-leaflet` import (alongside `Marker`, `Popup`, etc.).
+2. Inside each `<Marker>` (both the user-location marker around line 419 and the station marker around line 432), add a `<Tooltip>` child:
+   - For station markers: render `{station.name}` (capitalized via existing `capitalizeFirst` helper if present in the file; otherwise inline `name.charAt(0).toUpperCase() + name.slice(1)`).
+   - Props: `direction="top"`, `offset={[0, -28]}`, `opacity={1}`, `className="ps-marker-tooltip"`.
+   - Skip the user-location marker (no name to show) — only add for polling stations.
+3. Add a tiny style block (or extend existing one) so the tooltip matches the app theme: white background, subtle shadow, small rounded corners, `text-xs font-medium`. Can be done with a `className` mapped in `src/index.css` or inline via a `<style>` tag already used in the file.
 
-1. **Marker color** (line 46, in `getMarkerColor`): change the `"Low"` capacity branch from `#22c55e` (green) to `#3b82f6` (blue, matches Tailwind `bg-blue-500` already used for the user-location dot).
-
-2. **Capacity legend swatch** (line 593): the "Low" capacity legend dot is already `bg-blue-500` from the previous edit — no change needed.
-
-3. **Popup capacity text color** (lines 295–301 and 481–487): currently `text-green-600` when capacity is `"Low"`. Update to `text-blue-600` so the popup text matches the new marker color.
-
-## Out of scope
-
-- Turnout color mode (lines 37–45) is unchanged — high turnout stays green.
-- Turnout legend (line 574) stays green for "High (>70%)".
+## Notes
+- Leaflet `Tooltip` shows on mouseover by default on desktop and is harmless on touch (mobile users tap to open the popup as today).
+- No data, routing, or RBAC changes.
