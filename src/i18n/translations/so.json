@@ -280,7 +280,10 @@
       "allCities": "Dhammaan magaalooyinka",
       "pollingStationIn": "Goobaha Codbixinta {city}",
       "allStationsInCity": "Dhammaan goobaha {city}",
-      "clearSelection": "Tirtir xulashada"
+      "clearSelection": "Tirtir xulashada",
+      "registered": "Diiwaangashan",
+      "voted": "Codeeyey",
+      "turnout": "Ka-qaybgalka"
     },
     "electionDayChecklist": "Liiska Hubinta Maalinta Doorashada",
     "downloadableDocuments": "Dukumiintiyada La Soo Dejin Karo",

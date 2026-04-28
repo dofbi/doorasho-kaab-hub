@@ -280,7 +280,10 @@
       "allCities": "All cities",
       "pollingStationIn": "Polling station in {city}",
       "allStationsInCity": "All stations in {city}",
-      "clearSelection": "Clear selection"
+      "clearSelection": "Clear selection",
+      "registered": "Registered",
+      "voted": "Voted",
+      "turnout": "Turnout"
     },
     "electionDayChecklist": "Election Day Checklist",
     "downloadableDocuments": "Downloadable Documents",
