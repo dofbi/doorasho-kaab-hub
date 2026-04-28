@@ -859,9 +859,6 @@ export default function PollingStations() {
                             {r}
                           </SelectItem>
                         ))}
-                        {formData.region && !scopedRegionOptions.includes(formData.region) && (
-                          <SelectItem value={formData.region}>{formData.region}</SelectItem>
-                        )}
                       </SelectContent>
                     </Select>
                   ) : (
