@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Plus,
@@ -123,21 +123,6 @@ export default function PollingStations() {
   const queryClient = useQueryClient();
   const isModeratorOnly = userRole === "moderator";
 
-  // Fetch the moderator's assigned federal state (via their assigned polling station)
-  const { data: moderatorFederalState } = useQuery({
-    queryKey: ["my-federal-state", user?.id],
-    enabled: !!user?.id && isModeratorOnly,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("polling_station:polling_stations(federal_state)")
-        .eq("id", user!.id)
-        .maybeSingle();
-      if (error) throw error;
-      return (data?.polling_station as { federal_state: string | null } | null)?.federal_state ?? null;
-    },
-  });
-
   const { data: stations, isLoading } = useQuery({
     queryKey: ["polling-stations"],
     queryFn: async () => {
@@ -250,8 +235,6 @@ export default function PollingStations() {
     }[]) => {
       const payload = stations.map((s) => ({
         ...s,
-        federal_state:
-          isModeratorOnly && moderatorFederalState ? moderatorFederalState : s.federal_state,
         created_by: user?.id,
       }));
 
@@ -277,10 +260,7 @@ export default function PollingStations() {
 
   const handleOpenCreate = () => {
     setEditingStation(null);
-    setFormData({
-      ...defaultFormData,
-      federal_state: isModeratorOnly && moderatorFederalState ? moderatorFederalState : "",
-    });
+    setFormData(defaultFormData);
     setIsFormOpen(true);
   };
 
@@ -362,18 +342,8 @@ export default function PollingStations() {
       });
       return;
     }
-    if (isModeratorOnly && moderatorFederalState && formData.federal_state !== moderatorFederalState) {
-      toast({
-        title: "Not allowed",
-        description: "You can only manage stations in your assigned federal state.",
-        variant: "destructive",
-      });
-      return;
-    }
     saveMutation.mutate({
       ...formData,
-      federal_state:
-        isModeratorOnly && moderatorFederalState ? moderatorFederalState : formData.federal_state,
       id: editingStation?.id,
     });
   };
@@ -393,52 +363,16 @@ export default function PollingStations() {
     )
   ).sort();
 
-  // For moderators, lock federal-state filter to their assigned state
-  useEffect(() => {
-    if (isModeratorOnly && moderatorFederalState && federalStateFilter !== moderatorFederalState) {
-      setFederalStateFilter(moderatorFederalState);
-    }
-  }, [isModeratorOnly, moderatorFederalState, federalStateFilter]);
-
-  // Region/city values that exist within the moderator's federal state (for form dropdowns)
-  const scopedRegionOptions = useMemo(() => {
-    if (!isModeratorOnly || !moderatorFederalState) return [] as string[];
-    return Array.from(
-      new Set(
-        (stations ?? [])
-          .filter((s) => s.federal_state === moderatorFederalState)
-          .map((s) => s.region)
-          .filter((v): v is string => !!v)
-      )
-    ).sort();
-  }, [stations, isModeratorOnly, moderatorFederalState]);
-
-  const scopedCityOptions = useMemo(() => {
-    if (!isModeratorOnly || !moderatorFederalState) return [] as string[];
-    return Array.from(
-      new Set(
-        (stations ?? [])
-          .filter(
-            (s) =>
-              s.federal_state === moderatorFederalState &&
-              (!formData.region || s.region === formData.region)
-          )
-          .map((s) => s.city)
-          .filter((v): v is string => !!v)
-      )
-    ).sort();
-  }, [stations, isModeratorOnly, moderatorFederalState, formData.region]);
-
   const hasActiveFilters =
     !!searchQuery ||
-    (federalStateFilter !== "all" && !isModeratorOnly) ||
+    federalStateFilter !== "all" ||
     regionFilter !== "all" ||
     cityFilter !== "all" ||
     statusFilter !== "all";
 
   const handleClearFilters = () => {
     setSearchQuery("");
-    if (!isModeratorOnly) setFederalStateFilter("all");
+    setFederalStateFilter("all");
     setRegionFilter("all");
     setCityFilter("all");
     setStatusFilter("all");
@@ -561,21 +495,19 @@ export default function PollingStations() {
                 className="pl-9"
               />
             </div>
-            {!isModeratorOnly && (
-              <Select value={federalStateFilter} onValueChange={setFederalStateFilter}>
-                <SelectTrigger className="w-[180px]">
-                  <SelectValue placeholder="Federal State" />
-                </SelectTrigger>
-                <SelectContent className="bg-background z-50">
-                  <SelectItem value="all">All Federal States</SelectItem>
-                  {federalStateOptions.map((key) => (
-                    <SelectItem key={key} value={key}>
-                      {SOMALI_REGION_CONFIG[key]?.label ?? key}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
+            <Select value={federalStateFilter} onValueChange={setFederalStateFilter}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Federal State" />
+              </SelectTrigger>
+              <SelectContent className="bg-background z-50">
+                <SelectItem value="all">All Federal States</SelectItem>
+                {federalStateOptions.map((key) => (
+                  <SelectItem key={key} value={key}>
+                    {SOMALI_REGION_CONFIG[key]?.label ?? key}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <Select value={regionFilter} onValueChange={handleRegionFilterChange}>
               <SelectTrigger className="w-[180px]">
                 <SelectValue placeholder="Region" />
@@ -811,20 +743,17 @@ export default function PollingStations() {
                   onValueChange={(value) =>
                     setFormData({ ...formData, federal_state: value === FEDERAL_STATE_NONE ? "" : value })
                   }
-                  disabled={isModeratorOnly}
                 >
                   <SelectTrigger id="federal_state">
                     <SelectValue placeholder="Select federal state" />
                   </SelectTrigger>
                   <SelectContent className="bg-background z-50">
-                    {!isModeratorOnly && <SelectItem value={FEDERAL_STATE_NONE}>Unspecified</SelectItem>}
-                    {Object.entries(SOMALI_REGION_CONFIG)
-                      .filter(([key]) => !isModeratorOnly || key === moderatorFederalState)
-                      .map(([key, config]) => (
-                        <SelectItem key={key} value={key}>
-                          {config.label}
-                        </SelectItem>
-                      ))}
+                    <SelectItem value={FEDERAL_STATE_NONE}>Unspecified</SelectItem>
+                    {Object.entries(SOMALI_REGION_CONFIG).map(([key, config]) => (
+                      <SelectItem key={key} value={key}>
+                        {config.label}
+                      </SelectItem>
+                    ))}
                     {formData.federal_state && !SOMALI_REGION_CONFIG[formData.federal_state] && (
                       <SelectItem value={formData.federal_state} disabled>
                         Legacy: {formData.federal_state}
@@ -832,80 +761,27 @@ export default function PollingStations() {
                     )}
                   </SelectContent>
                 </Select>
-                {isModeratorOnly && (
-                  <p className="text-xs text-muted-foreground">
-                    Locked to your assigned federal state.
-                  </p>
-                )}
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="grid gap-2">
                   <Label htmlFor="region">Region</Label>
-                  {isModeratorOnly ? (
-                    <Select
-                      value={formData.region || "__none__"}
-                      onValueChange={(value) =>
-                        setFormData({ ...formData, region: value === "__none__" ? "" : value, city: "" })
-                      }
-                    >
-                      <SelectTrigger id="region">
-                        <SelectValue placeholder="Select region" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-background z-50">
-                        <SelectItem value="__none__">Unspecified</SelectItem>
-                        {scopedRegionOptions.map((r) => (
-                          <SelectItem key={r} value={r}>
-                            {r}
-                          </SelectItem>
-                        ))}
-                        {formData.region && !scopedRegionOptions.includes(formData.region) && (
-                          <SelectItem value={formData.region}>{formData.region}</SelectItem>
-                        )}
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <Input
-                      id="region"
-                      value={formData.region}
-                      onChange={(e) => setFormData({ ...formData, region: e.target.value })}
-                      placeholder="e.g. Banadir, Puntland"
-                    />
-                  )}
+                  <Input
+                    id="region"
+                    value={formData.region}
+                    onChange={(e) => setFormData({ ...formData, region: e.target.value })}
+                    placeholder="e.g. Banadir, Puntland"
+                  />
                 </div>
 
                 <div className="grid gap-2">
                   <Label htmlFor="city">City</Label>
-                  {isModeratorOnly ? (
-                    <Select
-                      value={formData.city || "__none__"}
-                      onValueChange={(value) =>
-                        setFormData({ ...formData, city: value === "__none__" ? "" : value })
-                      }
-                    >
-                      <SelectTrigger id="city">
-                        <SelectValue placeholder="Select city" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-background z-50">
-                        <SelectItem value="__none__">Unspecified</SelectItem>
-                        {scopedCityOptions.map((c) => (
-                          <SelectItem key={c} value={c}>
-                            {c}
-                          </SelectItem>
-                        ))}
-                        {formData.city && !scopedCityOptions.includes(formData.city) && (
-                          <SelectItem value={formData.city}>{formData.city}</SelectItem>
-                        )}
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <Input
-                      id="city"
-                      value={formData.city}
-                      onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                      placeholder="e.g. Mogadishu, Garowe"
-                    />
-                  )}
+                  <Input
+                    id="city"
+                    value={formData.city}
+                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                    placeholder="e.g. Mogadishu, Garowe"
+                  />
                 </div>
               </div>
 
