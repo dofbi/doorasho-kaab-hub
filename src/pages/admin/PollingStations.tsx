@@ -123,6 +123,23 @@ export default function PollingStations() {
   const queryClient = useQueryClient();
   const isModeratorOnly = userRole === "moderator";
 
+  // Fetch the moderator's assigned federal state (derived from their polling station profile)
+  const { data: moderatorFederalState } = useQuery({
+    queryKey: ["my-federal-state", user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_user_region", { _user_id: user!.id });
+      if (error) throw error;
+      return (data as string | null) ?? null;
+    },
+    enabled: !!user?.id && isModeratorOnly,
+  });
+
+  // Force the federal state filter to the moderator's state once known
+  if (isModeratorOnly && moderatorFederalState && federalStateFilter !== moderatorFederalState) {
+    // Use a setState in effect-like pattern; safe inline because value comparison guards re-render loop
+    setTimeout(() => setFederalStateFilter(moderatorFederalState), 0);
+  }
+
   const { data: stations, isLoading } = useQuery({
     queryKey: ["polling-stations"],
     queryFn: async () => {
@@ -235,6 +252,8 @@ export default function PollingStations() {
     }[]) => {
       const payload = stations.map((s) => ({
         ...s,
+        federal_state:
+          isModeratorOnly && moderatorFederalState ? moderatorFederalState : s.federal_state,
         created_by: user?.id,
       }));
 
@@ -260,7 +279,10 @@ export default function PollingStations() {
 
   const handleOpenCreate = () => {
     setEditingStation(null);
-    setFormData(defaultFormData);
+    setFormData({
+      ...defaultFormData,
+      federal_state: isModeratorOnly && moderatorFederalState ? moderatorFederalState : "",
+    });
     setIsFormOpen(true);
   };
 
@@ -348,15 +370,23 @@ export default function PollingStations() {
     });
   };
 
+  // Base list — for moderators, restrict to their federal state so derived filter
+  // options (Region, City) only show values from inside their state.
+  const scopedStations = (stations ?? []).filter((s) =>
+    isModeratorOnly && moderatorFederalState
+      ? s.federal_state === moderatorFederalState
+      : true
+  );
+
   const federalStateOptions = Array.from(
-    new Set((stations ?? []).map((s) => s.federal_state).filter((v): v is string => !!v))
+    new Set(scopedStations.map((s) => s.federal_state).filter((v): v is string => !!v))
   ).sort();
   const regionOptions = Array.from(
-    new Set((stations ?? []).map((s) => s.region).filter((v): v is string => !!v))
+    new Set(scopedStations.map((s) => s.region).filter((v): v is string => !!v))
   ).sort();
   const cityOptions = Array.from(
     new Set(
-      (stations ?? [])
+      scopedStations
         .filter((s) => regionFilter === "all" || s.region === regionFilter)
         .map((s) => s.city)
         .filter((v): v is string => !!v)
@@ -495,19 +525,27 @@ export default function PollingStations() {
                 className="pl-9"
               />
             </div>
-            <Select value={federalStateFilter} onValueChange={setFederalStateFilter}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Federal State" />
-              </SelectTrigger>
-              <SelectContent className="bg-background z-50">
-                <SelectItem value="all">All Federal States</SelectItem>
-                {federalStateOptions.map((key) => (
-                  <SelectItem key={key} value={key}>
-                    {SOMALI_REGION_CONFIG[key]?.label ?? key}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {isModeratorOnly ? (
+              moderatorFederalState ? (
+                <Badge variant="secondary" className="h-9 px-3 flex items-center">
+                  Federal State: {SOMALI_REGION_CONFIG[moderatorFederalState]?.label ?? moderatorFederalState}
+                </Badge>
+              ) : null
+            ) : (
+              <Select value={federalStateFilter} onValueChange={setFederalStateFilter}>
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="Federal State" />
+                </SelectTrigger>
+                <SelectContent className="bg-background z-50">
+                  <SelectItem value="all">All Federal States</SelectItem>
+                  {federalStateOptions.map((key) => (
+                    <SelectItem key={key} value={key}>
+                      {SOMALI_REGION_CONFIG[key]?.label ?? key}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
             <Select value={regionFilter} onValueChange={handleRegionFilterChange}>
               <SelectTrigger className="w-[180px]">
                 <SelectValue placeholder="Region" />
@@ -743,6 +781,7 @@ export default function PollingStations() {
                   onValueChange={(value) =>
                     setFormData({ ...formData, federal_state: value === FEDERAL_STATE_NONE ? "" : value })
                   }
+                  disabled={isModeratorOnly && !!moderatorFederalState}
                 >
                   <SelectTrigger id="federal_state">
                     <SelectValue placeholder="Select federal state" />
