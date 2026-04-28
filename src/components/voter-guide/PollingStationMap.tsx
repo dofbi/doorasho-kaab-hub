@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, Tooltip, useMap } from "react-leaflet";
 
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -438,6 +438,15 @@ export function PollingStationMap({
               popupclose: () => { if (!isMobile) onStationDeselect?.(); },
             }}
           >
+            <Tooltip
+              direction="top"
+              offset={[0, -32]}
+              opacity={1}
+              permanent
+              className={`station-name-tooltip capacity-${(station.capacity || "").toLowerCase()}`}
+            >
+              {capitalizeFirst(station.name)}
+            </Tooltip>
             {!isMobile && (
               <Popup
                 autoPan
