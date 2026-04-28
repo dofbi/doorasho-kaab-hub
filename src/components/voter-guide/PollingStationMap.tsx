@@ -267,16 +267,16 @@ function MobileOverlayCard({
         <X className="h-4 w-4" />
       </button>
       <h4 className="font-semibold text-base mb-2 text-secondary pr-6">{station.name}</h4>
-      <p className="text-sm mb-3 text-primary-foreground">{station.address}</p>
+      <p className="text-sm mb-3 text-secondary">{station.address}</p>
       <div className="space-y-1.5 text-sm mb-3">
         {station.region && (
-          <div className="flex items-center gap-2 text-primary-foreground">
+          <div className="flex items-center gap-2 text-secondary">
             <MapPin className="lucide lucide-map-pin h-3.5 w-3.5 text-destructive" />
             <span>{station.region}</span>
           </div>
         )}
         {station.hours && (
-          <div className="flex items-center gap-2 text-primary-foreground">
+          <div className="flex items-center gap-2 text-secondary">
             <Clock className="lucide lucide-clock h-3.5 w-3.5 text-destructive" />
             <span>{station.hours}</span>
           </div>
@@ -449,19 +449,19 @@ export function PollingStationMap({
                   <h4 className="font-semibold text-base mb-2 text-secondary">
                     {station.name}
                   </h4>
-                  <p className="text-sm mb-3 text-primary-foreground">
+                  <p className="text-sm mb-3 text-secondary">
                     {station.address}
                   </p>
 
                   <div className="space-y-1.5 text-sm mb-3">
                     {station.region && (
-                      <div className="flex items-center gap-2 text-primary-foreground">
+                      <div className="flex items-center gap-2 text-secondary">
                         <MapPin className="lucide lucide-map-pin h-3.5 w-3.5 text-destructive" />
                         <span>{station.region}</span>
                       </div>
                     )}
                     {station.hours && (
-                      <div className="flex items-center gap-2 text-primary-foreground">
+                      <div className="flex items-center gap-2 text-secondary">
                         <Clock className="lucide lucide-clock h-3.5 w-3.5 text-destructive" />
                         <span>{station.hours}</span>
                       </div>
