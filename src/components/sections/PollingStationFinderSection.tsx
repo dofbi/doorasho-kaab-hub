@@ -42,6 +42,9 @@ interface PollingStation {
   voted?: number | null;
 }
 
+const capitalizeFirst = (s: string): string =>
+  s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+
 const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
   const R = 6371;
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -348,7 +351,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
             <div className="mb-4 rounded-lg border border-border bg-card p-4">
               <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
                 <div className="text-sm font-semibold text-foreground">
-                  {t("voterGuide.finder.turnoutBreakdown")} — <span className="text-muted-foreground font-normal">{titleScope}</span>
+                  {t("voterGuide.finder.turnoutBreakdown")} — <span className="text-muted-foreground font-normal">{capitalizeFirst(titleScope)}</span>
                 </div>
                 <div className="flex items-center gap-3 text-xs text-muted-foreground">
                   <span className="flex items-center gap-1.5">
@@ -367,9 +370,9 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                     className="grid grid-cols-[minmax(70px,20%)_1fr_auto] sm:grid-cols-[110px_1fr_auto] items-center gap-2 sm:gap-3"
                   >
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-foreground truncate">{r.tier}</div>
+                      <div className="text-xs font-semibold text-foreground truncate">{capitalizeFirst(r.tier)}</div>
                       {r.sublabel && (
-                        <div className="text-[10px] text-muted-foreground truncate">{r.sublabel}</div>
+                        <div className="text-[10px] text-muted-foreground truncate">{capitalizeFirst(r.sublabel)}</div>
                       )}
                     </div>
                     <div className="min-w-0 w-full h-7 sm:h-8">
@@ -397,7 +400,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                               const pct = r.registered > 0 ? Math.round((value / r.registered) * 100) : 0;
                               return [`${value.toLocaleString()} (${pct}%)`, name];
                             }}
-                            labelFormatter={() => `${r.tier}${r.sublabel ? ` — ${r.sublabel}` : ""}`}
+                            labelFormatter={() => `${capitalizeFirst(r.tier)}${r.sublabel ? ` — ${capitalizeFirst(r.sublabel)}` : ""}`}
                           />
                           <Bar dataKey="Voted" stackId="a" fill="hsl(var(--primary))" radius={[4, 0, 0, 4]} />
                           <Bar dataKey="Remaining" stackId="a" fill="hsl(var(--muted))" radius={[0, 4, 4, 0]} />
