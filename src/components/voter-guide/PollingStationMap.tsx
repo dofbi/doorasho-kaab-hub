@@ -47,11 +47,12 @@ const getMarkerColor = (
 };
 
 // Custom marker icon
-const createCustomIcon = (color: string) => {
+const createCustomIcon = (color: string, ariaLabel = "Polling station") => {
+  const safeLabel = ariaLabel.replace(/"/g, "&quot;");
   return L.divIcon({
     className: "custom-marker",
     html: `
-      <div style="
+      <div role="button" tabindex="0" aria-label="${safeLabel}" style="
         background-color: ${color};
         width: 32px;
         height: 32px;
@@ -62,8 +63,11 @@ const createCustomIcon = (color: string) => {
         display: flex;
         align-items: center;
         justify-content: center;
+        outline: none;
       ">
-        <svg 
+        <svg
+          aria-hidden="true"
+          focusable="false"
           style="transform: rotate(45deg); width: 16px; height: 16px; color: white;"
           xmlns="http://www.w3.org/2000/svg" 
           viewBox="0 0 24 24" 
