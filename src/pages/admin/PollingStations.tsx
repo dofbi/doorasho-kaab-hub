@@ -79,6 +79,8 @@ interface PollingStation {
   phone: string | null;
   capacity: string | null;
   voters_count: number | null;
+  registered: number | null;
+  voted: number | null;
   is_active: boolean | null;
   created_at: string;
 }
@@ -96,6 +98,8 @@ const defaultFormData = {
   phone: "",
   capacity: "Medium",
   voters_count: "",
+  registered: "",
+  voted: "",
   latitude: "",
   longitude: "",
   is_active: true,
