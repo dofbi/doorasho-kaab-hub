@@ -214,7 +214,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                     <div className="rounded-xl border border-border bg-card p-4 flex items-center gap-3 cursor-help">
                       <div className="text-2xl" aria-hidden>👥</div>
                       <div>
-                        <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">Registered</div>
+                        <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">{t("voterGuide.finder.registered")}</div>
                         <div className="text-2xl font-bold text-foreground">{totalRegistered.toLocaleString()}</div>
                       </div>
                     </div>
@@ -238,7 +238,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                     <div className="rounded-xl border border-border bg-card p-4 flex items-center gap-3 cursor-help">
                       <div className="text-2xl" aria-hidden>📊</div>
                       <div>
-                        <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">Turnout</div>
+                        <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">{t("voterGuide.finder.turnout")}</div>
                         <div className={`text-2xl font-bold ${turnoutColor}`}>{turnout}%</div>
                       </div>
                     </div>
@@ -872,13 +872,13 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                         {!!station.registered && station.registered > 0 && (
                           <span className="flex items-center gap-1 text-muted-foreground">
                             <span aria-hidden>👥</span>
-                            Registered: {station.registered.toLocaleString()}
+                            {t("voterGuide.finder.registered")}: {station.registered.toLocaleString()}
                           </span>
                         )}
                         {!!station.voted && station.voted > 0 && (
                           <span className="flex items-center gap-1 text-muted-foreground">
                             <span aria-hidden>🗳</span>
-                            Voted: {station.voted.toLocaleString()}
+                            {t("voterGuide.finder.voted")}: {station.voted.toLocaleString()}
                           </span>
                         )}
                         {(() => {
@@ -891,7 +891,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                               <span className={
                                 turnout < 40 ? "text-red-600" : turnout <= 70 ? "text-yellow-600" : "text-green-600"
                               }>
-                                Turnout: {turnout}%
+                                {t("voterGuide.finder.turnout")}: {turnout}%
                               </span>
                             </span>
                           ) : null;
