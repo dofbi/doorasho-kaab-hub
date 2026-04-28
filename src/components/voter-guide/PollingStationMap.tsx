@@ -28,6 +28,8 @@ L.Icon.Default.mergeOptions({
   shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
 });
 
+const capitalizeFirst = (s: string): string =>
+  !s ? s : s.charAt(0).toUpperCase() + s.slice(1);
 
 // Compute marker color based on selected mode
 const getMarkerColor = (
