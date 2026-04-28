@@ -28,9 +28,25 @@ L.Icon.Default.mergeOptions({
 });
 
 
+// Compute marker color based on selected mode
+const getMarkerColor = (
+  station: { capacity: string | null; registered?: number | null; voted?: number | null },
+  colorBy: "capacity" | "turnout"
+): string => {
+  if (colorBy === "turnout") {
+    const reg = station.registered ?? 0;
+    const voted = station.voted ?? 0;
+    if (reg <= 0 || voted <= 0) return "#94a3b8"; // slate-400 for no data
+    const turnout = Math.round((voted / reg) * 100);
+    if (turnout < 40) return "#ef4444";
+    if (turnout <= 70) return "#eab308";
+    return "#22c55e";
+  }
+  return station.capacity === "Low" ? "#22c55e" : station.capacity === "Medium" ? "#eab308" : "#ef4444";
+};
+
 // Custom marker icon
-const createCustomIcon = (capacity: string | null) => {
-  const color = capacity === "Low" ? "#22c55e" : capacity === "Medium" ? "#eab308" : "#ef4444";
+const createCustomIcon = (color: string) => {
   return L.divIcon({
     className: "custom-marker",
     html: `
@@ -88,6 +104,7 @@ interface PollingStationMapProps {
   userLocation?: { lat: number; lng: number } | null;
   focusKey?: string | null;
   defaultZoom?: number;
+  colorBy?: "capacity" | "turnout";
 }
 
 // Create user location marker icon
@@ -328,6 +345,7 @@ export function PollingStationMap({
   userLocation,
   focusKey,
   defaultZoom,
+  colorBy = "capacity",
 }: PollingStationMapProps) {
   const mapRef = useRef<L.Map | null>(null);
   const isMobile = useIsMobile();
@@ -411,7 +429,7 @@ export function PollingStationMap({
           <Marker
             key={station.id}
             position={[station.latitude!, station.longitude!]}
-            icon={createCustomIcon(station.capacity)}
+            icon={createCustomIcon(getMarkerColor(station, colorBy))}
             eventHandlers={{
               click: () => onStationSelect?.(station),
               popupclose: () => { if (!isMobile) onStationDeselect?.(); },
@@ -543,20 +561,45 @@ export function PollingStationMap({
         )}
         
         <div>
-          <p className="text-muted-foreground text-xs mb-1">Station Capacity</p>
+          <p className="text-muted-foreground text-xs mb-1">
+            {colorBy === "turnout" ? "Turnout" : "Station Capacity"}
+          </p>
           <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-green-500 border border-white shadow-sm" />
-              <span className="text-foreground">Low</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-yellow-500 border border-white shadow-sm" />
-              <span className="text-foreground">Medium</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-red-500 border border-white shadow-sm" />
-              <span className="text-foreground">High</span>
-            </div>
+            {colorBy === "turnout" ? (
+              <>
+                <div className="flex items-center gap-2">
+                  <span className="w-3 h-3 rounded-full bg-green-500 border border-white shadow-sm" />
+                  <span className="text-foreground">High (&gt;70%)</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-3 h-3 rounded-full bg-yellow-500 border border-white shadow-sm" />
+                  <span className="text-foreground">Medium (40–70%)</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-3 h-3 rounded-full bg-red-500 border border-white shadow-sm" />
+                  <span className="text-foreground">Low (&lt;40%)</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-3 h-3 rounded-full bg-slate-400 border border-white shadow-sm" />
+                  <span className="text-foreground">No data</span>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center gap-2">
+                  <span className="w-3 h-3 rounded-full bg-green-500 border border-white shadow-sm" />
+                  <span className="text-foreground">Low</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-3 h-3 rounded-full bg-yellow-500 border border-white shadow-sm" />
+                  <span className="text-foreground">Medium</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-3 h-3 rounded-full bg-red-500 border border-white shadow-sm" />
+                  <span className="text-foreground">High</span>
+                </div>
+              </>
+            )}
           </div>
         </div>
         

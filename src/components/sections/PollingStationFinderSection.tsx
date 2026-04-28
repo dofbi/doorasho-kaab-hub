@@ -71,6 +71,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
   const [searchLocation, setSearchLocation] = useState("");
   const [showResults, setShowResults] = useState(false);
   const [viewMode, setViewMode] = useState<"list" | "map">(defaultView);
+  const [colorBy, setColorBy] = useState<"capacity" | "turnout">("capacity");
   const [selectedStation, setSelectedStation] = useState<PollingStation | null>(null);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [isLocating, setIsLocating] = useState(false);
@@ -187,6 +188,57 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
             </TabsList>
           </Tabs>
         </div>
+
+        {/* Stats Cards: Registered / Voted / Turnout — based on currently visible stations */}
+        {(() => {
+          const scope = (locationFilter || searchLocation || userLocation)
+            ? (filteredStations || [])
+            : (pollingStations || []);
+          const totalRegistered = scope.reduce((sum, s) => sum + (s.registered ?? 0), 0);
+          const totalVoted = scope.reduce((sum, s) => sum + (s.voted ?? 0), 0);
+          const turnout = totalRegistered > 0 ? Math.round((totalVoted / totalRegistered) * 100) : 0;
+          if (totalRegistered === 0 && totalVoted === 0) return null;
+          const turnoutColor =
+            turnout < 40 ? "text-red-600" : turnout <= 70 ? "text-yellow-600" : "text-green-600";
+          return (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+              <div className="rounded-xl border border-border bg-card p-4 flex items-center gap-3">
+                <div className="text-2xl" aria-hidden>👥</div>
+                <div>
+                  <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">Registered</div>
+                  <div className="text-2xl font-bold text-foreground">{totalRegistered.toLocaleString()}</div>
+                </div>
+              </div>
+              <div className="rounded-xl border border-border bg-card p-4 flex items-center gap-3">
+                <div className="text-2xl" aria-hidden>🗳</div>
+                <div>
+                  <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">Votes</div>
+                  <div className="text-2xl font-bold text-foreground">{totalVoted.toLocaleString()}</div>
+                </div>
+              </div>
+              <div className="rounded-xl border border-border bg-card p-4 flex items-center gap-3">
+                <div className="text-2xl" aria-hidden>📊</div>
+                <div>
+                  <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">Turnout</div>
+                  <div className={`text-2xl font-bold ${turnoutColor}`}>{turnout}%</div>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* Color-by toggle (visible in map view) */}
+        {viewMode === "map" && (
+          <div className="flex items-center justify-end gap-2 mb-3">
+            <span className="text-xs text-muted-foreground font-medium">Color markers by:</span>
+            <Tabs value={colorBy} onValueChange={(v) => setColorBy(v as "capacity" | "turnout")}>
+              <TabsList className="h-8">
+                <TabsTrigger value="capacity" className="text-xs h-6 px-3">Capacity</TabsTrigger>
+                <TabsTrigger value="turnout" className="text-xs h-6 px-3">Turnout</TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </div>
+        )}
 
         {showFilters && pollingStations && pollingStations.length > 0 && (() => {
           const eq = (a: string | null | undefined, b: string | null | undefined) =>
@@ -539,6 +591,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                 userLocation={userLocation}
                 focusKey={locationFilter ? `${locationFilter.type}:${locationFilter.value}` : "all"}
                 defaultZoom={defaultZoom}
+                colorBy={colorBy}
               />
             </Suspense>
           </div>
