@@ -608,13 +608,13 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                           </span>
                         )}
                         {!!station.registered && station.registered > 0 && (
-                          <span className="flex items-center gap-1 text-muted-foreground">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium">
                             <span aria-hidden>👥</span>
                             Registered: {station.registered.toLocaleString()}
                           </span>
                         )}
                         {!!station.voted && station.voted > 0 && (
-                          <span className="flex items-center gap-1 text-muted-foreground">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-green-500/10 text-green-600 text-xs font-medium">
                             <span aria-hidden>🗳</span>
                             Voted: {station.voted.toLocaleString()}
                           </span>
@@ -624,13 +624,9 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                             ? Math.round((station.voted / station.registered) * 100)
                             : 0;
                           return turnout > 0 ? (
-                            <span className="flex items-center gap-1 text-sm">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-yellow-500/10 text-yellow-600 text-xs font-medium">
                               <span aria-hidden>📊</span>
-                              <span className={
-                                turnout < 40 ? "text-red-600" : turnout <= 70 ? "text-yellow-600" : "text-green-600"
-                              }>
-                                Turnout: {turnout}%
-                              </span>
+                              Turnout: {turnout}%
                             </span>
                           ) : null;
                         })()}
