@@ -328,10 +328,9 @@ export default function PollingStations() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const votersCount = formData.voters_count === "" ? 0 : parseInt(formData.voters_count, 10) || 0;
     const registered = formData.registered === "" ? 0 : parseInt(formData.registered, 10) || 0;
     const voted = formData.voted === "" ? 0 : parseInt(formData.voted, 10) || 0;
-    if (votersCount < 0 || registered < 0 || voted < 0) {
+    if (registered < 0 || voted < 0) {
       toast({
         title: "Invalid number",
         description: "Voter counts cannot be negative.",
@@ -901,18 +900,6 @@ export default function PollingStations() {
                     placeholder="e.g. 320"
                   />
                 </div>
-              </div>
-
-              <div className="grid gap-2">
-                <Label htmlFor="voters_count">Number of Voters</Label>
-                <Input
-                  id="voters_count"
-                  type="number"
-                  min={0}
-                  value={formData.voters_count}
-                  onChange={(e) => setFormData({ ...formData, voters_count: e.target.value })}
-                  placeholder="e.g. 120"
-                />
               </div>
 
               <div className="grid gap-2">
