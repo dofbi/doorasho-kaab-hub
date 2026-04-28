@@ -1,34 +1,22 @@
-# Per-scope turnout breakdown chart
+# Show remaining voters as percentage + count
 
-Restructure the Turnout breakdown chart in `src/components/sections/PollingStationFinderSection.tsx` so its rows depend on whether a station is selected.
+Update the right-side label of each row in the Turnout breakdown chart to display both **Voted (% — count)** and **Remaining (% — count)** instead of just turnout %.
 
-## Behavior
+## Change
 
-**When a station is selected**, show three stacked bars representing the totals of the administrative scopes the station belongs to:
+File: `src/components/sections/PollingStationFinderSection.tsx`
 
-1. **Federal State** total — all stations whose `federal_state` matches the selected station's
-2. **Region** total — all stations matching the selected station's `federal_state` + `region`
-3. **City** total — all stations matching `federal_state` + `region` + `city`
+In the per-row 3-column grid (lines 358–398):
 
-Each bar shows Voted vs Remaining (registered − voted), aggregated across that scope. Each row labeled with the scope tier ("Federal State", "Region", "City") and a sub-label with the actual name (e.g. "Banadir"). A turnout % is shown to the right of each bar.
+1. Change the right column from a fixed 48px width to `auto` so two stacked stats fit cleanly.
+2. Replace the single `{r.turnoutPct}%` label with a two-line stacked stat block:
+   - Top line (primary color dot): `{turnoutPct}% — {Voted.toLocaleString()}`
+   - Bottom line (muted): `{remainingPct}% — {Remaining.toLocaleString()}`
+3. Compute `remainingPct = 100 - turnoutPct` (or `Math.round(Remaining / registered * 100)`).
 
-Bars share a common X-axis domain (`max registered` across the three rows) so widths are visually comparable — the City bar is naturally shortest, Federal State longest.
+Both lines use `tabular-nums` and `text-right` so digits align across rows.
 
-**When no station is selected**, keep the current single aggregated bar reflecting `filteredStations` (the active filter scope or "All stations").
+## Out of scope
 
-## Layout
-
-Each row: `[scope label / sub-label] [bar] [turnout %]` in a 3-column grid. Compact (~28px per bar, total ~140px when 3 rows visible).
-
-## Edge cases
-
-- Skip any scope row whose aggregate has zero registered AND zero voted.
-- If the selected station has missing `region` or `city`, gracefully omit that row.
-- Title remains "Turnout breakdown — {station name | filter value | All stations}".
-- Footer station-count line only renders in non-selected mode (it isn't meaningful per scope row).
-
-## Files
-
-- `src/components/sections/PollingStationFinderSection.tsx` — replace the existing chart IIFE block (lines 253–334).
-
-No new dependencies, no other files touched.
+- No changes to the bars themselves, tooltip, or the "no filter → hide" logic.
+- No changes to the legend at the top of the card.

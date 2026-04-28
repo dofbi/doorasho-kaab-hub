@@ -357,7 +357,7 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                 {rows.map((r) => (
                   <div
                     key={r.key}
-                    className="grid grid-cols-[110px_1fr_48px] items-center gap-3"
+                    className="grid grid-cols-[110px_1fr_auto] items-center gap-3"
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-foreground truncate">{r.tier}</div>
@@ -392,8 +392,13 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
                         <Bar dataKey="Remaining" stackId="a" fill="hsl(var(--muted))" radius={[0, 4, 4, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
-                    <div className="text-xs font-semibold text-foreground tabular-nums text-right">
-                      {r.turnoutPct}%
+                    <div className="text-xs tabular-nums text-right leading-tight">
+                      <div className="font-semibold text-foreground">
+                        {r.turnoutPct}% — {r.Voted.toLocaleString()}
+                      </div>
+                      <div className="text-muted-foreground">
+                        {Math.max(100 - r.turnoutPct, 0)}% — {r.Remaining.toLocaleString()}
+                      </div>
                     </div>
                   </div>
                 ))}
