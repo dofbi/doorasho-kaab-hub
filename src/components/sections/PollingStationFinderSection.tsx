@@ -320,12 +320,14 @@ export function PollingStationFinderSection({ title, content, settings = {} }: P
             rows = [fsRow, rgRow, ctRow].filter((r): r is Row => r !== null);
             titleScope = selectedStation.name;
           } else {
+            // Hide the chart entirely when no station is selected and no filter/search is active
+            if (!locationFilter && !searchLocation) return null;
             if (stations.length === 0) return null;
             const scopeLabel = locationFilter?.value
               ? locationFilter.value
               : searchLocation
               ? searchLocation
-              : "All stations";
+              : "";
             const row = buildRow("scope", scopeLabel, undefined, stations);
             if (!row) return null;
             rows = [row];
