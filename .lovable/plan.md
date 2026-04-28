@@ -1,63 +1,20 @@
+# Plan: Single-layer Turnout breakdown chart
+
 ## Goal
+The "Turnout breakdown" chart currently shows up to 3 stacked rows (Federal State, Region, City) when a polling station is selected. Per the screenshot, it should always render as **a single row** matching the most specific available scope.
 
-Mirror the Polling Stations form's scoping behavior in the Add/Edit User dialogs: when a moderator opens the dialog, the **Region** dropdown should only show regions that belong to **their assigned federal state** (and the polling station list narrows accordingly). Federal State is already locked from the previous step — this completes the same treatment for Region.
+## Change
 
-## Current behavior
+**File:** `src/components/sections/PollingStationFinderSection.tsx` (lines ~253–337, inside the chart-building IIFE)
 
-- Federal State select is already auto-set + disabled for moderators ✅
-- Region select still shows the full canonical region list (`canonicalRegions` built from all polling stations the moderator can see)
-- Polling-station selector already narrows correctly once a region is picked, but the moderator can still pick a region from outside their state if any cross-state stations leaked in.
+Replace the multi-row logic with single-row logic:
 
-## Changes — `src/pages/admin/Users.tsx`
+- **When a station is selected**: pick the most specific scope available — `city` if present, else `region`, else `federal_state` — and build **one** row aggregating all stations matching that scope. The row's `tier` label becomes the scope value (e.g. "puntland"), shown in the same place as before. Also keep the parent header text `Turnout breakdown — <scope>`.
+- **When no station is selected**: keep current behavior (single row from filtered stations, only shown if a filter/search is active). No change needed.
+- Remove the `fsRow` / `rgRow` / `ctRow` array assembly; produce exactly one `Row` or return `null`.
+- Optionally simplify the row layout: since there's only ever one row now, the `tier`/`sublabel` left column can just show the scope name (no need for both "Federal State" tier label + sublabel). Show just the scope value bold (matches screenshot's "puntland" left label).
 
-### 1. Scope the region option list to the locked federal state (Add dialog)
+Everything else (legend, percentages, Registered text, tooltip, station-count footer) stays as-is.
 
-Replace the current `canonicalRegions` list used in the Add dialog with a list derived from `addStationsByFedState` (the polling stations already filtered by the chosen / locked federal state):
-
-```ts
-const addRegionOptions = useMemo(() => {
-  const set = new Set<string>();
-  addStationsByFedState.forEach((s) => {
-    if (s.region) set.add(s.region);
-  });
-  return Array.from(set).sort((a, b) =>
-    getSomaliRegionLabel(a).localeCompare(getSomaliRegionLabel(b)),
-  );
-}, [addStationsByFedState]);
-```
-
-Use `addRegionOptions` instead of `regions` in the Add dialog's Region `<SelectItem>` map (around lines 862-864).
-
-### 2. Same treatment for Edit dialog
-
-Add `editRegionOptions` derived from `editStationsByFedState`, and use it in the Edit dialog's Region select (around lines 1015-1016).
-
-### 3. Auto-reset Region when it falls out of scope
-
-In the existing `useEffect` that locks `selectedFederalState` to `moderatorFederalState`, also reset `selectedRegion` to `"all"` if the currently selected region is not in `addRegionOptions`. Same for the Edit dialog with `editSelectedRegion`.
-
-```ts
-useEffect(() => {
-  if (selectedRegion !== "all" && !addRegionOptions.includes(selectedRegion)) {
-    setSelectedRegion("all");
-    setPollingStationId("");
-  }
-}, [addRegionOptions, selectedRegion]);
-```
-
-### 4. Helper text
-
-Add a small muted note below the Region select for moderators, matching the Federal State one:
-> "Showing regions in your assigned federal state."
-
-Only render when `isModeratorOnly && moderatorFederalState`.
-
-## Out of scope
-
-- No DB / RLS changes.
-- No change to free-text Region in the Polling Stations form (that one stays as a plain input).
-- No change to the role-selection or federal-state locking added in the previous step.
-
-## Files to edit
-
-- `src/pages/admin/Users.tsx`
+## Result
+The chart always displays exactly one horizontal bar with Voted / Remaining segments and the right-side stats — matching the screenshot.
