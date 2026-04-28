@@ -429,6 +429,21 @@ export default function PollingStations() {
     ).sort();
   }, [stations, isModeratorOnly, moderatorFederalState, formData.region]);
 
+  // Auto-select region/city when only one option exists (moderator + form open)
+  useEffect(() => {
+    if (!isFormOpen || !isModeratorOnly) return;
+    if (scopedRegionOptions.length === 1 && formData.region !== scopedRegionOptions[0]) {
+      setFormData((prev) => ({ ...prev, region: scopedRegionOptions[0], city: "" }));
+    }
+  }, [isFormOpen, isModeratorOnly, scopedRegionOptions, formData.region]);
+
+  useEffect(() => {
+    if (!isFormOpen || !isModeratorOnly) return;
+    if (scopedCityOptions.length === 1 && formData.city !== scopedCityOptions[0]) {
+      setFormData((prev) => ({ ...prev, city: scopedCityOptions[0] }));
+    }
+  }, [isFormOpen, isModeratorOnly, scopedCityOptions, formData.city]);
+
   const hasActiveFilters =
     !!searchQuery ||
     (federalStateFilter !== "all" && !isModeratorOnly) ||
