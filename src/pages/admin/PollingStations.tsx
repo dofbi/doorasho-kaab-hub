@@ -250,6 +250,8 @@ export default function PollingStations() {
     }[]) => {
       const payload = stations.map((s) => ({
         ...s,
+        federal_state:
+          isModeratorOnly && moderatorFederalState ? moderatorFederalState : s.federal_state,
         created_by: user?.id,
       }));
 
