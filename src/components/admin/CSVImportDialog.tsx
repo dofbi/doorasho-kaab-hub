@@ -30,6 +30,9 @@ interface ParsedStation {
   hours: string | null;
   phone: string | null;
   capacity: string | null;
+  voters_count: number | null;
+  registered: number | null;
+  voted: number | null;
   latitude: number | null;
   longitude: number | null;
   is_active: boolean;
@@ -45,7 +48,7 @@ interface CSVImportDialogProps {
 }
 
 const REQUIRED_COLUMNS = ["name", "address"];
-const OPTIONAL_COLUMNS = ["federal_state", "region", "city", "hours", "phone", "capacity", "latitude", "longitude", "is_active"];
+const OPTIONAL_COLUMNS = ["federal_state", "region", "city", "hours", "phone", "capacity", "voters_count", "registered", "voted", "latitude", "longitude", "is_active"];
 const VALID_CAPACITIES = ["Low", "Medium", "High"];
 const VALID_FEDERAL_STATES = ["banadir", "puntland", "jubaland", "south_west", "galmudug", "hirshabelle", "somaliland"];
 const VALID_REGIONS = ["Mogadishu", "Hargeisa", "Kismayo", "Bosaso", "Baidoa", "Garowe", "Beledweyne"];
