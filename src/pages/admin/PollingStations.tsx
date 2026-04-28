@@ -331,10 +331,21 @@ export default function PollingStations() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (formData.voters_count !== "" && parseInt(formData.voters_count, 10) < 0) {
+    const votersCount = formData.voters_count === "" ? 0 : parseInt(formData.voters_count, 10) || 0;
+    const registered = formData.registered === "" ? 0 : parseInt(formData.registered, 10) || 0;
+    const voted = formData.voted === "" ? 0 : parseInt(formData.voted, 10) || 0;
+    if (votersCount < 0 || registered < 0 || voted < 0) {
       toast({
         title: "Invalid number",
-        description: "Number of voters cannot be negative.",
+        description: "Voter counts cannot be negative.",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (voted > registered) {
+      toast({
+        title: "Invalid data",
+        description: "Voted cannot exceed Registered.",
         variant: "destructive",
       });
       return;
