@@ -226,6 +226,7 @@ export default function PollingStations() {
       hours: string | null;
       phone: string | null;
       capacity: string | null;
+      voters_count?: number | null;
       latitude: number | null;
       longitude: number | null;
       is_active: boolean;
