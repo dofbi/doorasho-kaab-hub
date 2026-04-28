@@ -19,7 +19,7 @@ function optimizeHeroUrl(url: string | undefined, width = 1920): string | undefi
       "/storage/v1/render/image/public/"
     );
     const sep = transformed.includes("?") ? "&" : "?";
-    return `${transformed}${sep}width=${width}&quality=75&format=origin`;
+    return `${transformed}${sep}width=${width}&quality=75&format=webp`;
   } catch {
     return url;
   }

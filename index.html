@@ -60,7 +60,7 @@
               if (!url || typeof url !== 'string') return;
               if (url.indexOf('/storage/v1/object/public/') !== -1) {
                 url = url.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/');
-                url += (url.indexOf('?') !== -1 ? '&' : '?') + 'width=1920&quality=75&format=origin';
+                url += (url.indexOf('?') !== -1 ? '&' : '?') + 'width=1920&quality=75&format=webp';
               }
               var l = document.createElement('link');
               l.rel = 'preload';
