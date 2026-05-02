@@ -113,20 +113,20 @@ export function RecentNewsSection({ title, content, settings }: RecentNewsSectio
                 key={article.id}
                 className={isFeatured ? 'lg:row-span-2' : ''}
               >
-                <Card className="h-full overflow-hidden hover:shadow-lg transition-shadow">
-                  <CardContent className={`p-0 ${layout === 'list' ? 'flex gap-4' : ''}`}>
+                <Card className="h-full overflow-hidden hover:shadow-lg transition-shadow flex flex-col">
+                  <CardContent className={`p-0 flex-1 ${layout === 'list' ? 'flex gap-4' : 'flex flex-col'}`}>
                     {showImages && article.featured_image && (
-                      <div className={`overflow-hidden bg-muted flex items-center justify-center ${layout === 'list' ? 'w-32 h-24 flex-shrink-0' : 'aspect-[4/3] w-full'}`}>
+                      <div className={`overflow-hidden bg-muted ${layout === 'list' ? 'w-32 flex-shrink-0 flex items-center justify-center' : 'w-full'}`}>
                         <img
                           src={optimizeSupabaseImage(article.featured_image, layout === 'list' ? 200 : isFeatured ? 1200 : 600)}
                           alt={article.title}
                           loading="lazy"
                           decoding="async"
-                          className="w-full h-full object-contain hover:scale-105 transition-transform duration-300"
+                          className={`w-full h-auto ${layout === 'list' ? 'object-contain max-h-24' : 'object-contain'} hover:scale-105 transition-transform duration-300`}
                         />
                       </div>
                     )}
-                    <div className={`p-4 ${layout === 'list' ? 'flex-1 flex flex-col justify-center' : ''}`}>
+                    <div className={`p-4 ${layout === 'list' ? 'flex-1 flex flex-col justify-center' : 'flex-1 flex flex-col'}`}>
                       {showDate && article.published_at && (
                         <div className="flex items-center gap-1 text-xs text-muted-foreground mb-2">
                           <Calendar className="h-3 w-3" />
