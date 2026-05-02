@@ -20,6 +20,7 @@ import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger,
 } from "@/components/ui/accordion";
 import { CourseCompletionDialog } from "@/components/course/CourseCompletionDialog";
+import { withCacheBust } from "@/lib/optimizeImage";
 
 interface Lesson {
   id: string;
@@ -564,7 +565,7 @@ export default function CourseDetail() {
             {/* Course Thumbnail */}
             {course.featured_image && (
               <div className="aspect-video rounded-lg overflow-hidden">
-                <img src={course.featured_image} alt={courseTitle} className="w-full h-full object-cover" />
+                <img src={withCacheBust(course.featured_image, course.updated_at)} alt={courseTitle} className="w-full h-full object-cover" />
               </div>
             )}
 
@@ -581,7 +582,7 @@ export default function CourseDetail() {
                   </div>
                 </div>
                 <div className="aspect-video bg-black">
-                  <video src={meta.video_url} controls className="w-full h-full" poster={course.featured_image || undefined} preload="metadata" />
+                  <video src={meta.video_url} controls className="w-full h-full" poster={withCacheBust(course.featured_image, course.updated_at) || undefined} preload="metadata" />
                 </div>
               </div>
             )}

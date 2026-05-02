@@ -29,3 +29,34 @@ export function optimizeSupabaseImage(
     return url;
   }
 }
+
+/**
+ * Append a cache-busting version query parameter to an image URL so that
+ * users immediately see updates after a featured image is changed.
+ *
+ * The version is typically derived from the record's `updated_at` timestamp.
+ * If no version is supplied, the URL is returned unchanged.
+ *
+ * Safe to call on any URL (Supabase storage, /images/* local paths, external).
+ */
+export function withCacheBust(
+  url: string | null | undefined,
+  version: string | number | null | undefined
+): string | undefined {
+  if (!url) return url ?? undefined;
+  if (version === null || version === undefined || version === "") return url;
+  try {
+    // Encode the version compactly: timestamps -> epoch ms, otherwise raw.
+    let v: string;
+    if (typeof version === "string") {
+      const t = Date.parse(version);
+      v = Number.isNaN(t) ? encodeURIComponent(version) : String(t);
+    } else {
+      v = String(version);
+    }
+    const sep = url.includes("?") ? "&" : "?";
+    return `${url}${sep}v=${v}`;
+  } catch {
+    return url;
+  }
+}

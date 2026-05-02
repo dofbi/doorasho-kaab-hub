@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { sanitizeHtml } from "@/lib/sanitize";
+import { withCacheBust } from "@/lib/optimizeImage";
 
 export default function ArticleDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -158,7 +159,7 @@ export default function ArticleDetail() {
         {article.featured_image ? (
           <div className="mb-8 rounded-xl overflow-hidden">
             <img
-              src={article.featured_image}
+              src={withCacheBust(article.featured_image, article.updated_at)}
               alt={article.title}
               className="w-full h-auto max-h-[500px] object-cover"
             />
