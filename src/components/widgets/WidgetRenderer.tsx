@@ -8,6 +8,7 @@ import { Link } from "react-router-dom";
 import { useLanguage } from "@/contexts/LanguageContext";
 import type { Widget } from "@/hooks/useWidgets";
 import { sanitizeHtml } from "@/lib/sanitize";
+import { withCacheBust } from "@/lib/optimizeImage";
 
 interface WidgetRendererProps {
   widget: Widget;
@@ -52,7 +53,7 @@ function RecentNewsWidget({ settings }: { settings: WidgetSettings }) {
     queryFn: async () => {
       let query = supabase
         .from("content_items")
-        .select("id, title, excerpt, featured_image, published_at, slug")
+        .select("id, title, excerpt, featured_image, published_at, slug, updated_at")
         .eq("content_type", "news")
         .eq("is_published", true)
         .order("published_at", { ascending: false })
@@ -85,7 +86,7 @@ function RecentNewsWidget({ settings }: { settings: WidgetSettings }) {
             {item.featured_image && (
               <div className="aspect-video overflow-hidden">
                 <img 
-                  src={item.featured_image} 
+                  src={withCacheBust(item.featured_image, item.updated_at)} 
                   alt={item.title}
                   className="w-full h-full object-cover"
                 />
@@ -120,7 +121,7 @@ function FeaturedCoursesWidget({ settings }: { settings: WidgetSettings }) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("content_items")
-        .select("id, title, excerpt, featured_image, metadata, slug")
+        .select("id, title, excerpt, featured_image, metadata, slug, updated_at")
         .eq("content_type", "course")
         .eq("is_published", true)
         .order("published_at", { ascending: false })
@@ -149,7 +150,7 @@ function FeaturedCoursesWidget({ settings }: { settings: WidgetSettings }) {
               {course.featured_image && (
                 <div className="aspect-video overflow-hidden">
                   <img 
-                    src={course.featured_image} 
+                    src={withCacheBust(course.featured_image, course.updated_at)} 
                     alt={course.title}
                     className="w-full h-full object-cover"
                   />

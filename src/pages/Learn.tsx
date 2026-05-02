@@ -23,6 +23,7 @@ import { useLearnPageSettings } from "@/hooks/useSiteSettings";
 import { useSystemPageSections, SYSTEM_PAGE_SLUGS } from "@/hooks/useSystemPageSections";
 import { SectionRenderer } from "@/components/sections";
 import { HeroSection } from "@/components/shared/HeroSection";
+import { withCacheBust } from "@/lib/optimizeImage";
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   BookOpen,
@@ -162,7 +163,7 @@ export default function Learn() {
                   <div className="aspect-video bg-gradient-to-br from-primary/20 to-secondary/20 relative flex items-center justify-center">
                     {course.featured_image ? (
                       <img 
-                        src={course.featured_image} 
+                        src={withCacheBust(course.featured_image, course.updated_at)} 
                         alt={courseTitle}
                         className="w-full h-full object-cover"
                       />

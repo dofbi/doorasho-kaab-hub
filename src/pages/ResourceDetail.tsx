@@ -10,6 +10,7 @@ import { Layout } from "@/components/layout/Layout";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { sanitizeHtml } from "@/lib/sanitize";
+import { withCacheBust } from "@/lib/optimizeImage";
 import { toast } from "sonner";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 
@@ -253,7 +254,7 @@ export default function ResourceDetail() {
         {resource.featured_image && (
           <div className="mb-8 rounded-xl overflow-hidden">
             <img
-              src={resource.featured_image}
+              src={withCacheBust(resource.featured_image, resource.updated_at)}
               alt={resource.title}
               className="w-full h-auto max-h-[400px] object-cover"
             />
