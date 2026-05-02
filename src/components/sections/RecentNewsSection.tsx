@@ -13,6 +13,7 @@ interface RecentNewsSectionSettings {
   count?: number;
   category?: string;
   layout?: 'grid' | 'list' | 'featured';
+  columns?: 1 | 2 | 3 | 4 | 5 | 6;
   show_images?: boolean;
   show_excerpt?: boolean;
   show_date?: boolean;
