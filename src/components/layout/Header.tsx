@@ -247,7 +247,7 @@ export function Header() {
               <Search className="h-5 w-5" />
             </Button>
           )}
-          {showLanguageSwitcher && <div className="hidden md:block"><LanguageSwitcher /></div>}
+          {showLanguageSwitcher && <LanguageSwitcher />}
           {showNotifications && user && <NotificationBell />}
           <ThemeToggle />
 
