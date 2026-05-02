@@ -97,6 +97,7 @@ const baseSchema = z.object({
   category: z.string().min(1, "Category is required"),
   tags: z.string().optional(),
   is_published: z.boolean().default(false),
+  published_at: z.date().optional(),
   source: z.string().max(200).optional(),
   source_url: z.string().optional(),
 });
