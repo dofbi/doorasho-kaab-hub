@@ -150,6 +150,7 @@ type FormValues = z.infer<typeof baseSchema> & {
   audio_size?: string;
   source?: string;
   source_url?: string;
+  published_at?: Date;
 };
 
 const contentTypeConfig: Record<
