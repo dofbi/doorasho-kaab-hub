@@ -252,11 +252,11 @@ export default function ResourceDetail() {
 
         {/* Featured Image */}
         {resource.featured_image && (
-          <div className="mb-8 rounded-xl overflow-hidden">
+          <div className="mb-8 rounded-xl overflow-hidden bg-muted">
             <img
               src={withCacheBust(resource.featured_image, resource.updated_at)}
               alt={resource.title}
-              className="w-full h-auto max-h-[400px] object-cover"
+              className="w-full h-auto max-h-[80vh] object-contain mx-auto"
             />
           </div>
         )}

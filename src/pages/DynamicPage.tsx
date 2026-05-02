@@ -312,11 +312,11 @@ function GallerySection({
         {title && <h2 className="text-3xl font-bold mb-8 text-center">{title}</h2>}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {images.map((src, index) => (
-            <div key={index} className="aspect-square rounded-lg overflow-hidden">
+            <div key={index} className="aspect-square rounded-lg overflow-hidden bg-muted">
               <img
                 src={src}
                 alt={`Gallery image ${index + 1}`}
-                className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                className="w-full h-full object-contain hover:scale-105 transition-transform duration-300"
               />
             </div>
           ))}
