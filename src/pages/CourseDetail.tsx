@@ -564,8 +564,8 @@ export default function CourseDetail() {
           <div className="space-y-6 max-w-4xl">
             {/* Course Thumbnail */}
             {course.featured_image && (
-              <div className="aspect-video rounded-lg overflow-hidden">
-                <img src={withCacheBust(course.featured_image, course.updated_at)} alt={courseTitle} className="w-full h-full object-cover" />
+              <div className="aspect-video bg-muted rounded-lg overflow-hidden">
+                <img src={withCacheBust(course.featured_image, course.updated_at)} alt={courseTitle} className="w-full h-full object-contain" />
               </div>
             )}
 
