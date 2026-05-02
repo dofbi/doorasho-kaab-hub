@@ -1,33 +1,35 @@
-## Add Published Date picker to News Article form
+# Show News Images Fully (No Cropping)
 
-Add a date picker field in the **Publishing** card of the admin Content Form so admins can choose the article's published date (instead of always using "now").
+The uploaded images have different aspect ratios (some wide, some portrait-ish). Currently the homepage "Recent News" cards, the Updates listing, and the Article detail hero use `object-cover` inside fixed-height/aspect-ratio boxes, which crops them.
 
-### Changes (single file: `src/pages/admin/ContentForm.tsx`)
+## Goal
+Display each news/article image in full — nothing cut off — while keeping card layouts tidy.
 
-1. **Schema**: Add `published_at: z.date().optional()` to `baseSchema` (applies to all content types — useful for news, news-like updates, etc.).
+## Changes
 
-2. **FormValues type**: Add `published_at?: Date`.
+### 1. `src/components/sections/RecentNewsSection.tsx` (homepage cards — the selected element)
+- Replace fixed image heights (`h-48`, `h-64 lg:h-80`, `w-32 h-24`) with an `aspect-video` wrapper plus `bg-muted`.
+- Switch the `<img>` from `object-cover` to `object-contain` so the whole image is visible (letterboxed on a neutral background when ratios differ).
+- Remove the `hover:scale-105` zoom (it would crop on contain). Replace with a subtle opacity hover for feedback.
 
-3. **Default values**: Add `published_at: undefined`.
+### 2. `src/pages/Updates.tsx` (News listing page)
+- Same treatment for both the featured card and regular cards: `aspect-video` + `bg-muted` + `object-contain`.
 
-4. **Populate on edit** (in `form.reset`): `published_at: existingContent.published_at ? new Date(existingContent.published_at) : undefined`.
+### 3. `src/pages/ArticleDetail.tsx` (Article hero)
+- Remove the cropping wrapper. Render the hero image at its natural ratio: `w-full h-auto` with `max-h-[80vh]` and `object-contain`, on a `bg-muted` rounded container so portraits don't blow up the page.
 
-5. **Save mutation** — replace line 340:
-   ```ts
-   published_at: values.is_published
-     ? (values.published_at ? values.published_at.toISOString() : new Date().toISOString())
-     : null,
-   ```
-   So if a date is picked, use it; otherwise default to now when publishing; null when unpublished.
+### 4. `src/components/admin/ArticlePreview.tsx`
+- Match the public article: change `object-cover` to `object-contain` and add `bg-muted` so admins see the same uncropped result they're publishing.
 
-6. **UI** — inside the Publishing `<Card>` (after the `is_published` switch FormField, ~line 1434), add a new FormField for `published_at` using the Shadcn Popover + Calendar pattern (matching existing `CalendarIcon`/`Calendar` imports already present in the file):
-   - Label: "Published Date"
-   - Description: "Optional. Defaults to now when publishing."
-   - Trigger button shows `format(field.value, "PPP")` or "Pick a date"
-   - `<Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus className="p-3 pointer-events-auto" />`
-   - Include a small "Clear" button to reset to undefined.
+## Result
+- All news thumbnails and hero images display in full.
+- Card grid stays uniform (cards are equal height because the image box is `aspect-video`); shorter images sit on a neutral muted background instead of being cropped.
+- Article hero scales to the image's true proportions, capped at 80% of the viewport height.
 
-### Notes
-- All required imports (`Calendar`, `Popover*`, `CalendarIcon`, `format`, `cn`) are already present.
-- Field is optional and applies to all content types since `baseSchema` is shared, but is most relevant for News.
-- No DB migration needed — `published_at` already exists in `content_items`.
+## Files touched
+- `src/components/sections/RecentNewsSection.tsx`
+- `src/pages/Updates.tsx`
+- `src/pages/ArticleDetail.tsx`
+- `src/components/admin/ArticlePreview.tsx`
+
+If you'd prefer **no letterbox bars at all** (cards resize to each image's natural height, uneven card heights), say the word and I'll switch to that variant instead.

@@ -127,13 +127,13 @@ export function RecentNewsSection({ title, content, settings }: RecentNewsSectio
                 <Card className="h-full overflow-hidden hover:shadow-lg transition-shadow">
                   <CardContent className={`p-0 ${layout === 'list' ? 'flex gap-4' : ''}`}>
                     {showImages && article.featured_image && (
-                      <div className={`overflow-hidden ${layout === 'list' ? 'w-32 h-24 flex-shrink-0' : isFeatured ? 'h-64 lg:h-80' : 'h-48'}`}>
+                      <div className={`overflow-hidden bg-muted ${layout === 'list' ? 'w-32 aspect-video flex-shrink-0' : 'aspect-video w-full'}`}>
                         <img
                           src={optimizeSupabaseImage(article.featured_image, layout === 'list' ? 200 : isFeatured ? 1200 : 600)}
                           alt={article.title}
                           loading="lazy"
                           decoding="async"
-                          className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                          className="w-full h-full object-contain hover:opacity-90 transition-opacity duration-300"
                         />
                       </div>
                     )}
