@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
 import { Calendar, ArrowRight } from "lucide-react";
 import { optimizeSupabaseImage } from "@/lib/optimizeImage";
+import { cn } from "@/lib/utils";
 
 interface RecentNewsSectionSettings {
   count?: number;
