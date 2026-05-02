@@ -37,6 +37,8 @@ export function RecentNewsEditor({
   onCategoryChange,
   layout,
   onLayoutChange,
+  columns,
+  onColumnsChange,
   showImages,
   onShowImagesChange,
   showExcerpt,
