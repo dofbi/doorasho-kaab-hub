@@ -1,28 +1,33 @@
-# Show full news images without cropping
+## Add Published Date picker to News Article form
 
-Currently news card and article images use `object-cover`, which crops portraits/landscapes that don't match the card's aspect ratio. We'll switch them to `object-contain` so the entire image is visible, with a neutral background filling any leftover space.
+Add a date picker field in the **Publishing** card of the admin Content Form so admins can choose the article's published date (instead of always using "now").
 
-## Where this applies
+### Changes (single file: `src/pages/admin/ContentForm.tsx`)
 
-The "selected element" is a card on the homepage's Recent News section, but the same cropping happens everywhere news images are shown. We'll fix all three places so behavior stays consistent.
+1. **Schema**: Add `published_at: z.date().optional()` to `baseSchema` (applies to all content types — useful for news, news-like updates, etc.).
 
-## Changes
+2. **FormValues type**: Add `published_at?: Date`.
 
-### 1. `src/components/sections/RecentNewsSection.tsx` (homepage Recent News cards)
-- Change card image classes from `object-cover` to `object-contain`.
-- Add a subtle background (`bg-muted`) on the image wrapper so empty space looks intentional.
-- Keep hover scale effect.
+3. **Default values**: Add `published_at: undefined`.
 
-### 2. `src/pages/Updates.tsx` (Updates listing — featured + regular cards)
-- Replace `object-cover` with `object-contain` on both `<img>` tags (lines 169 and 218).
-- Add `bg-muted` to the wrapper so letterboxing matches the card style.
+4. **Populate on edit** (in `form.reset`): `published_at: existingContent.published_at ? new Date(existingContent.published_at) : undefined`.
 
-### 3. `src/pages/ArticleDetail.tsx` (article hero image)
-- Replace `object-cover` with `object-contain` (line 164).
-- Remove `max-h-[500px]` (or keep it; image will simply fit within that height fully visible).
-- Add `bg-muted` to wrapper for clean background.
+5. **Save mutation** — replace line 340:
+   ```ts
+   published_at: values.is_published
+     ? (values.published_at ? values.published_at.toISOString() : new Date().toISOString())
+     : null,
+   ```
+   So if a date is picked, use it; otherwise default to now when publishing; null when unpublished.
 
-## Notes
+6. **UI** — inside the Publishing `<Card>` (after the `is_published` switch FormField, ~line 1434), add a new FormField for `published_at` using the Shadcn Popover + Calendar pattern (matching existing `CalendarIcon`/`Calendar` imports already present in the file):
+   - Label: "Published Date"
+   - Description: "Optional. Defaults to now when publishing."
+   - Trigger button shows `format(field.value, "PPP")` or "Pick a date"
+   - `<Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus className="p-3 pointer-events-auto" />`
+   - Include a small "Clear" button to reset to undefined.
 
-- We're keeping the fixed `aspect-video` containers so the page layout doesn't shift between articles. Portrait images will show with side bars; landscape images that match 16:9 will look unchanged.
-- If you'd rather have cards resize to each image's natural ratio (no bars at all, but uneven card heights), say the word and we can switch to that approach instead.
+### Notes
+- All required imports (`Calendar`, `Popover*`, `CalendarIcon`, `format`, `cn`) are already present.
+- Field is optional and applies to all content types since `baseSchema` is shared, but is most relevant for News.
+- No DB migration needed — `published_at` already exists in `content_items`.
