@@ -93,7 +93,43 @@ export function RecentNewsEditor({
           </Select>
         </div>
 
+      <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
+          <Label>Layout</Label>
+          <Select value={layout} onValueChange={onLayoutChange}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="grid">Grid</SelectItem>
+              <SelectItem value="list">List</SelectItem>
+              <SelectItem value="featured">Featured (Large First)</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-2">
+          <Label>Columns</Label>
+          <Select
+            value={String(columns)}
+            onValueChange={(v) => onColumnsChange(Number(v) as 1 | 2 | 3 | 4 | 5 | 6)}
+            disabled={layout === 'list'}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="1">1 column</SelectItem>
+              <SelectItem value="2">2 columns</SelectItem>
+              <SelectItem value="3">3 columns</SelectItem>
+              <SelectItem value="4">4 columns</SelectItem>
+              <SelectItem value="5">5 columns</SelectItem>
+              <SelectItem value="6">6 columns</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-2 col-span-2">
           <Label>Category Filter</Label>
           <Select value={category || "all"} onValueChange={(v) => onCategoryChange(v === "all" ? "" : v)}>
             <SelectTrigger>
