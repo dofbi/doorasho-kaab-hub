@@ -341,7 +341,9 @@ export default function ContentForm() {
         tags,
         content_type: contentType,
         is_published: values.is_published,
-        published_at: values.is_published ? new Date().toISOString() : null,
+        published_at: values.is_published
+          ? (values.published_at ? values.published_at.toISOString() : new Date().toISOString())
+          : null,
         featured_image: values.featured_image || null,
         metadata: metadata as Record<string, string | number | boolean | null>,
         created_by: user?.id,
