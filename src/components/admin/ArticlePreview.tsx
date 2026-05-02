@@ -80,11 +80,11 @@ export function ArticlePreview({
 
         {/* Featured Image */}
         {featured_image ? (
-          <div className="mb-8 rounded-xl overflow-hidden bg-muted flex items-center justify-center">
+          <div className="mb-8 rounded-xl overflow-hidden">
             <img
               src={featured_image}
               alt={title}
-              className="w-full h-auto max-h-[80vh] object-contain"
+              className="w-full h-auto max-h-[500px] object-cover"
             />
           </div>
         ) : (
