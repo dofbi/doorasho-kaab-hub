@@ -20,6 +20,7 @@ import { useUpdatesPageSettings } from "@/hooks/useSiteSettings";
 import { useSystemPageSections, SYSTEM_PAGE_SLUGS } from "@/hooks/useSystemPageSections";
 import { SectionRenderer } from "@/components/sections";
 import { HeroSection } from "@/components/shared/HeroSection";
+import { withCacheBust } from "@/lib/optimizeImage";
 
 const ITEMS_PER_PAGE = 9;
 
