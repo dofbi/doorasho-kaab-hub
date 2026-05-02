@@ -32,6 +32,7 @@ export function RecentNewsSection({ title, content, settings }: RecentNewsSectio
   const { language } = useLanguage();
   const count = settings.count || 6;
   const layout = settings.layout || 'grid';
+  const columns = settings.columns || 3;
   const showImages = settings.show_images !== false;
   const showExcerpt = settings.show_excerpt !== false;
   const showDate = settings.show_date !== false;
