@@ -349,6 +349,8 @@ export function SystemPageSectionManager({ pageKey }: SystemPageSectionManagerPr
             onCategoryChange={(category) => update("category", category)}
             layout={(settings.layout as 'grid' | 'list' | 'featured') || 'grid'}
             onLayoutChange={(layout) => update("layout", layout)}
+            columns={(settings.columns as 1 | 2 | 3 | 4 | 5 | 6) || 3}
+            onColumnsChange={(columns) => update("columns", columns)}
             showImages={(settings.show_images as boolean) !== false}
             onShowImagesChange={(show) => update("show_images", show)}
             showExcerpt={(settings.show_excerpt as boolean) !== false}
