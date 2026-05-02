@@ -209,6 +209,7 @@ export default function ContentForm() {
       category: "",
       tags: "",
       is_published: false,
+      published_at: undefined,
       featured: false,
       region: "National",
       duration: "",
