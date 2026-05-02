@@ -14,6 +14,8 @@ interface RecentNewsEditorProps {
   onCategoryChange: (category: string) => void;
   layout: 'grid' | 'list' | 'featured';
   onLayoutChange: (layout: 'grid' | 'list' | 'featured') => void;
+  columns: 1 | 2 | 3 | 4 | 5 | 6;
+  onColumnsChange: (columns: 1 | 2 | 3 | 4 | 5 | 6) => void;
   showImages: boolean;
   onShowImagesChange: (show: boolean) => void;
   showExcerpt: boolean;
