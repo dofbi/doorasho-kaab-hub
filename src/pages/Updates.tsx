@@ -161,12 +161,12 @@ export default function Updates() {
                   {featuredUpdates.map((update) => (
                     <Link key={update.id} to={`/updates/${update.slug || update.id}`}>
                       <article className="card-elevated overflow-hidden group cursor-pointer h-full">
-                        <div className="aspect-video bg-gradient-to-br from-primary/20 to-secondary/20 relative">
+                        <div className="aspect-video bg-muted relative">
                           {update.featured_image ? (
                             <img 
                               src={withCacheBust(update.featured_image, update.updated_at)} 
                               alt={update.title}
-                              className="w-full h-full object-cover"
+                              className="w-full h-full object-contain"
                             />
                           ) : (
                             <div className="absolute inset-0 flex items-center justify-center">
@@ -210,12 +210,12 @@ export default function Updates() {
                     return (
                       <Link key={update.id} to={`/updates/${update.slug || update.id}`}>
                         <article className="card-elevated overflow-hidden group cursor-pointer h-full">
-                          <div className="aspect-video bg-gradient-to-br from-primary/20 to-secondary/20 relative">
+                          <div className="aspect-video bg-muted relative">
                             {update.featured_image ? (
                               <img 
                                 src={withCacheBust(update.featured_image, update.updated_at)} 
                                 alt={update.title}
-                                className="w-full h-full object-cover"
+                                className="w-full h-full object-contain"
                               />
                             ) : (
                               <div className="absolute inset-0 flex items-center justify-center">
