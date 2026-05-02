@@ -545,6 +545,8 @@ function SectionEditor({ section, pageId, onUpdate, onDelete, dragControls }: Se
             onCategoryChange={(category) => updateSettings("category", category)}
             layout={(settings.layout as 'grid' | 'list' | 'featured') || 'grid'}
             onLayoutChange={(layout) => updateSettings("layout", layout)}
+            columns={(settings.columns as 1 | 2 | 3 | 4 | 5 | 6) || 3}
+            onColumnsChange={(columns) => updateSettings("columns", columns)}
             showImages={(settings.show_images as boolean) !== false}
             onShowImagesChange={(show) => updateSettings("show_images", show)}
             showExcerpt={(settings.show_excerpt as boolean) !== false}

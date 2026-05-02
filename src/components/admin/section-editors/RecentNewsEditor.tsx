@@ -14,6 +14,8 @@ interface RecentNewsEditorProps {
   onCategoryChange: (category: string) => void;
   layout: 'grid' | 'list' | 'featured';
   onLayoutChange: (layout: 'grid' | 'list' | 'featured') => void;
+  columns: 1 | 2 | 3 | 4 | 5 | 6;
+  onColumnsChange: (columns: 1 | 2 | 3 | 4 | 5 | 6) => void;
   showImages: boolean;
   onShowImagesChange: (show: boolean) => void;
   showExcerpt: boolean;
@@ -35,6 +37,8 @@ export function RecentNewsEditor({
   onCategoryChange,
   layout,
   onLayoutChange,
+  columns,
+  onColumnsChange,
   showImages,
   onShowImagesChange,
   showExcerpt,
@@ -90,6 +94,27 @@ export function RecentNewsEditor({
         </div>
 
         <div className="space-y-2">
+          <Label>Columns</Label>
+          <Select
+            value={String(columns)}
+            onValueChange={(v) => onColumnsChange(Number(v) as 1 | 2 | 3 | 4 | 5 | 6)}
+            disabled={layout === 'list'}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="1">1 column</SelectItem>
+              <SelectItem value="2">2 columns</SelectItem>
+              <SelectItem value="3">3 columns</SelectItem>
+              <SelectItem value="4">4 columns</SelectItem>
+              <SelectItem value="5">5 columns</SelectItem>
+              <SelectItem value="6">6 columns</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-2 col-span-2">
           <Label>Category Filter</Label>
           <Select value={category || "all"} onValueChange={(v) => onCategoryChange(v === "all" ? "" : v)}>
             <SelectTrigger>

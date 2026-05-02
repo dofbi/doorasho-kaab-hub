@@ -13,6 +13,7 @@ interface RecentNewsSectionSettings {
   count?: number;
   category?: string;
   layout?: 'grid' | 'list' | 'featured';
+  columns?: 1 | 2 | 3 | 4 | 5 | 6;
   show_images?: boolean;
   show_excerpt?: boolean;
   show_date?: boolean;
@@ -31,6 +32,7 @@ export function RecentNewsSection({ title, content, settings }: RecentNewsSectio
   const { language } = useLanguage();
   const count = settings.count || 6;
   const layout = settings.layout || 'grid';
+  const columns = settings.columns || 3;
   const showImages = settings.show_images !== false;
   const showExcerpt = settings.show_excerpt !== false;
   const showDate = settings.show_date !== false;
@@ -59,12 +61,21 @@ export function RecentNewsSection({ title, content, settings }: RecentNewsSectio
     ? settings.cta_text_so || settings.cta_text 
     : settings.cta_text;
 
+  const gridColsClass: Record<number, string> = {
+    1: 'grid-cols-1',
+    2: 'grid-cols-1 sm:grid-cols-2',
+    3: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
+    4: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4',
+    5: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-5',
+    6: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6',
+  };
+
   const getLayoutClass = () => {
     switch (layout) {
       case 'list': return 'flex flex-col gap-4';
       case 'featured': return 'grid grid-cols-1 lg:grid-cols-2 gap-6';
       case 'grid':
-      default: return 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6';
+      default: return `grid ${gridColsClass[columns] || gridColsClass[3]} gap-6`;
     }
   };
 
