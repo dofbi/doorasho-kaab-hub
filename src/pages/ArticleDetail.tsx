@@ -157,11 +157,11 @@ export default function ArticleDetail() {
 
         {/* Featured Image */}
         {article.featured_image ? (
-          <div className="mb-8 rounded-xl overflow-hidden">
+          <div className="mb-8 rounded-xl overflow-hidden bg-muted">
             <img
               src={withCacheBust(article.featured_image, article.updated_at)}
               alt={article.title}
-              className="w-full h-auto max-h-[500px] object-cover"
+              className="w-full h-auto max-h-[600px] object-contain mx-auto"
             />
           </div>
         ) : (
