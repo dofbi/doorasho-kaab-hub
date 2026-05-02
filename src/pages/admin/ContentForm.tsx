@@ -97,6 +97,7 @@ const baseSchema = z.object({
   category: z.string().min(1, "Category is required"),
   tags: z.string().optional(),
   is_published: z.boolean().default(false),
+  published_at: z.date().optional(),
   source: z.string().max(200).optional(),
   source_url: z.string().optional(),
 });
@@ -149,6 +150,7 @@ type FormValues = z.infer<typeof baseSchema> & {
   audio_size?: string;
   source?: string;
   source_url?: string;
+  published_at?: Date;
 };
 
 const contentTypeConfig: Record<
@@ -207,6 +209,7 @@ export default function ContentForm() {
       category: "",
       tags: "",
       is_published: false,
+      published_at: undefined,
       featured: false,
       region: "National",
       duration: "",
@@ -255,6 +258,7 @@ export default function ContentForm() {
         category: existingContent.category || "",
         tags: existingContent.tags?.join(", ") || "",
         is_published: existingContent.is_published ?? false,
+        published_at: existingContent.published_at ? new Date(existingContent.published_at) : undefined,
         featured_image: existingContent.featured_image || "",
         // Type-specific fields from metadata
         file_url: (metadata?.file_url as string) || "",
@@ -337,7 +341,9 @@ export default function ContentForm() {
         tags,
         content_type: contentType,
         is_published: values.is_published,
-        published_at: values.is_published ? new Date().toISOString() : null,
+        published_at: values.is_published
+          ? (values.published_at ? values.published_at.toISOString() : new Date().toISOString())
+          : null,
         featured_image: values.featured_image || null,
         metadata: metadata as Record<string, string | number | boolean | null>,
         created_by: user?.id,
@@ -1414,7 +1420,7 @@ export default function ContentForm() {
               <CardHeader>
                 <CardTitle>Publishing</CardTitle>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-4">
                 <FormField
                   control={form.control}
                   name="is_published"
@@ -1429,6 +1435,57 @@ export default function ContentForm() {
                       <FormControl>
                         <Switch checked={field.value} onCheckedChange={field.onChange} />
                       </FormControl>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="published_at"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-col rounded-lg border p-4">
+                      <FormLabel className="text-base">Published Date</FormLabel>
+                      <FormDescription className="mb-2">
+                        Optional. If empty, defaults to the current time when publishing.
+                      </FormDescription>
+                      <div className="flex items-center gap-2">
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <FormControl>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                className={cn(
+                                  "w-[260px] pl-3 text-left font-normal",
+                                  !field.value && "text-muted-foreground"
+                                )}
+                              >
+                                {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
+                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                              </Button>
+                            </FormControl>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0" align="start">
+                            <Calendar
+                              mode="single"
+                              selected={field.value}
+                              onSelect={field.onChange}
+                              initialFocus
+                              className={cn("p-3 pointer-events-auto")}
+                            />
+                          </PopoverContent>
+                        </Popover>
+                        {field.value && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => field.onChange(undefined)}
+                          >
+                            Clear
+                          </Button>
+                        )}
+                      </div>
+                      <FormMessage />
                     </FormItem>
                   )}
                 />
