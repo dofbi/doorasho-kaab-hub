@@ -93,21 +93,6 @@ export function RecentNewsEditor({
           </Select>
         </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label>Layout</Label>
-          <Select value={layout} onValueChange={onLayoutChange}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="grid">Grid</SelectItem>
-              <SelectItem value="list">List</SelectItem>
-              <SelectItem value="featured">Featured (Large First)</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
         <div className="space-y-2">
           <Label>Columns</Label>
           <Select
