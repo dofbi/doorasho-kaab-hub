@@ -166,7 +166,7 @@ export default function Updates() {
                             <img 
                               src={withCacheBust(update.featured_image, update.updated_at)} 
                               alt={update.title}
-                              className="w-full h-full object-cover"
+                              className="w-full h-full object-contain bg-muted"
                             />
                           ) : (
                             <div className="absolute inset-0 flex items-center justify-center">
@@ -215,7 +215,7 @@ export default function Updates() {
                               <img 
                                 src={withCacheBust(update.featured_image, update.updated_at)} 
                                 alt={update.title}
-                                className="w-full h-full object-cover"
+                                className="w-full h-full object-contain bg-muted"
                               />
                             ) : (
                               <div className="absolute inset-0 flex items-center justify-center">
