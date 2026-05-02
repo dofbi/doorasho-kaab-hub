@@ -258,6 +258,7 @@ export default function ContentForm() {
         category: existingContent.category || "",
         tags: existingContent.tags?.join(", ") || "",
         is_published: existingContent.is_published ?? false,
+        published_at: existingContent.published_at ? new Date(existingContent.published_at) : undefined,
         featured_image: existingContent.featured_image || "",
         // Type-specific fields from metadata
         file_url: (metadata?.file_url as string) || "",
