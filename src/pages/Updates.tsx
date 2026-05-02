@@ -213,7 +213,7 @@ export default function Updates() {
                           <div className="aspect-video bg-gradient-to-br from-primary/20 to-secondary/20 relative">
                             {update.featured_image ? (
                               <img 
-                                src={update.featured_image} 
+                                src={withCacheBust(update.featured_image, update.updated_at)} 
                                 alt={update.title}
                                 className="w-full h-full object-cover"
                               />
