@@ -144,6 +144,7 @@ interface PollingStation {
   name: string;
   address: string;
   region: string | null;
+  city?: string | null;
   latitude: number | null;
   longitude: number | null;
   hours: string | null;
@@ -591,10 +592,10 @@ export function PollingStationMap({
                   </p>
 
                   <div className="space-y-1.5 text-sm mb-3">
-                    {station.region && (
+                    {(station.city || station.region) && (
                       <div className="flex items-center gap-2 text-secondary font-medium">
                         <MapPin className="lucide lucide-map-pin h-3.5 w-3.5 text-destructive" />
-                        <span>{station.region}</span>
+                        <span>{[station.city, station.region].filter(Boolean).join(", ")}</span>
                       </div>
                     )}
                     {station.hours && (
