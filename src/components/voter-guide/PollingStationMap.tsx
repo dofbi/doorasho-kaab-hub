@@ -144,6 +144,7 @@ interface PollingStation {
   name: string;
   address: string;
   region: string | null;
+  city?: string | null;
   latitude: number | null;
   longitude: number | null;
   hours: string | null;
