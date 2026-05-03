@@ -357,7 +357,7 @@ function MobileOverlayCard({
                 ? "text-yellow-600"
                 : "text-red-600"
             }>
-              {t(`voterGuide.finder.${station.capacity.toLowerCase()}`)} {t("voterGuide.finder.capacityShort")}
+              {t(`voterGuide.finder.${station.capacity.toLowerCase()}`)}
             </span>
           </div>
         )}
@@ -620,7 +620,7 @@ export function PollingStationMap({
                             ? "text-yellow-600"
                             : "text-red-600"
                         }>
-                          {t(`voterGuide.finder.${station.capacity.toLowerCase()}`)} {t("voterGuide.finder.capacityShort")}
+                          {t(`voterGuide.finder.${station.capacity.toLowerCase()}`)}
                         </span>
                       </div>
                     )}
