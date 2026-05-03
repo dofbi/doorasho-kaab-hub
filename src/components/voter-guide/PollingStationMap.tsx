@@ -620,7 +620,7 @@ export function PollingStationMap({
                             ? "text-yellow-600"
                             : "text-red-600"
                         }>
-                          {station.capacity} {t("voterGuide.finder.capacityShort")}
+                          {t(`voterGuide.finder.${station.capacity.toLowerCase()}`)} {t("voterGuide.finder.capacityShort")}
                         </span>
                       </div>
                     )}
