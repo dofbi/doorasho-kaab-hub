@@ -46,7 +46,7 @@ for (const [route, slug] of Object.entries(SYSTEM_PAGES)) {
   console.log(`   ↳ ${sections?.length || 0} sections (${sections?.filter(s=>s.is_visible).length || 0} visible)`);
   for (const s of sections || []) {
     if (!VALID_SECTION_TYPES.has(s.section_type)) {
-      log(false, `Unknown section_type "${s.section_type}" on ${slug}`);
+      log(!s.is_visible, `Unknown section_type "${s.section_type}" on ${slug} (visible=${s.is_visible}) — would render blank if visible`);
     }
   }
 }
