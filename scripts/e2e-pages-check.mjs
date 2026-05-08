@@ -52,7 +52,7 @@ for (const [route, slug] of Object.entries(SYSTEM_PAGES)) {
 }
 
 // 3. Home page settings
-const { data: home } = await supabase.from('site_settings').select('setting_value').eq('setting_key','home_page').maybeSingle();
+const { data: home } = await supabase.from('site_settings').select('setting_value').eq('setting_key','page_home').maybeSingle();
 log(!!home?.setting_value?.hero, 'Home hero settings present');
 log(Array.isArray(home?.setting_value?.quick_actions), 'Home quick_actions present');
 
