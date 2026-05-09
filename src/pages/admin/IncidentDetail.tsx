@@ -215,7 +215,11 @@ export default function AdminIncidentDetail() {
   const districtValue = formatDisplayText((incident as { district?: string | null } | null)?.district);
   const fallbackRegionValue = formatResponseValue(regionFallbackResponse?.value);
   const isUsingRegionFallback = !districtValue && !!fallbackRegionValue;
-  const resolvedRegionValue = districtValue || fallbackRegionValue || "Not specified";
+  const incidentRegionValue = incident?.region
+    ? toTitleCase(incident.region.replace(/_/g, " "))
+    : "";
+  const resolvedRegionValue =
+    districtValue || fallbackRegionValue || incidentRegionValue || "Not specified";
 
   const visibleCustomResponses = useMemo(
     () =>
