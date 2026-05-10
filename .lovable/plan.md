@@ -1,33 +1,38 @@
-## Add Published Date picker to News Article form
+## Problem
 
-Add a date picker field in the **Publishing** card of the admin Content Form so admins can choose the article's published date (instead of always using "now").
+When you add or edit a **Hero** (or Content / CTA) section on a system page (Home, Updates, Resources, Track, Learn, Voter Guide, Report) in the admin page builder, the changes never appear on the public site.
 
-### Changes (single file: `src/pages/admin/ContentForm.tsx`)
+Root cause: those system routes are hardcoded React pages (e.g. `src/pages/Index.tsx`, `Updates.tsx`, `Resources.tsx`, `Track.tsx`). They fetch additional sections via `useSystemPageSections` and render them through `SectionRenderer`. But `SectionRenderer` explicitly returns `null` for `hero`, `content`, and `cta`:
 
-1. **Schema**: Add `published_at: z.date().optional()` to `baseSchema` (applies to all content types — useful for news, news-like updates, etc.).
+```ts
+case 'hero':
+case 'content':
+case 'cta':
+  // Handled in DynamicPage
+  return null;
+```
 
-2. **FormValues type**: Add `published_at?: Date`.
+Those types are only rendered inside `DynamicPage.tsx`, which is used for custom (non‑system) pages. So edits to system page heroes are saved to the DB but never displayed.
 
-3. **Default values**: Add `published_at: undefined`.
+Note: the Home page has its **own** hero coming from `site_settings` (`useHomePageSettings`). That one keeps working — the missing piece is page‑builder hero/content/cta sections.
 
-4. **Populate on edit** (in `form.reset`): `published_at: existingContent.published_at ? new Date(existingContent.published_at) : undefined`.
+## Fix
 
-5. **Save mutation** — replace line 340:
-   ```ts
-   published_at: values.is_published
-     ? (values.published_at ? values.published_at.toISOString() : new Date().toISOString())
-     : null,
-   ```
-   So if a date is picked, use it; otherwise default to now when publishing; null when unpublished.
+1. **Extract the three section components** currently defined inline in `src/pages/DynamicPage.tsx` (`HeroSection`, `ContentSection`, `CTASection`) into shared files under `src/components/sections/`:
+   - `PageHeroSection.tsx` (renamed to avoid clashing with `shared/HeroSection.tsx` used by Home)
+   - `PageContentSection.tsx`
+   - `PageCTASection.tsx`
+   
+   Keep the exact same visuals (gradient/image/color/clean variants, sanitized HTML for content, localized CTA text).
 
-6. **UI** — inside the Publishing `<Card>` (after the `is_published` switch FormField, ~line 1434), add a new FormField for `published_at` using the Shadcn Popover + Calendar pattern (matching existing `CalendarIcon`/`Calendar` imports already present in the file):
-   - Label: "Published Date"
-   - Description: "Optional. Defaults to now when publishing."
-   - Trigger button shows `format(field.value, "PPP")` or "Pick a date"
-   - `<Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus className="p-3 pointer-events-auto" />`
-   - Include a small "Clear" button to reset to undefined.
+2. **Update `src/components/sections/SectionRenderer.tsx`** to render those three types via the new lazy‑loaded components, using the section's `title`, `content`, and `settings` plus the current `language` from `LanguageContext`. Remove the early `return null` for `hero`/`content`/`cta`.
 
-### Notes
-- All required imports (`Calendar`, `Popover*`, `CalendarIcon`, `format`, `cn`) are already present.
-- Field is optional and applies to all content types since `baseSchema` is shared, but is most relevant for News.
-- No DB migration needed — `published_at` already exists in `content_items`.
+3. **Update `src/pages/DynamicPage.tsx`** to import and use the extracted components instead of the local copies, so custom pages keep rendering identically.
+
+4. **Verify** with the existing `scripts/e2e-pages-check.mjs` and a manual check: add/edit a hero section on the Updates system page in admin → confirm it shows up on `/updates` after publish, and confirm `/some-custom-page` still renders correctly.
+
+## Out of scope
+
+- No DB or RLS changes.
+- No change to the Home hero coming from `site_settings`; page‑builder hero sections will render **in addition**, below the built‑in hero/stats/quick‑actions, in the same slot where other additional sections already render.
+- No change to admin/page‑builder UI.
