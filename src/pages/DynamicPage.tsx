@@ -255,13 +255,13 @@ export default function DynamicPage() {
         let sectionContent = null;
         switch (section.section_type) {
           case 'hero':
-            sectionContent = <HeroSection key={section.id} title={title} content={content} settings={settings} language={language} />;
+            sectionContent = <PageHeroSection key={section.id} title={title} content={content} settings={settings} language={language} />;
             break;
           case 'content':
-            sectionContent = <ContentSection key={section.id} title={title} content={content} />;
+            sectionContent = <PageContentSection key={section.id} title={title} content={content} />;
             break;
           case 'cta':
-            sectionContent = <CTASection key={section.id} title={title} content={content} settings={settings} language={language} />;
+            sectionContent = <PageCTASection key={section.id} title={title} content={content} settings={settings} language={language} />;
             break;
           case 'video':
             sectionContent = <VideoSection key={section.id} title={title} settings={settings} />;
