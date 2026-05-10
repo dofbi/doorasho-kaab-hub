@@ -30,6 +30,9 @@ const EventsGridSection = lazy(() => import("./EventsGridSection").then(m => ({ 
 const ImageGallerySection = lazy(() => import("./ImageGallerySection").then(m => ({ default: m.ImageGallerySection })));
 const PollingStationFinderSection = lazy(() => import("./PollingStationFinderSection").then(m => ({ default: m.PollingStationFinderSection })));
 const AmbassadorsArchiveSection = lazy(() => import("./AmbassadorsArchiveSection").then(m => ({ default: m.AmbassadorsArchiveSection })));
+const PageHeroSection = lazy(() => import("./PageHeroSection").then(m => ({ default: m.PageHeroSection })));
+const PageContentSection = lazy(() => import("./PageContentSection").then(m => ({ default: m.PageContentSection })));
+const PageCTASection = lazy(() => import("./PageCTASection").then(m => ({ default: m.PageCTASection })));
 
 interface SectionRendererProps {
   section: PageSection;
@@ -80,10 +83,14 @@ export function SectionRenderer({ section }: SectionRendererProps) {
     case 'polling_station_finder': node = <PollingStationFinderSection {...props} />; break;
     case 'ambassadors_archive': node = <AmbassadorsArchiveSection {...props} />; break;
     case 'hero':
+      node = <PageHeroSection title={title || null} content={content || null} settings={settings as any} language={language} />;
+      break;
     case 'content':
+      node = <PageContentSection title={title || null} content={content || null} />;
+      break;
     case 'cta':
-      // Handled in DynamicPage
-      return null;
+      node = <PageCTASection title={title || null} content={content || null} settings={settings as any} language={language} />;
+      break;
     default:
       return null;
   }
