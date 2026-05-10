@@ -23,4 +23,7 @@ export { EventsGridSection } from "./EventsGridSection";
 export { ImageGallerySection } from "./ImageGallerySection";
 export { PollingStationFinderSection } from "./PollingStationFinderSection";
 export { AmbassadorsArchiveSection } from "./AmbassadorsArchiveSection";
+export { PageHeroSection } from "./PageHeroSection";
+export { PageContentSection } from "./PageContentSection";
+export { PageCTASection } from "./PageCTASection";
 export { SectionRenderer } from "./SectionRenderer";
