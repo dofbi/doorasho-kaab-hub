@@ -110,9 +110,10 @@ interface SectionSettings {
 // (PageHeroSection, PageContentSection, PageCTASection) so that both DynamicPage and
 // system-page screen routes render them identically via SectionRenderer.
 
-  title, 
-  settings 
-}: { 
+function VideoSection({
+  title,
+  settings
+}: {
   title: string | null; 
   settings: SectionSettings;
 }) {
