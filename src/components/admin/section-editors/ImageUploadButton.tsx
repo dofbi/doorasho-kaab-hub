@@ -32,7 +32,7 @@ export function ImageUploadButton({ onUploaded, folder = "sections", label = "Up
     try {
       const ext = file.name.split(".").pop();
       const fileName = `${crypto.randomUUID()}.${ext}`;
-      const path = `${folder}/${fileName}`;
+      const path = folder.startsWith("images/") ? `${folder}/${fileName}` : `images/${folder}/${fileName}`;
 
       const { error: uploadError } = await supabase.storage
         .from("content-files")
