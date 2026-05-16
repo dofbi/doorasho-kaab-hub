@@ -11,7 +11,7 @@ interface Props {
   size?: "sm" | "default";
 }
 
-export function ImageUploadButton({ onUploaded, folder = "images/sections", label = "Upload", size = "sm" }: Props) {
+export function ImageUploadButton({ onUploaded, folder = "sections", label = "Upload", size = "sm" }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
 
