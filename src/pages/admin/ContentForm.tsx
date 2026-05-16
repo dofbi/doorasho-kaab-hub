@@ -473,7 +473,7 @@ export default function ContentForm() {
       const fileExt = file.name.split(".").pop();
       const fileName = `${crypto.randomUUID()}.${fileExt}`;
       const bucket = isMedia ? "course-media" : "content-files";
-      const filePath = isMedia ? `course/${field}/${fileName}` : `${contentType}/${fileName}`;
+      const filePath = isMedia ? `course/${field}/${fileName}` : `images/${contentType}/${fileName}`;
 
       const { error: uploadError } = await supabase.storage
         .from(bucket)

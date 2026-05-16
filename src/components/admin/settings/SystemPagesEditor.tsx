@@ -86,7 +86,7 @@ function BackgroundImageUploader({
     try {
       const ext = file.name.split(".").pop();
       const fileName = `hero-bg-${Date.now()}.${ext}`;
-      const filePath = `hero/${fileName}`;
+      const filePath = `images/hero/${fileName}`;
 
       const { error: uploadError } = await supabase.storage
         .from("content-files")

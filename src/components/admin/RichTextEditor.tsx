@@ -139,7 +139,7 @@ export function RichTextEditor({ content, onChange, onBlur, placeholder = "Start
       try {
         const fileExt = file.name.split(".").pop();
         const fileName = `${crypto.randomUUID()}.${fileExt}`;
-        const filePath = `news-images/${fileName}`;
+        const filePath = `images/news/${fileName}`;
 
         const { error: uploadError } = await supabase.storage
           .from("content-files")
