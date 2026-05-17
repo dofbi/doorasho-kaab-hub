@@ -758,12 +758,26 @@ export default function AdminIncidentDetail() {
 
     setIsSavingCoords(true);
     try {
-      const { error } = await supabase
-        .from("incidents")
-        .update({ latitude: lat, longitude: lng })
-        .eq("id", incident.id);
-
-      if (error) throw error;
+      if (lat !== null && lng !== null) {
+        // Insert a new location row; trigger keeps incidents.lat/lng cache in sync
+        const { error } = await supabase
+          .from("incident_locations")
+          .insert({
+            incident_id: incident.id,
+            latitude: lat,
+            longitude: lng,
+            source: "admin_edit",
+            captured_by: user?.id || null,
+          });
+        if (error) throw error;
+      } else {
+        // Clearing coordinates: update the cached columns directly
+        const { error } = await supabase
+          .from("incidents")
+          .update({ latitude: null, longitude: null })
+          .eq("id", incident.id);
+        if (error) throw error;
+      }
 
       setIncident({ ...incident, latitude: lat, longitude: lng });
       setEditingCoords(false);
