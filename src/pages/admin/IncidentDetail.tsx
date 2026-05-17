@@ -1406,36 +1406,59 @@ export default function AdminIncidentDetail() {
                   <ImageIcon className="h-5 w-5 text-primary" />
                   Evidence Files ({evidenceFiles.length})
                 </h2>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                  {evidenceFiles.map((file, index) => (
-                    <a
-                      key={index}
-                      href={file.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group relative rounded-lg border border-border bg-muted/50 overflow-hidden hover:border-primary/50 transition-colors"
-                    >
-                      {file.isImage ? (
-                        <img
-                          src={file.url}
-                          alt={`Evidence ${index + 1}`}
-                          className="w-full h-24 object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-24 flex items-center justify-center bg-muted">
-                          <Film className="h-8 w-8 text-muted-foreground" />
-                        </div>
-                      )}
-                      <div className="p-2">
-                        <p className="text-xs text-muted-foreground truncate">
-                          {file.path.split("/").pop()}
-                        </p>
-                      </div>
-                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <ExternalLink className="h-5 w-5 text-white" />
-                      </div>
-                    </a>
-                  ))}
+                <div className="rounded-lg border border-border overflow-hidden">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-16">#</TableHead>
+                        <TableHead className="w-24">Preview</TableHead>
+                        <TableHead>File Name</TableHead>
+                        <TableHead className="w-24">Type</TableHead>
+                        <TableHead className="w-32 text-right">Action</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {evidenceFiles.map((file, index) => {
+                        const fileName = file.path.split("/").pop() || file.path;
+                        const ext = (fileName.split(".").pop() || "").toUpperCase();
+                        return (
+                          <TableRow key={index}>
+                            <TableCell className="text-muted-foreground">{index + 1}</TableCell>
+                            <TableCell>
+                              {file.isImage ? (
+                                <img
+                                  src={file.url}
+                                  alt={`Evidence ${index + 1}`}
+                                  className="w-16 h-12 object-cover rounded border border-border"
+                                />
+                              ) : (
+                                <div className="w-16 h-12 flex items-center justify-center bg-muted rounded border border-border">
+                                  <Film className="h-5 w-5 text-muted-foreground" />
+                                </div>
+                              )}
+                            </TableCell>
+                            <TableCell className="font-mono text-xs break-all">{fileName}</TableCell>
+                            <TableCell>
+                              <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-muted text-muted-foreground">
+                                {ext || (file.isImage ? "IMG" : "FILE")}
+                              </span>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <a
+                                href={file.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                                Open
+                              </a>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
                 </div>
               </div>
             )}
