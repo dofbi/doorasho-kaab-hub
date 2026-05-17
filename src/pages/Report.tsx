@@ -249,6 +249,37 @@ export default function Report() {
 
       if (error) throw error;
 
+      // Insert one row per evidence file into normalized table
+      if (uploadedFilePaths.length > 0) {
+        const fileRows = uploadedFilePaths.map((fp) => {
+          const fileName = fp.split("/").pop() || fp;
+          const ext = fileName.includes(".") ? fileName.split(".").pop() || null : null;
+          return {
+            incident_id: incidentId,
+            file_path: fp,
+            file_name: fileName,
+            file_type: ext,
+          };
+        });
+        const { error: filesError } = await supabase
+          .from("incident_evidence_files")
+          .insert(fileRows);
+        if (filesError) console.error("Error saving evidence file rows:", filesError);
+      }
+
+      // Insert GPS location row
+      if (coordinates?.latitude && coordinates?.longitude) {
+        const { error: locError } = await supabase
+          .from("incident_locations")
+          .insert({
+            incident_id: incidentId,
+            latitude: coordinates.latitude,
+            longitude: coordinates.longitude,
+            source: "reporter",
+          });
+        if (locError) console.error("Error saving location row:", locError);
+      }
+
       // Save custom form responses using the client-generated ID
       if (formFields) {
         const customFields = formFields.filter(f => !f.is_system_field && f.field_type !== "page_break");

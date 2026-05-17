@@ -601,6 +601,58 @@ export type Database = {
           },
         ]
       }
+      incident_evidence_files: {
+        Row: {
+          created_at: string
+          file_name: string | null
+          file_path: string
+          file_type: string | null
+          id: string
+          incident_id: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          file_name?: string | null
+          file_path: string
+          file_type?: string | null
+          id?: string
+          incident_id: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          file_name?: string | null
+          file_path?: string
+          file_type?: string | null
+          id?: string
+          incident_id?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "incident_evidence_files_incident_id_fkey"
+            columns: ["incident_id"]
+            isOneToOne: false
+            referencedRelation: "incidents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incident_evidence_files_incident_id_fkey"
+            columns: ["incident_id"]
+            isOneToOne: false
+            referencedRelation: "incidents_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incident_evidence_files_incident_id_fkey"
+            columns: ["incident_id"]
+            isOneToOne: false
+            referencedRelation: "incidents_restricted"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       incident_form_fields: {
         Row: {
           created_at: string | null
@@ -704,6 +756,58 @@ export type Database = {
           },
           {
             foreignKeyName: "incident_form_responses_incident_id_fkey"
+            columns: ["incident_id"]
+            isOneToOne: false
+            referencedRelation: "incidents_restricted"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      incident_locations: {
+        Row: {
+          captured_by: string | null
+          created_at: string
+          id: string
+          incident_id: string
+          latitude: number
+          longitude: number
+          source: string
+        }
+        Insert: {
+          captured_by?: string | null
+          created_at?: string
+          id?: string
+          incident_id: string
+          latitude: number
+          longitude: number
+          source?: string
+        }
+        Update: {
+          captured_by?: string | null
+          created_at?: string
+          id?: string
+          incident_id?: string
+          latitude?: number
+          longitude?: number
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "incident_locations_incident_id_fkey"
+            columns: ["incident_id"]
+            isOneToOne: false
+            referencedRelation: "incidents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incident_locations_incident_id_fkey"
+            columns: ["incident_id"]
+            isOneToOne: false
+            referencedRelation: "incidents_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incident_locations_incident_id_fkey"
             columns: ["incident_id"]
             isOneToOne: false
             referencedRelation: "incidents_restricted"
