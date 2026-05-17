@@ -104,6 +104,12 @@ export default function Ambassadors() {
                 </a>
               </Button>
             )}
+            <Button asChild size="lg" variant="hero-outline">
+              <Link to="/ambassadors-archive">
+                <Users className="h-4 w-4 mr-1" />
+                {t("See Ambassadors", "Arso Dallacyayaasha")}
+              </Link>
+            </Button>
           </div>
         </motion.div>
       </HeroSection>
