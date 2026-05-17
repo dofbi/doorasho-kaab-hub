@@ -349,11 +349,18 @@ export default function Ambassadors() {
               </div>
               <h2 className="text-3xl md:text-4xl font-bold mb-4">{t(cta.title, cta.title_so)}</h2>
               <p className="text-base md:text-lg text-white/90 mb-8">{t(cta.subtitle, cta.subtitle_so)}</p>
-              <Button asChild size="lg" variant="hero">
-                <Link to={APPLY_ROUTE}>
-                  {t("Apply Now", "Hadda Codso")} <ArrowRight className="ml-1" />
-                </Link>
-              </Button>
+              <div className="flex flex-wrap justify-center gap-3">
+                <Button asChild size="lg" variant="hero">
+                  <Link to={APPLY_ROUTE}>
+                    {t("Apply Now", "Hadda Codso")} <ArrowRight className="ml-1" />
+                  </Link>
+                </Button>
+                <Button asChild size="lg" variant="hero-outline">
+                  <Link to="/ambassadors-archive">
+                    {t("See Ambassadors", "Arso Dallacyayaasha")} <ArrowRight className="ml-1" />
+                  </Link>
+                </Button>
+              </div>
             </div>
           </motion.div>
         </div>
