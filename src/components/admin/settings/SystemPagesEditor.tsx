@@ -1120,7 +1120,20 @@ function AmbassadorsPageEditor() {
 
   useEffect(() => {
     if (settings?.page_ambassadors) {
-      setPageSettings(settings.page_ambassadors.setting_value as AmbassadorsPageSettings);
+      const raw = settings.page_ambassadors.setting_value as Partial<AmbassadorsPageSettings>;
+      const emptyIconSection: AmbassadorsSection = { title: "", title_so: "", subtitle: "", subtitle_so: "", items: [] };
+      const merged: AmbassadorsPageSettings = {
+        hero: raw.hero ?? ({} as AmbassadorsPageSettings["hero"]),
+        about: raw.about ?? { title: "", title_so: "", content: "", content_so: "" },
+        training: raw.training ?? emptyIconSection,
+        tasks: raw.tasks ?? emptyIconSection,
+        benefits: raw.benefits ?? emptyIconSection,
+        eligibility: raw.eligibility ?? { title: "", title_so: "", subtitle: "", subtitle_so: "", items: [] },
+        apply: raw.apply ?? { title: "", title_so: "", subtitle: "", subtitle_so: "", steps: [] },
+        cta: raw.cta ?? { title: "", title_so: "", subtitle: "", subtitle_so: "", button_text: "", button_text_so: "", button_link: "" },
+        application_form: raw.application_form,
+      };
+      setPageSettings(merged);
     }
   }, [settings]);
 
