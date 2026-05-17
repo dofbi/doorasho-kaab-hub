@@ -1663,35 +1663,58 @@ export default function AdminIncidentDetail() {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {incident.latitude && incident.longitude ? (
-                    <>
-                      <div className="flex items-center gap-2 p-3 rounded-lg bg-success/10 border border-success/20">
-                        <Navigation className="h-4 w-4 text-success shrink-0" />
-                        <div className="flex-1 text-sm">
-                          <p className="font-medium text-success">Location Available</p>
-                          <p className="text-muted-foreground text-xs font-mono">
-                            {Number(incident.latitude).toFixed(6)}, {Number(incident.longitude).toFixed(6)}
-                          </p>
-                        </div>
-                      </div>
-                      <a
-                        href={`https://www.google.com/maps?q=${incident.latitude},${incident.longitude}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                        View on Google Maps
-                      </a>
-                    </>
-                  ) : (
-                    <div className="flex items-center gap-2 p-3 rounded-lg bg-muted border border-border">
-                      <MapPin className="h-4 w-4 text-muted-foreground shrink-0" />
-                      <div className="flex-1 text-sm">
-                        <p className="text-muted-foreground">No GPS coordinates</p>
-                      </div>
-                    </div>
-                  )}
+                  <div className="rounded-lg border border-border overflow-hidden">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="w-32">Field</TableHead>
+                          <TableHead>Value</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        <TableRow>
+                          <TableCell className="font-medium">Latitude</TableCell>
+                          <TableCell className="font-mono text-xs">
+                            {incident.latitude != null ? Number(incident.latitude).toFixed(6) : <span className="text-muted-foreground">—</span>}
+                          </TableCell>
+                        </TableRow>
+                        <TableRow>
+                          <TableCell className="font-medium">Longitude</TableCell>
+                          <TableCell className="font-mono text-xs">
+                            {incident.longitude != null ? Number(incident.longitude).toFixed(6) : <span className="text-muted-foreground">—</span>}
+                          </TableCell>
+                        </TableRow>
+                        <TableRow>
+                          <TableCell className="font-medium">Status</TableCell>
+                          <TableCell>
+                            {incident.latitude && incident.longitude ? (
+                              <span className="inline-flex items-center gap-1 text-success text-xs font-medium">
+                                <Navigation className="h-3.5 w-3.5" /> Available
+                              </span>
+                            ) : (
+                              <span className="text-muted-foreground text-xs">Not set</span>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                        {incident.latitude && incident.longitude && (
+                          <TableRow>
+                            <TableCell className="font-medium">Map</TableCell>
+                            <TableCell>
+                              <a
+                                href={`https://www.google.com/maps?q=${incident.latitude},${incident.longitude}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                                View on Google Maps
+                              </a>
+                            </TableCell>
+                          </TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
                   {canEdit && (
                     <Button
                       size="sm"
