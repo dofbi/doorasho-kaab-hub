@@ -56,6 +56,7 @@ const toTitleCase = (str: string | null | undefined): string => {
 };
 import { format } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useIncidentFormResponses } from "@/hooks/useIncidentForm";
 import { 
   fetchIncidentByIdForRole, 
