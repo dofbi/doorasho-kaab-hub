@@ -56,6 +56,7 @@ const toTitleCase = (str: string | null | undefined): string => {
 };
 import { format } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useIncidentFormResponses } from "@/hooks/useIncidentForm";
 import { 
   fetchIncidentByIdForRole, 
@@ -1406,36 +1407,59 @@ export default function AdminIncidentDetail() {
                   <ImageIcon className="h-5 w-5 text-primary" />
                   Evidence Files ({evidenceFiles.length})
                 </h2>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                  {evidenceFiles.map((file, index) => (
-                    <a
-                      key={index}
-                      href={file.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group relative rounded-lg border border-border bg-muted/50 overflow-hidden hover:border-primary/50 transition-colors"
-                    >
-                      {file.isImage ? (
-                        <img
-                          src={file.url}
-                          alt={`Evidence ${index + 1}`}
-                          className="w-full h-24 object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-24 flex items-center justify-center bg-muted">
-                          <Film className="h-8 w-8 text-muted-foreground" />
-                        </div>
-                      )}
-                      <div className="p-2">
-                        <p className="text-xs text-muted-foreground truncate">
-                          {file.path.split("/").pop()}
-                        </p>
-                      </div>
-                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <ExternalLink className="h-5 w-5 text-white" />
-                      </div>
-                    </a>
-                  ))}
+                <div className="rounded-lg border border-border overflow-hidden">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-16">#</TableHead>
+                        <TableHead className="w-24">Preview</TableHead>
+                        <TableHead>File Name</TableHead>
+                        <TableHead className="w-24">Type</TableHead>
+                        <TableHead className="w-32 text-right">Action</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {evidenceFiles.map((file, index) => {
+                        const fileName = file.path.split("/").pop() || file.path;
+                        const ext = (fileName.split(".").pop() || "").toUpperCase();
+                        return (
+                          <TableRow key={index}>
+                            <TableCell className="text-muted-foreground">{index + 1}</TableCell>
+                            <TableCell>
+                              {file.isImage ? (
+                                <img
+                                  src={file.url}
+                                  alt={`Evidence ${index + 1}`}
+                                  className="w-16 h-12 object-cover rounded border border-border"
+                                />
+                              ) : (
+                                <div className="w-16 h-12 flex items-center justify-center bg-muted rounded border border-border">
+                                  <Film className="h-5 w-5 text-muted-foreground" />
+                                </div>
+                              )}
+                            </TableCell>
+                            <TableCell className="font-mono text-xs break-all">{fileName}</TableCell>
+                            <TableCell>
+                              <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-muted text-muted-foreground">
+                                {ext || (file.isImage ? "IMG" : "FILE")}
+                              </span>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <a
+                                href={file.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                                Open
+                              </a>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
                 </div>
               </div>
             )}
@@ -1639,35 +1663,58 @@ export default function AdminIncidentDetail() {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {incident.latitude && incident.longitude ? (
-                    <>
-                      <div className="flex items-center gap-2 p-3 rounded-lg bg-success/10 border border-success/20">
-                        <Navigation className="h-4 w-4 text-success shrink-0" />
-                        <div className="flex-1 text-sm">
-                          <p className="font-medium text-success">Location Available</p>
-                          <p className="text-muted-foreground text-xs font-mono">
-                            {Number(incident.latitude).toFixed(6)}, {Number(incident.longitude).toFixed(6)}
-                          </p>
-                        </div>
-                      </div>
-                      <a
-                        href={`https://www.google.com/maps?q=${incident.latitude},${incident.longitude}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                        View on Google Maps
-                      </a>
-                    </>
-                  ) : (
-                    <div className="flex items-center gap-2 p-3 rounded-lg bg-muted border border-border">
-                      <MapPin className="h-4 w-4 text-muted-foreground shrink-0" />
-                      <div className="flex-1 text-sm">
-                        <p className="text-muted-foreground">No GPS coordinates</p>
-                      </div>
-                    </div>
-                  )}
+                  <div className="rounded-lg border border-border overflow-hidden">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="w-32">Field</TableHead>
+                          <TableHead>Value</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        <TableRow>
+                          <TableCell className="font-medium">Latitude</TableCell>
+                          <TableCell className="font-mono text-xs">
+                            {incident.latitude != null ? Number(incident.latitude).toFixed(6) : <span className="text-muted-foreground">—</span>}
+                          </TableCell>
+                        </TableRow>
+                        <TableRow>
+                          <TableCell className="font-medium">Longitude</TableCell>
+                          <TableCell className="font-mono text-xs">
+                            {incident.longitude != null ? Number(incident.longitude).toFixed(6) : <span className="text-muted-foreground">—</span>}
+                          </TableCell>
+                        </TableRow>
+                        <TableRow>
+                          <TableCell className="font-medium">Status</TableCell>
+                          <TableCell>
+                            {incident.latitude && incident.longitude ? (
+                              <span className="inline-flex items-center gap-1 text-success text-xs font-medium">
+                                <Navigation className="h-3.5 w-3.5" /> Available
+                              </span>
+                            ) : (
+                              <span className="text-muted-foreground text-xs">Not set</span>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                        {incident.latitude && incident.longitude && (
+                          <TableRow>
+                            <TableCell className="font-medium">Map</TableCell>
+                            <TableCell>
+                              <a
+                                href={`https://www.google.com/maps?q=${incident.latitude},${incident.longitude}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                                View on Google Maps
+                              </a>
+                            </TableCell>
+                          </TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
                   {canEdit && (
                     <Button
                       size="sm"
