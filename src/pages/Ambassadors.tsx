@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import * as Icons from "lucide-react";
-import { Sparkles, ArrowRight, Rocket, CheckCircle2, type LucideIcon } from "lucide-react";
+import { Sparkles, ArrowRight, Rocket, CheckCircle2, Users, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Layout } from "@/components/layout/Layout";
