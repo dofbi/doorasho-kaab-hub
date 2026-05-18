@@ -654,27 +654,25 @@ export default function Track() {
               </h3>
               
               <div className="space-y-4">
-                <div className="flex gap-4">
-                  <div className="flex flex-col items-center">
-                    <div className="h-10 w-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0">
-                      {StatusIcon && <StatusIcon className="h-5 w-5" />}
+                {statusHistory.slice().reverse().map((h) => {
+                  const cfg = statusConfig[h.new_status];
+                  const Icon = cfg?.icon || FileText;
+                  return (
+                    <div key={h.id} className="flex gap-4">
+                      <div className="flex flex-col items-center">
+                        <div className="h-10 w-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0">
+                          <Icon className="h-5 w-5" />
+                        </div>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">{formatDateTime(h.created_at)}</p>
+                        <p className="font-medium text-foreground mt-1">
+                          Status changed to {cfg?.label || h.new_status}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">{formatDateTime(incident.updated_at)}</p>
-                    <p className="font-medium text-foreground mt-1">
-                      Status: {statusConfig[incident.status].label}
-                    </p>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      {incident.status === "submitted" && "Your report has been received and is awaiting review."}
-                      {incident.status === "verified" && "Your report has been verified by our team."}
-                      {incident.status === "assigned" && "Your case has been assigned to an investigator."}
-                      {incident.status === "investigating" && "Your case is being actively investigated."}
-                      {incident.status === "resolved" && "Your case has been resolved."}
-                      {incident.status === "closed" && "Your case has been closed."}
-                    </p>
-                  </div>
-                </div>
+                  );
+                })}
 
                 <div className="flex gap-4">
                   <div className="flex flex-col items-center">
