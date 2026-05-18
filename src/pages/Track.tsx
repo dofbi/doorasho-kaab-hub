@@ -40,7 +40,10 @@ type PublicIncident = {
   title: string;
   description: string;
   location: string;
+  city: string | null;
+  district: string | null;
   region: string | null;
+  priority: string | null;
   latitude: number | null;
   longitude: number | null;
   incident_date: string | null;
@@ -57,6 +60,24 @@ type EvidenceFile = {
   path: string;
   url: string;
   isImage: boolean;
+};
+
+type CustomResponse = {
+  response_id: string;
+  field_id: string;
+  label: string;
+  label_so: string | null;
+  field_type: string;
+  sort_order: number | null;
+  options: unknown;
+  value: unknown;
+};
+
+type StatusHistoryEntry = {
+  id: string;
+  old_status: IncidentStatus;
+  new_status: IncidentStatus;
+  created_at: string;
 };
 
 import {
@@ -96,6 +117,8 @@ export default function Track() {
   const [evidenceFiles, setEvidenceFiles] = useState<EvidenceFile[]>([]);
   const [loadingEvidence, setLoadingEvidence] = useState(false);
   const [refetchNonce, setRefetchNonce] = useState(0);
+  const [customResponses, setCustomResponses] = useState<CustomResponse[]>([]);
+  const [statusHistory, setStatusHistory] = useState<StatusHistoryEntry[]>([]);
 
   // Get localized text helper
   const getText = (en: string | undefined, so: string | undefined) => {
@@ -173,6 +196,46 @@ export default function Track() {
     loadEvidenceFiles();
   }, [incident?.id, incident?.updated_at, refetchNonce]);
 
+  useEffect(() => {
+    const loadExtras = async () => {
+      if (!incident) {
+        setCustomResponses([]);
+        setStatusHistory([]);
+        return;
+      }
+      const client = supabase as unknown as {
+        from: (table: string) => {
+          select: (cols: string) => {
+            eq: (col: string, val: string) => {
+              order: (col: string, opts?: { ascending?: boolean }) => Promise<{ data: unknown }>;
+            };
+          };
+        };
+      };
+      try {
+        const [respRes, histRes] = await Promise.all([
+          client
+            .from("incident_form_responses_public")
+            .select("response_id, field_id, label, label_so, field_type, sort_order, options, value")
+            .eq("tracking_code", incident.tracking_code)
+            .order("sort_order", { ascending: true }),
+          client
+            .from("status_history_public")
+            .select("id, old_status, new_status, created_at")
+            .eq("tracking_code", incident.tracking_code)
+            .order("created_at", { ascending: true }),
+        ]);
+        setCustomResponses((respRes.data as CustomResponse[]) || []);
+        setStatusHistory((histRes.data as StatusHistoryEntry[]) || []);
+      } catch (err) {
+        console.error("Error loading extras:", err);
+        setCustomResponses([]);
+        setStatusHistory([]);
+      }
+    };
+    loadExtras();
+  }, [incident?.id, incident?.updated_at, refetchNonce]);
+
   const handleSearch = async () => {
     const code = trackingCode.trim().toUpperCase();
     
@@ -245,6 +308,26 @@ export default function Track() {
 
   const StatusIcon = incident ? statusConfig[incident.status].icon : null;
 
+  const priorityColor: Record<string, string> = {
+    low: "bg-muted text-muted-foreground",
+    medium: "bg-info/10 text-info",
+    high: "bg-warning/10 text-warning",
+    urgent: "bg-destructive/10 text-destructive",
+  };
+
+  const formatResponseValue = (resp: CustomResponse): string => {
+    const v = resp.value as unknown;
+    if (v === null || v === undefined || v === "") return "—";
+    if (Array.isArray(v)) return v.map(String).join(", ");
+    if (typeof v === "boolean") return v ? "Yes" : "No";
+    if (typeof v === "object") {
+      try { return JSON.stringify(v); } catch { return String(v); }
+    }
+    if (resp.field_type === "date" && typeof v === "string") return formatDate(v);
+    return String(v);
+  };
+
+
   return (
     <Layout>
       {/* Hero */}
@@ -293,9 +376,30 @@ export default function Track() {
             {/* Status Header */}
             <div className="card-elevated p-6 mb-6">
               <div className="flex items-start justify-between flex-wrap gap-4">
-                <div>
+                <div className="min-w-0">
                   <p className="text-sm text-muted-foreground">Tracking Code</p>
                   <p className="text-xl font-mono font-bold text-foreground">{incident.tracking_code}</p>
+                  {incident.title && (
+                    <p className="text-base font-semibold text-foreground mt-2">{toTitleCase(incident.title)}</p>
+                  )}
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Last updated {formatDateTime(incident.updated_at)}
+                  </p>
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {incident.is_anonymous && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground">
+                        Submitted anonymously
+                      </span>
+                    )}
+                    {incident.priority && (
+                      <span className={cn(
+                        "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium capitalize",
+                        priorityColor[incident.priority] || "bg-muted text-muted-foreground"
+                      )}>
+                        {incident.priority} priority
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <div className={cn(
                   "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium",
@@ -374,6 +478,61 @@ export default function Track() {
                     <p className="text-sm font-medium text-foreground mt-0.5">{formatDate(incident.created_at)}</p>
                   </div>
                 </div>
+                {incident.city && (
+                  <div className="flex items-start gap-3">
+                    <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                      <MapPin className="h-4 w-4 text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">City</p>
+                      <p className="text-sm font-medium text-foreground mt-0.5">{toTitleCase(incident.city)}</p>
+                    </div>
+                  </div>
+                )}
+                {incident.district && (
+                  <div className="flex items-start gap-3">
+                    <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                      <MapPin className="h-4 w-4 text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">District</p>
+                      <p className="text-sm font-medium text-foreground mt-0.5">{toTitleCase(incident.district)}</p>
+                    </div>
+                  </div>
+                )}
+                {incident.region && (
+                  <div className="flex items-start gap-3">
+                    <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                      <MapPin className="h-4 w-4 text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Region</p>
+                      <p className="text-sm font-medium text-foreground mt-0.5">{toTitleCase(incident.region)}</p>
+                    </div>
+                  </div>
+                )}
+                {incident.incident_date && (
+                  <div className="flex items-start gap-3">
+                    <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                      <CalendarIcon className="h-4 w-4 text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Incident Date</p>
+                      <p className="text-sm font-medium text-foreground mt-0.5">{formatDate(incident.incident_date)}</p>
+                    </div>
+                  </div>
+                )}
+                {incident.incident_time && (
+                  <div className="flex items-start gap-3">
+                    <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                      <Clock className="h-4 w-4 text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Incident Time</p>
+                      <p className="text-sm font-medium text-foreground mt-0.5">{incident.incident_time}</p>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* GPS Coordinates */}
@@ -424,6 +583,21 @@ export default function Track() {
                   <p className="text-sm text-muted-foreground bg-green-50 border border-green-100 rounded-lg p-4">
                     {incident.resolution}
                   </p>
+                </div>
+              )}
+
+              {/* Additional Details (custom form responses) */}
+              {customResponses.length > 0 && (
+                <div className="mt-6 pt-6 border-t border-border">
+                  <h4 className="text-sm font-medium text-foreground mb-3">Additional Details</h4>
+                  <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
+                    {customResponses.map((r) => (
+                      <div key={r.response_id}>
+                        <dt className="text-xs text-muted-foreground">{getText(r.label, r.label_so)}</dt>
+                        <dd className="text-sm text-foreground mt-0.5 break-words">{formatResponseValue(r)}</dd>
+                      </div>
+                    ))}
+                  </dl>
                 </div>
               )}
 
@@ -480,27 +654,25 @@ export default function Track() {
               </h3>
               
               <div className="space-y-4">
-                <div className="flex gap-4">
-                  <div className="flex flex-col items-center">
-                    <div className="h-10 w-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0">
-                      {StatusIcon && <StatusIcon className="h-5 w-5" />}
+                {statusHistory.slice().reverse().map((h) => {
+                  const cfg = statusConfig[h.new_status];
+                  const Icon = cfg?.icon || FileText;
+                  return (
+                    <div key={h.id} className="flex gap-4">
+                      <div className="flex flex-col items-center">
+                        <div className="h-10 w-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0">
+                          <Icon className="h-5 w-5" />
+                        </div>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">{formatDateTime(h.created_at)}</p>
+                        <p className="font-medium text-foreground mt-1">
+                          Status changed to {cfg?.label || h.new_status}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">{formatDateTime(incident.updated_at)}</p>
-                    <p className="font-medium text-foreground mt-1">
-                      Status: {statusConfig[incident.status].label}
-                    </p>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      {incident.status === "submitted" && "Your report has been received and is awaiting review."}
-                      {incident.status === "verified" && "Your report has been verified by our team."}
-                      {incident.status === "assigned" && "Your case has been assigned to an investigator."}
-                      {incident.status === "investigating" && "Your case is being actively investigated."}
-                      {incident.status === "resolved" && "Your case has been resolved."}
-                      {incident.status === "closed" && "Your case has been closed."}
-                    </p>
-                  </div>
-                </div>
+                  );
+                })}
 
                 <div className="flex gap-4">
                   <div className="flex flex-col items-center">
