@@ -80,6 +80,22 @@ type StatusHistoryEntry = {
   created_at: string;
 };
 
+type LocationEntry = {
+  id: string;
+  latitude: number;
+  longitude: number;
+  source: string | null;
+  created_at: string;
+};
+
+type EvidenceEntry = {
+  id: string;
+  file_path: string;
+  file_name: string | null;
+  file_type: string | null;
+  created_at: string;
+};
+
 import {
   INCIDENT_STATUS_CONFIG,
   INCIDENT_TYPE_LABELS as incidentTypeLabels,
