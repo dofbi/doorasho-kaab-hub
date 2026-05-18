@@ -580,34 +580,77 @@ export default function Track() {
               </div>
 
               {/* GPS Coordinates */}
-              {incident.latitude != null && incident.longitude != null && (
+              {(locationEntries.length > 0 || (incident.latitude != null && incident.longitude != null)) && (
                 <div className="mt-6 pt-6 border-t border-border">
                   <h4 className="text-sm font-medium text-foreground mb-3 flex items-center gap-2">
                     <MapPin className="h-4 w-4 text-primary" />
                     GPS Coordinates
+                    {locationEntries.length > 0 && (
+                      <span className="text-xs font-normal text-muted-foreground">
+                        ({locationEntries.length} {locationEntries.length === 1 ? "entry" : "entries"})
+                      </span>
+                    )}
                   </h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div>
-                      <p className="text-xs text-muted-foreground">Latitude</p>
-                      <p className="text-sm font-mono text-foreground mt-0.5">{Number(incident.latitude).toFixed(6)}</p>
+
+                  {locationEntries.length > 0 ? (
+                    <div className="space-y-3">
+                      {locationEntries.map((loc, idx) => (
+                        <div
+                          key={loc.id}
+                          className="grid grid-cols-1 sm:grid-cols-4 gap-3 p-3 rounded-lg border border-border bg-muted/30"
+                        >
+                          <div>
+                            <p className="text-xs text-muted-foreground">#{idx + 1} Latitude</p>
+                            <p className="text-sm font-mono text-foreground mt-0.5">{Number(loc.latitude).toFixed(6)}</p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-muted-foreground">Longitude</p>
+                            <p className="text-sm font-mono text-foreground mt-0.5">{Number(loc.longitude).toFixed(6)}</p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-muted-foreground">Source</p>
+                            <p className="text-sm font-medium text-foreground mt-0.5 capitalize">{loc.source || "—"}</p>
+                            <p className="text-xs text-muted-foreground mt-0.5">{formatDateTime(loc.created_at)}</p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-muted-foreground">Map</p>
+                            <a
+                              href={`https://www.google.com/maps?q=${loc.latitude},${loc.longitude}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline mt-0.5"
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" />
+                              Open
+                            </a>
+                          </div>
+                        </div>
+                      ))}
                     </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground">Longitude</p>
-                      <p className="text-sm font-mono text-foreground mt-0.5">{Number(incident.longitude).toFixed(6)}</p>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <div>
+                        <p className="text-xs text-muted-foreground">Latitude</p>
+                        <p className="text-sm font-mono text-foreground mt-0.5">{Number(incident.latitude).toFixed(6)}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">Longitude</p>
+                        <p className="text-sm font-mono text-foreground mt-0.5">{Number(incident.longitude).toFixed(6)}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">Map</p>
+                        <a
+                          href={`https://www.google.com/maps?q=${incident.latitude},${incident.longitude}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline mt-0.5"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                          Open in Google Maps
+                        </a>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground">Map</p>
-                      <a
-                        href={`https://www.google.com/maps?q=${incident.latitude},${incident.longitude}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline mt-0.5"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                        Open in Google Maps
-                      </a>
-                    </div>
-                  </div>
+                  )}
                 </div>
               )}
 
