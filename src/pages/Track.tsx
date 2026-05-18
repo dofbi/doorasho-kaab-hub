@@ -95,6 +95,7 @@ export default function Track() {
   const [hasSearched, setHasSearched] = useState(false);
   const [evidenceFiles, setEvidenceFiles] = useState<EvidenceFile[]>([]);
   const [loadingEvidence, setLoadingEvidence] = useState(false);
+  const [refetchNonce, setRefetchNonce] = useState(0);
 
   // Get localized text helper
   const getText = (en: string | undefined, so: string | undefined) => {
@@ -172,7 +173,7 @@ export default function Track() {
     };
 
     loadEvidenceFiles();
-  }, [incident?.id, incident?.updated_at]);
+  }, [incident?.id, incident?.updated_at, refetchNonce]);
 
   const handleSearch = async () => {
     const code = trackingCode.trim().toUpperCase();
@@ -190,18 +191,25 @@ export default function Track() {
     setIsSearching(true);
     setError(null);
     setHasSearched(true);
+    // Wipe stale evidence so a previous code's files never linger on screen
+    setEvidenceFiles([]);
+    setIncident(null);
 
     try {
       const { data, error: queryError } = await supabase
         .from("incidents_public")
         .select("*")
         .eq("tracking_code", code)
+        .order("updated_at", { ascending: false })
+        .limit(1)
         .maybeSingle();
 
       if (queryError) throw queryError;
 
       if (data) {
         setIncident(data);
+        // Force evidence effect to re-run even if id/updated_at are unchanged
+        setRefetchNonce((n) => n + 1);
       } else {
         setError("No case found with this tracking code. Please check and try again.");
         setIncident(null);
