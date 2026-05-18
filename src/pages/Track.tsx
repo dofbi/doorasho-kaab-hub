@@ -208,6 +208,8 @@ export default function Track() {
 
       if (data) {
         setIncident(data);
+        // Force evidence effect to re-run even if id/updated_at are unchanged
+        setRefetchNonce((n) => n + 1);
       } else {
         setError("No case found with this tracking code. Please check and try again.");
         setIncident(null);
