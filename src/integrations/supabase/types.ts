@@ -1604,6 +1604,17 @@ export type Database = {
         }
         Relationships: []
       }
+      incident_evidence_files_public: {
+        Row: {
+          created_at: string | null
+          file_name: string | null
+          file_path: string | null
+          file_type: string | null
+          id: string | null
+          tracking_code: string | null
+        }
+        Relationships: []
+      }
       incident_form_responses_public: {
         Row: {
           field_id: string | null
@@ -1615,6 +1626,17 @@ export type Database = {
           sort_order: number | null
           tracking_code: string | null
           value: Json | null
+        }
+        Relationships: []
+      }
+      incident_locations_public: {
+        Row: {
+          created_at: string | null
+          id: string | null
+          latitude: number | null
+          longitude: number | null
+          source: string | null
+          tracking_code: string | null
         }
         Relationships: []
       }

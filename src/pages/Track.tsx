@@ -80,6 +80,22 @@ type StatusHistoryEntry = {
   created_at: string;
 };
 
+type LocationEntry = {
+  id: string;
+  latitude: number;
+  longitude: number;
+  source: string | null;
+  created_at: string;
+};
+
+type EvidenceEntry = {
+  id: string;
+  file_path: string;
+  file_name: string | null;
+  file_type: string | null;
+  created_at: string;
+};
+
 import {
   INCIDENT_STATUS_CONFIG,
   INCIDENT_TYPE_LABELS as incidentTypeLabels,
@@ -115,10 +131,12 @@ export default function Track() {
   const [error, setError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
   const [evidenceFiles, setEvidenceFiles] = useState<EvidenceFile[]>([]);
+  const [evidenceEntries, setEvidenceEntries] = useState<EvidenceEntry[]>([]);
   const [loadingEvidence, setLoadingEvidence] = useState(false);
   const [refetchNonce, setRefetchNonce] = useState(0);
   const [customResponses, setCustomResponses] = useState<CustomResponse[]>([]);
   const [statusHistory, setStatusHistory] = useState<StatusHistoryEntry[]>([]);
+  const [locationEntries, setLocationEntries] = useState<LocationEntry[]>([]);
 
   // Get localized text helper
   const getText = (en: string | undefined, so: string | undefined) => {
@@ -131,34 +149,51 @@ export default function Track() {
     const loadEvidenceFiles = async () => {
       if (!incident) {
         setEvidenceFiles([]);
+        setEvidenceEntries([]);
         return;
       }
 
       setLoadingEvidence(true);
       try {
-        // Always pull the freshest list from the normalized table; fall back to
-        // the cached evidence_files array on incidents_public if the table is
-        // unreadable (e.g. anonymous SELECT denied by RLS).
-        let paths: string[] = [];
-        const { data: rows } = await supabase
-          .from("incident_evidence_files")
-          .select("file_path, created_at")
-          .eq("incident_id", incident.id)
+        // Pull entries from the public view so we get metadata (file_name,
+        // file_type, created_at) accessible by tracking code.
+        let entries: EvidenceEntry[] = [];
+        const client = supabase as unknown as {
+          from: (table: string) => {
+            select: (cols: string) => {
+              eq: (col: string, val: string) => {
+                order: (col: string, opts?: { ascending?: boolean }) => Promise<{ data: unknown }>;
+              };
+            };
+          };
+        };
+        const { data: rows } = await client
+          .from("incident_evidence_files_public")
+          .select("id, file_path, file_name, file_type, created_at")
+          .eq("tracking_code", incident.tracking_code)
           .order("created_at", { ascending: true });
 
-        if (rows && rows.length > 0) {
-          paths = rows.map((r) => r.file_path);
+        if (Array.isArray(rows) && rows.length > 0) {
+          entries = rows as EvidenceEntry[];
         } else if (incident.evidence_files && incident.evidence_files.length > 0) {
-          paths = incident.evidence_files;
+          entries = incident.evidence_files.map((p, i) => ({
+            id: `${incident.id}-${i}`,
+            file_path: p,
+            file_name: p.split("/").pop() || null,
+            file_type: null,
+            created_at: incident.created_at,
+          }));
         }
 
-        if (paths.length === 0) {
+        setEvidenceEntries(entries);
+
+        if (entries.length === 0) {
           setEvidenceFiles([]);
           return;
         }
 
         const files: EvidenceFile[] = [];
-        for (const filePath of paths) {
+        for (const entry of entries) {
           const response = await fetch(
             `https://xclymrsgvnenmdndratd.supabase.co/functions/v1/get-evidence-url?t=${Date.now()}`,
             {
@@ -169,7 +204,7 @@ export default function Track() {
               },
               body: JSON.stringify({
                 trackingCode: incident.tracking_code,
-                filePath: filePath,
+                filePath: entry.file_path,
               }),
             }
           );
@@ -177,9 +212,9 @@ export default function Track() {
           if (response.ok) {
             const data = await response.json();
             if (data.signedUrl) {
-              const ext = filePath.split('.').pop()?.toLowerCase() || '';
+              const ext = entry.file_path.split('.').pop()?.toLowerCase() || '';
               const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(ext);
-              files.push({ path: filePath, url: data.signedUrl, isImage });
+              files.push({ path: entry.file_path, url: data.signedUrl, isImage });
             }
           }
         }
@@ -188,6 +223,7 @@ export default function Track() {
       } catch (err) {
         console.error('Error loading evidence files:', err);
         setEvidenceFiles([]);
+        setEvidenceEntries([]);
       } finally {
         setLoadingEvidence(false);
       }
@@ -201,6 +237,7 @@ export default function Track() {
       if (!incident) {
         setCustomResponses([]);
         setStatusHistory([]);
+        setLocationEntries([]);
         return;
       }
       const client = supabase as unknown as {
@@ -213,7 +250,7 @@ export default function Track() {
         };
       };
       try {
-        const [respRes, histRes] = await Promise.all([
+        const [respRes, histRes, locRes] = await Promise.all([
           client
             .from("incident_form_responses_public")
             .select("response_id, field_id, label, label_so, field_type, sort_order, options, value")
@@ -224,13 +261,20 @@ export default function Track() {
             .select("id, old_status, new_status, created_at")
             .eq("tracking_code", incident.tracking_code)
             .order("created_at", { ascending: true }),
+          client
+            .from("incident_locations_public")
+            .select("id, latitude, longitude, source, created_at")
+            .eq("tracking_code", incident.tracking_code)
+            .order("created_at", { ascending: true }),
         ]);
         setCustomResponses((respRes.data as CustomResponse[]) || []);
         setStatusHistory((histRes.data as StatusHistoryEntry[]) || []);
+        setLocationEntries((locRes.data as LocationEntry[]) || []);
       } catch (err) {
         console.error("Error loading extras:", err);
         setCustomResponses([]);
         setStatusHistory([]);
+        setLocationEntries([]);
       }
     };
     loadExtras();
@@ -536,34 +580,77 @@ export default function Track() {
               </div>
 
               {/* GPS Coordinates */}
-              {incident.latitude != null && incident.longitude != null && (
+              {(locationEntries.length > 0 || (incident.latitude != null && incident.longitude != null)) && (
                 <div className="mt-6 pt-6 border-t border-border">
                   <h4 className="text-sm font-medium text-foreground mb-3 flex items-center gap-2">
                     <MapPin className="h-4 w-4 text-primary" />
                     GPS Coordinates
+                    {locationEntries.length > 0 && (
+                      <span className="text-xs font-normal text-muted-foreground">
+                        ({locationEntries.length} {locationEntries.length === 1 ? "entry" : "entries"})
+                      </span>
+                    )}
                   </h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div>
-                      <p className="text-xs text-muted-foreground">Latitude</p>
-                      <p className="text-sm font-mono text-foreground mt-0.5">{Number(incident.latitude).toFixed(6)}</p>
+
+                  {locationEntries.length > 0 ? (
+                    <div className="space-y-3">
+                      {locationEntries.map((loc, idx) => (
+                        <div
+                          key={loc.id}
+                          className="grid grid-cols-1 sm:grid-cols-4 gap-3 p-3 rounded-lg border border-border bg-muted/30"
+                        >
+                          <div>
+                            <p className="text-xs text-muted-foreground">#{idx + 1} Latitude</p>
+                            <p className="text-sm font-mono text-foreground mt-0.5">{Number(loc.latitude).toFixed(6)}</p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-muted-foreground">Longitude</p>
+                            <p className="text-sm font-mono text-foreground mt-0.5">{Number(loc.longitude).toFixed(6)}</p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-muted-foreground">Source</p>
+                            <p className="text-sm font-medium text-foreground mt-0.5 capitalize">{loc.source || "—"}</p>
+                            <p className="text-xs text-muted-foreground mt-0.5">{formatDateTime(loc.created_at)}</p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-muted-foreground">Map</p>
+                            <a
+                              href={`https://www.google.com/maps?q=${loc.latitude},${loc.longitude}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline mt-0.5"
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" />
+                              Open
+                            </a>
+                          </div>
+                        </div>
+                      ))}
                     </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground">Longitude</p>
-                      <p className="text-sm font-mono text-foreground mt-0.5">{Number(incident.longitude).toFixed(6)}</p>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <div>
+                        <p className="text-xs text-muted-foreground">Latitude</p>
+                        <p className="text-sm font-mono text-foreground mt-0.5">{Number(incident.latitude).toFixed(6)}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">Longitude</p>
+                        <p className="text-sm font-mono text-foreground mt-0.5">{Number(incident.longitude).toFixed(6)}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">Map</p>
+                        <a
+                          href={`https://www.google.com/maps?q=${incident.latitude},${incident.longitude}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline mt-0.5"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                          Open in Google Maps
+                        </a>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground">Map</p>
-                      <a
-                        href={`https://www.google.com/maps?q=${incident.latitude},${incident.longitude}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline mt-0.5"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                        Open in Google Maps
-                      </a>
-                    </div>
-                  </div>
+                  )}
                 </div>
               )}
 
@@ -615,31 +702,41 @@ export default function Track() {
                     </div>
                   ) : (
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                      {evidenceFiles.map((file, index) => (
-                        <a
-                          key={index}
-                          href={file.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="group relative rounded-lg border border-border bg-muted/50 overflow-hidden hover:border-primary/50 transition-colors"
-                        >
-                          {file.isImage ? (
-                            <img src={file.url} alt={`Evidence ${index + 1}`} className="w-full h-24 object-cover" />
-                          ) : (
-                            <div className="w-full h-24 flex items-center justify-center bg-muted">
-                              <Film className="h-8 w-8 text-muted-foreground" />
+                      {evidenceFiles.map((file, index) => {
+                        const meta = evidenceEntries.find((e) => e.file_path === file.path);
+                        const displayName = meta?.file_name || file.path.split('/').pop();
+                        return (
+                          <a
+                            key={index}
+                            href={file.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="group relative rounded-lg border border-border bg-muted/50 overflow-hidden hover:border-primary/50 transition-colors"
+                          >
+                            {file.isImage ? (
+                              <img src={file.url} alt={`Evidence ${index + 1}`} className="w-full h-24 object-cover" />
+                            ) : (
+                              <div className="w-full h-24 flex items-center justify-center bg-muted">
+                                <Film className="h-8 w-8 text-muted-foreground" />
+                              </div>
+                            )}
+                            <div className="p-2">
+                              <p className="text-xs text-foreground truncate font-medium" title={displayName || undefined}>
+                                {displayName}
+                              </p>
+                              {meta?.file_type && (
+                                <p className="text-[10px] text-muted-foreground truncate">{meta.file_type}</p>
+                              )}
+                              {meta?.created_at && (
+                                <p className="text-[10px] text-muted-foreground truncate">{formatDate(meta.created_at)}</p>
+                              )}
                             </div>
-                          )}
-                          <div className="p-2">
-                            <p className="text-xs text-muted-foreground truncate" title={file.path.split('/').pop()}>
-                              {file.path.split('/').pop()}
-                            </p>
-                          </div>
-                          <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                            <ExternalLink className="h-5 w-5 text-white" />
-                          </div>
-                        </a>
-                      ))}
+                            <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                              <ExternalLink className="h-5 w-5 text-white" />
+                            </div>
+                          </a>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
