@@ -478,6 +478,61 @@ export default function Track() {
                     <p className="text-sm font-medium text-foreground mt-0.5">{formatDate(incident.created_at)}</p>
                   </div>
                 </div>
+                {incident.city && (
+                  <div className="flex items-start gap-3">
+                    <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                      <MapPin className="h-4 w-4 text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">City</p>
+                      <p className="text-sm font-medium text-foreground mt-0.5">{toTitleCase(incident.city)}</p>
+                    </div>
+                  </div>
+                )}
+                {incident.district && (
+                  <div className="flex items-start gap-3">
+                    <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                      <MapPin className="h-4 w-4 text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">District</p>
+                      <p className="text-sm font-medium text-foreground mt-0.5">{toTitleCase(incident.district)}</p>
+                    </div>
+                  </div>
+                )}
+                {incident.region && (
+                  <div className="flex items-start gap-3">
+                    <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                      <MapPin className="h-4 w-4 text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Region</p>
+                      <p className="text-sm font-medium text-foreground mt-0.5">{toTitleCase(incident.region)}</p>
+                    </div>
+                  </div>
+                )}
+                {incident.incident_date && (
+                  <div className="flex items-start gap-3">
+                    <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                      <CalendarIcon className="h-4 w-4 text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Incident Date</p>
+                      <p className="text-sm font-medium text-foreground mt-0.5">{formatDate(incident.incident_date)}</p>
+                    </div>
+                  </div>
+                )}
+                {incident.incident_time && (
+                  <div className="flex items-start gap-3">
+                    <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                      <Clock className="h-4 w-4 text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Incident Time</p>
+                      <p className="text-sm font-medium text-foreground mt-0.5">{incident.incident_time}</p>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* GPS Coordinates */}
