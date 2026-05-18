@@ -1619,48 +1619,6 @@ export type Database = {
           tracking_code: string | null
           updated_at: string | null
         }
-        Insert: {
-          city?: string | null
-          created_at?: string | null
-          description?: string | null
-          district?: string | null
-          evidence_files?: string[] | null
-          id?: string | null
-          incident_date?: string | null
-          incident_time?: string | null
-          incident_type?: Database["public"]["Enums"]["incident_type"] | null
-          is_anonymous?: boolean | null
-          latitude?: number | null
-          location?: string | null
-          longitude?: number | null
-          region?: string | null
-          resolution?: string | null
-          status?: Database["public"]["Enums"]["incident_status"] | null
-          title?: string | null
-          tracking_code?: string | null
-          updated_at?: string | null
-        }
-        Update: {
-          city?: string | null
-          created_at?: string | null
-          description?: string | null
-          district?: string | null
-          evidence_files?: string[] | null
-          id?: string | null
-          incident_date?: string | null
-          incident_time?: string | null
-          incident_type?: Database["public"]["Enums"]["incident_type"] | null
-          is_anonymous?: boolean | null
-          latitude?: number | null
-          location?: string | null
-          longitude?: number | null
-          region?: string | null
-          resolution?: string | null
-          status?: Database["public"]["Enums"]["incident_status"] | null
-          title?: string | null
-          tracking_code?: string | null
-          updated_at?: string | null
-        }
         Relationships: []
       }
       incidents_restricted: {
@@ -1690,60 +1648,6 @@ export type Database = {
           title: string | null
           tracking_code: string | null
           updated_at: string | null
-        }
-        Insert: {
-          admin_region?: string | null
-          assigned_to?: string | null
-          city?: string | null
-          created_at?: string | null
-          description?: string | null
-          district?: string | null
-          evidence_files?: string[] | null
-          id?: string | null
-          incident_date?: string | null
-          incident_time?: string | null
-          incident_type?: Database["public"]["Enums"]["incident_type"] | null
-          is_anonymous?: boolean | null
-          latitude?: number | null
-          location?: string | null
-          longitude?: number | null
-          pending_status?: Database["public"]["Enums"]["incident_status"] | null
-          pending_status_requested_at?: string | null
-          pending_status_requested_by?: string | null
-          priority?: string | null
-          region?: string | null
-          resolution?: string | null
-          status?: Database["public"]["Enums"]["incident_status"] | null
-          title?: string | null
-          tracking_code?: string | null
-          updated_at?: string | null
-        }
-        Update: {
-          admin_region?: string | null
-          assigned_to?: string | null
-          city?: string | null
-          created_at?: string | null
-          description?: string | null
-          district?: string | null
-          evidence_files?: string[] | null
-          id?: string | null
-          incident_date?: string | null
-          incident_time?: string | null
-          incident_type?: Database["public"]["Enums"]["incident_type"] | null
-          is_anonymous?: boolean | null
-          latitude?: number | null
-          location?: string | null
-          longitude?: number | null
-          pending_status?: Database["public"]["Enums"]["incident_status"] | null
-          pending_status_requested_at?: string | null
-          pending_status_requested_by?: string | null
-          priority?: string | null
-          region?: string | null
-          resolution?: string | null
-          status?: Database["public"]["Enums"]["incident_status"] | null
-          title?: string | null
-          tracking_code?: string | null
-          updated_at?: string | null
         }
         Relationships: []
       }
