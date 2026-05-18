@@ -105,49 +105,74 @@ export default function Track() {
 
   useEffect(() => {
     const loadEvidenceFiles = async () => {
-      if (!incident?.evidence_files || incident.evidence_files.length === 0) {
+      if (!incident) {
         setEvidenceFiles([]);
         return;
       }
 
       setLoadingEvidence(true);
       try {
+        // Always pull the freshest list from the normalized table; fall back to
+        // the cached evidence_files array on incidents_public if the table is
+        // unreadable (e.g. anonymous SELECT denied by RLS).
+        let paths: string[] = [];
+        const { data: rows } = await supabase
+          .from("incident_evidence_files")
+          .select("file_path, created_at")
+          .eq("incident_id", incident.id)
+          .order("created_at", { ascending: true });
+
+        if (rows && rows.length > 0) {
+          paths = rows.map((r) => r.file_path);
+        } else if (incident.evidence_files && incident.evidence_files.length > 0) {
+          paths = incident.evidence_files;
+        }
+
+        if (paths.length === 0) {
+          setEvidenceFiles([]);
+          return;
+        }
+
         const files: EvidenceFile[] = [];
-        
-        for (const filePath of incident.evidence_files) {
+        for (const filePath of paths) {
           const response = await fetch(
-            'https://xclymrsgvnenmdndratd.supabase.co/functions/v1/get-evidence-url',
+            `https://xclymrsgvnenmdndratd.supabase.co/functions/v1/get-evidence-url?t=${Date.now()}`,
             {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              cache: 'no-store',
+              headers: {
+                'Content-Type': 'application/json',
+                'Cache-Control': 'no-cache',
+                'Pragma': 'no-cache',
+              },
               body: JSON.stringify({
                 trackingCode: incident.tracking_code,
                 filePath: filePath,
               }),
             }
           );
-          
+
           if (response.ok) {
             const data = await response.json();
             if (data.signedUrl) {
               const ext = filePath.split('.').pop()?.toLowerCase() || '';
               const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(ext);
-              
               files.push({ path: filePath, url: data.signedUrl, isImage });
             }
           }
         }
-        
+
         setEvidenceFiles(files);
       } catch (err) {
         console.error('Error loading evidence files:', err);
+        setEvidenceFiles([]);
       } finally {
         setLoadingEvidence(false);
       }
     };
 
     loadEvidenceFiles();
-  }, [incident]);
+  }, [incident?.id, incident?.updated_at]);
 
   const handleSearch = async () => {
     const code = trackingCode.trim().toUpperCase();
@@ -397,13 +422,13 @@ export default function Track() {
               )}
 
               {/* Evidence Files */}
-              {incident.evidence_files && incident.evidence_files.length > 0 && (
+              {(loadingEvidence || evidenceFiles.length > 0) && (
                 <div className="mt-6 pt-6 border-t border-border">
                   <h4 className="text-sm font-medium text-foreground mb-4 flex items-center gap-2">
                     <ImageIcon className="h-4 w-4 text-primary" />
-                    Submitted Evidence ({incident.evidence_files.length} file{incident.evidence_files.length !== 1 ? 's' : ''})
+                    Submitted Evidence{evidenceFiles.length > 0 ? ` (${evidenceFiles.length} file${evidenceFiles.length !== 1 ? 's' : ''})` : ''}
                   </h4>
-                  
+
                   {loadingEvidence ? (
                     <div className="flex items-center justify-center py-8">
                       <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
