@@ -131,10 +131,12 @@ export default function Track() {
   const [error, setError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
   const [evidenceFiles, setEvidenceFiles] = useState<EvidenceFile[]>([]);
+  const [evidenceEntries, setEvidenceEntries] = useState<EvidenceEntry[]>([]);
   const [loadingEvidence, setLoadingEvidence] = useState(false);
   const [refetchNonce, setRefetchNonce] = useState(0);
   const [customResponses, setCustomResponses] = useState<CustomResponse[]>([]);
   const [statusHistory, setStatusHistory] = useState<StatusHistoryEntry[]>([]);
+  const [locationEntries, setLocationEntries] = useState<LocationEntry[]>([]);
 
   // Get localized text helper
   const getText = (en: string | undefined, so: string | undefined) => {
