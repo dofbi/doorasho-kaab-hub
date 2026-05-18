@@ -584,6 +584,20 @@ export default function Track() {
                     {incident.resolution}
                   </p>
                 </div>
+
+              {/* Additional Details (custom form responses) */}
+              {customResponses.length > 0 && (
+                <div className="mt-6 pt-6 border-t border-border">
+                  <h4 className="text-sm font-medium text-foreground mb-3">Additional Details</h4>
+                  <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
+                    {customResponses.map((r) => (
+                      <div key={r.response_id}>
+                        <dt className="text-xs text-muted-foreground">{getText(r.label, r.label_so)}</dt>
+                        <dd className="text-sm text-foreground mt-0.5 break-words">{formatResponseValue(r)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
               )}
 
               {/* Evidence Files */}
