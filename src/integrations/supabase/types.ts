@@ -741,6 +741,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "incident_form_responses_field_id_fkey"
+            columns: ["field_id"]
+            isOneToOne: false
+            referencedRelation: "incident_form_responses_public"
+            referencedColumns: ["field_id"]
+          },
+          {
             foreignKeyName: "incident_form_responses_incident_id_fkey"
             columns: ["incident_id"]
             isOneToOne: false
@@ -1597,6 +1604,20 @@ export type Database = {
         }
         Relationships: []
       }
+      incident_form_responses_public: {
+        Row: {
+          field_id: string | null
+          field_type: Database["public"]["Enums"]["form_field_type"] | null
+          label: string | null
+          label_so: string | null
+          options: Json | null
+          response_id: string | null
+          sort_order: number | null
+          tracking_code: string | null
+          value: Json | null
+        }
+        Relationships: []
+      }
       incidents_public: {
         Row: {
           city: string | null
@@ -1612,6 +1633,7 @@ export type Database = {
           latitude: number | null
           location: string | null
           longitude: number | null
+          priority: string | null
           region: string | null
           resolution: string | null
           status: Database["public"]["Enums"]["incident_status"] | null
@@ -1691,6 +1713,16 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      status_history_public: {
+        Row: {
+          created_at: string | null
+          id: string | null
+          new_status: Database["public"]["Enums"]["incident_status"] | null
+          old_status: Database["public"]["Enums"]["incident_status"] | null
+          tracking_code: string | null
+        }
+        Relationships: []
       }
     }
     Functions: {
