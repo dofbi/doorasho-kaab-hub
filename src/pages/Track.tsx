@@ -40,7 +40,10 @@ type PublicIncident = {
   title: string;
   description: string;
   location: string;
+  city: string | null;
+  district: string | null;
   region: string | null;
+  priority: string | null;
   latitude: number | null;
   longitude: number | null;
   incident_date: string | null;
@@ -57,6 +60,24 @@ type EvidenceFile = {
   path: string;
   url: string;
   isImage: boolean;
+};
+
+type CustomResponse = {
+  response_id: string;
+  field_id: string;
+  label: string;
+  label_so: string | null;
+  field_type: string;
+  sort_order: number | null;
+  options: unknown;
+  value: unknown;
+};
+
+type StatusHistoryEntry = {
+  id: string;
+  old_status: IncidentStatus;
+  new_status: IncidentStatus;
+  created_at: string;
 };
 
 import {
