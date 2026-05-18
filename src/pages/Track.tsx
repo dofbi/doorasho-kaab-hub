@@ -345,6 +345,38 @@ export default function Track() {
                 </div>
               </div>
 
+              {/* GPS Coordinates */}
+              {incident.latitude != null && incident.longitude != null && (
+                <div className="mt-6 pt-6 border-t border-border">
+                  <h4 className="text-sm font-medium text-foreground mb-3 flex items-center gap-2">
+                    <MapPin className="h-4 w-4 text-primary" />
+                    GPS Coordinates
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <p className="text-xs text-muted-foreground">Latitude</p>
+                      <p className="text-sm font-mono text-foreground mt-0.5">{Number(incident.latitude).toFixed(6)}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Longitude</p>
+                      <p className="text-sm font-mono text-foreground mt-0.5">{Number(incident.longitude).toFixed(6)}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Map</p>
+                      <a
+                        href={`https://www.google.com/maps?q=${incident.latitude},${incident.longitude}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline mt-0.5"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        Open in Google Maps
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Description */}
               <div className="mt-6 pt-6 border-t border-border">
                 <h4 className="text-sm font-medium text-foreground mb-2">Description</h4>
