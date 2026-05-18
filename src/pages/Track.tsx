@@ -194,14 +194,21 @@ export default function Track() {
 
         const files: EvidenceFile[] = [];
         for (const entry of entries) {
+          const ext = entry.file_path.split('.').pop()?.toLowerCase().split('?')[0] || '';
+          const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(ext);
+
+          // If file_path is already an absolute URL, use it directly.
+          if (/^https?:\/\//i.test(entry.file_path)) {
+            files.push({ path: entry.file_path, url: entry.file_path, isImage });
+            continue;
+          }
+
           const response = await fetch(
             `https://xclymrsgvnenmdndratd.supabase.co/functions/v1/get-evidence-url?t=${Date.now()}`,
             {
               method: 'POST',
               cache: 'no-store',
-              headers: {
-                'Content-Type': 'application/json',
-              },
+              headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 trackingCode: incident.tracking_code,
                 filePath: entry.file_path,
@@ -212,8 +219,6 @@ export default function Track() {
           if (response.ok) {
             const data = await response.json();
             if (data.signedUrl) {
-              const ext = entry.file_path.split('.').pop()?.toLowerCase() || '';
-              const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(ext);
               files.push({ path: entry.file_path, url: data.signedUrl, isImage });
             }
           }

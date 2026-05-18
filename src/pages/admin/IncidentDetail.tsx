@@ -349,13 +349,20 @@ export default function AdminIncidentDetail() {
         if (incidentData.evidence_files && incidentData.evidence_files.length > 0) {
           const files: EvidenceFile[] = [];
           for (const filePath of incidentData.evidence_files) {
+            const ext = filePath.split(".").pop()?.toLowerCase().split("?")[0] || "";
+            const isImage = ["jpg", "jpeg", "png", "gif", "webp", "bmp"].includes(ext);
+
+            // Absolute URLs (e.g. imported evidence) — use directly.
+            if (/^https?:\/\//i.test(filePath)) {
+              files.push({ path: filePath, url: filePath, isImage });
+              continue;
+            }
+
             const { data } = await supabase.storage
               .from("evidence")
               .createSignedUrl(filePath, 3600);
 
             if (data?.signedUrl) {
-              const ext = filePath.split(".").pop()?.toLowerCase() || "";
-              const isImage = ["jpg", "jpeg", "png", "gif", "webp", "bmp"].includes(ext);
               files.push({ path: filePath, url: data.signedUrl, isImage });
             }
           }
