@@ -125,34 +125,50 @@ export default function Report() {
 
   const validateCurrentStep = (): boolean => {
     const newErrors: Record<string, string> = {};
-    
+
+    // Map system_field_key -> formData key
+    const systemKeyToFormKey: Record<string, string> = {
+      incident_type: "incidentType",
+      priority: "priority",
+      city: "city",
+      federal_state_region: "federal_state_region",
+      region: "region",
+      district: "district",
+      location: "location",
+      description: "description",
+      incident_date: "date",
+      incident_time: "time",
+      reporter_name: "contactName",
+      reporter_phone: "contactPhone",
+      reporter_email: "contactEmail",
+    };
+
     currentFields.forEach((field) => {
-      if (field.is_required) {
-        if (field.is_system_field) {
-          const key = field.system_field_key;
-          if (key === "incident_type" && !formData.incidentType) {
-            newErrors.incidentType = t('report.validation.incidentTypeRequired');
-          }
-          if (key === "federal_state_region" && !formData.federal_state_region) {
-            newErrors.federal_state_region = t('report.validation.regionRequired');
-          }
-          if (key === "region" && !formData.region) {
-            newErrors.region = t('report.validation.regionRequired');
-          }
-          if (key === "district" && !formData.district) {
-            newErrors.district = t('report.validation.regionRequired');
-          }
-          if (key === "location" && (!formData.location || (formData.location as string).length < 3)) {
-            newErrors.location = t('report.validation.locationMin');
-          }
-          if (key === "description" && (!formData.description || (formData.description as string).length < 10)) {
-            newErrors.description = t('report.validation.descriptionMin');
-          }
-        } else {
-          const value = customFieldValues[field.id];
-          if (!value || (typeof value === "string" && value.trim() === "")) {
-            newErrors[field.id] = t('report.validation.fieldRequired');
-          }
+      if (!field.is_required) return;
+
+      if (field.is_system_field) {
+        const sysKey = field.system_field_key;
+        // Skip non-input system fields
+        if (sysKey === "gps_coordinates" || sysKey === "evidence_files" || sysKey === "is_anonymous") return;
+
+        const formKey = sysKey ? systemKeyToFormKey[sysKey] : undefined;
+        const value = formKey ? formData[formKey] : undefined;
+        const strVal = typeof value === "string" ? value : "";
+
+        if (!strVal || strVal.trim() === "") {
+          newErrors[formKey || field.id] = t('report.validation.fieldRequired');
+          return;
+        }
+        if (sysKey === "location" && strVal.length < 3) {
+          newErrors.location = t('report.validation.locationMin');
+        }
+        if (sysKey === "description" && strVal.length < 10) {
+          newErrors.description = t('report.validation.descriptionMin');
+        }
+      } else {
+        const value = customFieldValues[field.id];
+        if (value === undefined || value === null || (typeof value === "string" && value.trim() === "")) {
+          newErrors[field.id] = t('report.validation.fieldRequired');
         }
       }
     });
