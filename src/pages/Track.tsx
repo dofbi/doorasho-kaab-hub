@@ -584,6 +584,7 @@ export default function Track() {
                     {incident.resolution}
                   </p>
                 </div>
+              )}
 
               {/* Additional Details (custom form responses) */}
               {customResponses.length > 0 && (
