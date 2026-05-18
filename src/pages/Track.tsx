@@ -237,6 +237,7 @@ export default function Track() {
       if (!incident) {
         setCustomResponses([]);
         setStatusHistory([]);
+        setLocationEntries([]);
         return;
       }
       const client = supabase as unknown as {
@@ -249,7 +250,7 @@ export default function Track() {
         };
       };
       try {
-        const [respRes, histRes] = await Promise.all([
+        const [respRes, histRes, locRes] = await Promise.all([
           client
             .from("incident_form_responses_public")
             .select("response_id, field_id, label, label_so, field_type, sort_order, options, value")
@@ -260,13 +261,20 @@ export default function Track() {
             .select("id, old_status, new_status, created_at")
             .eq("tracking_code", incident.tracking_code)
             .order("created_at", { ascending: true }),
+          client
+            .from("incident_locations_public")
+            .select("id, latitude, longitude, source, created_at")
+            .eq("tracking_code", incident.tracking_code)
+            .order("created_at", { ascending: true }),
         ]);
         setCustomResponses((respRes.data as CustomResponse[]) || []);
         setStatusHistory((histRes.data as StatusHistoryEntry[]) || []);
+        setLocationEntries((locRes.data as LocationEntry[]) || []);
       } catch (err) {
         console.error("Error loading extras:", err);
         setCustomResponses([]);
         setStatusHistory([]);
+        setLocationEntries([]);
       }
     };
     loadExtras();
