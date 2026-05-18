@@ -521,7 +521,9 @@ export function SystemFieldRenderer({
     case "incident_date":
       return (
         <div className="space-y-2">
-          <Label>{label}</Label>
+          <Label className={cn(field.is_required && "after:content-['*'] after:ml-0.5 after:text-destructive")}>
+            {label}
+          </Label>
           <Input
             type="date"
             value={(formData.date as string) || ""}
@@ -529,19 +531,27 @@ export function SystemFieldRenderer({
             max={new Date().toISOString().split('T')[0]}
           />
           {helpText && <p className="text-sm text-muted-foreground">{helpText}</p>}
+          {errors.date && (
+            <p className="text-sm text-destructive">{errors.date}</p>
+          )}
         </div>
       );
 
     case "incident_time":
       return (
         <div className="space-y-2">
-          <Label>{label}</Label>
+          <Label className={cn(field.is_required && "after:content-['*'] after:ml-0.5 after:text-destructive")}>
+            {label}
+          </Label>
           <Input
             type="time"
             value={(formData.time as string) || ""}
             onChange={(e) => setFormData({ ...formData, time: e.target.value })}
           />
           {helpText && <p className="text-sm text-muted-foreground">{helpText}</p>}
+          {errors.time && (
+            <p className="text-sm text-destructive">{errors.time}</p>
+          )}
         </div>
       );
 
