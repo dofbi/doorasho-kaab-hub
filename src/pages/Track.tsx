@@ -376,9 +376,30 @@ export default function Track() {
             {/* Status Header */}
             <div className="card-elevated p-6 mb-6">
               <div className="flex items-start justify-between flex-wrap gap-4">
-                <div>
+                <div className="min-w-0">
                   <p className="text-sm text-muted-foreground">Tracking Code</p>
                   <p className="text-xl font-mono font-bold text-foreground">{incident.tracking_code}</p>
+                  {incident.title && (
+                    <p className="text-base font-semibold text-foreground mt-2">{toTitleCase(incident.title)}</p>
+                  )}
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Last updated {formatDateTime(incident.updated_at)}
+                  </p>
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {incident.is_anonymous && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground">
+                        Submitted anonymously
+                      </span>
+                    )}
+                    {incident.priority && (
+                      <span className={cn(
+                        "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium capitalize",
+                        priorityColor[incident.priority] || "bg-muted text-muted-foreground"
+                      )}>
+                        {incident.priority} priority
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <div className={cn(
                   "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium",
