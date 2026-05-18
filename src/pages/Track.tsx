@@ -308,6 +308,26 @@ export default function Track() {
 
   const StatusIcon = incident ? statusConfig[incident.status].icon : null;
 
+  const priorityColor: Record<string, string> = {
+    low: "bg-muted text-muted-foreground",
+    medium: "bg-info/10 text-info",
+    high: "bg-warning/10 text-warning",
+    urgent: "bg-destructive/10 text-destructive",
+  };
+
+  const formatResponseValue = (resp: CustomResponse): string => {
+    const v = resp.value as unknown;
+    if (v === null || v === undefined || v === "") return "—";
+    if (Array.isArray(v)) return v.map(String).join(", ");
+    if (typeof v === "boolean") return v ? "Yes" : "No";
+    if (typeof v === "object") {
+      try { return JSON.stringify(v); } catch { return String(v); }
+    }
+    if (resp.field_type === "date" && typeof v === "string") return formatDate(v);
+    return String(v);
+  };
+
+
   return (
     <Layout>
       {/* Hero */}
