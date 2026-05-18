@@ -149,34 +149,51 @@ export default function Track() {
     const loadEvidenceFiles = async () => {
       if (!incident) {
         setEvidenceFiles([]);
+        setEvidenceEntries([]);
         return;
       }
 
       setLoadingEvidence(true);
       try {
-        // Always pull the freshest list from the normalized table; fall back to
-        // the cached evidence_files array on incidents_public if the table is
-        // unreadable (e.g. anonymous SELECT denied by RLS).
-        let paths: string[] = [];
-        const { data: rows } = await supabase
-          .from("incident_evidence_files")
-          .select("file_path, created_at")
-          .eq("incident_id", incident.id)
+        // Pull entries from the public view so we get metadata (file_name,
+        // file_type, created_at) accessible by tracking code.
+        let entries: EvidenceEntry[] = [];
+        const client = supabase as unknown as {
+          from: (table: string) => {
+            select: (cols: string) => {
+              eq: (col: string, val: string) => {
+                order: (col: string, opts?: { ascending?: boolean }) => Promise<{ data: unknown }>;
+              };
+            };
+          };
+        };
+        const { data: rows } = await client
+          .from("incident_evidence_files_public")
+          .select("id, file_path, file_name, file_type, created_at")
+          .eq("tracking_code", incident.tracking_code)
           .order("created_at", { ascending: true });
 
-        if (rows && rows.length > 0) {
-          paths = rows.map((r) => r.file_path);
+        if (Array.isArray(rows) && rows.length > 0) {
+          entries = rows as EvidenceEntry[];
         } else if (incident.evidence_files && incident.evidence_files.length > 0) {
-          paths = incident.evidence_files;
+          entries = incident.evidence_files.map((p, i) => ({
+            id: `${incident.id}-${i}`,
+            file_path: p,
+            file_name: p.split("/").pop() || null,
+            file_type: null,
+            created_at: incident.created_at,
+          }));
         }
 
-        if (paths.length === 0) {
+        setEvidenceEntries(entries);
+
+        if (entries.length === 0) {
           setEvidenceFiles([]);
           return;
         }
 
         const files: EvidenceFile[] = [];
-        for (const filePath of paths) {
+        for (const entry of entries) {
           const response = await fetch(
             `https://xclymrsgvnenmdndratd.supabase.co/functions/v1/get-evidence-url?t=${Date.now()}`,
             {
@@ -187,7 +204,7 @@ export default function Track() {
               },
               body: JSON.stringify({
                 trackingCode: incident.tracking_code,
-                filePath: filePath,
+                filePath: entry.file_path,
               }),
             }
           );
@@ -195,9 +212,9 @@ export default function Track() {
           if (response.ok) {
             const data = await response.json();
             if (data.signedUrl) {
-              const ext = filePath.split('.').pop()?.toLowerCase() || '';
+              const ext = entry.file_path.split('.').pop()?.toLowerCase() || '';
               const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(ext);
-              files.push({ path: filePath, url: data.signedUrl, isImage });
+              files.push({ path: entry.file_path, url: data.signedUrl, isImage });
             }
           }
         }
@@ -206,6 +223,7 @@ export default function Track() {
       } catch (err) {
         console.error('Error loading evidence files:', err);
         setEvidenceFiles([]);
+        setEvidenceEntries([]);
       } finally {
         setLoadingEvidence(false);
       }
