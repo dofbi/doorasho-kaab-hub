@@ -191,12 +191,17 @@ export default function Track() {
     setIsSearching(true);
     setError(null);
     setHasSearched(true);
+    // Wipe stale evidence so a previous code's files never linger on screen
+    setEvidenceFiles([]);
+    setIncident(null);
 
     try {
       const { data, error: queryError } = await supabase
         .from("incidents_public")
         .select("*")
         .eq("tracking_code", code)
+        .order("updated_at", { ascending: false })
+        .limit(1)
         .maybeSingle();
 
       if (queryError) throw queryError;
