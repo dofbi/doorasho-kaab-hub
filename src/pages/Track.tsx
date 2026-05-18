@@ -702,31 +702,41 @@ export default function Track() {
                     </div>
                   ) : (
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                      {evidenceFiles.map((file, index) => (
-                        <a
-                          key={index}
-                          href={file.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="group relative rounded-lg border border-border bg-muted/50 overflow-hidden hover:border-primary/50 transition-colors"
-                        >
-                          {file.isImage ? (
-                            <img src={file.url} alt={`Evidence ${index + 1}`} className="w-full h-24 object-cover" />
-                          ) : (
-                            <div className="w-full h-24 flex items-center justify-center bg-muted">
-                              <Film className="h-8 w-8 text-muted-foreground" />
+                      {evidenceFiles.map((file, index) => {
+                        const meta = evidenceEntries.find((e) => e.file_path === file.path);
+                        const displayName = meta?.file_name || file.path.split('/').pop();
+                        return (
+                          <a
+                            key={index}
+                            href={file.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="group relative rounded-lg border border-border bg-muted/50 overflow-hidden hover:border-primary/50 transition-colors"
+                          >
+                            {file.isImage ? (
+                              <img src={file.url} alt={`Evidence ${index + 1}`} className="w-full h-24 object-cover" />
+                            ) : (
+                              <div className="w-full h-24 flex items-center justify-center bg-muted">
+                                <Film className="h-8 w-8 text-muted-foreground" />
+                              </div>
+                            )}
+                            <div className="p-2">
+                              <p className="text-xs text-foreground truncate font-medium" title={displayName || undefined}>
+                                {displayName}
+                              </p>
+                              {meta?.file_type && (
+                                <p className="text-[10px] text-muted-foreground truncate">{meta.file_type}</p>
+                              )}
+                              {meta?.created_at && (
+                                <p className="text-[10px] text-muted-foreground truncate">{formatDate(meta.created_at)}</p>
+                              )}
                             </div>
-                          )}
-                          <div className="p-2">
-                            <p className="text-xs text-muted-foreground truncate" title={file.path.split('/').pop()}>
-                              {file.path.split('/').pop()}
-                            </p>
-                          </div>
-                          <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                            <ExternalLink className="h-5 w-5 text-white" />
-                          </div>
-                        </a>
-                      ))}
+                            <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                              <ExternalLink className="h-5 w-5 text-white" />
+                            </div>
+                          </a>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
