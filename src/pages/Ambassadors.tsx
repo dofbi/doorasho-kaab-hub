@@ -355,11 +355,6 @@ export default function Ambassadors() {
                     {t("Apply Now", "Hadda Codso")} <ArrowRight className="ml-1" />
                   </Link>
                 </Button>
-                <Button asChild size="lg" variant="hero-outline">
-                  <Link to="/ambassadors-archive">
-                    {t("See Ambassadors", "Arso Dallacyayaasha")} <ArrowRight className="ml-1" />
-                  </Link>
-                </Button>
               </div>
             </div>
           </motion.div>
