@@ -422,13 +422,13 @@ export default function Track() {
               )}
 
               {/* Evidence Files */}
-              {incident.evidence_files && incident.evidence_files.length > 0 && (
+              {(loadingEvidence || evidenceFiles.length > 0) && (
                 <div className="mt-6 pt-6 border-t border-border">
                   <h4 className="text-sm font-medium text-foreground mb-4 flex items-center gap-2">
                     <ImageIcon className="h-4 w-4 text-primary" />
-                    Submitted Evidence ({incident.evidence_files.length} file{incident.evidence_files.length !== 1 ? 's' : ''})
+                    Submitted Evidence{evidenceFiles.length > 0 ? ` (${evidenceFiles.length} file${evidenceFiles.length !== 1 ? 's' : ''})` : ''}
                   </h4>
-                  
+
                   {loadingEvidence ? (
                     <div className="flex items-center justify-center py-8">
                       <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
