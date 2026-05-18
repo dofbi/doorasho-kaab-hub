@@ -95,6 +95,7 @@ export default function Track() {
   const [hasSearched, setHasSearched] = useState(false);
   const [evidenceFiles, setEvidenceFiles] = useState<EvidenceFile[]>([]);
   const [loadingEvidence, setLoadingEvidence] = useState(false);
+  const [refetchNonce, setRefetchNonce] = useState(0);
 
   // Get localized text helper
   const getText = (en: string | undefined, so: string | undefined) => {
