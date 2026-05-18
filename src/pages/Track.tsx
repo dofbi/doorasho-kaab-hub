@@ -196,6 +196,46 @@ export default function Track() {
     loadEvidenceFiles();
   }, [incident?.id, incident?.updated_at, refetchNonce]);
 
+  useEffect(() => {
+    const loadExtras = async () => {
+      if (!incident) {
+        setCustomResponses([]);
+        setStatusHistory([]);
+        return;
+      }
+      const client = supabase as unknown as {
+        from: (table: string) => {
+          select: (cols: string) => {
+            eq: (col: string, val: string) => {
+              order: (col: string, opts?: { ascending?: boolean }) => Promise<{ data: unknown }>;
+            };
+          };
+        };
+      };
+      try {
+        const [respRes, histRes] = await Promise.all([
+          client
+            .from("incident_form_responses_public")
+            .select("response_id, field_id, label, label_so, field_type, sort_order, options, value")
+            .eq("tracking_code", incident.tracking_code)
+            .order("sort_order", { ascending: true }),
+          client
+            .from("status_history_public")
+            .select("id, old_status, new_status, created_at")
+            .eq("tracking_code", incident.tracking_code)
+            .order("created_at", { ascending: true }),
+        ]);
+        setCustomResponses((respRes.data as CustomResponse[]) || []);
+        setStatusHistory((histRes.data as StatusHistoryEntry[]) || []);
+      } catch (err) {
+        console.error("Error loading extras:", err);
+        setCustomResponses([]);
+        setStatusHistory([]);
+      }
+    };
+    loadExtras();
+  }, [incident?.id, incident?.updated_at, refetchNonce]);
+
   const handleSearch = async () => {
     const code = trackingCode.trim().toUpperCase();
     
