@@ -143,8 +143,6 @@ export default function Track() {
               cache: 'no-store',
               headers: {
                 'Content-Type': 'application/json',
-                'Cache-Control': 'no-cache',
-                'Pragma': 'no-cache',
               },
               body: JSON.stringify({
                 trackingCode: incident.tracking_code,
