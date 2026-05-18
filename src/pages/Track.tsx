@@ -173,7 +173,7 @@ export default function Track() {
     };
 
     loadEvidenceFiles();
-  }, [incident?.id, incident?.updated_at]);
+  }, [incident?.id, incident?.updated_at, refetchNonce]);
 
   const handleSearch = async () => {
     const code = trackingCode.trim().toUpperCase();
