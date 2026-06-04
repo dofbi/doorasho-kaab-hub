@@ -996,3 +996,149 @@ function DynamicSubmissionView({
     </>
   );
 }
+
+function DynamicSubmissionEdit({
+  draft,
+  setDraft,
+  fields,
+  language,
+}: {
+  draft: any;
+  setDraft: (updater: any) => void;
+  fields?: ApplicationFormField[];
+  language: string;
+}) {
+  if (!draft) return null;
+
+  const setVal = (field: ApplicationFormField, value: any) => {
+    setDraft((d: any) => {
+      if (!d) return d;
+      if (field.is_system) return { ...d, [field.key]: value };
+      return { ...d, custom_data: { ...(d.custom_data || {}), [field.key]: value } };
+    });
+  };
+
+  const getVal = (field: ApplicationFormField): any => {
+    if (field.is_system) return draft?.[field.key] ?? "";
+    return draft?.custom_data?.[field.key] ?? "";
+  };
+
+  // If form fields metadata is missing, fall back to editing the known system columns
+  const FALLBACK: ApplicationFormField[] = [
+    { key: "email", type: "email", label: "Email", label_so: "Iimaylka", required: false, visible: true, sort_order: 1, is_system: true },
+    { key: "phone", type: "tel", label: "Phone", label_so: "Taleefan", required: false, visible: true, sort_order: 2, is_system: true },
+    { key: "city", type: "text", label: "City", label_so: "Magaalo", required: false, visible: true, sort_order: 3, is_system: true },
+    { key: "region", type: "text", label: "Region", label_so: "Gobol", required: false, visible: true, sort_order: 4, is_system: true },
+    { key: "education", type: "text", label: "Education", label_so: "Waxbarasho", required: false, visible: true, sort_order: 5, is_system: true },
+    { key: "occupation", type: "text", label: "Occupation", label_so: "Shaqo", required: false, visible: true, sort_order: 6, is_system: true },
+    { key: "availability", type: "text", label: "Availability", label_so: "Heli karnaa", required: false, visible: true, sort_order: 7, is_system: true },
+    { key: "social_media", type: "text", label: "Social media", label_so: "Bulsho", required: false, visible: true, sort_order: 8, is_system: true },
+    { key: "motivation", type: "textarea", label: "Motivation", label_so: "Dhiirrigelin", required: false, visible: true, sort_order: 9, is_system: true },
+    { key: "experience", type: "textarea", label: "Experience", label_so: "Khibrad", required: false, visible: true, sort_order: 10, is_system: true },
+  ];
+
+  const list = (fields && fields.length > 0 ? fields : FALLBACK)
+    .filter((f) => f.visible !== false && !["photo_url", "full_name", "age", "page_break"].includes(f.key) && f.type !== ("page_break" as any))
+    .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+
+  const labelOf = (f: ApplicationFormField) =>
+    (language === "so" && f.label_so) ? f.label_so : (f.label || f.key);
+
+  return (
+    <div className="space-y-4 border-t pt-4">
+      {list.map((f) => {
+        const val = getVal(f);
+        const id = `edit_${f.key}`;
+        const opts = f.options || [];
+
+        if (f.type === "textarea") {
+          return (
+            <div key={f.key} className="space-y-1.5">
+              <Label htmlFor={id}>{labelOf(f)}{f.required && " *"}</Label>
+              <Textarea id={id} rows={4} value={val ?? ""} onChange={(e) => setVal(f, e.target.value)} />
+            </div>
+          );
+        }
+
+        if (f.type === "select") {
+          return (
+            <div key={f.key} className="space-y-1.5">
+              <Label htmlFor={id}>{labelOf(f)}{f.required && " *"}</Label>
+              <Select value={String(val ?? "")} onValueChange={(v) => setVal(f, v)}>
+                <SelectTrigger id={id}><SelectValue placeholder="—" /></SelectTrigger>
+                <SelectContent>
+                  {opts.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {language === "so" && o.label_so ? o.label_so : o.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          );
+        }
+
+        if (f.type === "radio") {
+          return (
+            <div key={f.key} className="space-y-1.5">
+              <Label>{labelOf(f)}{f.required && " *"}</Label>
+              <RadioGroup value={String(val ?? "")} onValueChange={(v) => setVal(f, v)} className="flex flex-wrap gap-3">
+                {opts.map((o) => (
+                  <label key={o.value} className="flex items-center gap-2 text-sm">
+                    <RadioGroupItem value={o.value} id={`${id}_${o.value}`} />
+                    <span>{language === "so" && o.label_so ? o.label_so : o.label}</span>
+                  </label>
+                ))}
+              </RadioGroup>
+            </div>
+          );
+        }
+
+        if (f.type === "checkbox") {
+          if (opts.length > 0) {
+            const arr: string[] = Array.isArray(val) ? val : [];
+            const toggle = (v: string, on: boolean) => {
+              const next = on ? Array.from(new Set([...arr, v])) : arr.filter((x) => x !== v);
+              setVal(f, next);
+            };
+            return (
+              <div key={f.key} className="space-y-1.5">
+                <Label>{labelOf(f)}{f.required && " *"}</Label>
+                <div className="flex flex-wrap gap-3">
+                  {opts.map((o) => (
+                    <label key={o.value} className="flex items-center gap-2 text-sm">
+                      <Checkbox
+                        checked={arr.includes(o.value)}
+                        onCheckedChange={(c) => toggle(o.value, !!c)}
+                      />
+                      <span>{language === "so" && o.label_so ? o.label_so : o.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            );
+          }
+          return (
+            <div key={f.key} className="flex items-center justify-between">
+              <Label htmlFor={id}>{labelOf(f)}{f.required && " *"}</Label>
+              <Switch id={id} checked={!!val} onCheckedChange={(c) => setVal(f, c)} />
+            </div>
+          );
+        }
+
+        return (
+          <div key={f.key} className="space-y-1.5">
+            <Label htmlFor={id}>{labelOf(f)}{f.required && " *"}</Label>
+            <Input
+              id={id}
+              type={f.type === "number" ? "number" : f.type === "email" ? "email" : f.type === "tel" ? "tel" : "text"}
+              value={val ?? ""}
+              onChange={(e) => setVal(f, e.target.value)}
+              placeholder={(language === "so" ? f.placeholder_so : f.placeholder) || ""}
+            />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
