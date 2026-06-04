@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Switch } from "@/components/ui/switch";
+
 import {
   Mail,
   MailOpen,
@@ -26,7 +32,11 @@ import {
   ListChecks,
   ShieldAlert,
   Download,
+  Pencil,
+  Save,
+  Upload,
 } from "lucide-react";
+
 import { useAmbassadorsPageSettings, type ApplicationFormField } from "@/hooks/useSiteSettings";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { AdminLayout } from "@/components/admin/AdminLayout";
@@ -85,6 +95,9 @@ export default function AmbassadorApplications() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [viewApp, setViewApp] = useState<any>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [draft, setDraft] = useState<any>(null);
+  const [photoUploading, setPhotoUploading] = useState(false);
   const [duplicatesOpen, setDuplicatesOpen] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -209,10 +222,76 @@ export default function AmbassadorApplications() {
       }),
   });
 
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, patch }: { id: string; patch: any }) => {
+      const { error } = await supabase
+        .from("ambassador_applications")
+        .update(patch)
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: (_, vars) => {
+      queryClient.invalidateQueries({ queryKey: ["ambassador-applications"] });
+      toast({ title: "Application updated" });
+      setViewApp((prev: any) =>
+        prev && prev.id === vars.id ? { ...prev, ...vars.patch } : prev,
+      );
+      setIsEditing(false);
+      setDraft(null);
+    },
+    onError: (err: any) =>
+      toast({ title: "Update failed", description: err?.message, variant: "destructive" }),
+  });
+
   const handleView = (app: any) => {
     setViewApp(app);
+    setIsEditing(false);
+    setDraft(null);
     if (!app.is_read) markReadMutation.mutate({ id: app.id, is_read: true });
   };
+
+  const startEditing = () => {
+    if (!viewApp) return;
+    setDraft({ ...viewApp, custom_data: { ...(viewApp.custom_data || {}) } });
+    setIsEditing(true);
+  };
+
+  const handleSave = () => {
+    if (!viewApp || !draft) return;
+    const systemKeys = [
+      "full_name", "email", "phone", "age", "city", "region",
+      "education", "occupation", "motivation", "experience",
+      "social_media", "availability", "photo_url",
+    ];
+    const patch: any = { custom_data: draft.custom_data || {} };
+    for (const k of systemKeys) {
+      let v = draft[k];
+      if (k === "age") v = v === "" || v == null ? null : Number(v);
+      else if (typeof v === "string") v = v.trim() === "" ? null : v;
+      patch[k] = v ?? null;
+    }
+    updateMutation.mutate({ id: viewApp.id, patch });
+  };
+
+  const handlePhotoUpload = async (file: File) => {
+    if (!viewApp) return;
+    setPhotoUploading(true);
+    try {
+      const ext = file.name.split(".").pop() || "jpg";
+      const path = `ambassador-photos/${viewApp.id}/${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage
+        .from("content-files")
+        .upload(path, file, { upsert: true, contentType: file.type });
+      if (upErr) throw upErr;
+      const { data: pub } = supabase.storage.from("content-files").getPublicUrl(path);
+      setDraft((d: any) => ({ ...d, photo_url: pub.publicUrl }));
+    } catch (err: any) {
+      toast({ title: "Photo upload failed", description: err?.message, variant: "destructive" });
+    } finally {
+      setPhotoUploading(false);
+    }
+  };
+
 
   const filtered = applications?.filter((a) => {
     if (statusFilter !== "all" && a.status !== statusFilter) return false;
@@ -475,20 +554,27 @@ export default function AmbassadorApplications() {
       </div>
 
       {/* View Dialog */}
-      <Dialog open={!!viewApp} onOpenChange={() => setViewApp(null)}>
+      <Dialog open={!!viewApp} onOpenChange={(o) => { if (!o) { setViewApp(null); setIsEditing(false); setDraft(null); } }}>
         <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center justify-between gap-3 pr-6">
-              <span>Ambassador Application</span>
-              {viewApp && statusBadge(viewApp.status)}
+              <span>Ambassador Application{isEditing ? " — Editing" : ""}</span>
+              <div className="flex items-center gap-2">
+                {viewApp && statusBadge(viewApp.status)}
+                {viewApp && !isEditing && (
+                  <Button size="sm" variant="outline" onClick={startEditing}>
+                    <Pencil className="h-4 w-4 mr-1" /> Edit
+                  </Button>
+                )}
+              </div>
             </DialogTitle>
           </DialogHeader>
           {viewApp && (
             <div className="space-y-5">
               <div className="flex items-start gap-4">
-                {viewApp.photo_url ? (
+                {(isEditing ? draft?.photo_url : viewApp.photo_url) ? (
                   <img
-                    src={viewApp.photo_url}
+                    src={isEditing ? draft.photo_url : viewApp.photo_url}
                     alt={viewApp.full_name}
                     className="h-24 w-24 rounded-lg object-cover border border-border"
                   />
@@ -497,58 +583,125 @@ export default function AmbassadorApplications() {
                     <User className="h-8 w-8 text-muted-foreground" />
                   </div>
                 )}
-                <div className="flex-1 min-w-0">
-                  <h3 className="text-lg font-semibold">{viewApp.full_name}</h3>
-                  <p className="text-sm text-muted-foreground">Age {viewApp.age}</p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Submitted {format(new Date(viewApp.created_at), "MMM d, yyyy h:mm a")}
-                  </p>
+                <div className="flex-1 min-w-0 space-y-2">
+                  {isEditing ? (
+                    <>
+                      <Input
+                        value={draft?.full_name ?? ""}
+                        onChange={(e) => setDraft((d: any) => ({ ...d, full_name: e.target.value }))}
+                        placeholder="Full name"
+                      />
+                      <div className="flex items-center gap-2">
+                        <Label className="text-xs text-muted-foreground">Age</Label>
+                        <Input
+                          type="number"
+                          className="h-8 w-24"
+                          value={draft?.age ?? ""}
+                          onChange={(e) => setDraft((d: any) => ({ ...d, age: e.target.value }))}
+                        />
+                      </div>
+                      <div>
+                        <label className="inline-flex items-center gap-2 text-xs text-primary cursor-pointer hover:underline">
+                          <Upload className="h-3.5 w-3.5" />
+                          {photoUploading ? "Uploading…" : "Replace photo"}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            disabled={photoUploading}
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) handlePhotoUpload(f);
+                              e.target.value = "";
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <h3 className="text-lg font-semibold">{viewApp.full_name}</h3>
+                      <p className="text-sm text-muted-foreground">Age {viewApp.age}</p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Submitted {format(new Date(viewApp.created_at), "MMM d, yyyy h:mm a")}
+                      </p>
+                    </>
+                  )}
                 </div>
               </div>
 
-              <DynamicSubmissionView app={viewApp} fields={formFields} language={language} />
-
+              {isEditing ? (
+                <DynamicSubmissionEdit draft={draft} setDraft={setDraft} fields={formFields} language={language} />
+              ) : (
+                <DynamicSubmissionView app={viewApp} fields={formFields} language={language} />
+              )}
 
               <div className="flex flex-wrap gap-2 border-t pt-4">
-                <Button
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white"
-                  disabled={viewApp.status === "accepted" || statusMutation.isPending}
-                  onClick={() => statusMutation.mutate({ id: viewApp.id, status: "accepted" })}
-                >
-                  <Check className="h-4 w-4 mr-2" />
-                  Accept
-                </Button>
-                <Button
-                  variant="destructive"
-                  disabled={viewApp.status === "rejected" || statusMutation.isPending}
-                  onClick={() => statusMutation.mutate({ id: viewApp.id, status: "rejected" })}
-                >
-                  <X className="h-4 w-4 mr-2" />
-                  Reject
-                </Button>
-                {viewApp.status !== "pending" && (
-                  <Button
-                    variant="outline"
-                    disabled={statusMutation.isPending}
-                    onClick={() => statusMutation.mutate({ id: viewApp.id, status: "pending" })}
-                  >
-                    <Clock className="h-4 w-4 mr-2" />
-                    Reset to pending
-                  </Button>
+                {isEditing ? (
+                  <>
+                    <Button
+                      onClick={handleSave}
+                      disabled={updateMutation.isPending || photoUploading}
+                    >
+                      {updateMutation.isPending ? (
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      ) : (
+                        <Save className="h-4 w-4 mr-2" />
+                      )}
+                      Save changes
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => { setIsEditing(false); setDraft(null); }}
+                      disabled={updateMutation.isPending}
+                    >
+                      Cancel
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                      disabled={viewApp.status === "accepted" || statusMutation.isPending}
+                      onClick={() => statusMutation.mutate({ id: viewApp.id, status: "accepted" })}
+                    >
+                      <Check className="h-4 w-4 mr-2" />
+                      Accept
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      disabled={viewApp.status === "rejected" || statusMutation.isPending}
+                      onClick={() => statusMutation.mutate({ id: viewApp.id, status: "rejected" })}
+                    >
+                      <X className="h-4 w-4 mr-2" />
+                      Reject
+                    </Button>
+                    {viewApp.status !== "pending" && (
+                      <Button
+                        variant="outline"
+                        disabled={statusMutation.isPending}
+                        onClick={() => statusMutation.mutate({ id: viewApp.id, status: "pending" })}
+                      >
+                        <Clock className="h-4 w-4 mr-2" />
+                        Reset to pending
+                      </Button>
+                    )}
+                    <Button
+                      variant="outline"
+                      className="ml-auto text-destructive hover:text-destructive"
+                      onClick={() => setDeleteId(viewApp.id)}
+                    >
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      Delete
+                    </Button>
+                  </>
                 )}
-                <Button
-                  variant="outline"
-                  className="ml-auto text-destructive hover:text-destructive"
-                  onClick={() => setDeleteId(viewApp.id)}
-                >
-                  <Trash2 className="h-4 w-4 mr-2" />
-                  Delete
-                </Button>
               </div>
             </div>
           )}
         </DialogContent>
       </Dialog>
+
 
       {/* Delete confirmation */}
       <AlertDialog
@@ -841,5 +994,151 @@ function DynamicSubmissionView({
         </div>
       )}
     </>
+  );
+}
+
+function DynamicSubmissionEdit({
+  draft,
+  setDraft,
+  fields,
+  language,
+}: {
+  draft: any;
+  setDraft: (updater: any) => void;
+  fields?: ApplicationFormField[];
+  language: string;
+}) {
+  if (!draft) return null;
+
+  const setVal = (field: ApplicationFormField, value: any) => {
+    setDraft((d: any) => {
+      if (!d) return d;
+      if (field.is_system) return { ...d, [field.key]: value };
+      return { ...d, custom_data: { ...(d.custom_data || {}), [field.key]: value } };
+    });
+  };
+
+  const getVal = (field: ApplicationFormField): any => {
+    if (field.is_system) return draft?.[field.key] ?? "";
+    return draft?.custom_data?.[field.key] ?? "";
+  };
+
+  // If form fields metadata is missing, fall back to editing the known system columns
+  const FALLBACK: ApplicationFormField[] = [
+    { key: "email", type: "email", label: "Email", label_so: "Iimaylka", required: false, visible: true, sort_order: 1, is_system: true },
+    { key: "phone", type: "tel", label: "Phone", label_so: "Taleefan", required: false, visible: true, sort_order: 2, is_system: true },
+    { key: "city", type: "text", label: "City", label_so: "Magaalo", required: false, visible: true, sort_order: 3, is_system: true },
+    { key: "region", type: "text", label: "Region", label_so: "Gobol", required: false, visible: true, sort_order: 4, is_system: true },
+    { key: "education", type: "text", label: "Education", label_so: "Waxbarasho", required: false, visible: true, sort_order: 5, is_system: true },
+    { key: "occupation", type: "text", label: "Occupation", label_so: "Shaqo", required: false, visible: true, sort_order: 6, is_system: true },
+    { key: "availability", type: "text", label: "Availability", label_so: "Heli karnaa", required: false, visible: true, sort_order: 7, is_system: true },
+    { key: "social_media", type: "text", label: "Social media", label_so: "Bulsho", required: false, visible: true, sort_order: 8, is_system: true },
+    { key: "motivation", type: "textarea", label: "Motivation", label_so: "Dhiirrigelin", required: false, visible: true, sort_order: 9, is_system: true },
+    { key: "experience", type: "textarea", label: "Experience", label_so: "Khibrad", required: false, visible: true, sort_order: 10, is_system: true },
+  ];
+
+  const list = (fields && fields.length > 0 ? fields : FALLBACK)
+    .filter((f) => f.visible !== false && !["photo_url", "full_name", "age", "page_break"].includes(f.key) && f.type !== ("page_break" as any))
+    .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+
+  const labelOf = (f: ApplicationFormField) =>
+    (language === "so" && f.label_so) ? f.label_so : (f.label || f.key);
+
+  return (
+    <div className="space-y-4 border-t pt-4">
+      {list.map((f) => {
+        const val = getVal(f);
+        const id = `edit_${f.key}`;
+        const opts = f.options || [];
+
+        if (f.type === "textarea") {
+          return (
+            <div key={f.key} className="space-y-1.5">
+              <Label htmlFor={id}>{labelOf(f)}{f.required && " *"}</Label>
+              <Textarea id={id} rows={4} value={val ?? ""} onChange={(e) => setVal(f, e.target.value)} />
+            </div>
+          );
+        }
+
+        if (f.type === "select") {
+          return (
+            <div key={f.key} className="space-y-1.5">
+              <Label htmlFor={id}>{labelOf(f)}{f.required && " *"}</Label>
+              <Select value={String(val ?? "")} onValueChange={(v) => setVal(f, v)}>
+                <SelectTrigger id={id}><SelectValue placeholder="—" /></SelectTrigger>
+                <SelectContent>
+                  {opts.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {language === "so" && o.label_so ? o.label_so : o.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          );
+        }
+
+        if (f.type === "radio") {
+          return (
+            <div key={f.key} className="space-y-1.5">
+              <Label>{labelOf(f)}{f.required && " *"}</Label>
+              <RadioGroup value={String(val ?? "")} onValueChange={(v) => setVal(f, v)} className="flex flex-wrap gap-3">
+                {opts.map((o) => (
+                  <label key={o.value} className="flex items-center gap-2 text-sm">
+                    <RadioGroupItem value={o.value} id={`${id}_${o.value}`} />
+                    <span>{language === "so" && o.label_so ? o.label_so : o.label}</span>
+                  </label>
+                ))}
+              </RadioGroup>
+            </div>
+          );
+        }
+
+        if (f.type === "checkbox") {
+          if (opts.length > 0) {
+            const arr: string[] = Array.isArray(val) ? val : [];
+            const toggle = (v: string, on: boolean) => {
+              const next = on ? Array.from(new Set([...arr, v])) : arr.filter((x) => x !== v);
+              setVal(f, next);
+            };
+            return (
+              <div key={f.key} className="space-y-1.5">
+                <Label>{labelOf(f)}{f.required && " *"}</Label>
+                <div className="flex flex-wrap gap-3">
+                  {opts.map((o) => (
+                    <label key={o.value} className="flex items-center gap-2 text-sm">
+                      <Checkbox
+                        checked={arr.includes(o.value)}
+                        onCheckedChange={(c) => toggle(o.value, !!c)}
+                      />
+                      <span>{language === "so" && o.label_so ? o.label_so : o.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            );
+          }
+          return (
+            <div key={f.key} className="flex items-center justify-between">
+              <Label htmlFor={id}>{labelOf(f)}{f.required && " *"}</Label>
+              <Switch id={id} checked={!!val} onCheckedChange={(c) => setVal(f, c)} />
+            </div>
+          );
+        }
+
+        return (
+          <div key={f.key} className="space-y-1.5">
+            <Label htmlFor={id}>{labelOf(f)}{f.required && " *"}</Label>
+            <Input
+              id={id}
+              type={f.type === "number" ? "number" : f.type === "email" ? "email" : f.type === "tel" ? "tel" : "text"}
+              value={val ?? ""}
+              onChange={(e) => setVal(f, e.target.value)}
+              placeholder={(language === "so" ? f.placeholder_so : f.placeholder) || ""}
+            />
+          </div>
+        );
+      })}
+    </div>
   );
 }
