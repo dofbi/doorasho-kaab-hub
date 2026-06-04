@@ -95,6 +95,9 @@ export default function AmbassadorApplications() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [viewApp, setViewApp] = useState<any>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [draft, setDraft] = useState<any>(null);
+  const [photoUploading, setPhotoUploading] = useState(false);
   const [duplicatesOpen, setDuplicatesOpen] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
