@@ -222,10 +222,76 @@ export default function AmbassadorApplications() {
       }),
   });
 
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, patch }: { id: string; patch: any }) => {
+      const { error } = await supabase
+        .from("ambassador_applications")
+        .update(patch)
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: (_, vars) => {
+      queryClient.invalidateQueries({ queryKey: ["ambassador-applications"] });
+      toast({ title: "Application updated" });
+      setViewApp((prev: any) =>
+        prev && prev.id === vars.id ? { ...prev, ...vars.patch } : prev,
+      );
+      setIsEditing(false);
+      setDraft(null);
+    },
+    onError: (err: any) =>
+      toast({ title: "Update failed", description: err?.message, variant: "destructive" }),
+  });
+
   const handleView = (app: any) => {
     setViewApp(app);
+    setIsEditing(false);
+    setDraft(null);
     if (!app.is_read) markReadMutation.mutate({ id: app.id, is_read: true });
   };
+
+  const startEditing = () => {
+    if (!viewApp) return;
+    setDraft({ ...viewApp, custom_data: { ...(viewApp.custom_data || {}) } });
+    setIsEditing(true);
+  };
+
+  const handleSave = () => {
+    if (!viewApp || !draft) return;
+    const systemKeys = [
+      "full_name", "email", "phone", "age", "city", "region",
+      "education", "occupation", "motivation", "experience",
+      "social_media", "availability", "photo_url",
+    ];
+    const patch: any = { custom_data: draft.custom_data || {} };
+    for (const k of systemKeys) {
+      let v = draft[k];
+      if (k === "age") v = v === "" || v == null ? null : Number(v);
+      else if (typeof v === "string") v = v.trim() === "" ? null : v;
+      patch[k] = v ?? null;
+    }
+    updateMutation.mutate({ id: viewApp.id, patch });
+  };
+
+  const handlePhotoUpload = async (file: File) => {
+    if (!viewApp) return;
+    setPhotoUploading(true);
+    try {
+      const ext = file.name.split(".").pop() || "jpg";
+      const path = `ambassador-photos/${viewApp.id}/${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage
+        .from("content-files")
+        .upload(path, file, { upsert: true, contentType: file.type });
+      if (upErr) throw upErr;
+      const { data: pub } = supabase.storage.from("content-files").getPublicUrl(path);
+      setDraft((d: any) => ({ ...d, photo_url: pub.publicUrl }));
+    } catch (err: any) {
+      toast({ title: "Photo upload failed", description: err?.message, variant: "destructive" });
+    } finally {
+      setPhotoUploading(false);
+    }
+  };
+
 
   const filtered = applications?.filter((a) => {
     if (statusFilter !== "all" && a.status !== statusFilter) return false;
