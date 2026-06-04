@@ -554,20 +554,27 @@ export default function AmbassadorApplications() {
       </div>
 
       {/* View Dialog */}
-      <Dialog open={!!viewApp} onOpenChange={() => setViewApp(null)}>
+      <Dialog open={!!viewApp} onOpenChange={(o) => { if (!o) { setViewApp(null); setIsEditing(false); setDraft(null); } }}>
         <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center justify-between gap-3 pr-6">
-              <span>Ambassador Application</span>
-              {viewApp && statusBadge(viewApp.status)}
+              <span>Ambassador Application{isEditing ? " — Editing" : ""}</span>
+              <div className="flex items-center gap-2">
+                {viewApp && statusBadge(viewApp.status)}
+                {viewApp && !isEditing && (
+                  <Button size="sm" variant="outline" onClick={startEditing}>
+                    <Pencil className="h-4 w-4 mr-1" /> Edit
+                  </Button>
+                )}
+              </div>
             </DialogTitle>
           </DialogHeader>
           {viewApp && (
             <div className="space-y-5">
               <div className="flex items-start gap-4">
-                {viewApp.photo_url ? (
+                {(isEditing ? draft?.photo_url : viewApp.photo_url) ? (
                   <img
-                    src={viewApp.photo_url}
+                    src={isEditing ? draft.photo_url : viewApp.photo_url}
                     alt={viewApp.full_name}
                     className="h-24 w-24 rounded-lg object-cover border border-border"
                   />
@@ -576,58 +583,125 @@ export default function AmbassadorApplications() {
                     <User className="h-8 w-8 text-muted-foreground" />
                   </div>
                 )}
-                <div className="flex-1 min-w-0">
-                  <h3 className="text-lg font-semibold">{viewApp.full_name}</h3>
-                  <p className="text-sm text-muted-foreground">Age {viewApp.age}</p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Submitted {format(new Date(viewApp.created_at), "MMM d, yyyy h:mm a")}
-                  </p>
+                <div className="flex-1 min-w-0 space-y-2">
+                  {isEditing ? (
+                    <>
+                      <Input
+                        value={draft?.full_name ?? ""}
+                        onChange={(e) => setDraft((d: any) => ({ ...d, full_name: e.target.value }))}
+                        placeholder="Full name"
+                      />
+                      <div className="flex items-center gap-2">
+                        <Label className="text-xs text-muted-foreground">Age</Label>
+                        <Input
+                          type="number"
+                          className="h-8 w-24"
+                          value={draft?.age ?? ""}
+                          onChange={(e) => setDraft((d: any) => ({ ...d, age: e.target.value }))}
+                        />
+                      </div>
+                      <div>
+                        <label className="inline-flex items-center gap-2 text-xs text-primary cursor-pointer hover:underline">
+                          <Upload className="h-3.5 w-3.5" />
+                          {photoUploading ? "Uploading…" : "Replace photo"}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            disabled={photoUploading}
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) handlePhotoUpload(f);
+                              e.target.value = "";
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <h3 className="text-lg font-semibold">{viewApp.full_name}</h3>
+                      <p className="text-sm text-muted-foreground">Age {viewApp.age}</p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Submitted {format(new Date(viewApp.created_at), "MMM d, yyyy h:mm a")}
+                      </p>
+                    </>
+                  )}
                 </div>
               </div>
 
-              <DynamicSubmissionView app={viewApp} fields={formFields} language={language} />
-
+              {isEditing ? (
+                <DynamicSubmissionEdit draft={draft} setDraft={setDraft} fields={formFields} language={language} />
+              ) : (
+                <DynamicSubmissionView app={viewApp} fields={formFields} language={language} />
+              )}
 
               <div className="flex flex-wrap gap-2 border-t pt-4">
-                <Button
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white"
-                  disabled={viewApp.status === "accepted" || statusMutation.isPending}
-                  onClick={() => statusMutation.mutate({ id: viewApp.id, status: "accepted" })}
-                >
-                  <Check className="h-4 w-4 mr-2" />
-                  Accept
-                </Button>
-                <Button
-                  variant="destructive"
-                  disabled={viewApp.status === "rejected" || statusMutation.isPending}
-                  onClick={() => statusMutation.mutate({ id: viewApp.id, status: "rejected" })}
-                >
-                  <X className="h-4 w-4 mr-2" />
-                  Reject
-                </Button>
-                {viewApp.status !== "pending" && (
-                  <Button
-                    variant="outline"
-                    disabled={statusMutation.isPending}
-                    onClick={() => statusMutation.mutate({ id: viewApp.id, status: "pending" })}
-                  >
-                    <Clock className="h-4 w-4 mr-2" />
-                    Reset to pending
-                  </Button>
+                {isEditing ? (
+                  <>
+                    <Button
+                      onClick={handleSave}
+                      disabled={updateMutation.isPending || photoUploading}
+                    >
+                      {updateMutation.isPending ? (
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      ) : (
+                        <Save className="h-4 w-4 mr-2" />
+                      )}
+                      Save changes
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => { setIsEditing(false); setDraft(null); }}
+                      disabled={updateMutation.isPending}
+                    >
+                      Cancel
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                      disabled={viewApp.status === "accepted" || statusMutation.isPending}
+                      onClick={() => statusMutation.mutate({ id: viewApp.id, status: "accepted" })}
+                    >
+                      <Check className="h-4 w-4 mr-2" />
+                      Accept
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      disabled={viewApp.status === "rejected" || statusMutation.isPending}
+                      onClick={() => statusMutation.mutate({ id: viewApp.id, status: "rejected" })}
+                    >
+                      <X className="h-4 w-4 mr-2" />
+                      Reject
+                    </Button>
+                    {viewApp.status !== "pending" && (
+                      <Button
+                        variant="outline"
+                        disabled={statusMutation.isPending}
+                        onClick={() => statusMutation.mutate({ id: viewApp.id, status: "pending" })}
+                      >
+                        <Clock className="h-4 w-4 mr-2" />
+                        Reset to pending
+                      </Button>
+                    )}
+                    <Button
+                      variant="outline"
+                      className="ml-auto text-destructive hover:text-destructive"
+                      onClick={() => setDeleteId(viewApp.id)}
+                    >
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      Delete
+                    </Button>
+                  </>
                 )}
-                <Button
-                  variant="outline"
-                  className="ml-auto text-destructive hover:text-destructive"
-                  onClick={() => setDeleteId(viewApp.id)}
-                >
-                  <Trash2 className="h-4 w-4 mr-2" />
-                  Delete
-                </Button>
               </div>
             </div>
           )}
         </DialogContent>
       </Dialog>
+
 
       {/* Delete confirmation */}
       <AlertDialog
