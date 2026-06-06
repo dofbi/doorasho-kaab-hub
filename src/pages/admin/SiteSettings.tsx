@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { ImageUploadButton } from "@/components/admin/section-editors/ImageUploadButton";
 import { 
   Save, 
   Loader2, 
@@ -280,12 +281,22 @@ function HeaderSettingsTab() {
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="logo_url">Logo URL</Label>
-            <Input
-              id="logo_url"
-              value={headerSettings.logo_url || ""}
-              onChange={(e) => setHeaderSettings({ ...headerSettings, logo_url: e.target.value || null })}
-              placeholder="https://example.com/logo.png"
-            />
+            <div className="flex gap-2">
+              <Input
+                id="logo_url"
+                value={headerSettings.logo_url || ""}
+                onChange={(e) => setHeaderSettings({ ...headerSettings, logo_url: e.target.value || null })}
+                placeholder="https://example.com/logo.png"
+              />
+              <ImageUploadButton
+                folder="branding"
+                label="Upload"
+                onUploaded={(url) => setHeaderSettings({ ...headerSettings, logo_url: url })}
+              />
+            </div>
+            {headerSettings.logo_url && (
+              <img src={headerSettings.logo_url} alt="Logo preview" className="h-12 w-auto object-contain mt-2" />
+            )}
           </div>
           <div className="space-y-2">
             <Label htmlFor="logo_text">Logo Text (if no image)</Label>
@@ -1013,12 +1024,19 @@ function BrandingSettingsTab() {
         <CardContent>
           <div className="space-y-2">
             <Label htmlFor="favicon_url">Favicon URL</Label>
-            <Input
-              id="favicon_url"
-              value={brandingSettings.favicon_url || ""}
-              onChange={(e) => setBrandingSettings({ ...brandingSettings, favicon_url: e.target.value || null })}
-              placeholder="https://example.com/favicon.ico"
-            />
+            <div className="flex gap-2">
+              <Input
+                id="favicon_url"
+                value={brandingSettings.favicon_url || ""}
+                onChange={(e) => setBrandingSettings({ ...brandingSettings, favicon_url: e.target.value || null })}
+                placeholder="https://example.com/favicon.ico"
+              />
+              <ImageUploadButton
+                folder="branding"
+                label="Upload"
+                onUploaded={(url) => setBrandingSettings({ ...brandingSettings, favicon_url: url })}
+              />
+            </div>
           </div>
         </CardContent>
       </Card>
