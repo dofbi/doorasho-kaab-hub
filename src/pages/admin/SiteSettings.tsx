@@ -1036,18 +1036,27 @@ function BrandingSettingsTab() {
         <CardContent>
           <div className="space-y-2">
             <Label htmlFor="favicon_url">Favicon URL</Label>
-            <div className="flex gap-2">
-              <Input
-                id="favicon_url"
-                value={brandingSettings.favicon_url || ""}
-                onChange={(e) => setBrandingSettings({ ...brandingSettings, favicon_url: e.target.value || null })}
-                placeholder="https://example.com/favicon.ico"
-              />
-              <ImageUploadButton
-                folder="branding"
-                label="Upload"
-                onUploaded={(url) => setBrandingSettings({ ...brandingSettings, favicon_url: url })}
-              />
+            <div className="flex items-center gap-3">
+              {brandingSettings.favicon_url && (
+                <img
+                  src={brandingSettings.favicon_url}
+                  alt="Favicon preview"
+                  className="h-8 w-8 rounded border object-contain bg-background shrink-0"
+                />
+              )}
+              <div className="flex gap-2 flex-1">
+                <Input
+                  id="favicon_url"
+                  value={brandingSettings.favicon_url || ""}
+                  onChange={(e) => setBrandingSettings({ ...brandingSettings, favicon_url: e.target.value || null })}
+                  placeholder="https://example.com/favicon.ico"
+                />
+                <ImageUploadButton
+                  folder="branding"
+                  label="Upload"
+                  onUploaded={(url) => setBrandingSettings({ ...brandingSettings, favicon_url: url })}
+                />
+              </div>
             </div>
           </div>
         </CardContent>
