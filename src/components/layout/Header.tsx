@@ -118,7 +118,7 @@ export function Header() {
                 alt={logoText}
                 width={200}
                 height={40}
-                className="h-8 w-auto max-w-[132px] object-contain dark:invert dark:brightness-0 dark:contrast-200 sm:h-9 sm:max-w-[160px] md:max-w-[180px] lg:max-w-[200px]"
+                className="h-8 w-auto max-w-[132px] object-contain sm:h-9 sm:max-w-[160px] md:max-w-[180px] lg:max-w-[200px]"
               />
             )}
             {!headerSettings?.logo_url && (
@@ -268,7 +268,7 @@ export function Header() {
                     alt={logoText}
                     width={140}
                     height={32}
-                    className="h-8 max-w-[140px] object-contain dark:invert dark:brightness-0 dark:contrast-200"
+                    className="h-8 max-w-[140px] object-contain"
                   />
                 ) : (
                   <span className="text-base font-bold text-foreground">{logoText}</span>
