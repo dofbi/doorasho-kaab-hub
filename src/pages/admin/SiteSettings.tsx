@@ -925,6 +925,18 @@ function BrandingSettingsTab() {
     }
   }, [settings]);
 
+  useEffect(() => {
+    if (!brandingSettings?.favicon_url) return;
+    let link = document.querySelector('link[rel="icon"]') as HTMLLinkElement | null;
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'icon';
+      document.head.appendChild(link);
+    }
+    link.type = 'image/x-icon';
+    link.href = brandingSettings.favicon_url;
+  }, [brandingSettings?.favicon_url]);
+
   if (isLoading || !brandingSettings) {
     return (
       <div className="flex items-center justify-center py-12">
