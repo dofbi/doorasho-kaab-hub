@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { ImageUploadButton } from "@/components/admin/section-editors/ImageUploadButton";
-import { RichTextEditor } from "@/components/admin/RichTextEditor";
+
 import { 
   Save, 
   Loader2, 
@@ -884,19 +884,31 @@ function FooterSettingsTab() {
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="copyright">Copyright Text (English)</Label>
-            <RichTextEditor
-              content={footerSettings.copyright_text || ""}
-              onChange={(html) => setFooterSettings({ ...footerSettings, copyright_text: html })}
+            <Textarea
+              id="copyright"
+              rows={5}
+              className="font-mono text-sm"
+              value={footerSettings.copyright_text || ""}
+              onChange={(e) => setFooterSettings({ ...footerSettings, copyright_text: e.target.value })}
+              placeholder='© 2026 Your Org. <a href="https://example.com">Link</a>'
             />
-            <p className="text-xs text-muted-foreground">HTML allowed (links, bold, line breaks).</p>
+            <p className="text-xs text-muted-foreground">
+              Paste raw HTML (links, &lt;img&gt;, inline styles allowed). Scripts are stripped automatically.
+            </p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="copyright_so">Copyright Text (Somali)</Label>
-            <RichTextEditor
-              content={footerSettings.copyright_text_so || ""}
-              onChange={(html) => setFooterSettings({ ...footerSettings, copyright_text_so: html })}
+            <Textarea
+              id="copyright_so"
+              rows={5}
+              className="font-mono text-sm"
+              value={footerSettings.copyright_text_so || ""}
+              onChange={(e) => setFooterSettings({ ...footerSettings, copyright_text_so: e.target.value })}
+              placeholder='© 2026 Ururkaaga. <a href="https://example.com">Xidhiidh</a>'
             />
-            <p className="text-xs text-muted-foreground">HTML allowed (links, bold, line breaks).</p>
+            <p className="text-xs text-muted-foreground">
+              Paste raw HTML (links, &lt;img&gt;, inline styles allowed). Scripts are stripped automatically.
+            </p>
           </div>
         </CardContent>
       </Card>
