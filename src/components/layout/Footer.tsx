@@ -221,9 +221,10 @@ export function Footer() {
         </div>
 
         <div className="mt-12 pt-8 border-t border-primary-foreground/10">
-          <p className="text-center text-sm text-primary-foreground/60 dark:text-[#F7F7F7]/60">
-            {copyrightText}
-          </p>
+          <div
+            className="prose prose-sm prose-invert max-w-none text-center text-sm text-primary-foreground/60 dark:text-[#F7F7F7]/60 [&_a]:underline [&_p]:m-0"
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(copyrightText) }}
+          />
         </div>
       </div>
     </footer>
