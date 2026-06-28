@@ -884,19 +884,27 @@ function FooterSettingsTab() {
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="copyright">Copyright Text (English)</Label>
-            <RichTextEditor
-              content={footerSettings.copyright_text || ""}
-              onChange={(html) => setFooterSettings({ ...footerSettings, copyright_text: html })}
+            <Textarea
+              id="copyright"
+              rows={4}
+              className="font-mono text-sm"
+              placeholder={`© ${new Date().getFullYear()} DoorashoKaab. All rights reserved.`}
+              value={footerSettings.copyright_text || ""}
+              onChange={(e) => setFooterSettings({ ...footerSettings, copyright_text: e.target.value })}
             />
-            <p className="text-xs text-muted-foreground">HTML allowed (links, bold, line breaks).</p>
+            <p className="text-xs text-muted-foreground">Raw HTML supported (e.g. &lt;a href="..."&gt;, &lt;strong&gt;, &lt;br&gt;). Rendered as markup in the footer.</p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="copyright_so">Copyright Text (Somali)</Label>
-            <RichTextEditor
-              content={footerSettings.copyright_text_so || ""}
-              onChange={(html) => setFooterSettings({ ...footerSettings, copyright_text_so: html })}
+            <Textarea
+              id="copyright_so"
+              rows={4}
+              className="font-mono text-sm"
+              placeholder={`© ${new Date().getFullYear()} DoorashoKaab. Dhammaan Xuquuqaha Way Dhowran Yihiin.`}
+              value={footerSettings.copyright_text_so || ""}
+              onChange={(e) => setFooterSettings({ ...footerSettings, copyright_text_so: e.target.value })}
             />
-            <p className="text-xs text-muted-foreground">HTML allowed (links, bold, line breaks).</p>
+            <p className="text-xs text-muted-foreground">Raw HTML supported (e.g. &lt;a href="..."&gt;, &lt;strong&gt;, &lt;br&gt;). Rendered as markup in the footer.</p>
           </div>
         </CardContent>
       </Card>
