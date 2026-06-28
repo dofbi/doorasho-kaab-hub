@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Vote, Facebook, Twitter, Instagram, Youtube, Mail, Phone, MapPin } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useFooterSettings, useBrandingSettings, useHeaderSettings, type NavLink, type SocialLinks } from "@/hooks/useSiteSettings";
+import { sanitizeHtml } from "@/lib/sanitize";
 
 const defaultSocialLinks: SocialLinks = {
   facebook: "",
@@ -220,9 +221,10 @@ export function Footer() {
         </div>
 
         <div className="mt-12 pt-8 border-t border-primary-foreground/10">
-          <p className="text-center text-sm text-primary-foreground/60 dark:text-[#F7F7F7]/60">
-            {copyrightText}
-          </p>
+          <div
+            className="prose prose-sm prose-invert max-w-none text-center text-sm text-primary-foreground/60 dark:text-[#F7F7F7]/60 [&_a]:underline [&_p]:m-0"
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(copyrightText) }}
+          />
         </div>
       </div>
     </footer>
