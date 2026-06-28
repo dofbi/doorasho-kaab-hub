@@ -103,9 +103,10 @@ export function Footer() {
                     href={socialLinks.facebook} 
                     target="_blank" 
                     rel="noopener noreferrer"
-                    className="p-2 rounded-lg bg-primary-foreground/10 hover:bg-primary-foreground/20 transition-colors"
+                    aria-label="Facebook"
+                    className="p-2 rounded-lg bg-primary-foreground/10 hover:bg-primary-foreground/20 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
                   >
-                    <Facebook className="h-5 w-5" />
+                    <Facebook className="h-5 w-5" aria-hidden="true" />
                   </a>
                 )}
                 {socialLinks.twitter && (
@@ -113,9 +114,10 @@ export function Footer() {
                     href={socialLinks.twitter} 
                     target="_blank" 
                     rel="noopener noreferrer"
-                    className="p-2 rounded-lg bg-primary-foreground/10 hover:bg-primary-foreground/20 transition-colors"
+                    aria-label="Twitter"
+                    className="p-2 rounded-lg bg-primary-foreground/10 hover:bg-primary-foreground/20 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
                   >
-                    <Twitter className="h-5 w-5" />
+                    <Twitter className="h-5 w-5" aria-hidden="true" />
                   </a>
                 )}
                 {socialLinks.instagram && (
@@ -123,9 +125,10 @@ export function Footer() {
                     href={socialLinks.instagram} 
                     target="_blank" 
                     rel="noopener noreferrer"
-                    className="p-2 rounded-lg bg-primary-foreground/10 hover:bg-primary-foreground/20 transition-colors"
+                    aria-label="Instagram"
+                    className="p-2 rounded-lg bg-primary-foreground/10 hover:bg-primary-foreground/20 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
                   >
-                    <Instagram className="h-5 w-5" />
+                    <Instagram className="h-5 w-5" aria-hidden="true" />
                   </a>
                 )}
                 {socialLinks.youtube && (
@@ -133,13 +136,15 @@ export function Footer() {
                     href={socialLinks.youtube} 
                     target="_blank" 
                     rel="noopener noreferrer"
-                    className="p-2 rounded-lg bg-primary-foreground/10 hover:bg-primary-foreground/20 transition-colors"
+                    aria-label="YouTube"
+                    className="p-2 rounded-lg bg-primary-foreground/10 hover:bg-primary-foreground/20 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
                   >
-                    <Youtube className="h-5 w-5" />
+                    <Youtube className="h-5 w-5" aria-hidden="true" />
                   </a>
                 )}
               </div>
             )}
+
           </div>
 
           {/* Quick Links */}
