@@ -41,6 +41,10 @@ export function Footer() {
   const copyrightText = language === "so"
     ? (footerSettings?.copyright_text_so || t("footer.copyright"))
     : (footerSettings?.copyright_text || t("footer.copyright"));
+  const copyrightHtml = sanitizeHtml(copyrightText).replace(
+    /(©|&copy;)(\ufe0f|&#xfe0f;|&#65039;)?/gi,
+    '<span aria-label="Copyright" style="color:#ffffff !important;opacity:1 !important">©</span>'
+  );
 
   // Section titles (editable in admin Site Settings → Footer)
   const pickTitle = (en?: string, so?: string, fallback?: string) => {
@@ -228,7 +232,7 @@ export function Footer() {
         <div className="mt-12 pt-8 border-t border-primary-foreground/10">
           <div
             className="max-w-none text-center text-sm text-primary-foreground/60 dark:text-[#F7F7F7]/60 [&_a]:underline [&_p]:m-0 [&_img]:!inline-block [&_img]:!h-4 [&_img]:!w-4 [&_img]:!max-w-none [&_img]:!max-h-none [&_img]:!align-text-bottom [&_img]:!mx-[2px]"
-            dangerouslySetInnerHTML={{ __html: sanitizeHtml(copyrightText).replace(/©|&copy;/gi, '<span style="color:#ffffff !important;opacity:1">©</span>') }}
+            dangerouslySetInnerHTML={{ __html: copyrightHtml }}
           />
         </div>
       </div>
