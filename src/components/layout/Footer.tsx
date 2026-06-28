@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Vote, Facebook, Twitter, Instagram, Youtube, Mail, Phone, MapPin } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useFooterSettings, useBrandingSettings, useHeaderSettings, type NavLink, type SocialLinks } from "@/hooks/useSiteSettings";
+import { sanitizeHtml } from "@/lib/sanitize";
 
 const defaultSocialLinks: SocialLinks = {
   facebook: "",
