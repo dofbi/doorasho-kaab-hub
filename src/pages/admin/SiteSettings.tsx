@@ -884,19 +884,19 @@ function FooterSettingsTab() {
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="copyright">Copyright Text (English)</Label>
-            <Input
-              id="copyright"
-              value={footerSettings.copyright_text}
-              onChange={(e) => setFooterSettings({ ...footerSettings, copyright_text: e.target.value })}
+            <RichTextEditor
+              content={footerSettings.copyright_text || ""}
+              onChange={(html) => setFooterSettings({ ...footerSettings, copyright_text: html })}
             />
+            <p className="text-xs text-muted-foreground">HTML allowed (links, bold, line breaks).</p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="copyright_so">Copyright Text (Somali)</Label>
-            <Input
-              id="copyright_so"
-              value={footerSettings.copyright_text_so}
-              onChange={(e) => setFooterSettings({ ...footerSettings, copyright_text_so: e.target.value })}
+            <RichTextEditor
+              content={footerSettings.copyright_text_so || ""}
+              onChange={(html) => setFooterSettings({ ...footerSettings, copyright_text_so: html })}
             />
+            <p className="text-xs text-muted-foreground">HTML allowed (links, bold, line breaks).</p>
           </div>
         </CardContent>
       </Card>
