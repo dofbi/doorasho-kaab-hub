@@ -227,7 +227,7 @@ export function Footer() {
 
         <div className="mt-12 pt-8 border-t border-primary-foreground/10">
           <div
-            className="max-w-none text-center text-sm text-primary-foreground/60 dark:text-[#F7F7F7]/60 [&_a]:underline [&_p]:m-0 [&_img]:!inline-block [&_img]:!h-4 [&_img]:!w-4 [&_img]:!max-w-none [&_img]:!max-h-none [&_img]:!align-text-bottom [&_img]:!mx-[2px] [&_img:first-of-type]:!invert [&_img:first-of-type]:!brightness-0 [&_img:first-of-type]:!contrast-200"
+            className="max-w-none text-center text-sm text-primary-foreground/60 dark:text-[#F7F7F7]/60 [&_a]:underline [&_p]:m-0 [&_img]:!inline-block [&_img]:!h-4 [&_img]:!w-4 [&_img]:!max-w-none [&_img]:!max-h-none [&_img]:!align-text-bottom [&_img]:!mx-[2px]"
             dangerouslySetInnerHTML={{ __html: sanitizeHtml(copyrightText) }}
           />
         </div>
