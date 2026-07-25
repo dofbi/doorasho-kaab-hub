@@ -216,10 +216,44 @@ export default function ArticleDetail() {
               prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm
               prose-ul:text-muted-foreground prose-ol:text-muted-foreground
               prose-li:marker:text-primary"
-            dangerouslySetInnerHTML={{ __html: sanitizeHtml(article.body) }}
+            dangerouslySetInnerHTML={{ __html: cleanedBody }}
           />
         ) : (
           <p className="text-muted-foreground">No content available.</p>
+        )}
+
+        {/* Image Gallery */}
+        {galleryImages.length > 0 && (
+          <div className="mt-10">
+            <h2 className="text-xl font-semibold text-foreground mb-4">Gallery</h2>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              {galleryImages.map((img, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setOpenIdx(i)}
+                  className="group relative aspect-square overflow-hidden rounded-lg bg-muted shadow-sm hover:shadow-lg transition-all"
+                >
+                  <img
+                    src={img.src}
+                    alt={img.alt || ""}
+                    loading="lazy"
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                  />
+                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors flex items-center justify-center">
+                    <ZoomIn className="h-8 w-8 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </div>
+                </button>
+              ))}
+            </div>
+            <ImageLightbox
+              open={openIdx !== null}
+              onOpenChange={(o) => !o && setOpenIdx(null)}
+              images={galleryImages}
+              index={openIdx ?? 0}
+              onIndexChange={setOpenIdx}
+            />
+          </div>
         )}
 
         {/* Source Attribution */}
