@@ -356,7 +356,7 @@ export default function ContentForm() {
           ? (values.published_at ? values.published_at.toISOString() : new Date().toISOString())
           : null,
         featured_image: values.featured_image || null,
-        metadata: metadata as Record<string, string | number | boolean | null>,
+        metadata: metadata as Record<string, unknown> as Record<string, string | number | boolean | null>,
         created_by: user?.id,
       };
 
