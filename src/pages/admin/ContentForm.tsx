@@ -1062,6 +1062,26 @@ export default function ContentForm() {
               </Card>
             )}
 
+            {contentType === "news" && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <ImageIcon className="h-4 w-4" />
+                    Gallery
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground mb-3">
+                    Upload images here, then use the gallery button in the editor toolbar to insert
+                    them as a thumbnail grid anywhere in the article. If you don't insert a block,
+                    all gallery images appear at the end of the article.
+                  </p>
+                  <GalleryManager value={gallery} onChange={setGallery} />
+                </CardContent>
+              </Card>
+            )}
+
+
             {contentType === "course" && (
               <Card>
                 <CardHeader>
