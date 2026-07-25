@@ -176,8 +176,10 @@ export default function ContentForm() {
   const [viewMode, setViewMode] = useState<"edit" | "preview">("edit");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [tagPopoverOpen, setTagPopoverOpen] = useState(false);
+  const [gallery, setGallery] = useState<GalleryImage[]>([]);
 
   const isEditing = id !== "new";
+
   const contentType = type as ContentType;
   const config = contentTypeConfig[contentType];
 
@@ -251,6 +253,10 @@ export default function ContentForm() {
       if (existingContent.tags) {
         setSelectedTags(existingContent.tags);
       }
+      // Load gallery images from metadata
+      const rawGallery = (metadata?.gallery as unknown);
+      setGallery(Array.isArray(rawGallery) ? (rawGallery as GalleryImage[]) : []);
+
       form.reset({
         title: existingContent.title,
         title_so: (metadata?.title_so as string) || "",
@@ -290,7 +296,7 @@ export default function ContentForm() {
         : null;
 
       // Build metadata based on content type - always include source fields
-      let metadata: Record<string, string | number | boolean | null | undefined> = {
+      let metadata: Record<string, unknown> = {
         source: values.source || null,
         source_url: values.source_url || null,
         title_so: values.title_so || null,
@@ -311,7 +317,9 @@ export default function ContentForm() {
           ...metadata,
           region: values.region,
           featured: values.featured,
+          gallery,
         };
+
       } else if (contentType === "course") {
         metadata = {
           ...metadata,
