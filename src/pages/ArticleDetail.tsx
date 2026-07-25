@@ -110,6 +110,11 @@ export default function ArticleDetail() {
     ? new Date(article.published_at) 
     : new Date(article.created_at);
 
+  const { cleanedHtml, images: bodyImages } = useMemo(
+    () => extractBodyImages(article.body ? sanitizeHtml(article.body) : ""),
+    [article.body]
+  );
+
   return (
     <Layout>
       <article className="container-app max-w-4xl py-8 lg:py-12">
