@@ -1,10 +1,10 @@
-import { useMemo, useState } from "react";
-import { MapPin, Calendar, Share2, Newspaper, ZoomIn } from "lucide-react";
+import { MapPin, Calendar, Share2, Newspaper } from "lucide-react";
+import { useMemo } from "react";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
-import { extractBodyImages } from "@/lib/extractBodyImages";
-import { ImageLightbox } from "@/components/shared/ImageLightbox";
+import { BodyWithGalleries } from "@/components/shared/BodyWithGalleries";
+import type { GalleryImage } from "@/components/shared/GalleryGrid";
 
 interface ArticlePreviewProps {
   title: string;
@@ -14,6 +14,7 @@ interface ArticlePreviewProps {
   region?: string;
   featured_image?: string;
   published_at?: string;
+  gallery?: GalleryImage[];
 }
 
 export function ArticlePreview({
@@ -24,17 +25,14 @@ export function ArticlePreview({
   region,
   featured_image,
   published_at,
+  gallery,
 }: ArticlePreviewProps) {
   const displayDate = published_at ? new Date(published_at) : new Date();
-  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
-  const { cleanedHtml, images: bodyImages } = useMemo(
-    () => extractBodyImages(body ? sanitizeHtml(body) : ""),
-    [body]
-  );
+  const sanitizedBody = useMemo(() => (body ? sanitizeHtml(body) : ""), [body]);
+  const galleryImages = (gallery || []).filter((g) => g && g.src);
 
   return (
     <div className="bg-background min-h-screen">
-      {/* Simulated public header */}
       <div className="bg-primary text-primary-foreground py-3 px-4">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <span className="font-semibold">Preview Mode</span>
@@ -44,9 +42,7 @@ export function ArticlePreview({
         </div>
       </div>
 
-      {/* Article Content */}
       <article className="max-w-4xl mx-auto px-4 py-8">
-        {/* Category & Meta */}
         <div className="flex items-center gap-3 text-sm mb-4">
           {category && (
             <span className="px-3 py-1 rounded-full bg-primary/10 text-primary font-medium">
@@ -65,19 +61,14 @@ export function ArticlePreview({
           </span>
         </div>
 
-        {/* Title */}
         <h1 className="text-3xl lg:text-4xl font-bold text-foreground leading-tight mb-4">
           {title || "Untitled Article"}
         </h1>
 
-        {/* Excerpt */}
         {excerpt && (
-          <p className="text-lg text-muted-foreground mb-6 leading-relaxed">
-            {excerpt}
-          </p>
+          <p className="text-lg text-muted-foreground mb-6 leading-relaxed">{excerpt}</p>
         )}
 
-        {/* Share buttons */}
         <div className="flex items-center gap-2 mb-8 pb-6 border-b border-border">
           <span className="text-sm text-muted-foreground mr-2">Share:</span>
           <Button variant="outline" size="sm">
@@ -86,7 +77,6 @@ export function ArticlePreview({
           </Button>
         </div>
 
-        {/* Featured Image */}
         {featured_image ? (
           <div className="mb-8 rounded-xl overflow-hidden">
             <img
@@ -101,10 +91,11 @@ export function ArticlePreview({
           </div>
         )}
 
-        {/* Article Body */}
-        {body ? (
-          <div
-            className="prose prose-lg dark:prose-invert max-w-none
+        {sanitizedBody ? (
+          <BodyWithGalleries
+            html={sanitizedBody}
+            gallery={galleryImages}
+            proseClassName="prose prose-lg dark:prose-invert max-w-none
               prose-headings:font-bold prose-headings:text-foreground
               prose-p:text-muted-foreground prose-p:leading-relaxed
               prose-a:text-primary prose-a:no-underline hover:prose-a:underline
@@ -114,7 +105,6 @@ export function ArticlePreview({
               prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm
               prose-ul:text-muted-foreground prose-ol:text-muted-foreground
               prose-li:marker:text-primary"
-            dangerouslySetInnerHTML={{ __html: cleanedHtml }}
           />
         ) : (
           <div className="text-center py-12 text-muted-foreground">
@@ -123,41 +113,6 @@ export function ArticlePreview({
           </div>
         )}
 
-        {bodyImages.length > 0 && (
-          <div className="mt-10">
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
-              {bodyImages.map((img, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => setLightboxIdx(i)}
-                  className="group relative aspect-square overflow-hidden rounded-lg bg-muted shadow-sm hover:shadow-md transition-all"
-                >
-                  <img
-                    src={img.src}
-                    alt={img.alt || ""}
-                    loading="lazy"
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors flex items-center justify-center">
-                    <ZoomIn className="h-6 w-6 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <ImageLightbox
-          open={lightboxIdx !== null}
-          onOpenChange={(o) => !o && setLightboxIdx(null)}
-          images={bodyImages}
-          index={lightboxIdx ?? 0}
-          onIndexChange={setLightboxIdx}
-        />
-
-
-        {/* Tags placeholder */}
         <div className="mt-12 pt-6 border-t border-border">
           <div className="flex flex-wrap gap-2">
             <span className="text-sm text-muted-foreground">Tags:</span>

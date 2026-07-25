@@ -590,7 +590,9 @@ export default function ContentForm() {
               region={watchedValues.region}
               featured_image={watchedValues.featured_image}
               published_at={existingContent?.published_at || undefined}
+              gallery={gallery}
             />
+
           </div>
         ) : (
           /* Edit Mode */
