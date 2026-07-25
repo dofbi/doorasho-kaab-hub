@@ -109,6 +109,36 @@ export default function ArticleDetail() {
     ? new Date(article.published_at) 
     : new Date(article.created_at);
 
+  const { cleanedBody, galleryImages } = useMemo(() => {
+    if (!article.body) return { cleanedBody: "", galleryImages: [] as LightboxImage[] };
+    const safe = sanitizeHtml(article.body);
+    if (typeof window === "undefined") return { cleanedBody: safe, galleryImages: [] as LightboxImage[] };
+    try {
+      const doc = new DOMParser().parseFromString(`<div id="root">${safe}</div>`, "text/html");
+      const root = doc.getElementById("root")!;
+      const imgs = Array.from(root.querySelectorAll("img"));
+      const collected: LightboxImage[] = [];
+      imgs.forEach((img) => {
+        const src = img.getAttribute("src");
+        if (!src) return;
+        const alt = img.getAttribute("alt") || undefined;
+        const figure = img.closest("figure");
+        let caption: string | undefined;
+        if (figure) {
+          const cap = figure.querySelector("figcaption");
+          caption = cap?.textContent?.trim() || undefined;
+          figure.remove();
+        } else {
+          img.remove();
+        }
+        collected.push({ src, alt, caption });
+      });
+      return { cleanedBody: root.innerHTML, galleryImages: collected };
+    } catch {
+      return { cleanedBody: safe, galleryImages: [] as LightboxImage[] };
+    }
+  }, [article.body]);
+
   return (
     <Layout>
       <article className="container-app max-w-4xl py-8 lg:py-12">
