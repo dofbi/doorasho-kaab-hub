@@ -17,14 +17,16 @@ const SANITIZE_CONFIG = {
   ALLOWED_ATTR: [
     'href', 'src', 'alt', 'title', 'class', 'target', 'rel',
     'width', 'height', 'style',
+    'data-gallery', 'data-ids',
   ],
   // Block javascript: URLs in href/src attributes
-  ALLOW_DATA_ATTR: false,
+  ALLOW_DATA_ATTR: true,
   // Add rel="noopener noreferrer" to all links
   ADD_ATTR: ['target'],
   // Return string instead of TrustedHTML
   RETURN_TRUSTED_TYPE: false,
 };
+
 
 /**
  * Hook to add security attributes to links

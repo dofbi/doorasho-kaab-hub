@@ -30,6 +30,9 @@ import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { ArticlePreview } from "@/components/admin/ArticlePreview";
 import { VersionHistory } from "@/components/admin/VersionHistory";
 import { LessonEditor } from "@/components/admin/LessonEditor";
+import { GalleryManager } from "@/components/admin/GalleryManager";
+import type { GalleryImage } from "@/components/shared/GalleryGrid";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -173,8 +176,10 @@ export default function ContentForm() {
   const [viewMode, setViewMode] = useState<"edit" | "preview">("edit");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [tagPopoverOpen, setTagPopoverOpen] = useState(false);
+  const [gallery, setGallery] = useState<GalleryImage[]>([]);
 
   const isEditing = id !== "new";
+
   const contentType = type as ContentType;
   const config = contentTypeConfig[contentType];
 
@@ -248,6 +253,10 @@ export default function ContentForm() {
       if (existingContent.tags) {
         setSelectedTags(existingContent.tags);
       }
+      // Load gallery images from metadata
+      const rawGallery = (metadata?.gallery as unknown);
+      setGallery(Array.isArray(rawGallery) ? (rawGallery as GalleryImage[]) : []);
+
       form.reset({
         title: existingContent.title,
         title_so: (metadata?.title_so as string) || "",
@@ -287,7 +296,7 @@ export default function ContentForm() {
         : null;
 
       // Build metadata based on content type - always include source fields
-      let metadata: Record<string, string | number | boolean | null | undefined> = {
+      let metadata: Record<string, unknown> = {
         source: values.source || null,
         source_url: values.source_url || null,
         title_so: values.title_so || null,
@@ -308,7 +317,9 @@ export default function ContentForm() {
           ...metadata,
           region: values.region,
           featured: values.featured,
+          gallery,
         };
+
       } else if (contentType === "course") {
         metadata = {
           ...metadata,
@@ -345,7 +356,7 @@ export default function ContentForm() {
           ? (values.published_at ? values.published_at.toISOString() : new Date().toISOString())
           : null,
         featured_image: values.featured_image || null,
-        metadata: metadata as Record<string, string | number | boolean | null>,
+        metadata: metadata as Record<string, unknown> as Record<string, string | number | boolean | null>,
         created_by: user?.id,
       };
 
@@ -579,7 +590,9 @@ export default function ContentForm() {
               region={watchedValues.region}
               featured_image={watchedValues.featured_image}
               published_at={existingContent?.published_at || undefined}
+              gallery={gallery}
             />
+
           </div>
         ) : (
           /* Edit Mode */
@@ -962,8 +975,10 @@ export default function ContentForm() {
                               content={field.value || ""}
                               onChange={field.onChange}
                               placeholder="Write your article content..."
+                              gallery={gallery}
                             />
                           </div>
+
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -1048,6 +1063,26 @@ export default function ContentForm() {
                 </CardContent>
               </Card>
             )}
+
+            {contentType === "news" && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <ImageIcon className="h-4 w-4" />
+                    Gallery
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground mb-3">
+                    Upload images here, then use the gallery button in the editor toolbar to insert
+                    them as a thumbnail grid anywhere in the article. If you don't insert a block,
+                    all gallery images appear at the end of the article.
+                  </p>
+                  <GalleryManager value={gallery} onChange={setGallery} />
+                </CardContent>
+              </Card>
+            )}
+
 
             {contentType === "course" && (
               <Card>

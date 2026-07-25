@@ -1,31 +1,37 @@
-## Goal
-On the public Article Details page, render images embedded in the article body as a compact thumbnail gallery (click → lightbox) instead of large inline images.
+# Article Gallery Enhancement
 
-## Approach
+Add a dedicated Gallery field on articles AND allow inserting gallery blocks inline in the body. Remove the current auto-extract behavior.
 
-1. **Extract images from body HTML** in `src/pages/ArticleDetail.tsx`:
-   - After `sanitizeHtml(article.body)`, parse with `DOMParser`.
-   - Collect all `<img>` (src, alt, and nearest `<figcaption>` as caption).
-   - Remove those `<img>` nodes plus any now-empty wrapping `<p>` / `<figure>`.
-   - Serialize the cleaned HTML back for the prose block.
-   - Wrap in `useMemo` keyed on `article.body`.
+## Changes
 
-2. **Thumbnail gallery** below the body:
-   - Grid `grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2`, `aspect-square`, `object-cover`, rounded, hover zoom overlay.
-   - Reuse existing `ImageLightbox` from `src/components/shared/ImageLightbox.tsx` for click-to-expand + keyboard nav.
-   - Skip section entirely when no body images exist.
+### 1. Data model
+- Store gallery images in `content_items.metadata.gallery` as `[{ src, alt, caption? }]`. No migration needed (metadata is JSONB).
 
-3. **Featured image** at the top stays unchanged.
+### 2. Admin — `src/pages/admin/ContentForm.tsx` (news content type)
+- Add a **Gallery Manager** panel: multi-upload to the existing content images bucket, reorder (dnd-kit), remove, edit alt/caption.
+- Persists to `metadata.gallery`.
 
-4. **Admin preview** (`src/components/admin/ArticlePreview.tsx`): apply the same extraction + thumbnail gallery so the preview matches the public page.
+### 3. Admin — `src/components/admin/RichTextEditor.tsx`
+- Add a toolbar button "Insert gallery" that inserts a placeholder token in the body:
+  `<div data-gallery="inline" data-ids="1,3,5"></div>` (indices reference `metadata.gallery`).
+- Simple picker dialog: choose which gallery images (by thumbnail) go in this inline block. Multiple inline blocks allowed, each with its own subset.
+- Sanitizer (`src/lib/sanitize.ts`): allow `div[data-gallery][data-ids]`.
+
+### 4. Public — `src/pages/ArticleDetail.tsx` and `src/components/admin/ArticlePreview.tsx`
+- **Remove** `extractBodyImages` usage and the auto-generated bottom gallery.
+- New renderer: split sanitized body on `<div data-gallery="inline" ...>` markers, render prose segments and `<GalleryGrid images={subset} />` in order.
+- If `metadata.gallery` exists but no inline markers are present, render one grid at the end of the body (fallback so a user who only fills the gallery field still sees it).
+- Reuse existing `ImageLightbox` for click-to-open.
+
+### 5. Cleanup
+- Keep `src/lib/extractBodyImages.ts` in place but stop importing it (safe to delete later).
 
 ## Technical notes
+- Placement "at a custom position" is driven by the inline `<div data-gallery>` marker the editor inserts.
+- Thumbnails: reuse the existing grid styling (`grid-cols-3 sm:grid-cols-4 md:grid-cols-5`, aspect-square, hover zoom).
+- Lightbox array is the subset for that block, so navigation stays scoped to the block the user clicked.
+- No changes required to the DB schema, RLS, or edge functions.
 
-- Purely presentational — no DB, schema, or i18n changes.
-- Reuses `ImageLightbox` / `LightboxImage`; no new lightbox code.
-- Sanitization stays via `sanitizeHtml` before parsing.
-
-## Files to change
-
-- `src/pages/ArticleDetail.tsx`
-- `src/components/admin/ArticlePreview.tsx`
+## Out of scope
+- Captions rendering under thumbnails (can be added later; data model supports it).
+- Applying the same feature to non-news content types.

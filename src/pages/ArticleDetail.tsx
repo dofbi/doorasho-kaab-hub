@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Calendar, MapPin, Share2, Loader2, Newspaper, ExternalLink, ZoomIn } from "lucide-react";
+import { ArrowLeft, Calendar, MapPin, Share2, Loader2, Newspaper, ExternalLink } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Layout } from "@/components/layout/Layout";
@@ -10,13 +10,14 @@ import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { withCacheBust } from "@/lib/optimizeImage";
-import { extractBodyImages } from "@/lib/extractBodyImages";
-import { ImageLightbox } from "@/components/shared/ImageLightbox";
+import { BodyWithGalleries } from "@/components/shared/BodyWithGalleries";
+import type { GalleryImage } from "@/components/shared/GalleryGrid";
+
 
 export default function ArticleDetail() {
   const { slug } = useParams<{ slug: string }>();
   const { t } = useLanguage();
-  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+
 
   const { data: article, isLoading, error } = useQuery({
     queryKey: ["article", slug],
@@ -46,10 +47,18 @@ export default function ArticleDetail() {
     enabled: !!slug,
   });
 
-  const { cleanedHtml, images: bodyImages } = useMemo(
-    () => extractBodyImages(article?.body ? sanitizeHtml(article.body) : ""),
+  const sanitizedBody = useMemo(
+    () => (article?.body ? sanitizeHtml(article.body) : ""),
     [article?.body]
   );
+
+  const gallery: GalleryImage[] = useMemo(() => {
+    const md = article?.metadata as Record<string, unknown> | null;
+    const raw = md?.gallery;
+    return Array.isArray(raw) ? (raw as GalleryImage[]).filter((g) => g && g.src) : [];
+  }, [article?.metadata]);
+
+
 
   const getMetadata = () => {
     const metadata = article?.metadata as Record<string, string | number | boolean | null> | null;
@@ -180,10 +189,12 @@ export default function ArticleDetail() {
           </div>
         )}
 
-        {/* Article Body */}
-        {article.body ? (
-          <div
-            className="prose prose-lg dark:prose-invert max-w-none
+        {/* Article Body with inline galleries */}
+        {sanitizedBody ? (
+          <BodyWithGalleries
+            html={sanitizedBody}
+            gallery={gallery}
+            proseClassName="prose prose-lg dark:prose-invert max-w-none
               prose-headings:font-bold prose-headings:text-foreground
               prose-p:text-muted-foreground prose-p:leading-relaxed
               prose-a:text-primary prose-a:no-underline hover:prose-a:underline
@@ -193,45 +204,12 @@ export default function ArticleDetail() {
               prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm
               prose-ul:text-muted-foreground prose-ol:text-muted-foreground
               prose-li:marker:text-primary"
-            dangerouslySetInnerHTML={{ __html: cleanedHtml }}
           />
         ) : (
           <p className="text-muted-foreground">No content available.</p>
         )}
 
-        {/* Image Gallery (extracted from body) */}
-        {bodyImages.length > 0 && (
-          <div className="mt-10">
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
-              {bodyImages.map((img, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => setLightboxIdx(i)}
-                  className="group relative aspect-square overflow-hidden rounded-lg bg-muted shadow-sm hover:shadow-md transition-all"
-                >
-                  <img
-                    src={img.src}
-                    alt={img.alt || ""}
-                    loading="lazy"
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors flex items-center justify-center">
-                    <ZoomIn className="h-6 w-6 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
 
-        <ImageLightbox
-          open={lightboxIdx !== null}
-          onOpenChange={(o) => !o && setLightboxIdx(null)}
-          images={bodyImages}
-          index={lightboxIdx ?? 0}
-          onIndexChange={setLightboxIdx}
-        />
 
 
         {/* Source Attribution */}
