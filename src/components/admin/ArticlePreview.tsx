@@ -1,7 +1,10 @@
-import { MapPin, Calendar, Share2, Newspaper } from "lucide-react";
+import { useMemo, useState } from "react";
+import { MapPin, Calendar, Share2, Newspaper, ZoomIn } from "lucide-react";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
+import { extractBodyImages } from "@/lib/extractBodyImages";
+import { ImageLightbox } from "@/components/shared/ImageLightbox";
 
 interface ArticlePreviewProps {
   title: string;
