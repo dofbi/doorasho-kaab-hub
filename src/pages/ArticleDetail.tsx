@@ -15,6 +15,7 @@ import { ImageLightbox, type LightboxImage } from "@/components/shared/ImageLigh
 export default function ArticleDetail() {
   const { slug } = useParams<{ slug: string }>();
   const { t } = useLanguage();
+  const [openIdx, setOpenIdx] = useState<number | null>(null);
 
   const { data: article, isLoading, error } = useQuery({
     queryKey: ["article", slug],
