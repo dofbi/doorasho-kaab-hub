@@ -46,6 +46,11 @@ export default function ArticleDetail() {
     enabled: !!slug,
   });
 
+  const { cleanedHtml, images: bodyImages } = useMemo(
+    () => extractBodyImages(article?.body ? sanitizeHtml(article.body) : ""),
+    [article?.body]
+  );
+
   const getMetadata = () => {
     const metadata = article?.metadata as Record<string, string | number | boolean | null> | null;
     return {
