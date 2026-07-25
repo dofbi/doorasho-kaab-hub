@@ -973,8 +973,10 @@ export default function ContentForm() {
                               content={field.value || ""}
                               onChange={field.onChange}
                               placeholder="Write your article content..."
+                              gallery={gallery}
                             />
                           </div>
+
                         </FormControl>
                         <FormMessage />
                       </FormItem>
