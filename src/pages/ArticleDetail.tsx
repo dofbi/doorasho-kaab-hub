@@ -1,6 +1,7 @@
+import { useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Calendar, MapPin, Share2, Loader2, Newspaper, ExternalLink } from "lucide-react";
+import { ArrowLeft, Calendar, MapPin, Share2, Loader2, Newspaper, ExternalLink, ZoomIn } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Layout } from "@/components/layout/Layout";
@@ -9,10 +10,13 @@ import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { withCacheBust } from "@/lib/optimizeImage";
+import { extractBodyImages } from "@/lib/extractBodyImages";
+import { ImageLightbox } from "@/components/shared/ImageLightbox";
 
 export default function ArticleDetail() {
   const { slug } = useParams<{ slug: string }>();
   const { t } = useLanguage();
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
   const { data: article, isLoading, error } = useQuery({
     queryKey: ["article", slug],
