@@ -1,19 +1,21 @@
 ## Goal
-In `src/pages/ArticleDetail.tsx`, transform `<img>` tags inside the sanitized article body so they render as a responsive thumbnail grid with a click-to-open lightbox. The featured image at the top stays large and unchanged.
+Let admins put rich HTML (links, bold, line breaks, etc.) into the footer copyright text instead of plain text only, and render it safely on the site.
 
-## Approach
-1. Parse the sanitized body HTML with `DOMParser` inside a `useMemo`.
-2. Extract all `<img>` elements: collect `{ src, alt, caption }` (caption from adjacent `<figcaption>` when present) into a `galleryImages` array, then remove them (and their wrapping `<figure>`) from the DOM.
-3. Render the cleaned HTML via `dangerouslySetInnerHTML` as before (text/links/lists preserved).
-4. Below the body text, render a thumbnail grid (reusing the existing `ImageLightbox` component from `src/components/shared/ImageLightbox.tsx`, same pattern as `ImageGallerySection.tsx`):
-   - Grid: `grid-cols-2 sm:grid-cols-3 md:grid-cols-4`, `aspect-square`, rounded, hover zoom + `ZoomIn` icon overlay.
-   - Click sets `openIdx`; lightbox handles prev/next.
-5. If no body images exist, skip the grid entirely (no empty section).
+## Changes
 
-## Out of scope
-- Featured image stays as the large hero at the top.
-- No changes to `ArticlePreview.tsx` (admin preview) unless requested later.
-- No changes to sanitizer allowlist or DB.
+### 1. Admin editor — `src/pages/admin/SiteSettings.tsx` (Footer tab)
+- Replace the two plain `<Input>`/`<Textarea>` fields for `copyright_text` (English) and `copyright_text_so` (Somali) with the existing `RichTextEditor` component (`src/components/admin/RichTextEditor.tsx`), already used elsewhere for HTML content.
+- Keep the same field labels and save logic — the editor outputs an HTML string into the same `copyright_text` / `copyright_text_so` columns, so no DB migration is needed.
+- Add a small helper hint below the field: "HTML allowed (links, bold, line breaks)."
 
-## Files
-- `src/pages/ArticleDetail.tsx` — parse body, extract images, render cleaned HTML + thumbnail grid + `ImageLightbox`.
+### 2. Footer rendering — `src/components/layout/Footer.tsx`
+- Import `sanitizeHtml` from `@/lib/sanitize` (existing DOMPurify wrapper).
+- Replace the current `<p>{copyrightText}</p>` (line ~222) with a `<div>` that renders sanitized HTML via `dangerouslySetInnerHTML={{ __html: sanitizeHtml(copyrightText) }}`.
+- Keep the existing typography/centering classes so the visual style is unchanged for plain-text values. Wrap with the Tailwind `prose prose-sm prose-invert max-w-none` classes so links/bold inherit footer styling (per project rich-text convention).
+
+### 3. No other surfaces
+- The copyright string isn't used anywhere else, so no additional rendering sites need updates.
+- No schema/migration changes; existing plain-text values continue to render correctly (sanitizer passes them through unchanged).
+
+## Security
+All output passes through `sanitizeHtml`, which strips scripts/event handlers and forces `rel="noopener noreferrer"` + `target="_blank"` on external links. Safe to expose as a footer field.
