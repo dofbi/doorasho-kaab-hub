@@ -115,10 +115,6 @@ export default function ArticleDetail() {
     ? new Date(article.published_at) 
     : new Date(article.created_at);
 
-  const { cleanedHtml, images: bodyImages } = useMemo(
-    () => extractBodyImages(article.body ? sanitizeHtml(article.body) : ""),
-    [article.body]
-  );
 
   return (
     <Layout>
