@@ -30,6 +30,9 @@ import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { ArticlePreview } from "@/components/admin/ArticlePreview";
 import { VersionHistory } from "@/components/admin/VersionHistory";
 import { LessonEditor } from "@/components/admin/LessonEditor";
+import { GalleryManager } from "@/components/admin/GalleryManager";
+import type { GalleryImage } from "@/components/shared/GalleryGrid";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
