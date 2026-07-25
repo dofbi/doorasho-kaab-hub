@@ -1,7 +1,10 @@
-import { MapPin, Calendar, Share2, Newspaper } from "lucide-react";
+import { useMemo, useState } from "react";
+import { MapPin, Calendar, Share2, Newspaper, ZoomIn } from "lucide-react";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
+import { extractBodyImages } from "@/lib/extractBodyImages";
+import { ImageLightbox } from "@/components/shared/ImageLightbox";
 
 interface ArticlePreviewProps {
   title: string;
@@ -23,6 +26,11 @@ export function ArticlePreview({
   published_at,
 }: ArticlePreviewProps) {
   const displayDate = published_at ? new Date(published_at) : new Date();
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const { cleanedHtml, images: bodyImages } = useMemo(
+    () => extractBodyImages(body ? sanitizeHtml(body) : ""),
+    [body]
+  );
 
   return (
     <div className="bg-background min-h-screen">
@@ -106,7 +114,7 @@ export function ArticlePreview({
               prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm
               prose-ul:text-muted-foreground prose-ol:text-muted-foreground
               prose-li:marker:text-primary"
-            dangerouslySetInnerHTML={{ __html: sanitizeHtml(body) }}
+            dangerouslySetInnerHTML={{ __html: cleanedHtml }}
           />
         ) : (
           <div className="text-center py-12 text-muted-foreground">
@@ -114,6 +122,40 @@ export function ArticlePreview({
             <p>No content yet. Start writing in the editor.</p>
           </div>
         )}
+
+        {bodyImages.length > 0 && (
+          <div className="mt-10">
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
+              {bodyImages.map((img, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setLightboxIdx(i)}
+                  className="group relative aspect-square overflow-hidden rounded-lg bg-muted shadow-sm hover:shadow-md transition-all"
+                >
+                  <img
+                    src={img.src}
+                    alt={img.alt || ""}
+                    loading="lazy"
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors flex items-center justify-center">
+                    <ZoomIn className="h-6 w-6 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <ImageLightbox
+          open={lightboxIdx !== null}
+          onOpenChange={(o) => !o && setLightboxIdx(null)}
+          images={bodyImages}
+          index={lightboxIdx ?? 0}
+          onIndexChange={setLightboxIdx}
+        />
+
 
         {/* Tags placeholder */}
         <div className="mt-12 pt-6 border-t border-border">

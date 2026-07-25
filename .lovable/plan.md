@@ -1,21 +1,31 @@
 ## Goal
-Let admins put rich HTML (links, bold, line breaks, etc.) into the footer copyright text instead of plain text only, and render it safely on the site.
+On the public Article Details page, render images embedded in the article body as a compact thumbnail gallery (click → lightbox) instead of large inline images.
 
-## Changes
+## Approach
 
-### 1. Admin editor — `src/pages/admin/SiteSettings.tsx` (Footer tab)
-- Replace the two plain `<Input>`/`<Textarea>` fields for `copyright_text` (English) and `copyright_text_so` (Somali) with the existing `RichTextEditor` component (`src/components/admin/RichTextEditor.tsx`), already used elsewhere for HTML content.
-- Keep the same field labels and save logic — the editor outputs an HTML string into the same `copyright_text` / `copyright_text_so` columns, so no DB migration is needed.
-- Add a small helper hint below the field: "HTML allowed (links, bold, line breaks)."
+1. **Extract images from body HTML** in `src/pages/ArticleDetail.tsx`:
+   - After `sanitizeHtml(article.body)`, parse with `DOMParser`.
+   - Collect all `<img>` (src, alt, and nearest `<figcaption>` as caption).
+   - Remove those `<img>` nodes plus any now-empty wrapping `<p>` / `<figure>`.
+   - Serialize the cleaned HTML back for the prose block.
+   - Wrap in `useMemo` keyed on `article.body`.
 
-### 2. Footer rendering — `src/components/layout/Footer.tsx`
-- Import `sanitizeHtml` from `@/lib/sanitize` (existing DOMPurify wrapper).
-- Replace the current `<p>{copyrightText}</p>` (line ~222) with a `<div>` that renders sanitized HTML via `dangerouslySetInnerHTML={{ __html: sanitizeHtml(copyrightText) }}`.
-- Keep the existing typography/centering classes so the visual style is unchanged for plain-text values. Wrap with the Tailwind `prose prose-sm prose-invert max-w-none` classes so links/bold inherit footer styling (per project rich-text convention).
+2. **Thumbnail gallery** below the body:
+   - Grid `grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2`, `aspect-square`, `object-cover`, rounded, hover zoom overlay.
+   - Reuse existing `ImageLightbox` from `src/components/shared/ImageLightbox.tsx` for click-to-expand + keyboard nav.
+   - Skip section entirely when no body images exist.
 
-### 3. No other surfaces
-- The copyright string isn't used anywhere else, so no additional rendering sites need updates.
-- No schema/migration changes; existing plain-text values continue to render correctly (sanitizer passes them through unchanged).
+3. **Featured image** at the top stays unchanged.
 
-## Security
-All output passes through `sanitizeHtml`, which strips scripts/event handlers and forces `rel="noopener noreferrer"` + `target="_blank"` on external links. Safe to expose as a footer field.
+4. **Admin preview** (`src/components/admin/ArticlePreview.tsx`): apply the same extraction + thumbnail gallery so the preview matches the public page.
+
+## Technical notes
+
+- Purely presentational — no DB, schema, or i18n changes.
+- Reuses `ImageLightbox` / `LightboxImage`; no new lightbox code.
+- Sanitization stays via `sanitizeHtml` before parsing.
+
+## Files to change
+
+- `src/pages/ArticleDetail.tsx`
+- `src/components/admin/ArticlePreview.tsx`
