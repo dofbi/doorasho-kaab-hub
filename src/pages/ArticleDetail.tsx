@@ -193,11 +193,46 @@ export default function ArticleDetail() {
               prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm
               prose-ul:text-muted-foreground prose-ol:text-muted-foreground
               prose-li:marker:text-primary"
-            dangerouslySetInnerHTML={{ __html: sanitizeHtml(article.body) }}
+            dangerouslySetInnerHTML={{ __html: cleanedHtml }}
           />
         ) : (
           <p className="text-muted-foreground">No content available.</p>
         )}
+
+        {/* Image Gallery (extracted from body) */}
+        {bodyImages.length > 0 && (
+          <div className="mt-10">
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
+              {bodyImages.map((img, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setLightboxIdx(i)}
+                  className="group relative aspect-square overflow-hidden rounded-lg bg-muted shadow-sm hover:shadow-md transition-all"
+                >
+                  <img
+                    src={img.src}
+                    alt={img.alt || ""}
+                    loading="lazy"
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors flex items-center justify-center">
+                    <ZoomIn className="h-6 w-6 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <ImageLightbox
+          open={lightboxIdx !== null}
+          onOpenChange={(o) => !o && setLightboxIdx(null)}
+          images={bodyImages}
+          index={lightboxIdx ?? 0}
+          onIndexChange={setLightboxIdx}
+        />
+
 
         {/* Source Attribution */}
         {meta.source && (
