@@ -26,6 +26,11 @@ export function ArticlePreview({
   published_at,
 }: ArticlePreviewProps) {
   const displayDate = published_at ? new Date(published_at) : new Date();
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const { cleanedHtml, images: bodyImages } = useMemo(
+    () => extractBodyImages(body ? sanitizeHtml(body) : ""),
+    [body]
+  );
 
   return (
     <div className="bg-background min-h-screen">
