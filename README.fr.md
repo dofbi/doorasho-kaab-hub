@@ -10,6 +10,8 @@ Le projet est porté par **Bareedo Platform Somalia**, avec le soutien du **Fond
 - **Application Android :** https://play.google.com/store/apps/details?id=com.base69fea7d33aa61326b91c5ef1.app
 - **Application iOS :** en cours d'examen par l'App Store d'Apple
 
+La version anglaise de cette documentation est disponible dans [README.en.md](./README.en.md).
+
 ---
 
 ## Fonctionnalités
